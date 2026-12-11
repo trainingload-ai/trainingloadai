@@ -191,7 +191,8 @@
       "openCalendar": "Trainingsplan ansehen",
       "viewCalendar": "Kalender ansehen",
       "closePreview": "Vorschau schließen",
-      "resizePreview": "Breite von Chat und Vorschau ändern"
+      "resizePreview": "Breite von Chat und Vorschau ändern",
+      "openFullPage": "Auf vollständiger Seite öffnen"
     },
     "timeline": {
       "publicSummary": "Analyseübersicht",
@@ -675,7 +676,8 @@
         "USER_THRESHOLD_UPDATE": "Schwellenwert aktualisiert",
         "USER_BODY_METRIC_UPDATE": "Gewicht erfasst",
         "COMPETITION_EVENT_MUTATION": "Wettkampf aktualisiert"
-      }
+      },
+      "viewEntity": "Details anzeigen"
     },
     "decision": {
       "rejectedTitle": "Nicht übernommen",

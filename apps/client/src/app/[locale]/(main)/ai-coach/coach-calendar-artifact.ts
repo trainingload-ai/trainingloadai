@@ -419,8 +419,16 @@ export function useCoachCalendarTabs(
     if (!requested) return;
     const key = calendarArtifactKey(requested);
     if (!available.has(key)) return;
-    const targetDate = isCalendarDate(options?.initialDate)
-      ? options.initialDate
+    const rawDate =
+      options?.initialDate ??
+      (requested.kind === "published-calendar" ||
+      requested.kind === "calendar-adjustment"
+        ? requested.initialDate
+        : undefined);
+    const normalizedDate =
+      typeof rawDate === "string" ? rawDate.trim().slice(0, 10) : undefined;
+    const targetDate = isCalendarDate(normalizedDate)
+      ? normalizedDate
       : undefined;
     if (targetDate) {
       setFocusDates((current) => ({

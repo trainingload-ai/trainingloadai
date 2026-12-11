@@ -252,7 +252,8 @@
       "openCalendar": "查看课表",
       "viewCalendar": "查看日历",
       "closePreview": "关闭预览",
-      "resizePreview": "调整对话和预览宽度"
+      "resizePreview": "调整对话和预览宽度",
+      "openFullPage": "在完整页面打开"
     },
     "timeline": {
       "publicSummary": "思路摘要",
@@ -744,7 +745,8 @@
         "USER_THRESHOLD_UPDATE": "已更新阈值",
         "USER_BODY_METRIC_UPDATE": "已记录体重",
         "COMPETITION_EVENT_MUTATION": "已更新赛事"
-      }
+      },
+      "viewEntity": "查看详情"
     },
     "decision": {
       "rejectedTitle": "未采用",

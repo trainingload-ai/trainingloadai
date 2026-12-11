@@ -2,7 +2,7 @@
 
 import { sectionHeaderClassName, sectionTitleSpacingClassName } from "@/components/ui/section-header";
 
-import { useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Add01Icon,
@@ -34,19 +34,25 @@ function localTodayYmd() {
   ].join("-");
 }
 
-export default function CompetitionsPage() {
+function CompetitionsPageContent() {
   const t = useTranslations("CompetitionEvents");
   const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const currentYear = new Date().getFullYear();
-  const requestedYear = Number(searchParams.get("year"));
+  const dateFallbackYear = (() => {
+    const raw = (searchParams?.get("date") ?? searchParams?.get("from") ?? "").trim();
+    return /^\d{4}-/.test(raw) ? Number(raw.slice(0, 4)) : NaN;
+  })();
+  const requestedYear = Number(searchParams?.get("year")) || dateFallbackYear;
   const year =
     Number.isInteger(requestedYear) &&
     requestedYear >= 1970 &&
     requestedYear <= 2200
       ? requestedYear
       : currentYear;
+  const highlightedEventId = searchParams?.get("eventId")?.trim() || null;
+  const highlightedButtonRef = useRef<HTMLButtonElement | null>(null);
   const startDate = `${year}-01-01`;
   const endDate = `${year}-12-31`;
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -72,6 +78,14 @@ export default function CompetitionsPage() {
     staleTime: 60_000,
   });
   const events = eventsQuery.data ?? [];
+  useEffect(() => {
+    if (!highlightedEventId) return;
+    if (!events.some((event) => event.id === highlightedEventId)) return;
+    highlightedButtonRef.current?.scrollIntoView?.({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [events, highlightedEventId]);
   const monthFormatter = useMemo(
     () => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }),
     [locale],
@@ -202,15 +216,22 @@ export default function CompetitionsPage() {
                   <div className="space-y-2">
                     {monthEvents.map((event) => {
                       const eventDate = new Date(`${event.startDate}T00:00:00`);
+                      const isHighlighted = highlightedEventId === event.id;
                       return (
                         <button
                           key={event.id}
+                          ref={isHighlighted ? highlightedButtonRef : undefined}
                           type="button"
+                          aria-current={isHighlighted ? "true" : undefined}
+                          data-highlighted-event={isHighlighted ? "true" : undefined}
                           onClick={() => {
                             setSelectedEvent(event);
                             setDialogOpen(true);
                           }}
-                          className="block w-full rounded-surface bg-neutral-100 px-4 py-3 text-left transition-colors hover:bg-neutral-200/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/45 dark:hover:bg-muted/70"
+                          className={cn(
+                            "block w-full rounded-surface bg-neutral-100 px-4 py-3 text-left transition-colors hover:bg-neutral-200/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/45 dark:hover:bg-muted/70",
+                            isHighlighted && "ring-2 ring-ring bg-muted/80 dark:bg-muted/70",
+                          )}
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
@@ -262,5 +283,13 @@ export default function CompetitionsPage() {
         defaultDate={year === currentYear ? localTodayYmd() : `${year}-01-01`}
       />
     </main>
+  );
+}
+
+export default function CompetitionsPage() {
+  return (
+    <Suspense fallback={null}>
+      <CompetitionsPageContent />
+    </Suspense>
   );
 }

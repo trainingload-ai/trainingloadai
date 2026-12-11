@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import enMessages from "../../../../../packages/messages/client-core/en.json";
 import type { CoachPendingEntityProposal } from "@shared/coach-pending-proposal";
 import {
+  CoachConversationVariantContext,
   CoachLocalPreviewContext,
   type CoachLocalPreviewTarget,
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
@@ -124,6 +125,7 @@ function renderBar(
     content: React.ReactNode,
     target?: CoachLocalPreviewTarget,
   ) => void,
+  variant: "page" | "embedded" = "embedded",
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -131,9 +133,11 @@ function renderBar(
   return render(
     <NextIntlClientProvider locale="en" messages={enMessages}>
       <QueryClientProvider client={client}>
-        <CoachLocalPreviewContext.Provider value={openLocal ?? null}>
-          <CoachPendingChangesBar enabled />
-        </CoachLocalPreviewContext.Provider>
+        <CoachConversationVariantContext.Provider value={variant}>
+          <CoachLocalPreviewContext.Provider value={openLocal ?? null}>
+            <CoachPendingChangesBar enabled />
+          </CoachLocalPreviewContext.Provider>
+        </CoachConversationVariantContext.Provider>
       </QueryClientProvider>
     </NextIntlClientProvider>,
   );

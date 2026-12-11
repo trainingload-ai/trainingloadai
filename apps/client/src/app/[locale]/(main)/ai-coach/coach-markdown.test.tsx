@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CoachMarkdown } from "./coach-markdown";
+import { CoachMarkdown, classifyCoachMarkdownHref } from "./coach-markdown";
+import { CoachInternalLinkContext } from "./coach-preview-panel";
 
 const mocks = vi.hoisted(() => ({
   desktop: true,
@@ -80,5 +81,60 @@ describe("Coach Markdown external links", () => {
     fireEvent.click(screen.getByRole("button", { name: "open" }));
     expect(window.open).toHaveBeenCalledWith(url, "_blank", "noreferrer");
     expect(mocks.open).not.toHaveBeenCalled();
+  });
+
+  it("intercepts relative and same-origin in-app links without opening an external safety dialog", () => {
+    mocks.desktop = false;
+    const navigateInternal = vi.fn();
+    const origin = window.location.origin;
+
+    render(
+      <CoachInternalLinkContext.Provider value={navigateInternal}>
+        <CoachMarkdown>
+          {`[查看日历](/zh/calendar?date=2026-12-12) · [查看活动](${origin}/en/activities/act-123?section=timeline)`}
+        </CoachMarkdown>
+      </CoachInternalLinkContext.Provider>,
+    );
+
+    const calendarLink = screen.getByRole("link", { name: "查看日历" });
+    fireEvent.click(calendarLink);
+    expect(navigateInternal).toHaveBeenCalledWith("/calendar?date=2026-12-12");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    const activityLink = screen.getByRole("link", { name: "查看活动" });
+    fireEvent.click(activityLink);
+    expect(navigateInternal).toHaveBeenCalledWith(
+      "/activities/act-123?section=timeline",
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(window.open).not.toHaveBeenCalled();
+  });
+
+  it("rejects protocol-relative and unsafe schemes while classifying external hosts safely", () => {
+    expect(
+      classifyCoachMarkdownHref("//evil.example/calendar", "https://app.example.com"),
+    ).toEqual({ kind: "unsafe" });
+    expect(
+      classifyCoachMarkdownHref("javascript:alert(1)", "https://app.example.com"),
+    ).toEqual({ kind: "unsafe" });
+    expect(
+      classifyCoachMarkdownHref(
+        "https://app.example.com.evil.com/calendar",
+        "https://app.example.com",
+      ),
+    ).toEqual({
+      kind: "external",
+      url: "https://app.example.com.evil.com/calendar",
+    });
+    expect(
+      classifyCoachMarkdownHref(
+        "https://app.example.com/zh/health?date=2026-12-10",
+        "https://app.example.com",
+      ),
+    ).toEqual({
+      kind: "internal",
+      appHref: "/health?date=2026-12-10",
+      rawHref: "https://app.example.com/zh/health?date=2026-12-10",
+    });
   });
 });

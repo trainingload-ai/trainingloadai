@@ -294,7 +294,8 @@
       "openCalendar": "View workout calendar",
       "viewCalendar": "View calendar",
       "closePreview": "Close preview",
-      "resizePreview": "Resize conversation and preview"
+      "resizePreview": "Resize conversation and preview",
+      "openFullPage": "Open full page"
     },
     "timeline": {
       "publicSummary": "Reasoning summary",
@@ -786,7 +787,8 @@
         "USER_THRESHOLD_UPDATE": "Threshold updated",
         "USER_BODY_METRIC_UPDATE": "Weight recorded",
         "COMPETITION_EVENT_MUTATION": "Competition updated"
-      }
+      },
+      "viewEntity": "View details"
     },
     "decision": {
       "rejectedTitle": "Not adopted",

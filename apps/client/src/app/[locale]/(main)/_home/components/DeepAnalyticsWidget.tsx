@@ -1,8 +1,12 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { useLocale } from "next-intl";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
+import { Button } from "@/components/ui/button";
+import { isCalendarDate } from "@shared/plan-calendar";
 import {
   Bar,
   BarChart,
@@ -72,7 +76,17 @@ const CURSOR_STYLE = {
   strokeWidth: 1,
 };
 
-function buildTimeForRange(range: AnalyticsRange): Time {
+function buildTimeForRange(
+  range: AnalyticsRange,
+  customRange?: { from: string; to: string } | null,
+): Time {
+  if (customRange) {
+    return {
+      mode: "range",
+      startDate: dayjs(customRange.from).startOf("day").toISOString(),
+      endDate: dayjs(customRange.to).endOf("day").toISOString(),
+    };
+  }
   const end = dayjs().endOf("day");
   if (range === "ytd") {
     return { mode: "year", year: end.format("YYYY") };
@@ -82,6 +96,72 @@ function buildTimeForRange(range: AnalyticsRange): Time {
     mode: "range",
     startDate: end.subtract(days - 1, "day").startOf("day").toISOString(),
     endDate: end.toISOString(),
+  };
+}
+
+function inferAnalyticsRangeFromDates(
+  from: string | undefined,
+  to: string | undefined,
+  fallback: AnalyticsRange,
+): AnalyticsRange {
+  if (!from || !to || !isCalendarDate(from) || !isCalendarDate(to) || from > to) {
+    return fallback;
+  }
+  const span = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+  if (!Number.isFinite(span)) return fallback;
+  if (span <= 45) return "30d";
+  if (span <= 120) return "90d";
+  return "ytd";
+}
+
+function useAnalyticsDateRange(
+  defaultRange: AnalyticsRange,
+  initialFrom?: string,
+  initialTo?: string,
+) {
+  const validCustom = useMemo(
+    () =>
+      initialFrom &&
+      initialTo &&
+      isCalendarDate(initialFrom) &&
+      isCalendarDate(initialTo) &&
+      initialFrom <= initialTo
+        ? { from: initialFrom, to: initialTo }
+        : null,
+    [initialFrom, initialTo],
+  );
+  const [range, setRangeState] = useState<AnalyticsRange>(() =>
+    inferAnalyticsRangeFromDates(initialFrom, initialTo, defaultRange),
+  );
+  const [customRange, setCustomRange] = useState<{
+    from: string;
+    to: string;
+  } | null>(validCustom);
+  const prevKeyRef = useRef(`${initialFrom ?? ""}|${initialTo ?? ""}`);
+
+  useEffect(() => {
+    const nextKey = `${initialFrom ?? ""}|${initialTo ?? ""}`;
+    if (prevKeyRef.current !== nextKey) {
+      prevKeyRef.current = nextKey;
+      setCustomRange(validCustom);
+      setRangeState(
+        inferAnalyticsRangeFromDates(initialFrom, initialTo, defaultRange),
+      );
+    }
+  }, [defaultRange, initialFrom, initialTo, validCustom]);
+
+  const setRange = (next: AnalyticsRange) => {
+    setCustomRange(null);
+    setRangeState(next);
+  };
+
+  return {
+    range,
+    setRange,
+    customRange,
+    customRangeLabel: customRange
+      ? `${customRange.from} – ${customRange.to}`
+      : undefined,
   };
 }
 
@@ -133,6 +213,9 @@ function AnalyticsCardShell({
   title,
   range,
   onRangeChange,
+  customRangeLabel,
+  highlighted,
+  onDismissFocus,
   zh,
   summaryItems,
   isLoading,
@@ -146,6 +229,9 @@ function AnalyticsCardShell({
   title: string;
   range: AnalyticsRange;
   onRangeChange: (next: AnalyticsRange) => void;
+  customRangeLabel?: string;
+  highlighted?: boolean;
+  onDismissFocus?: () => void;
   zh: boolean;
   summaryItems?: SummaryItem[];
   isLoading?: boolean;
@@ -161,16 +247,39 @@ function AnalyticsCardShell({
 
   return (
     <div
+      data-deep-link-focused={highlighted ? "true" : undefined}
+      data-deep-link-range={customRangeLabel ?? undefined}
       className={cn(
         "flex flex-col rounded-card bg-card p-3 shadow-card",
+        highlighted && "ring-2 ring-ring",
         containerHeightClassName,
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-body font-semibold tracking-tight text-foreground">
-          {title}
-        </span>
-        <RangePills value={range} onChange={onRangeChange} zh={zh} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 truncate text-body font-semibold tracking-tight text-foreground">
+            {title}
+          </span>
+          {customRangeLabel ? (
+            <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-muted-foreground">
+              {customRangeLabel}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <RangePills value={range} onChange={onRangeChange} zh={zh} />
+          {onDismissFocus ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-compact"
+              aria-label={zh ? "关闭筛选视图" : "Close focused view"}
+              onClick={onDismissFocus}
+            >
+              <HugeIcon icon={Cancel01Icon} className="size-3.5" aria-hidden="true" />
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {!isInitialLoading && summaryItems && summaryItems.length > 0 ? (
@@ -223,11 +332,32 @@ function AnalyticsCardShell({
   );
 }
 
-function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
-  const [range, setRange] = useState<AnalyticsRange>("30d");
+function PmcCombinedWidget({
+  title,
+  zh,
+  initialFrom,
+  initialTo,
+  highlighted,
+  onDismissFocus,
+}: {
+  title: string;
+  zh: boolean;
+  initialFrom?: string;
+  initialTo?: string;
+  highlighted?: boolean;
+  onDismissFocus?: () => void;
+}) {
+  const { range, setRange, customRange, customRangeLabel } =
+    useAnalyticsDateRange("30d", initialFrom, initialTo);
   const { colors } = useChartPalette();
 
   const { startDate, endDate } = useMemo(() => {
+    if (customRange) {
+      return {
+        startDate: dayjs(customRange.from).startOf("day").toISOString(),
+        endDate: dayjs(customRange.to).endOf("day").toISOString(),
+      };
+    }
     const end = dayjs().endOf("day");
     const start =
       range === "ytd"
@@ -237,7 +367,7 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
       startDate: start.toISOString(),
       endDate: end.toISOString(),
     };
-  }, [range]);
+  }, [customRange, range]);
 
   const { data, isLoading } = usePMCData({ startDate, endDate });
 
@@ -298,6 +428,9 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
       title={title}
       range={range}
       onRangeChange={setRange}
+      customRangeLabel={customRangeLabel}
+      highlighted={highlighted}
+      onDismissFocus={onDismissFocus}
       zh={zh}
       summaryItems={summaryItems}
       isLoading={isLoading}
@@ -336,13 +469,25 @@ function PowerCurveWidget({
   title,
   sportType,
   zh,
+  initialFrom,
+  initialTo,
+  highlighted,
+  onDismissFocus,
 }: {
   title: string;
   sportType: SportType;
   zh: boolean;
+  initialFrom?: string;
+  initialTo?: string;
+  highlighted?: boolean;
+  onDismissFocus?: () => void;
 }) {
-  const [range, setRange] = useState<AnalyticsRange>("90d");
-  const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
+  const { range, setRange, customRange, customRangeLabel } =
+    useAnalyticsDateRange("90d", initialFrom, initialTo);
+  const timeRanges = useMemo(
+    () => [buildTimeForRange(range, customRange)],
+    [customRange, range],
+  );
   const { data, isLoading } = usePowerDurationCurve(timeRanges, sportType);
 
   const row = data?.[0] as Record<string, unknown> | undefined;
@@ -371,6 +516,9 @@ function PowerCurveWidget({
       title={`${title} (W)`}
       range={range}
       onRangeChange={setRange}
+      customRangeLabel={customRangeLabel}
+      highlighted={highlighted}
+      onDismissFocus={onDismissFocus}
       zh={zh}
       summaryItems={summaryItems}
       isLoading={isLoading}
@@ -691,13 +839,25 @@ function PaceCurveWidget({
   title,
   sportType,
   zh,
+  initialFrom,
+  initialTo,
+  highlighted,
+  onDismissFocus,
 }: {
   title: string;
   sportType: SportType;
   zh: boolean;
+  initialFrom?: string;
+  initialTo?: string;
+  highlighted?: boolean;
+  onDismissFocus?: () => void;
 }) {
-  const [range, setRange] = useState<AnalyticsRange>("90d");
-  const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
+  const { range, setRange, customRange, customRangeLabel } =
+    useAnalyticsDateRange("90d", initialFrom, initialTo);
+  const timeRanges = useMemo(
+    () => [buildTimeForRange(range, customRange)],
+    [customRange, range],
+  );
   const resolvedSport: SportType = sportType === "all" ? "RUN" : sportType;
   const { data, isLoading } = usePaceDistanceCurve(timeRanges, resolvedSport);
 
@@ -751,6 +911,9 @@ function PaceCurveWidget({
       title={`${title} (${unit})`}
       range={range}
       onRangeChange={setRange}
+      customRangeLabel={customRangeLabel}
+      highlighted={highlighted}
+      onDismissFocus={onDismissFocus}
       zh={zh}
       summaryItems={summaryItems}
       isLoading={isLoading}
@@ -797,13 +960,25 @@ function HeartRateCurveWidget({
   title,
   sportType,
   zh,
+  initialFrom,
+  initialTo,
+  highlighted,
+  onDismissFocus,
 }: {
   title: string;
   sportType: SportType;
   zh: boolean;
+  initialFrom?: string;
+  initialTo?: string;
+  highlighted?: boolean;
+  onDismissFocus?: () => void;
 }) {
-  const [range, setRange] = useState<AnalyticsRange>("90d");
-  const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
+  const { range, setRange, customRange, customRangeLabel } =
+    useAnalyticsDateRange("90d", initialFrom, initialTo);
+  const timeRanges = useMemo(
+    () => [buildTimeForRange(range, customRange)],
+    [customRange, range],
+  );
   const { data, isLoading } = useHeartRateDurationCurve(timeRanges, sportType);
 
   const row = data?.[0] as Record<string, unknown> | undefined;
@@ -832,6 +1007,9 @@ function HeartRateCurveWidget({
       title={`${title} (bpm)`}
       range={range}
       onRangeChange={setRange}
+      customRangeLabel={customRangeLabel}
+      highlighted={highlighted}
+      onDismissFocus={onDismissFocus}
       zh={zh}
       summaryItems={summaryItems}
       isLoading={isLoading}
@@ -868,21 +1046,48 @@ export function DeepAnalyticsWidget({
   metricKey,
   sportType,
   title,
+  initialFrom,
+  initialTo,
+  sportOverride,
+  highlighted,
+  onDismissFocus,
 }: {
   metricKey: string;
   sportType?: HomeWidgetSportFilter;
   title: string;
+  initialFrom?: string;
+  initialTo?: string;
+  sportOverride?: SportType;
+  highlighted?: boolean;
+  onDismissFocus?: () => void;
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
-  const resolvedSport = (sportType ?? "all") as SportType;
+  const resolvedSport = (sportOverride ?? sportType ?? "all") as SportType;
 
   switch (metricKey) {
     case "pmcCombined":
-      return <PmcCombinedWidget title={title} zh={zh} />;
+      return (
+        <PmcCombinedWidget
+          title={title}
+          zh={zh}
+          initialFrom={initialFrom}
+          initialTo={initialTo}
+          highlighted={highlighted}
+          onDismissFocus={onDismissFocus}
+        />
+      );
     case "powerCurve":
       return (
-        <PowerCurveWidget title={title} sportType={resolvedSport} zh={zh} />
+        <PowerCurveWidget
+          title={title}
+          sportType={resolvedSport}
+          zh={zh}
+          initialFrom={initialFrom}
+          initialTo={initialTo}
+          highlighted={highlighted}
+          onDismissFocus={onDismissFocus}
+        />
       );
     case "maxPower":
       return (
@@ -898,7 +1103,15 @@ export function DeepAnalyticsWidget({
       );
     case "paceCurve":
       return (
-        <PaceCurveWidget title={title} sportType={resolvedSport} zh={zh} />
+        <PaceCurveWidget
+          title={title}
+          sportType={resolvedSport}
+          zh={zh}
+          initialFrom={initialFrom}
+          initialTo={initialTo}
+          highlighted={highlighted}
+          onDismissFocus={onDismissFocus}
+        />
       );
     case "heartRateCurve":
       return (
@@ -906,6 +1119,10 @@ export function DeepAnalyticsWidget({
           title={title}
           sportType={resolvedSport}
           zh={zh}
+          initialFrom={initialFrom}
+          initialTo={initialTo}
+          highlighted={highlighted}
+          onDismissFocus={onDismissFocus}
         />
       );
     default:

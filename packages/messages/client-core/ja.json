@@ -191,7 +191,8 @@
       "openCalendar": "トレーニングカレンダーを表示",
       "viewCalendar": "カレンダーを表示",
       "closePreview": "プレビューを閉じる",
-      "resizePreview": "会話とプレビューの幅を調整"
+      "resizePreview": "会話とプレビューの幅を調整",
+      "openFullPage": "フルページで開く"
     },
     "timeline": {
       "publicSummary": "分析の要約",
@@ -675,7 +676,8 @@
         "USER_THRESHOLD_UPDATE": "閾値を更新しました",
         "USER_BODY_METRIC_UPDATE": "体重を記録しました",
         "COMPETITION_EVENT_MUTATION": "大会を更新しました"
-      }
+      },
+      "viewEntity": "詳細を見る"
     },
     "decision": {
       "rejectedTitle": "不採用",

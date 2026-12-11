@@ -68,6 +68,7 @@ import {
 import { CoachSeedAutoStarter } from "./coach-seed-auto-starter";
 import { CoachThread, type CoachContainerSurface } from "./coach-thread";
 import { CoachConversationWorkspace } from "./coach-conversation-workspace";
+import { CoachMarkdownSessionIdContext } from "./coach-markdown";
 import {
   CoachConversationVariantContext,
   CoachInlineAskContext,
@@ -892,6 +893,7 @@ export function CoachRuntimeProvider({
     />
   );
   return (
+    <CoachMarkdownSessionIdContext.Provider value={sid || null}>
     <CoachChatProvider chat={runtime} onStopError={handleStopError}>
       <CoachConversationVariantContext.Provider value={variant}>
         <CoachPendingChangesEnabledContext.Provider
@@ -934,5 +936,6 @@ export function CoachRuntimeProvider({
         </CoachPendingChangesEnabledContext.Provider>
     </CoachConversationVariantContext.Provider>
   </CoachChatProvider>
+  </CoachMarkdownSessionIdContext.Provider>
   );
 }

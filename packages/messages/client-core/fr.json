@@ -186,7 +186,8 @@
       "openCalendar": "Voir le calendrier d’entraînement",
       "viewCalendar": "Voir le calendrier",
       "closePreview": "Fermer l’aperçu",
-      "resizePreview": "Ajuster la largeur de la conversation et de l’aperçu"
+      "resizePreview": "Ajuster la largeur de la conversation et de l’aperçu",
+      "openFullPage": "Ouvrir en pleine page"
     },
     "timeline": {
       "publicSummary": "Résumé de l’analyse",
@@ -675,7 +676,8 @@
         "USER_THRESHOLD_UPDATE": "Seuil mis à jour",
         "USER_BODY_METRIC_UPDATE": "Poids enregistré",
         "COMPETITION_EVENT_MUTATION": "Compétition mise à jour"
-      }
+      },
+      "viewEntity": "Voir les détails"
     },
     "decision": {
       "rejectedTitle": "Non retenu",

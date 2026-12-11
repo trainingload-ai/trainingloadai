@@ -203,6 +203,22 @@ vi.mock("@/app/[locale]/(main)/ai-coach/coach-runtime-provider", () => ({
         >
           Open adjustment
         </button>
+        <button
+          type="button"
+          onClick={() =>
+            openActivity?.(
+              {
+                kind: "plan_detail",
+                planId: "p1",
+                title: "Primary",
+                startDate: "2026-12-22",
+              },
+              "Primary",
+            )
+          }
+        >
+          Open plan detail with date
+        </button>
         <button type="button" onClick={() => openPlan?.("run-1")}>
           Open plan page
         </button>
@@ -245,6 +261,15 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
       }),
     ).toBe("/calendar");
 
+    expect(
+      resolveSidePanelEntityHref({
+        kind: "plan_detail",
+        planId: "p1",
+        title: "Primary",
+        startDate: "2026-12-21T00:00:00Z",
+      }),
+    ).toBe("/calendar?date=2026-12-21");
+
     expect(resolveSidePanelEntityHref({ kind: "athlete_overview" })).toBe(
       "/dashboard",
     );
@@ -264,8 +289,34 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
     expect(resolveSidePanelLocalHref({ kind: "fitness_metrics" })).toEqual({
       href: "/dashboard/fitness-metric",
     });
+    expect(
+      resolveSidePanelLocalHref({
+        kind: "training_zones",
+        tab: "pace",
+        sport: "RUN",
+      }),
+    ).toEqual({
+      href: "/account?zoneTab=pace&sport=RUN#zones",
+    });
     expect(resolveSidePanelLocalHref({ kind: "competitions" })).toEqual({
       href: "/competitions",
+    });
+    expect(
+      resolveSidePanelLocalHref({
+        kind: "competitions",
+        eventId: "ev-42",
+        year: "2027",
+      }),
+    ).toEqual({
+      href: "/competitions?eventId=ev-42&year=2027",
+    });
+    expect(resolveSidePanelLocalHref({ kind: "activities" })).toEqual({
+      href: "/activities",
+    });
+    expect(
+      resolveSidePanelLocalHref({ kind: "activities", hashId: "act/99" }),
+    ).toEqual({
+      href: "/activities/act%2F99",
     });
     expect(resolveSidePanelLocalHref({ kind: "athlete_memory" })).toEqual({
       href: "/account/athlete-memory",
@@ -338,6 +389,17 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
     window.history.pushState({}, "", "/zh/calendar");
     fireEvent.click(screen.getByRole("button", { name: "Open adjustment" }));
     expect(coachWorkspaceBridge.getState().focusDate).toBe("2026-12-16");
+    expect(routerPush).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open plan detail with date" }),
+    );
+    expect(coachWorkspaceBridge.getState().focusDate).toBe("2026-12-22");
+    expect(routerPush).not.toHaveBeenCalled();
+
+    coachWorkspaceBridge.setFocusDate(null);
+    fireEvent.click(screen.getByRole("button", { name: "Open plan page" }));
+    expect(coachWorkspaceBridge.getState().focusDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(routerPush).not.toHaveBeenCalled();
   });
 

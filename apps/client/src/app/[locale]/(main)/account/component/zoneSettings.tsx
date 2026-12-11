@@ -2,7 +2,8 @@
 
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/ui/confirmDialog";
@@ -15,9 +16,35 @@ import { resolveLthrForCalculation } from "@shared/lthr";
 
 export { BenchmarkType };
 
+function normalizeZoneTabParam(raw: string | null | undefined): ZONE_TYPES | null {
+  const clean = (raw ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (!clean) return null;
+  if (clean === "pace") return ZONE_TYPES.PACE;
+  if (clean === "heart_rate" || clean === "heartrate" || clean === "hr") {
+    return ZONE_TYPES.HEART_RATE;
+  }
+  if (clean === "power") return ZONE_TYPES.POWER;
+  return null;
+}
+
+function normalizeZoneSportParam(raw: string | null | undefined): SportType | null {
+  const clean = (raw ?? "").trim().toUpperCase();
+  if (clean === SportType.RUN) return SportType.RUN;
+  if (clean === SportType.CYCLING) return SportType.CYCLING;
+  if (clean === SportType.SWIM) return SportType.SWIM;
+  return null;
+}
+
 export function ZoneSettings() {
   const t = useTranslations("ZoneSettings");
-  const [activeTab, setActiveTab] = useState(ZONE_TYPES.POWER);
+  const searchParams = useSearchParams();
+  const urlTab = normalizeZoneTabParam(
+    searchParams?.get("zoneTab") ?? searchParams?.get("tab"),
+  );
+  const urlSport = normalizeZoneSportParam(searchParams?.get("sport"));
+  const [activeTab, setActiveTab] = useState<ZONE_TYPES>(
+    () => urlTab ?? ZONE_TYPES.POWER,
+  );
 
   // Dirty state management
   const [isDirty, setIsDirty] = useState(false);
@@ -31,8 +58,20 @@ export function ZoneSettings() {
   const [resetKey, setResetKey] = useState(0);
   const resetMutation = useResetUserZone();
   const [currentSportType, setCurrentSportType] = useState<SportType>(
-    SportType.CYCLING,
+    () => urlSport ?? SportType.CYCLING,
   );
+
+  useEffect(() => {
+    if (urlTab && !isDirty) {
+      setActiveTab(urlTab);
+    }
+  }, [urlTab, isDirty]);
+
+  useEffect(() => {
+    if (urlSport && !isDirty) {
+      setCurrentSportType(urlSport);
+    }
+  }, [urlSport, isDirty]);
 
   const handleTabChange = (value: string) => {
     if (isDirty) {
@@ -230,7 +269,7 @@ export function ZoneSettings() {
       <div className="rounded-md bg-neutral-100 p-3 dark:bg-muted/45">
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <ZoneEditor
-            key={`${activeTab}-${resetKey}`}
+            key={`${activeTab}-${urlSport ?? ""}-${resetKey}`}
             zoneType={activeTab}
             defaultSport={currentSportType}
             onDirtyChange={setIsDirty}

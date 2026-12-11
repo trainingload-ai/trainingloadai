@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { Suspense } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
@@ -9,6 +9,9 @@ import { useRouter } from "@/i18n/routing";
 import { useSimpleApiQuery } from "@/hooks/useApiQuery";
 import { apiFetch } from "@/lib/api";
 import { MetricHistoryPanel } from "../components/FitnessStatus/MetricHistoryDialog";
+import { isSlowMovingTrendMetricKey } from "../components/FitnessStatus/metric-history-chart-model";
+import type { RangeDays } from "../components/FitnessStatus/metric-history-chart-types";
+import { isCalendarDate } from "@shared/plan-calendar";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 
 type MetricKey =
@@ -41,7 +44,29 @@ const METRIC_KEYS: MetricKey[] = [
   "intensity",
 ];
 
-export default function FitnessMetricPage() {
+function resolveRangeDaysFromQuery(
+  metricKey: MetricKey,
+  fromParam: string | null | undefined,
+  toParam: string | null | undefined,
+): RangeDays | undefined {
+  const from = (fromParam ?? "").trim().slice(0, 10);
+  const to = (toParam ?? "").trim().slice(0, 10);
+  if (!isCalendarDate(from) || !isCalendarDate(to) || from > to) return undefined;
+  const span = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+  if (!Number.isFinite(span) || span <= 0) return undefined;
+  if (isSlowMovingTrendMetricKey(metricKey)) {
+    if (span <= 45) return "30";
+    if (span <= 120) return "90";
+    if (span <= 240) return "180";
+    return "365";
+  }
+  if (span <= 10) return "7";
+  if (span <= 21) return "14";
+  if (span <= 45) return "30";
+  return "60";
+}
+
+function FitnessMetricPageContent() {
   const t = useTranslations("dashboard.fitnessStatus");
   const locale = useLocale();
   const router = useRouter();
@@ -75,6 +100,20 @@ export default function FitnessMetricPage() {
   const metricKey: MetricKey = METRIC_KEYS.includes(normalizedMetricParam)
     ? normalizedMetricParam
     : "vo2Max";
+  const defaultRangeDays = resolveRangeDaysFromQuery(
+    metricKey,
+    searchParams?.get("from"),
+    searchParams?.get("to"),
+  );
+  const rawSportParam = (searchParams?.get("sport") ?? "").trim().toUpperCase();
+  const sportTypeOverride =
+    rawSportParam === "RUN" ||
+    rawSportParam === "CYCLING" ||
+    rawSportParam === "SWIM"
+      ? rawSportParam
+      : rawSportParam === "ALL"
+        ? "all"
+        : undefined;
 
   const { data: fitnessData } = useSimpleApiQuery(["fitness-status"], () =>
     apiFetch<FitnessStatusData>("/pmc/status"),
@@ -120,6 +159,8 @@ export default function FitnessMetricPage() {
         title={title}
         currentValue={currentValue}
         unit={unit}
+        defaultRangeDays={defaultRangeDays}
+        sportTypeOverride={sportTypeOverride}
         description={description}
         links={
           metricKey === "vo2Max"
@@ -140,5 +181,13 @@ export default function FitnessMetricPage() {
         containerClassName="min-h-0"
       />
     </div>
+  );
+}
+
+export default function FitnessMetricPage() {
+  return (
+    <Suspense fallback={null}>
+      <FitnessMetricPageContent />
+    </Suspense>
   );
 }

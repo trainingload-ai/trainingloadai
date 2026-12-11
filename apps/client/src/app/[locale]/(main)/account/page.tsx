@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 import { sectionStackClassName } from "@/components/ui/section-header";
 import { getTranslations } from "next-intl/server";
@@ -31,7 +32,9 @@ export default async function AccountPage() {
         <AutoUpdateSettings />
 
         <section id="zones" className="scroll-mt-16">
-          <DeferredZoneSettings />
+          <Suspense fallback={null}>
+            <DeferredZoneSettings />
+          </Suspense>
         </section>
 
         <section id="connections" className="scroll-mt-16">

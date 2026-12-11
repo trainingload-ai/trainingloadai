@@ -10,10 +10,12 @@ import {
   type Ref,
 } from "react";
 import { useTranslations } from "next-intl";
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { ArrowUpRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { Link } from "@/i18n/navigation";
 import type { PlanCalendarMoveImpact } from "@shared/plan-proposal";
 import type { CoachActivityView, CoachEntityView } from "@shared/ai-coach-schema";
+import type { CoachActivityPreviewView } from "./coach-activity-preview";
 import type { CoachMetricCardDeepLink } from "@shared/coach-metric-card";
 import type { TrainingAnalysisMeasure } from "@shared/training-visualization";
 import { Button } from "@/components/ui/button";
@@ -55,7 +57,7 @@ export const CoachPlanDraftPreviewContext = createContext<
 >(null);
 
 export const CoachActivityPreviewContext = createContext<
-  ((view: CoachActivityView | CoachEntityView, title: string) => void) | null
+  ((view: CoachActivityView | CoachActivityPreviewView | CoachEntityView, title: string) => void) | null
 >(null);
 
 export type CoachChartView = {
@@ -72,9 +74,19 @@ export type CoachLocalPreviewTarget =
   | { kind: "chart"; measure?: string; source?: string; date?: string }
   | { kind: "health"; date?: string }
   | { kind: "fitness_metrics" }
-  | { kind: "competitions"; eventId?: string }
+  | { kind: "training_zones"; tab?: "pace" | "heartRate" | "power"; sport?: string }
+  | { kind: "competitions"; eventId?: string; year?: string }
   | { kind: "athlete_memory" }
-  | { kind: "day_markers"; date?: string };
+  | { kind: "day_markers"; date?: string }
+  | { kind: "activities"; hashId?: string };
+
+export const CoachInternalLinkContext = createContext<
+  ((href: string) => void) | null
+>(null);
+
+export const CoachSidePanelDismissContext = createContext<(() => void) | null>(
+  null,
+);
 
 export const CoachChartPreviewContext = createContext<
   ((view: CoachChartView, title: string) => void) | null
@@ -217,6 +229,8 @@ type PreviewTab = {
   kind?: CoachCalendarArtifact["kind"];
   content: ReactNode;
   footer?: ReactNode;
+  fullPageHref?: string;
+  onFullPageClick?: () => void;
   lazy?: boolean;
   fillHeight?: boolean;
 };
@@ -265,6 +279,9 @@ export function CoachPreviewPanel({
     if (nextId)
       requestAnimationFrame(() => triggers.current.get(nextId)?.focus({ preventScroll: true }));
   };
+
+  const activeOrderedTab = ordered.find((tab) => tab.id === value) ?? ordered[0];
+  const openFullPageLabel = t("AiCoachPage.workspace.openFullPage");
 
   useEffect(() => {
     const scroller = viewport.current;
@@ -339,6 +356,26 @@ export function CoachPreviewPanel({
             ))}
           </div>
         </div>
+        {activeOrderedTab?.fullPageHref ? (
+          <Button
+            asChild
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="mb-1 h-8 shrink-0 gap-2 rounded-control px-2 text-caption text-muted-foreground hover:text-foreground"
+          >
+            <Link
+              href={activeOrderedTab.fullPageHref}
+              title={openFullPageLabel}
+              aria-label={openFullPageLabel}
+              data-coach-preview-open-full-page=""
+              onClick={activeOrderedTab.onFullPageClick}
+            >
+              <HugeIcon icon={ArrowUpRight01Icon} className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">{openFullPageLabel}</span>
+            </Link>
+          </Button>
+        ) : null}
         <Button
           type="button"
           variant="ghost"

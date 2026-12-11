@@ -14,17 +14,21 @@ import { CoachMarkdownSessionIdContext } from "@/app/[locale]/(main)/ai-coach/co
 import {
   CoachActivityPreviewContext,
   CoachChartPreviewContext,
+  CoachInternalLinkContext,
   CoachLocalPreviewContext,
   CoachPlanDraftPreviewContext,
   CoachPlanGenerationPreviewContext,
   CoachSchedulePreviewContext,
+  CoachSidePanelDismissContext,
   type CoachChartView,
   type CoachLocalPreviewTarget,
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
+import { calendarToday } from "@/app/[locale]/(main)/calendar/components/calendar-move-model";
 import type {
   CoachActivityView,
   CoachEntityView,
 } from "@shared/ai-coach-schema";
+import type { CoachActivityPreviewView } from "@/app/[locale]/(main)/ai-coach/coach-activity-preview";
 import type { CoachMetricCardDeepLink } from "@shared/coach-metric-card";
 import type { CoachRuntimeEntry } from "@/app/[locale]/(main)/ai-coach/coach-runtime-entry";
 import { isCalendarDate } from "@shared/plan-calendar";
@@ -35,7 +39,7 @@ import { useCoachPanel } from "./CoachPanelProvider";
 import { coachWorkspaceBridge } from "./coach-workspace-bridge";
 
 export function resolveSidePanelEntityHref(
-  view: CoachActivityView | CoachEntityView,
+  view: CoachActivityView | CoachActivityPreviewView | CoachEntityView,
 ): string {
   if (
     view.kind === "activity_detail" &&
@@ -48,7 +52,7 @@ export function resolveSidePanelEntityHref(
       : base;
   }
   if (view.kind === "plan_detail") {
-    return buildCalendarDateHref();
+    return buildCalendarDateHref(view.startDate ?? undefined);
   }
   if (view.kind === "athlete_overview") {
     return "/dashboard";
@@ -126,8 +130,16 @@ export function resolveSidePanelMetricCardHref(
       return { href: `/activities/stats${suffix}` };
     case "health":
       return { href: `/health${suffix}` };
-    case "fitness_metric":
+    case "fitness_metric": {
+      const zoneTab = deepLink.params?.zoneTab ?? (deepLink.params?.tab === "zones" ? "pace" : undefined);
+      if (zoneTab) {
+        const zoneParams = new URLSearchParams();
+        zoneParams.set("zoneTab", zoneTab);
+        if (deepLink.params?.sport) zoneParams.set("sport", deepLink.params.sport);
+        return { href: `/account?${zoneParams.toString()}#zones` };
+      }
       return { href: `/dashboard/fitness-metric${suffix}` };
+    }
     case "analysis":
       return { href: `/analysis${suffix}` };
     case "competitions":
@@ -177,15 +189,33 @@ export function resolveSidePanelLocalHref(
       };
     case "fitness_metrics":
       return { href: "/dashboard/fitness-metric" };
-    case "competitions":
-      return { href: "/competitions" };
+    case "training_zones": {
+      const params = new URLSearchParams();
+      if (target.tab) params.set("zoneTab", target.tab);
+      if (target.sport?.trim()) params.set("sport", target.sport.trim().toUpperCase());
+      const query = params.size > 0 ? `?${params.toString()}` : "";
+      return { href: `/account${query}#zones` };
+    }
+    case "competitions": {
+      const params = new URLSearchParams();
+      if (target.eventId?.trim()) params.set("eventId", target.eventId.trim());
+      if (target.year?.trim()) params.set("year", target.year.trim());
+      const query = params.size > 0 ? `?${params.toString()}` : "";
+      return { href: `/competitions${query}` };
+    }
     case "athlete_memory":
       return { href: "/account/athlete-memory" };
     case "day_markers":
       return {
         href: buildCalendarDateHref(target.date),
-        focusDate: target.date,
+        focusDate: isCalendarDate(target.date) ? target.date : undefined,
       };
+    case "activities": {
+      const hashId = target.hashId?.trim();
+      return {
+        href: hashId ? `/activities/${encodeURIComponent(hashId)}` : "/activities",
+      };
+    }
   }
 }
 
@@ -242,14 +272,18 @@ export default function CoachSidePanelRuntime({
 
   const openCalendarPage = useCallback(
     (date?: string) => {
-      const validDate = isCalendarDate(date) ? date : undefined;
-      if (validDate) {
-        coachWorkspaceBridge.setFocusDate(validDate);
-      }
-      closePanelIfNarrow();
+      const normalized =
+        typeof date === "string" ? date.trim().slice(0, 10) : undefined;
+      const validDate = isCalendarDate(normalized) ? normalized : undefined;
       const onCalendar =
         typeof window !== "undefined" &&
         window.location.pathname.replace(/\/$/, "").endsWith("/calendar");
+      if (validDate) {
+        coachWorkspaceBridge.setFocusDate(validDate);
+      } else if (onCalendar) {
+        coachWorkspaceBridge.setFocusDate(calendarToday());
+      }
+      closePanelIfNarrow();
       if (!onCalendar) {
         router.push(buildCalendarDateHref(validDate));
       }
@@ -258,9 +292,8 @@ export default function CoachSidePanelRuntime({
   );
 
   const openPlanPage = useCallback(() => {
-    closePanelIfNarrow();
-    router.push(buildCalendarDateHref());
-  }, [closePanelIfNarrow, router]);
+    openCalendarPage();
+  }, [openCalendarPage]);
 
   const schedulePreviewValue = useMemo(
     () => ({
@@ -276,11 +309,32 @@ export default function CoachSidePanelRuntime({
   );
 
   const openEntityPage = useCallback(
-    (view: CoachActivityView | CoachEntityView) => {
+    (view: CoachActivityView | CoachActivityPreviewView | CoachEntityView) => {
+      if (view.kind === "plan_detail") {
+        openCalendarPage(view.startDate ?? undefined);
+        return;
+      }
       closePanelIfNarrow();
       router.push(resolveSidePanelEntityHref(view));
     },
-    [closePanelIfNarrow, router],
+    [closePanelIfNarrow, openCalendarPage, router],
+  );
+
+  const navigateInternal = useCallback(
+    (href: string) => {
+      try {
+        const parsed = new URL(href, "http://localhost");
+        if (parsed.pathname.replace(/\/$/, "") === "/calendar") {
+          openCalendarPage(parsed.searchParams.get("date") ?? undefined);
+          return;
+        }
+      } catch {
+        // Fall through to client router push.
+      }
+      closePanelIfNarrow();
+      router.push(href);
+    },
+    [closePanelIfNarrow, openCalendarPage, router],
   );
 
   const openChartPage = useCallback(
@@ -337,33 +391,37 @@ export default function CoachSidePanelRuntime({
 
   return (
     <CoachMarkdownSessionIdContext.Provider value={sid}>
-      <CoachSchedulePreviewContext.Provider value={schedulePreviewValue}>
-        <CoachPlanDraftPreviewContext.Provider value={openDraftCalendarPage}>
-          <CoachPlanGenerationPreviewContext.Provider value={openPlanPage}>
-            <CoachActivityPreviewContext.Provider value={openEntityPage}>
-              <CoachChartPreviewContext.Provider value={openChartPage}>
-                <CoachLocalPreviewContext.Provider value={openLocalPage}>
-                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                    <CoachRuntimeProvider
-                      key={`${sid}:${panel.runtimeRevision ?? 0}`}
-                      sid={sid}
-                      initialMessages={initialMessages}
-                      variant="embedded"
-                      containerSurface="sidebar"
-                      enableUrlSeed={false}
-                      pendingChangesEnabled={visible}
-                      persistSid={onPersistSid}
-                      entry={entry}
-                      onConsumeEntry={panel.clearEntry}
-                      onPlanApplied={handlePlanApplied}
-                    />
-                  </div>
-                </CoachLocalPreviewContext.Provider>
-              </CoachChartPreviewContext.Provider>
-            </CoachActivityPreviewContext.Provider>
-          </CoachPlanGenerationPreviewContext.Provider>
-        </CoachPlanDraftPreviewContext.Provider>
-      </CoachSchedulePreviewContext.Provider>
+      <CoachSidePanelDismissContext.Provider value={closePanelIfNarrow}>
+      <CoachInternalLinkContext.Provider value={navigateInternal}>
+        <CoachSchedulePreviewContext.Provider value={schedulePreviewValue}>
+          <CoachPlanDraftPreviewContext.Provider value={openDraftCalendarPage}>
+            <CoachPlanGenerationPreviewContext.Provider value={openPlanPage}>
+              <CoachActivityPreviewContext.Provider value={openEntityPage}>
+                <CoachChartPreviewContext.Provider value={openChartPage}>
+                  <CoachLocalPreviewContext.Provider value={openLocalPage}>
+                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                      <CoachRuntimeProvider
+                        key={`${sid}:${panel.runtimeRevision ?? 0}`}
+                        sid={sid}
+                        initialMessages={initialMessages}
+                        variant="embedded"
+                        containerSurface="sidebar"
+                        enableUrlSeed={false}
+                        pendingChangesEnabled={visible}
+                        persistSid={onPersistSid}
+                        entry={entry}
+                        onConsumeEntry={panel.clearEntry}
+                        onPlanApplied={handlePlanApplied}
+                      />
+                    </div>
+                  </CoachLocalPreviewContext.Provider>
+                </CoachChartPreviewContext.Provider>
+              </CoachActivityPreviewContext.Provider>
+            </CoachPlanGenerationPreviewContext.Provider>
+          </CoachPlanDraftPreviewContext.Provider>
+        </CoachSchedulePreviewContext.Provider>
+      </CoachInternalLinkContext.Provider>
+      </CoachSidePanelDismissContext.Provider>
     </CoachMarkdownSessionIdContext.Provider>
   );
 }

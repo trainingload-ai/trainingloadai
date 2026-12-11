@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 
-export default function PowerRedirectPage() {
+function PowerRedirectContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -15,4 +15,12 @@ export default function PowerRedirectPage() {
   }, [router, searchParams]);
 
   return null;
+}
+
+export default function PowerRedirectPage() {
+  return (
+    <Suspense fallback={null}>
+      <PowerRedirectContent />
+    </Suspense>
+  );
 }

@@ -3,24 +3,229 @@
 import { Streamdown } from "streamdown";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
+import {
+  Copy01Icon,
+  LinkSquare02Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
+import { routing } from "@/i18n/routing";
+import { resolveActivityDetailSectionParam } from "@/lib/activity-detail-policy";
 import { useRuntimeEnvironment } from "@/hooks/use-runtime-environment";
 import {
   hasReviewComparison,
   ReviewReportMarkdown,
 } from "@/components/review-report-markdown";
+import {
+  AdaptiveDialog,
+  AdaptiveDialogContent,
+  AdaptiveDialogDescription,
+  AdaptiveDialogFooter,
+  AdaptiveDialogHeader,
+  AdaptiveDialogTitle,
+} from "@/components/ui/adaptive-dialog";
+import { Button } from "@/components/ui/button";
 import { COACH_ASSISTANT_PROSE_CLASS } from "./coach-assistant-prose";
 import { DesktopExternalLinkDialog } from "./desktop-external-link-dialog";
+import {
+  CoachActivityPreviewContext,
+  CoachInternalLinkContext,
+} from "./coach-preview-panel";
 
 import {
   createContext,
   memo,
+  useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useState,
   type ComponentProps,
+  type MouseEvent,
 } from "react";
 
 export const CoachMarkdownSessionIdContext = createContext<string | null>(null);
+
+const UNSAFE_SCHEME_RE = /^(?:javascript|vbscript|data|blob|file):/i;
+const LOCALE_LIST = [...routing.locales].sort((a, b) => b.length - a.length);
+
+export type ClassifiedCoachLink =
+  | { kind: "incomplete" }
+  | { kind: "unsafe" }
+  | { kind: "hash"; href: string }
+  | { kind: "internal"; appHref: string; rawHref: string }
+  | { kind: "external"; url: string };
+
+function stripLeadingLocalePrefix(pathname: string): string {
+  for (const locale of LOCALE_LIST) {
+    if (pathname === `/${locale}`) return "/";
+    if (pathname.startsWith(`/${locale}/`)) {
+      return pathname.slice(locale.length + 1);
+    }
+  }
+  return pathname;
+}
+
+type OriginConstructorLike = {
+  from: (candidate: string) => {
+    isSameOrigin: (other: unknown) => boolean;
+  };
+};
+
+function isSameOriginUrl(candidateUrl: string, baseOrigin: string): boolean {
+  try {
+    const OriginCtor = (
+      globalThis as unknown as { Origin?: OriginConstructorLike }
+    ).Origin;
+    if (OriginCtor && typeof OriginCtor.from === "function") {
+      return OriginCtor.from(candidateUrl).isSameOrigin(
+        OriginCtor.from(baseOrigin),
+      );
+    }
+    const candidate = new URL(candidateUrl);
+    const trusted = new URL(baseOrigin);
+    return (
+      candidate.origin !== "null" &&
+      trusted.origin !== "null" &&
+      candidate.origin === trusted.origin
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function classifyCoachMarkdownHref(
+  rawHref: string | undefined,
+  currentOrigin?: string,
+): ClassifiedCoachLink {
+  const trimmed = (rawHref ?? "").trim();
+  if (!trimmed || trimmed === "streamdown:incomplete-link") {
+    return { kind: "incomplete" };
+  }
+  if (UNSAFE_SCHEME_RE.test(trimmed)) {
+    return { kind: "unsafe" };
+  }
+  if (trimmed.startsWith("#")) {
+    return { kind: "hash", href: trimmed };
+  }
+  // Single-slash relative path (reject protocol-relative `//evil.com` and `/\evil.com`)
+  if (/^\/(?![/\\])/.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed, "http://localhost");
+      const normalizedPath = stripLeadingLocalePrefix(parsed.pathname);
+      return {
+        kind: "internal",
+        appHref: `${normalizedPath}${parsed.search}${parsed.hash}`,
+        rawHref: trimmed,
+      };
+    } catch {
+      return { kind: "unsafe" };
+    }
+  }
+  const baseOrigin =
+    currentOrigin ??
+    (typeof window !== "undefined" ? window.location.origin : undefined);
+  if (baseOrigin && isSameOriginUrl(trimmed, baseOrigin)) {
+    try {
+      const parsed = new URL(trimmed);
+      const normalizedPath = stripLeadingLocalePrefix(parsed.pathname);
+      return {
+        kind: "internal",
+        appHref: `${normalizedPath}${parsed.search}${parsed.hash}`,
+        rawHref: trimmed,
+      };
+    } catch {
+      return { kind: "unsafe" };
+    }
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return { kind: "external", url: trimmed };
+    }
+  } catch {
+    // Non-URL string
+  }
+  return { kind: "unsafe" };
+}
+
+function WebExternalLinkDialog({
+  url,
+  isOpen,
+  onClose,
+  onConfirm,
+}: {
+  url: string;
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const t = useTranslations("AiCoachPage.externalLink");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setCopied(false);
+  }, [isOpen, url]);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      // Ignore clipboard rejection in web modal.
+    }
+  };
+
+  return (
+    <AdaptiveDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <AdaptiveDialogContent
+        className="gap-4 bg-background"
+        desktopClassName="sm:max-w-lg"
+      >
+        <AdaptiveDialogHeader className="pr-6 text-left">
+          <AdaptiveDialogTitle className="text-base">
+            {t("title")}
+          </AdaptiveDialogTitle>
+          <AdaptiveDialogDescription className="text-sm leading-6">
+            {t("webDescription")}
+          </AdaptiveDialogDescription>
+        </AdaptiveDialogHeader>
+        <p className="break-all rounded-control bg-surface px-3 py-3 text-sm leading-6 text-foreground">
+          {url}
+        </p>
+        <AdaptiveDialogFooter className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr]">
+          <Button variant="outline" onClick={() => void handleCopy()}>
+            {copied ? (
+              <HugeIcon icon={Tick02Icon} data-icon="inline-start" />
+            ) : (
+              <HugeIcon icon={Copy01Icon} data-icon="inline-start" />
+            )}
+            {t(copied ? "copied" : "copy")}
+          </Button>
+          <Button
+            onClick={() => {
+              onConfirm();
+              onClose();
+            }}
+          >
+            <HugeIcon
+              icon={LinkSquare02Icon}
+              data-icon="inline-start"
+              aria-hidden="true"
+            />
+            {t("open")}
+          </Button>
+        </AdaptiveDialogFooter>
+      </AdaptiveDialogContent>
+    </AdaptiveDialog>
+  );
+}
 
 type CoachMarkdownProps = {
   children: string;
@@ -37,6 +242,8 @@ export const CoachMarkdown = memo(function CoachMarkdown({
   const sharedT = useTranslations("SharedUI");
   const { isDesktopSelfHost, desktop } = useRuntimeEnvironment();
   const contextSid = useContext(CoachMarkdownSessionIdContext);
+  const navigateInternal = useContext(CoachInternalLinkContext);
+  const openActivity = useContext(CoachActivityPreviewContext);
   const searchParams = useSearchParams();
   const effectiveSid = contextSid ?? searchParams?.get("sid") ?? "";
   const reviewSession = effectiveSid.startsWith("review-digest-");
@@ -75,6 +282,148 @@ export const CoachMarkdown = memo(function CoachMarkdown({
     }),
     [isDesktopSelfHost, openExternalLink],
   );
+
+  const handleInternalLink = useCallback(
+    (appHref: string) => {
+      if (navigateInternal) {
+        navigateInternal(appHref);
+        return true;
+      }
+      if (openActivity) {
+        try {
+          const parsed = new URL(appHref, "http://localhost");
+          const pathname = parsed.pathname.replace(/\/$/, "");
+          const match = pathname.match(/^\/activities\/([^/]+)$/);
+          if (match && match[1] !== "stats" && match[1] !== "search") {
+            const hashId = decodeURIComponent(match[1]);
+            const section =
+              resolveActivityDetailSectionParam(
+                parsed.searchParams.get("section"),
+              ) ?? "overview";
+            openActivity({ kind: "activity_detail", hashId, section }, hashId);
+            return true;
+          }
+        } catch {
+          // Ignore parse failure
+        }
+      }
+      return false;
+    },
+    [navigateInternal, openActivity],
+  );
+
+  const components = useMemo<ComponentProps<typeof Streamdown>["components"]>(
+    () => ({
+      a: function CoachMarkdownLink({
+        children: linkChildren,
+        className: linkClassName,
+        href,
+        node: _node,
+        ...rest
+      }) {
+        const [modalOpen, setModalOpen] = useState(false);
+        const classified = classifyCoachMarkdownHref(href);
+        const baseLinkClass = cn(
+          "wrap-anywhere font-medium text-primary underline",
+          linkClassName,
+        );
+
+        if (classified.kind === "incomplete") {
+          return (
+            <span
+              className={baseLinkClass}
+              data-incomplete="true"
+              data-streamdown="link"
+            >
+              {linkChildren}
+            </span>
+          );
+        }
+
+        if (classified.kind === "unsafe") {
+          return <span className="wrap-anywhere">{linkChildren}</span>;
+        }
+
+        if (classified.kind === "hash") {
+          return (
+            <a
+              {...rest}
+              href={classified.href}
+              className={baseLinkClass}
+              data-streamdown="link"
+            >
+              {linkChildren}
+            </a>
+          );
+        }
+
+        if (classified.kind === "internal") {
+          const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
+            if (
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey ||
+              event.button !== 0
+            ) {
+              return;
+            }
+            if (handleInternalLink(classified.appHref)) {
+              event.preventDefault();
+            }
+          };
+          return (
+            <a
+              {...rest}
+              href={classified.rawHref}
+              className={baseLinkClass}
+              data-coach-internal-link=""
+              data-streamdown="link"
+              onClick={onClick}
+            >
+              {linkChildren}
+            </a>
+          );
+        }
+
+        const externalUrl = classified.url;
+        return (
+          <>
+            <button
+              type="button"
+              className={cn("appearance-none text-left", baseLinkClass)}
+              data-streamdown="link"
+              onClick={() => setModalOpen(true)}
+            >
+              {linkChildren}
+            </button>
+            {isDesktopSelfHost ? (
+              <DesktopExternalLinkDialog
+                url={externalUrl}
+                isOpen={modalOpen}
+                onClose={() => setModalOpen(false)}
+                onConfirm={() => {
+                  window.open(externalUrl, "_blank", "noreferrer");
+                }}
+                openExternalLink={openExternalLink}
+              />
+            ) : (
+              <WebExternalLinkDialog
+                url={externalUrl}
+                isOpen={modalOpen}
+                onClose={() => setModalOpen(false)}
+                onConfirm={() => {
+                  window.open(externalUrl, "_blank", "noreferrer");
+                }}
+              />
+            )}
+          </>
+        );
+      },
+    }),
+    [handleInternalLink, isDesktopSelfHost, openExternalLink],
+  );
+
   if (!streaming && reviewSession && hasReviewComparison(children)) {
     return (
       <ReviewReportMarkdown
@@ -92,6 +441,7 @@ export const CoachMarkdown = memo(function CoachMarkdown({
       parseIncompleteMarkdown={streaming}
       translations={translations}
       linkSafety={linkSafety}
+      components={components}
     >
       {children}
     </Streamdown>

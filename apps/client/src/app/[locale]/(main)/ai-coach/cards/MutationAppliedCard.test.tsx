@@ -1,12 +1,16 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import zh from "../../../../../../../../packages/messages/client-core/zh.json";
 import en from "../../../../../../../../packages/messages/client-core/en.json";
 import {
   MutationAppliedCard,
+  resolveMutationEntityLink,
   type MutationAppliedToolResult,
 } from "./MutationAppliedCard";
+import { CoachSidePanelDismissContext } from "../coach-preview-panel";
+
+afterEach(cleanup);
 
 const result: MutationAppliedToolResult = {
   kind: "mutation_applied",
@@ -77,5 +81,79 @@ describe("localized lifecycle receipt", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.getByText("秋季合成骑行测试赛")).toBeVisible();
+  });
+
+  it("renders a direct entity navigation link for activity, health, and competition receipts without shell tabs", () => {
+    const dismiss = vi.fn();
+    const { rerender } = render(
+      <NextIntlClientProvider locale="zh" messages={zh}>
+        <CoachSidePanelDismissContext.Provider value={dismiss}>
+          <MutationAppliedCard
+            result={{
+              ...result,
+              type: "ACTIVITY_META_UPDATE",
+              riskTier: "LOW",
+              summary: 'Updated notes on "Morning Run".',
+              undoUntil: new Date(Date.now() + 30_000).toISOString(),
+              payload: { hashId: "act-999", description: "Felt smooth" },
+            }}
+          />
+        </CoachSidePanelDismissContext.Provider>
+      </NextIntlClientProvider>,
+    );
+
+    const link = screen.getByRole("link", { name: "查看详情" });
+    expect(link).toHaveAttribute("href", "/zh/activities/act-999");
+    expect(screen.getByRole("button", { name: "撤销" })).toBeVisible();
+    fireEvent.click(link);
+    expect(dismiss).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <NextIntlClientProvider locale="zh" messages={zh}>
+        <MutationAppliedCard
+          result={{
+            ...result,
+            type: "USER_BODY_METRIC_UPDATE",
+            riskTier: "LOW",
+            summary: "Recorded weight 68.5 kg",
+            undoUntil: null,
+            payload: { valueKg: 68.5, effectiveDate: "2026-12-10" },
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByRole("link", { name: "查看详情" })).toHaveAttribute(
+      "href",
+      "/zh/health?date=2026-12-10",
+    );
+
+    expect(
+      resolveMutationEntityLink({
+        type: "COMPETITION_EVENT_MUTATION",
+        payload: {
+          action: "CREATE",
+          event: { id: "ev-7", startDate: "2027-04-18", title: "Spring Half" },
+        },
+      }),
+    ).toEqual({ href: "/competitions?eventId=ev-7&year=2027" });
+  });
+
+  it("hides the entity link once the receipt is undone", () => {
+    render(
+      <NextIntlClientProvider locale="zh" messages={zh}>
+        <MutationAppliedCard
+          undone
+          result={{
+            ...result,
+            type: "ACTIVITY_SESSION_RPE",
+            riskTier: "LOW",
+            summary: "Saved session RPE 6",
+            undoUntil: null,
+            payload: { hashId: "act-123", sessionRpe: 6 },
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByRole("link", { name: "查看详情" })).toBeNull();
   });
 });

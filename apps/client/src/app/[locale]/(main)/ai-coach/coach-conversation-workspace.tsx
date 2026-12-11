@@ -1,20 +1,26 @@
 "use client";
 
-import { useMemo, useRef, type ComponentProps, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
 import { Calendar03Icon } from "@hugeicons/core-free-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { getActivePlan } from "@/api/plans";
 import { Button } from "@/components/ui/button";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { useRouter } from "@/i18n/navigation";
+import { resolveActivityDetailSectionParam } from "@/lib/activity-detail-policy";
+import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
+import { isCalendarDate } from "@shared/plan-calendar";
+import { coachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
 import { CalendarEditor } from "../calendar/components/calendar-editor";
 import { calendarToday } from "../calendar/components/calendar-move-model";
 import { CoachPlanGenerationCalendar } from "./coach-plan-generation-calendar";
 import { CoachPlanDraftCalendarPreview } from "./coach-plan-draft-calendar-preview";
 import {
   CoachConversationLayout,
+  CoachInternalLinkContext,
   CoachPlanDraftPreviewContext,
   CoachPlanGenerationPreviewContext,
   CoachPreviewPanel,
@@ -144,6 +150,8 @@ export function CoachConversationWorkspace({
 }) {
   const generationT = useTranslations("AiCoachPage.planGeneration");
   const workspaceT = useTranslations("AiCoachPage.workspace");
+  const activityDetailT = useTranslations("ActivityDetail");
+  const router = useRouter();
   const artifacts = useCoachCalendarArtifacts();
   const { data: activePlan } = useQuery({
     queryKey: queryKeys.plans.active(),
@@ -208,20 +216,69 @@ export function CoachConversationWorkspace({
     }
     workspace.openTab(calendarTargetKey);
   };
-  const openCalendar = (
-    kind:
-      | "schedule-calendar"
-      | "calendar-adjustment"
-      | "published-calendar"
-      | "plan-draft-calendar"
-      | "plan-generation-calendar",
-    id: string,
-    options?: { initialDate?: string; planId?: string },
-  ) => {
-    workspace.openFromCard(kind, id, options);
-  };
+  const openCalendar = useCallback(
+    (
+      kind:
+        | "schedule-calendar"
+        | "calendar-adjustment"
+        | "published-calendar"
+        | "plan-draft-calendar"
+        | "plan-generation-calendar",
+      id: string,
+      options?: { initialDate?: string; planId?: string },
+    ) => {
+      workspace.openFromCard(kind, id, options);
+    },
+    [workspace],
+  );
+
+  const navigateInternal = useCallback(
+    (href: string) => {
+      try {
+        const parsed = new URL(href, "http://localhost");
+        const pathname = parsed.pathname.replace(/\/$/, "");
+        const activityMatch = pathname.match(/^\/activities\/([^/]+)$/);
+        if (
+          activityMatch &&
+          activityMatch[1] !== "stats" &&
+          activityMatch[1] !== "search"
+        ) {
+          const hashId = decodeURIComponent(activityMatch[1]);
+          const section =
+            resolveActivityDetailSectionParam(
+              parsed.searchParams.get("section"),
+            ) ?? "overview";
+          read.openEntity(
+            { kind: "activity_detail", hashId, section },
+            activityDetailT("title"),
+          );
+          return;
+        }
+        if (pathname === "/calendar" && calendarTarget) {
+          const dateParam = parsed.searchParams.get("date") ?? undefined;
+          openCalendar(
+            "published-calendar",
+            calendarTarget.id,
+            {
+              initialDate: dateParam,
+              planId:
+                calendarTarget.kind === "published-calendar"
+                  ? calendarTarget.planId
+                  : undefined,
+            },
+          );
+          return;
+        }
+      } catch {
+        // Fall through to client router push.
+      }
+      router.push(href);
+    },
+    [activityDetailT, calendarTarget, openCalendar, read, router],
+  );
 
   return (
+    <CoachInternalLinkContext.Provider value={navigateInternal}>
     <CoachReadViewProvider read={read}>
       <CoachSchedulePreviewContext.Provider
         value={{
@@ -295,11 +352,35 @@ export function CoachConversationWorkspace({
                       ...workspace.tabs.map((artifact) => {
                         const key = calendarArtifactKey(artifact);
                         const focus = workspace.focusDates[key];
+                        const artifactDate =
+                          focus?.date ??
+                          (artifact.kind === "schedule-calendar"
+                            ? (artifact.presentation.rows.find(
+                                (row) => row.changeKind === "CHANGED",
+                              )?.scheduledDate ??
+                              artifact.presentation.range?.from)
+                            : artifact.kind === "published-calendar" ||
+                                artifact.kind === "calendar-adjustment"
+                              ? artifact.initialDate
+                              : artifact.kind === "plan-draft-calendar"
+                                ? artifact.draft.qualityContract?.startDate
+                                : undefined);
+                        const normalizedDate =
+                          typeof artifactDate === "string"
+                            ? artifactDate.trim().slice(0, 10)
+                            : undefined;
+                        const validDate = isCalendarDate(normalizedDate)
+                          ? normalizedDate
+                          : undefined;
                         return {
                           id: key,
                           kind: artifact.kind,
                           fillHeight:
                             artifact.kind === "plan-generation-calendar",
+                          fullPageHref: buildCalendarDateHref(validDate),
+                          onFullPageClick: validDate
+                            ? () => coachWorkspaceBridge.setFocusDate(validDate)
+                            : undefined,
                           label:
                             artifact.kind === "plan-generation-calendar"
                               ? generationT("title")
@@ -352,5 +433,6 @@ export function CoachConversationWorkspace({
         </CoachPlanDraftPreviewContext.Provider>
       </CoachSchedulePreviewContext.Provider>
     </CoachReadViewProvider>
+    </CoachInternalLinkContext.Provider>
   );
 }

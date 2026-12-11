@@ -57,6 +57,7 @@ import {
   CoachActivityPreviewContext,
   CoachConversationVariantContext,
   CoachLocalPreviewContext,
+  CoachSidePanelDismissContext,
 } from "./coach-preview-panel";
 import { CoachHealthCard } from "./coach-health-card";
 import { CoachMetricCard } from "./cards/CoachMetricCard";
@@ -316,8 +317,7 @@ function CoachPlanDetailCard({ view }: { view: Extract<CoachEntityView, { kind: 
 
 function CompetitionEventsCard({ payload }: { payload: unknown }) {
   const t = useTranslations("AiCoachPage.readCards.competitionEvents");
-  const openPreview = useContext(CoachLocalPreviewContext);
-  const id = useId();
+  const dismissSidePanel = useContext(CoachSidePanelDismissContext);
   const data = parseCoachCompetitionEvents(payload);
   if (!data) return <CoachInvalidStructuredCard />;
   const eventsList = data.events.length ? (
@@ -341,45 +341,13 @@ function CompetitionEventsCard({ payload }: { payload: unknown }) {
     <p className="text-sm text-muted-foreground">{t("empty")}</p>
   );
 
-  if (openPreview) {
-    const previewBody = (
-      <div className="space-y-3">
-        <p className="text-xs text-muted-foreground">
-          {data.startDate} — {data.endDate}
-        </p>
-        {eventsList}
-        {data.total > data.events.length ? (
-          <p className="text-xs text-muted-foreground">
-            {t("limited", { count: data.events.length, total: data.total })}
-          </p>
-        ) : null}
-      </div>
-    );
-    return (
-      <CoachPreviewCard
-        icon={Calendar03Icon}
-        title={t("title")}
-        subtitle={`${data.startDate} — ${data.endDate}`}
-        onOpen={() =>
-          openPreview(id, t("title"), previewBody, { kind: "competitions" })
-        }
-      >
-        {eventsList}
-        {data.total > data.events.length ? (
-          <p className="text-xs text-muted-foreground">
-            {t("limited", { count: data.events.length, total: data.total })}
-          </p>
-        ) : null}
-      </CoachPreviewCard>
-    );
-  }
-
   return (
-    <CoachCard
+    <CoachPreviewCard
+      icon={Calendar03Icon}
       title={t("title")}
       subtitle={`${data.startDate} — ${data.endDate}`}
-      icon={<HugeIcon icon={Calendar03Icon} />}
-      collapsible
+      href="/competitions"
+      onNavigate={() => dismissSidePanel?.()}
     >
       {eventsList}
       {data.total > data.events.length ? (
@@ -387,7 +355,7 @@ function CompetitionEventsCard({ payload }: { payload: unknown }) {
           {t("limited", { count: data.events.length, total: data.total })}
         </p>
       ) : null}
-    </CoachCard>
+    </CoachPreviewCard>
   );
 }
 
@@ -793,8 +761,7 @@ function PmcRangeCard({ payload }: { payload: unknown }) {
 
 function ProfileZonesCard({ payload }: { payload: unknown }) {
   const t = useTranslations("AiCoachPage.readCards.profileZones");
-  const openPreview = useContext(CoachLocalPreviewContext);
-  const id = useId();
+  const dismissSidePanel = useContext(CoachSidePanelDismissContext);
   const o = asRecord(payload);
   if (!o || o.kind !== "profile_zones") return null;
   const za = asRecord(o.zoneAvailability);
@@ -810,30 +777,14 @@ function ProfileZonesCard({ payload }: { payload: unknown }) {
     { label: t("maxHr"), value: String(o.maxHeartRate ?? "—") },
     ...(o.cp != null ? [{ label: "CP", value: String(o.cp) }] : []),
   ];
-  const body = (
-    <div className="space-y-3">
-      <CoachPreviewMetrics items={metricItems} />
-      <ul className="flex flex-wrap gap-2">
-        {available.map(({ label, enabled }) => {
-          const icon = enabled ? CheckmarkCircle02Icon : RemoveCircleIcon;
-          return (
-            <li key={label} className={cn("inline-flex items-center gap-2 rounded-control px-2 py-1 text-xs",
-              enabled ? "bg-success-soft text-success" : "bg-surface text-muted-foreground")}>
-              <HugeIcon icon={icon} size={13} role="img" aria-label={enabled ? "✓" : "—"} />
-              {label}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
   return (
     <CoachPreviewCard
       icon={DashboardSpeed01Icon} title={t("title")}
       subtitle={[o.timezone, o.heartRateZoneModel]
         .filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
         .join(" · ")}
-      onOpen={openPreview ? () => openPreview(id, t("title"), body, { kind: "fitness_metrics" }) : undefined}
+      href="/dashboard/fitness-metric"
+      onNavigate={() => dismissSidePanel?.()}
     >
       <CoachPreviewMetrics items={metricItems} />
       <ul className="flex flex-wrap gap-2">

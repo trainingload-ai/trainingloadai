@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  ArrowUpRight01Icon,
   CheckmarkCircle02Icon,
   Loading03Icon,
   RotateLeft01Icon,
@@ -16,6 +17,11 @@ import {
   type CoachActionType,
   undoCoachAction,
 } from "@/api/ai-coach";
+import { Link } from "@/i18n/navigation";
+import { buildCalendarDateHref } from "@/lib/calendar-navigation";
+import { isCalendarDate } from "@shared/plan-calendar";
+import { coachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
+import { CoachSidePanelDismissContext } from "../coach-preview-panel";
 import { CoachCard } from "./CoachCard";
 
 /**
@@ -117,6 +123,7 @@ export function MutationAppliedCard({
   dense,
 }: MutationAppliedCardProps) {
   const t = useTranslations("AiCoachPage.mutationApplied");
+  const dismissSidePanel = React.useContext(CoachSidePanelDismissContext);
   const remaining = useUndoCountdown(result.undoUntil);
   const [localUndone, setLocalUndone] = React.useState(false);
   const [isUndoing, setIsUndoing] = React.useState(false);
@@ -131,6 +138,10 @@ export function MutationAppliedCard({
         .filter(Boolean)
         .join(" · ")
     : (competitionTitle ?? result.summary);
+  const entityLink = React.useMemo(
+    () => (isUndone ? null : resolveMutationEntityLink(result)),
+    [isUndone, result],
+  );
 
   const handleUndo = React.useCallback(async () => {
     if (!canUndo) return;
@@ -176,22 +187,53 @@ export function MutationAppliedCard({
       headerRight={headerRight}
       dense={dense}
       footer={
-        canUndo ? (
-          <Button
-            type="button"
-            variant="ghost"
-            className="bg-card"
-            size="sm"
-            disabled={isUndoing}
-            onClick={handleUndo}
-          >
-            {isUndoing ? (
-              <HugeIcon icon={Loading03Icon} className="mr-2 size-4 animate-spin" />
-            ) : (
-              <HugeIcon icon={RotateLeft01Icon} className="mr-2 size-4" />
-            )}
-            {isUndoing ? t("undoing") : t("undoButton")}
-          </Button>
+        canUndo || entityLink ? (
+          <>
+            {entityLink ? (
+              <Button
+                asChild
+                type="button"
+                variant="ghost"
+                className="bg-card"
+                size="sm"
+              >
+                <Link
+                  href={entityLink.href}
+                  data-mutation-entity-link=""
+                  onClick={() => {
+                    if (entityLink.focusDate) {
+                      coachWorkspaceBridge.setFocusDate(entityLink.focusDate);
+                    }
+                    dismissSidePanel?.();
+                  }}
+                >
+                  {t("viewEntity")}
+                  <HugeIcon
+                    icon={ArrowUpRight01Icon}
+                    className="ml-2 size-3.5"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </Button>
+            ) : null}
+            {canUndo ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="bg-card"
+                size="sm"
+                disabled={isUndoing}
+                onClick={handleUndo}
+              >
+                {isUndoing ? (
+                  <HugeIcon icon={Loading03Icon} className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <HugeIcon icon={RotateLeft01Icon} className="mr-2 size-4" />
+                )}
+                {isUndoing ? t("undoing") : t("undoButton")}
+              </Button>
+            ) : null}
+          </>
         ) : null
       }
     >
@@ -243,4 +285,94 @@ export function getCompetitionReceiptTitle(
       )?.[1]
       ?.trim() || null
   );
+}
+
+function asPayloadRecord(payload: unknown): Record<string, unknown> | null {
+  return payload && typeof payload === "object" && !Array.isArray(payload)
+    ? (payload as Record<string, unknown>)
+    : null;
+}
+
+function readStringField(
+  record: Record<string, unknown> | null,
+  ...keys: string[]
+): string | undefined {
+  if (!record) return undefined;
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return undefined;
+}
+
+export function resolveMutationEntityLink(
+  result: Pick<MutationAppliedToolResult, "type" | "payload">,
+): { href: string; focusDate?: string } | null {
+  const payload = asPayloadRecord(result.payload);
+  const hashId = readStringField(payload, "hashId", "activityHashId");
+
+  if (
+    hashId &&
+    (result.type === "ACTIVITY_META_UPDATE" ||
+      result.type === "ACTIVITY_SESSION_RPE" ||
+      result.type === "ACTIVITY_LINK" ||
+      result.type === "ACTIVITY_UNLINK")
+  ) {
+    return { href: `/activities/${encodeURIComponent(hashId)}` };
+  }
+
+  if (result.type === "USER_BODY_METRIC_UPDATE") {
+    const rawDate = readStringField(payload, "effectiveDate", "date")?.slice(0, 10);
+    const date = isCalendarDate(rawDate) ? rawDate : undefined;
+    return {
+      href: date ? `/health?date=${encodeURIComponent(date)}` : "/health",
+    };
+  }
+
+  if (result.type === "USER_THRESHOLD_UPDATE") {
+    return { href: "/dashboard/fitness-metric" };
+  }
+
+  if (result.type === "COMPETITION_EVENT_MUTATION") {
+    const action = readStringField(payload, "action")?.toUpperCase();
+    if (action === "DELETE") return null;
+    const event = asPayloadRecord(payload?.event);
+    const eventId =
+      readStringField(event, "id") ?? readStringField(payload, "eventId");
+    const startDate =
+      readStringField(event, "startDate") ??
+      readStringField(payload, "startDate");
+    const year =
+      startDate && /^\d{4}-/.test(startDate) ? startDate.slice(0, 4) : undefined;
+    const params = new URLSearchParams();
+    if (eventId) params.set("eventId", eventId);
+    if (year) params.set("year", year);
+    const query = params.size > 0 ? `?${params.toString()}` : "";
+    return { href: `/competitions${query}` };
+  }
+
+  if (
+    result.type === "PLAN_WORKOUT_ADD" ||
+    result.type === "PLAN_WORKOUT_UPDATE" ||
+    result.type === "PLAN_WORKOUT_STATUS" ||
+    result.type === "PLAN_SHIFT" ||
+    result.type === "PLAN_LIFECYCLE"
+  ) {
+    const rawDate = readStringField(
+      payload,
+      "scheduledDate",
+      "date",
+      "startDate",
+    )?.slice(0, 10);
+    const date = isCalendarDate(rawDate) ? rawDate : undefined;
+    const planId = readStringField(payload, "planId");
+    if (date || planId) {
+      return {
+        href: buildCalendarDateHref(date),
+        focusDate: date,
+      };
+    }
+  }
+
+  return null;
 }

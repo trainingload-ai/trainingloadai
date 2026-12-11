@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   DndContext,
@@ -55,6 +55,7 @@ import { SportZonesWidget } from "./SportZonesWidget";
 import { RightColumnStatWidget } from "./RightColumnStatWidget";
 import { ThresholdMetricWidget } from "./ThresholdMetricWidget";
 import { DeepAnalyticsWidget } from "./DeepAnalyticsWidget";
+import type { HomeMetricDeepLink } from "../home-metric-deeplink";
 import {
   HomeWorkbenchWidgetPickerDialog,
   resolveHomeSectionDisplayTitle,
@@ -564,6 +565,8 @@ export function HomeWorkbenchSections({
   renderWeeklyLoad,
   singleColumn = false,
   disableInlineEditing = false,
+  metricDeepLink = null,
+  onDismissMetricDeepLink,
 }: {
   column: HomeWorkbenchColumn;
   sections: HomeWorkbenchSection[];
@@ -576,8 +579,18 @@ export function HomeWorkbenchSections({
   renderUploadTraining?: () => React.ReactNode;
   singleColumn?: boolean;
   disableInlineEditing?: boolean;
+  metricDeepLink?: HomeMetricDeepLink | null;
+  onDismissMetricDeepLink?: () => void;
 }) {
   const effectiveEditing = workbench.isEditing && !disableInlineEditing;
+  const focusedDeepLinkRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!metricDeepLink) return;
+    focusedDeepLinkRef.current?.scrollIntoView?.({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [metricDeepLink]);
   const locale = useLocale();
   const zh = locale.startsWith("zh");
   const tSections = useTranslations("V2HomePage.workbenchSections");
@@ -689,15 +702,30 @@ export function HomeWorkbenchSections({
             sportType={widget.sportType}
           />
         );
-      case "deep_analytics":
+      case "deep_analytics": {
         if (!widget.metricKey) return null;
-        return (
+        const isDeepLinkMatch =
+          metricDeepLink?.widgetKey === widget.metricKey;
+        const node = (
           <DeepAnalyticsWidget
             metricKey={widget.metricKey}
             sportType={widget.sportType}
             title={widgetTitle}
+            initialFrom={isDeepLinkMatch ? metricDeepLink?.from : undefined}
+            initialTo={isDeepLinkMatch ? metricDeepLink?.to : undefined}
+            sportOverride={isDeepLinkMatch ? metricDeepLink?.sport : undefined}
+            highlighted={isDeepLinkMatch}
+            onDismissFocus={isDeepLinkMatch ? onDismissMetricDeepLink : undefined}
           />
         );
+        return isDeepLinkMatch ? (
+          <div ref={focusedDeepLinkRef} data-deep-link-section={metricDeepLink.section}>
+            {node}
+          </div>
+        ) : (
+          node
+        );
+      }
       case "sport_zones":
         if (!widget.metricKey) return null;
         return (

@@ -1,3 +1,4 @@
+import { useContext } from "react";
 import {
   act,
   fireEvent,
@@ -14,6 +15,7 @@ import { CoachChatProvider, useCoachActions, useCoachThread } from "./coach-chat
 import { CoachMessageList } from "./coach-run-timeline";
 import { CoachTurnRetryContext } from "./coach-turn-retry-context";
 import { CoachRuntimeProvider } from "./coach-runtime-provider";
+import { CoachMarkdownSessionIdContext } from "./coach-markdown";
 import {
   hasRunningCoachRun,
   hasServerTranscriptChanged,
@@ -605,6 +607,34 @@ describe("P1-4 non-sticky intent and P1-9 reconnect / focus recovery", () => {
     );
     expect(screen.getByTestId("msg-texts").textContent).toContain(
       "刚完成的最新回复",
+    );
+  });
+
+  it("134-P2-4: uniformly mounts CoachMarkdownSessionIdContext with the runtime sid", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    function SidProbe() {
+      const markdownSid = useContext(CoachMarkdownSessionIdContext);
+      return <div data-testid="markdown-sid">{markdownSid ?? ""}</div>;
+    }
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <CoachRuntimeProvider
+            sid="review-digest-2026-12-11"
+            initialMessages={[]}
+            enableUrlSeed={false}
+          >
+            <SidProbe />
+          </CoachRuntimeProvider>
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId("markdown-sid").textContent).toBe(
+      "review-digest-2026-12-11",
     );
   });
 });

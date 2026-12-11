@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import { DeferredMount } from "@/components/deferred-mount";
 import { useSelfHostSessionPolicy } from "@/api/self-host-bootstrap";
 
@@ -45,6 +47,23 @@ const AccountDeleteSection = dynamic(
 );
 
 export function DeferredZoneSettings() {
+  const searchParams = useSearchParams();
+  const hasZoneDeepLink = Boolean(
+    searchParams?.get("zoneTab") ||
+      searchParams?.get("tab") ||
+      (typeof window !== "undefined" && window.location.hash === "#zones"),
+  );
+
+  useEffect(() => {
+    if (!hasZoneDeepLink || typeof document === "undefined") return;
+    const section = document.getElementById("zones");
+    section?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [hasZoneDeepLink]);
+
+  if (hasZoneDeepLink) {
+    return <ZoneSettings />;
+  }
+
   return (
     <DeferredMount
       rootMargin="480px 0px"

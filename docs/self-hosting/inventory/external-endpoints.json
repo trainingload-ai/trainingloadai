@@ -1499,6 +1499,22 @@
       "url": "http://localhost",
       "references": [
         {
+          "file": "apps/client/src/app/[locale]/(main)/ai-coach/coach-conversation-workspace.tsx",
+          "line": 238
+        },
+        {
+          "file": "apps/client/src/app/[locale]/(main)/ai-coach/coach-markdown.tsx",
+          "line": 115
+        },
+        {
+          "file": "apps/client/src/app/[locale]/(main)/ai-coach/coach-markdown.tsx",
+          "line": 294
+        },
+        {
+          "file": "apps/client/src/components/coach-panel/CoachSidePanelRuntime.tsx",
+          "line": 326
+        },
+        {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
           "line": 26
         }
@@ -3650,11 +3666,11 @@
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/dashboard/fitness-metric/page.tsx",
-          "line": 129
+          "line": 170
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/dashboard/fitness-metric/page.tsx",
-          "line": 135
+          "line": 176
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/home-demo/metric-history/demo-fixtures.ts",

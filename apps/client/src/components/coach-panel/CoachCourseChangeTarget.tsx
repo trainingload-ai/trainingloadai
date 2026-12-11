@@ -36,6 +36,7 @@ import { CalendarWorkoutPreviewDetails } from "@/app/[locale]/(main)/calendar/co
 import { calendarWorkingDraftQueryOptions } from "@/app/[locale]/(main)/calendar/components/use-calendar-working-draft";
 import { coachWorkspaceBridge } from "./coach-workspace-bridge";
 import { useCoachPanel } from "./CoachPanelProvider";
+import { CoachSchedulePreviewContext } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
 
 type CourseTarget = { id: string; date: string; side: "before" | "after" };
 const CourseDetailContext = createContext<
@@ -248,6 +249,7 @@ export function CoachCourseChangeTarget({
   "aria-label"?: string;
 }) {
   const open = useContext(CourseDetailContext);
+  const schedulePreview = useContext(CoachSchedulePreviewContext);
   const panel = useCoachPanel();
   const desktop = usePcViewport();
   const contentId = useId();
@@ -270,7 +272,13 @@ export function CoachCourseChangeTarget({
             type="button"
             onClick={() => open({ id: workoutId, date, side })}
           />
-        ) : (
+        ) : open && schedulePreview?.openPublishedCalendar ? (
+          <button
+            {...control}
+            type="button"
+            onClick={() => schedulePreview.openPublishedCalendar?.("", date)}
+          />
+        ) : open ? null : (
           <Link
             {...control}
             href={buildCalendarDateHref(date)}

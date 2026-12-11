@@ -3,6 +3,7 @@
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import type { ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 export function CoachPreviewCard({
@@ -11,6 +12,8 @@ export function CoachPreviewCard({
   icon,
   actionLabel,
   onOpen,
+  href,
+  onNavigate,
   children,
   actions,
   disabled = false,
@@ -22,18 +25,21 @@ export function CoachPreviewCard({
   icon: HugeIconData;
   actionLabel?: string;
   onOpen?: () => void;
+  href?: string;
+  onNavigate?: () => void;
   children?: ReactNode;
   actions?: ReactNode;
   disabled?: boolean;
   actionsClassName?: string;
   trailingValue?: ReactNode;
 }) {
+  const interactive = Boolean((onOpen || href) && !disabled);
   return (
     <article
       className={cn(
         "relative w-full min-w-0 rounded-card bg-card px-4 py-3 shadow-card transition-colors",
         children ? "space-y-2" : "",
-        onOpen && !disabled && "hover:bg-muted/60",
+        interactive && "hover:bg-muted/60",
       )}
     >
       <header className="flex items-center gap-2">
@@ -57,6 +63,17 @@ export function CoachPreviewCard({
                     <span className="sr-only"> · {actionLabel}</span>
                   ) : null}
                 </button>
+              ) : href && !disabled ? (
+                <Link
+                  href={href}
+                  onClick={onNavigate}
+                  className="text-start after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                >
+                  {title}
+                  {actionLabel ? (
+                    <span className="sr-only"> · {actionLabel}</span>
+                  ) : null}
+                </Link>
               ) : (
                 title
               )}
@@ -73,7 +90,7 @@ export function CoachPreviewCard({
             {trailingValue}
           </div>
         ) : null}
-        {onOpen && !disabled ? (
+        {interactive ? (
           <HugeIcon
             icon={ArrowRight01Icon}
             aria-hidden

@@ -1,9 +1,18 @@
 "use client";
 
-import { useContext } from "react";
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { useContext, useState } from "react";
+import dynamic from "next/dynamic";
+import { ArrowUpRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import type { ActivityDetailSection } from "@/lib/activity-detail-policy";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type {
   ActivityDeleteProposalPayload,
   AthleteMemoryProposalPayload,
@@ -14,11 +23,19 @@ import type {
 } from "@shared/coach-pending-proposal";
 import { Button } from "@/components/ui/button";
 import {
-  CoachActivityPreviewContext,
+  CoachConversationVariantContext,
   CoachLocalPreviewContext,
   type CoachLocalPreviewTarget,
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
+import { resolveSidePanelLocalHref } from "./CoachSidePanelRuntime";
+import { coachWorkspaceBridge } from "./coach-workspace-bridge";
 import { cn } from "@/lib/utils";
+
+const ActivityPreview = dynamic(() =>
+  import("@/app/[locale]/(main)/ai-coach/coach-activity-preview").then(
+    (module) => module.CoachActivityPreview,
+  ),
+);
 
 type BadgeTone = "add" | "update" | "delete" | "neutral";
 
@@ -285,22 +302,34 @@ function ActivityDeleteProposalDrawer({
   summary: string;
 }) {
   const t = useTranslations("CalendarMove.workingDraft");
+  const [section, setSection] = useState<ActivityDetailSection>("overview");
+  const hashId = payload.hashId?.trim();
   return (
     <div className="space-y-4 text-sm">
-      <div className="space-y-1">
-        <p className="font-medium text-foreground">
-          {payload.activityName || summary}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {[payload.activityDate, payload.sportType].filter(Boolean).join(" · ")}
-        </p>
-      </div>
       <p
-        role="note"
-        className="rounded-control bg-destructive-soft p-3 text-caption text-destructive"
+        role="alert"
+        data-activity-delete-warning=""
+        className="rounded-control bg-destructive-soft p-3 text-caption font-medium text-destructive"
       >
         {t("proposalDeleteWarning")}
       </p>
+      {hashId ? (
+        <ActivityPreview
+          view={{ kind: "activity_detail", hashId, section }}
+          onSectionChange={setSection}
+        />
+      ) : (
+        <div className="space-y-1">
+          <p className="font-medium text-foreground">
+            {payload.activityName || summary}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {[payload.activityDate, payload.sportType]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -389,7 +418,15 @@ function summarizeProposal(
           .filter(Boolean)
           .join(" · "),
         drawerTitle: t("groupCompetitions"),
-        target: { kind: "competitions", eventId: payload.eventId },
+        target: {
+          kind: "competitions",
+          eventId: payload.eventId,
+          year:
+            typeof payload.startDate === "string" &&
+            /^\d{4}-/.test(payload.startDate)
+              ? payload.startDate.slice(0, 4)
+              : undefined,
+        },
       };
     }
     case "athlete_memory_update": {
@@ -420,7 +457,10 @@ function summarizeProposal(
           .filter(Boolean)
           .join(" · "),
         drawerTitle: t("groupActivities"),
-        target: null,
+        target: {
+          kind: "activities",
+          hashId: payload.hashId?.trim() || undefined,
+        },
       };
     }
   }
@@ -436,9 +476,20 @@ export function CoachPendingProposalList({
   onWithdraw: (proposalId: string) => void;
 }) {
   const t = useTranslations("CalendarMove.workingDraft");
+  const workspaceT = useTranslations("AiCoachPage.workspace");
   const schedule = useTranslations("CalendarSchedule.types");
+  const variant = useContext(CoachConversationVariantContext);
   const openLocal = useContext(CoachLocalPreviewContext);
-  const openActivity = useContext(CoachActivityPreviewContext);
+  const [dialogProposalId, setDialogProposalId] = useState<string | null>(null);
+  const activeDialogProposal = dialogProposalId
+    ? proposals.find((proposal) => proposal.id === dialogProposalId) ?? null
+    : null;
+  const activeDialogInfo = activeDialogProposal
+    ? summarizeProposal(activeDialogProposal, t, schedule)
+    : null;
+  const activeDialogLink = activeDialogInfo?.target
+    ? resolveSidePanelLocalHref(activeDialogInfo.target)
+    : null;
 
   const renderDrawer = (proposal: CoachPendingEntityProposal) => {
     switch (proposal.payload.kind) {
@@ -476,37 +527,27 @@ export function CoachPendingProposalList({
   };
 
   return (
+    <>
     <ul className="space-y-2">
       {proposals.map((proposal) => {
         const info = summarizeProposal(proposal, t, schedule);
-        const canInspect =
-          proposal.payload.kind === "activity_delete"
-            ? Boolean(openActivity || openLocal)
-            : Boolean(openLocal);
+        const isHeavyActivityDelete =
+          proposal.payload.kind === "activity_delete" &&
+          Boolean(proposal.payload.hashId?.trim());
+        const useCompactDialog =
+          variant === "page" && !isHeavyActivityDelete;
+        const canInspect = useCompactDialog || Boolean(openLocal);
 
         const handleOpen = () => {
-          if (proposal.payload.kind === "activity_delete") {
-            if (openActivity && proposal.payload.hashId) {
-              openActivity(
-                {
-                  kind: "activity_detail",
-                  hashId: proposal.payload.hashId,
-                  section: "overview",
-                },
-                info.title,
-              );
-              return;
-            }
-            openLocal?.(
-              `pending-proposal:${proposal.id}`,
-              info.drawerTitle,
-              renderDrawer(proposal),
-            );
+          if (useCompactDialog) {
+            setDialogProposalId(proposal.id);
             return;
           }
           openLocal?.(
             `pending-proposal:${proposal.id}`,
-            info.drawerTitle,
+            proposal.payload.kind === "activity_delete"
+              ? info.title
+              : info.drawerTitle,
             renderDrawer(proposal),
             info.target ?? undefined,
           );
@@ -581,5 +622,77 @@ export function CoachPendingProposalList({
         );
       })}
     </ul>
+    {variant === "page" ? (
+      <Dialog
+        open={Boolean(activeDialogProposal)}
+        onOpenChange={(open) => {
+          if (!open) setDialogProposalId(null);
+        }}
+      >
+        <DialogContent
+          desktopLayout="workspace"
+          showFallbackTitle={false}
+          aria-describedby={undefined}
+          data-coach-proposal-dialog=""
+          className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-overlay bg-popover p-0 shadow-popover sm:max-w-lg"
+        >
+          {activeDialogProposal && activeDialogInfo ? (
+            <>
+              <DialogHeader className="shrink-0 px-5 pb-3 pt-4 pr-12 text-left">
+                <DialogTitle className="text-base font-semibold">
+                  {activeDialogInfo.drawerTitle}
+                </DialogTitle>
+              </DialogHeader>
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
+                {renderDrawer(activeDialogProposal)}
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 bg-popover px-5 py-3 shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)] dark:shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.32)]">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={withdrawDisabled}
+                  onClick={() => {
+                    onWithdraw(activeDialogProposal.id);
+                    setDialogProposalId(null);
+                  }}
+                >
+                  {t("undo")}
+                </Button>
+                {activeDialogLink ? (
+                  <Button
+                    asChild
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="gap-2"
+                  >
+                    <Link
+                      href={activeDialogLink.href}
+                      onClick={() => {
+                        if (activeDialogLink.focusDate) {
+                          coachWorkspaceBridge.setFocusDate(
+                            activeDialogLink.focusDate,
+                          );
+                        }
+                        setDialogProposalId(null);
+                      }}
+                    >
+                      <span>{workspaceT("openFullPage")}</span>
+                      <HugeIcon
+                        icon={ArrowUpRight01Icon}
+                        className="size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </Button>
+                ) : null}
+              </div>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    ) : null}
+    </>
   );
 }

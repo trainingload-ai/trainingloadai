@@ -191,7 +191,8 @@
       "openCalendar": "查看課表",
       "viewCalendar": "查看行事曆",
       "closePreview": "關閉預覽",
-      "resizePreview": "調整對話和預覽寬度"
+      "resizePreview": "調整對話和預覽寬度",
+      "openFullPage": "在完整頁面開啟"
     },
     "timeline": {
       "publicSummary": "思路摘要",
@@ -675,7 +676,8 @@
         "USER_THRESHOLD_UPDATE": "已更新閾值",
         "USER_BODY_METRIC_UPDATE": "已記錄體重",
         "COMPETITION_EVENT_MUTATION": "已更新賽事"
-      }
+      },
+      "viewEntity": "查看詳情"
     },
     "decision": {
       "rejectedTitle": "未採用",

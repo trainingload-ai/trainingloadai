@@ -191,7 +191,8 @@
       "openCalendar": "훈련 캘린더 보기",
       "viewCalendar": "캘린더 보기",
       "closePreview": "미리보기 닫기",
-      "resizePreview": "대화와 미리보기 너비 조절"
+      "resizePreview": "대화와 미리보기 너비 조절",
+      "openFullPage": "전체 페이지에서 열기"
     },
     "timeline": {
       "publicSummary": "분석 요약",
@@ -675,7 +676,8 @@
         "USER_THRESHOLD_UPDATE": "임계값이 업데이트되었습니다.",
         "USER_BODY_METRIC_UPDATE": "체중이 기록되었습니다.",
         "COMPETITION_EVENT_MUTATION": "대회가 업데이트되었습니다."
-      }
+      },
+      "viewEntity": "자세히 보기"
     },
     "decision": {
       "rejectedTitle": "미채택",

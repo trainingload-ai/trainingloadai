@@ -2,9 +2,10 @@
 
 import { cn } from "@/lib/utils";
 import { SectionHeader, sectionStackClassName, sectionTitleSpacingClassName } from "@/components/ui/section-header";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { isCalendarDate } from "@shared/plan-calendar";
 import { useHealthOverview, useHealthObservations } from "@/api/health-data";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
@@ -20,18 +21,57 @@ const metrics = [
   "HYDRATION_ML",
   "SKIN_TEMPERATURE_DELTA_C",
 ] as const;
+function normalizeHealthMetricParam(raw: string | null | undefined): string | null {
+  const clean = (raw ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (!clean) return null;
+  if (clean === "blood_pressure" || clean === "bloodpressure" || clean === "bp") {
+    return "BLOOD_PRESSURE";
+  }
+  if (clean === "breathing" || clean === "breathing_variation") {
+    return "BREATHING_VARIATION";
+  }
+  if (clean === "hydration" || clean === "hydration_ml" || clean === "water") {
+    return "HYDRATION_ML";
+  }
+  if (clean === "skin_temperature" || clean === "skin_temperature_delta_c" || clean === "skin_temp") {
+    return "SKIN_TEMPERATURE_DELTA_C";
+  }
+  if (clean === "calories" || clean === "dietary_energy" || clean === "dietary_energy_kcal") {
+    return "DIETARY_ENERGY_KCAL";
+  }
+  if (clean === "carbs" || clean === "dietary_carbohydrate_g") {
+    return "DIETARY_CARBOHYDRATE_G";
+  }
+  if (clean === "fat" || clean === "dietary_fat_g") {
+    return "DIETARY_FAT_G";
+  }
+  if (clean === "protein" || clean === "dietary_protein_g") {
+    return "DIETARY_PROTEIN_G";
+  }
+  return clean.toUpperCase();
+}
+
 export function HealthRecordsPage() {
   const t = useTranslations("HealthRecords"),
     locale = useLocale(),
     searchParams = useSearchParams();
   useSetPageTitle(t("title"));
+  const rawFromParam = searchParams?.get("from")?.trim().slice(0, 10) ?? null;
+  const rawToParam = searchParams?.get("to")?.trim().slice(0, 10) ?? null;
+  const rawDateParam = searchParams?.get("date")?.trim().slice(0, 10) ?? null;
+  const validFrom = isCalendarDate(rawFromParam) ? rawFromParam : null;
+  const validTo = isCalendarDate(rawToParam) ? rawToParam : null;
+  const validDate = isCalendarDate(rawDateParam) ? rawDateParam : null;
+  const targetEndDate = validTo ?? validDate ?? undefined;
+  const focusedMetric = useMemo(
+    () => normalizeHealthMetricParam(searchParams?.get("metric")),
+    [searchParams],
+  );
+  const queryKey = `${validFrom ?? ""}|${validTo ?? ""}|${validDate ?? ""}|${focusedMetric ?? ""}`;
   const initialDays = useMemo(() => {
-    const fromParam = searchParams?.get("from") ?? null;
-    const toParam = searchParams?.get("to") ?? null;
-    const dateParam = searchParams?.get("date") ?? null;
-    if (fromParam && toParam) {
+    if (validFrom && validTo) {
       const span =
-        Math.round((Date.parse(toParam) - Date.parse(fromParam)) / 86_400_000) +
+        Math.round((Date.parse(validTo) - Date.parse(validFrom)) / 86_400_000) +
         1;
       if (Number.isFinite(span)) {
         if (span <= 1) return 1;
@@ -39,22 +79,51 @@ export function HealthRecordsPage() {
         return 30;
       }
     }
-    if (dateParam && !fromParam) return 1;
+    if (validDate && !validFrom) return 1;
     return 7;
-  }, [searchParams]);
+  }, [validDate, validFrom, validTo]);
   const [days, setDays] = useState(initialDays),
-    [expanded, setExpanded] = useState(false),
-    daily = useHealthOverview(30),
+    [manualRangeOverride, setManualRangeOverride] = useState(false),
+    [expanded, setExpanded] = useState(false);
+  const prevQueryKeyRef = useRef(queryKey);
+  useEffect(() => {
+    if (prevQueryKeyRef.current !== queryKey) {
+      prevQueryKeyRef.current = queryKey;
+      setDays(initialDays);
+      setManualRangeOverride(false);
+      setExpanded(false);
+    }
+  }, [initialDays, queryKey]);
+
+  const daily = useHealthOverview(30, targetEndDate),
     demo = usePublicDemo();
   const observations = useHealthObservations(
     days,
-    daily.data?.endDate,
+    targetEndDate ?? daily.data?.endDate,
     !demo.active,
   );
+  const bloodPressureSectionRef = useRef<HTMLElement>(null);
+  const breathingSectionRef = useRef<HTMLElement>(null);
+  const quantitiesSectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!focusedMetric) return;
+    const targetEl =
+      focusedMetric === "BLOOD_PRESSURE"
+        ? bloodPressureSectionRef.current
+        : focusedMetric === "BREATHING_VARIATION"
+          ? breathingSectionRef.current
+          : quantitiesSectionRef.current;
+    targetEl?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [focusedMetric]);
   const quantityRows = useMemo(() => {
     const rows = daily.data?.days ?? [];
-    return rows
-      .slice(-days)
+    const scopedDays =
+      !manualRangeOverride && validFrom && validTo
+        ? rows.filter((day) => day.date >= validFrom && day.date <= validTo)
+        : !manualRangeOverride && validDate && days === 1
+          ? rows.filter((day) => day.date === validDate)
+          : rows.slice(-days);
+    return scopedDays
       .flatMap((day) =>
         day.metrics
           .filter((metric) =>
@@ -63,7 +132,7 @@ export function HealthRecordsPage() {
           .map((metric) => ({ ...metric, date: day.date })),
       )
       .reverse();
-  }, [daily.data?.days, days]);
+  }, [daily.data?.days, days, manualRangeOverride, validDate, validFrom, validTo]);
   const readings = observations.data?.items ?? [],
     blood = readings.filter((row) => row.kind === "BLOOD_PRESSURE"),
     reports = observations.data?.reports ?? [];
@@ -98,15 +167,28 @@ export function HealthRecordsPage() {
   const rowsClass =
     "grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-control px-2 py-3 transition-colors hover:bg-muted/60";
   return (
-    <main className={cn("mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 pb-24 pc:p-6 pc:pt-0", sectionStackClassName)}>
+    <main
+      data-health-focus-date={targetEndDate ?? undefined}
+      data-health-focus-metric={focusedMetric ?? undefined}
+      className={cn("mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 pb-24 pc:p-6 pc:pt-0", sectionStackClassName)}
+    >
       <header className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", sectionTitleSpacingClassName)}>
         <div>
           <h1 className="text-lg font-semibold">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
+          {!manualRangeOverride && (validFrom || validDate) ? (
+            <p
+              data-health-active-range=""
+              className="mt-2 inline-flex items-center rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-foreground"
+            >
+              {validFrom && validTo ? `${validFrom} – ${validTo}` : (validDate ?? validFrom)}
+            </p>
+          ) : null}
         </div>
         <Tabs
           value={String(days)}
           onValueChange={(value) => {
+            setManualRangeOverride(true);
             setDays(Number(value));
             setExpanded(false);
           }}
@@ -120,7 +202,7 @@ export function HealthRecordsPage() {
           </TabsList>
         </Tabs>
       </header>
-      <section className="flex flex-col">
+      <section ref={quantitiesSectionRef} className="flex flex-col">
         <SectionHeader title={t("quantities")} />
         <div className="flex flex-col gap-2">
           {daily.isPending ? (
@@ -134,7 +216,14 @@ export function HealthRecordsPage() {
           ) : quantityRows.length ? (
             <div className="space-y-1 rounded-card bg-card p-3 shadow-card">
               {quantityRows.slice(0, expanded ? 180 : 12).map((row) => (
-                <div key={row.date + row.type} className={rowsClass}>
+                <div
+                  key={row.date + row.type}
+                  data-highlighted-metric={focusedMetric === row.type ? "true" : undefined}
+                  className={cn(
+                    rowsClass,
+                    focusedMetric === row.type && "bg-muted/70 ring-1 ring-ring",
+                  )}
+                >
                   <div className="min-w-0">
                     <p className="text-sm">{t(`metrics.${row.type}`)}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -168,7 +257,11 @@ export function HealthRecordsPage() {
       </section>
       {!demo.active && (
         <>
-          <section className="flex flex-col">
+          <section
+            ref={bloodPressureSectionRef}
+            data-highlighted-metric={focusedMetric === "BLOOD_PRESSURE" ? "true" : undefined}
+            className="flex flex-col"
+          >
             <SectionHeader title={t("bloodPressure")} />
             <div className="flex flex-col gap-2">
               {observations.isPending ? (
@@ -232,7 +325,11 @@ export function HealthRecordsPage() {
               )}
             </div>
           </section>
-          <section className="flex flex-col">
+          <section
+            ref={breathingSectionRef}
+            data-highlighted-metric={focusedMetric === "BREATHING_VARIATION" ? "true" : undefined}
+            className="flex flex-col"
+          >
             <SectionHeader title={t("breathing")} />
             <div className="flex flex-col gap-2">
               <p className="text-xs text-muted-foreground">{t("breathingHint")}</p>

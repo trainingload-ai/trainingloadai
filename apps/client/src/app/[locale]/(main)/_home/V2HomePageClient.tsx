@@ -38,7 +38,8 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import { useSearchParams } from "next/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { PlanCreateLauncher } from "@/components/plan/plan-create-launcher";
 import dayjs from "dayjs";
 import { toast } from "sonner";
@@ -101,6 +102,8 @@ import {
   HomeEditModeContentGuard,
   HomeWorkbenchSections,
 } from "./components/HomeWorkbenchLeftSections";
+import { DeepAnalyticsWidget } from "./components/DeepAnalyticsWidget";
+import { parseHomeMetricDeepLink } from "./home-metric-deeplink";
 import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
 
 type TranslateFn = ReturnType<typeof useTranslations>;
@@ -1261,6 +1264,51 @@ function HomeTwoColumnSection({
   workbench: ReturnType<typeof useHomeWorkbenchConfig>;
 }) {
   const isMobileViewport = useMobileViewport();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const tWidgets = useTranslations("V2HomePage.workbenchWidgets");
+  const metricDeepLink = useMemo(
+    () => parseHomeMetricDeepLink(searchParams),
+    [searchParams],
+  );
+  const dismissMetricDeepLink = useCallback(() => {
+    router.replace("/");
+  }, [router]);
+  const hasDeepLinkWidgetInWorkbench = useMemo(() => {
+    if (!metricDeepLink) return false;
+    return [
+      ...workbench.config.leftSections,
+      ...workbench.config.rightSections,
+    ].some((section) =>
+      section.widgets.some(
+        (widget) =>
+          widget.type === "deep_analytics" &&
+          widget.metricKey === metricDeepLink.widgetKey,
+      ),
+    );
+  }, [metricDeepLink, workbench.config.leftSections, workbench.config.rightSections]);
+  const standaloneDeepLinkNode =
+    metricDeepLink && !hasDeepLinkWidgetInWorkbench ? (
+      <section
+        data-deep-link-standalone=""
+        data-deep-link-section={metricDeepLink.section}
+      >
+        <DeepAnalyticsWidget
+          metricKey={metricDeepLink.widgetKey}
+          sportType={metricDeepLink.sport}
+          sportOverride={metricDeepLink.sport}
+          initialFrom={metricDeepLink.from}
+          initialTo={metricDeepLink.to}
+          highlighted
+          onDismissFocus={dismissMetricDeepLink}
+          title={
+            tWidgets.has(metricDeepLink.widgetKey)
+              ? tWidgets(metricDeepLink.widgetKey)
+              : metricDeepLink.section.toUpperCase()
+          }
+        />
+      </section>
+    ) : null;
 
   const renderWeeklyLoad = () => (
     <DeferredMount fallback={<WeeklyLoadCardSkeleton />}>
@@ -1317,6 +1365,7 @@ function HomeTwoColumnSection({
 
       {isMobileViewport === true ? (
         <div className="flex flex-col gap-2 sm:gap-3">
+          {standaloneDeepLinkNode}
           {suggestionNode ? (
             <section className="relative">
               <HomeEditModeContentGuard isEditing={workbench.isEditing}>
@@ -1329,6 +1378,8 @@ function HomeTwoColumnSection({
             sections={workbench.config.leftSections}
             workbench={workbench}
             renderWeeklyLoad={renderWeeklyLoad}
+            metricDeepLink={metricDeepLink}
+            onDismissMetricDeepLink={dismissMetricDeepLink}
             singleColumn
             disableInlineEditing
           />
@@ -1336,6 +1387,8 @@ function HomeTwoColumnSection({
             column="right"
             sections={workbench.config.rightSections}
             workbench={workbench}
+            metricDeepLink={metricDeepLink}
+            onDismissMetricDeepLink={dismissMetricDeepLink}
             singleColumn
             disableInlineEditing
           />
@@ -1343,6 +1396,7 @@ function HomeTwoColumnSection({
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_320px] md:items-start">
           <main className="flex min-h-0 min-w-0 flex-col gap-3">
+            {standaloneDeepLinkNode}
             {suggestionNode ? (
               <section className="relative">
                 <HomeEditModeContentGuard isEditing={workbench.isEditing}>
@@ -1358,6 +1412,8 @@ function HomeTwoColumnSection({
               renderTodayTraining={renderTodayTraining}
               renderSummaryShortcuts={renderSummaryShortcuts}
               renderRecentActivities={renderRecentActivities}
+              metricDeepLink={metricDeepLink}
+              onDismissMetricDeepLink={dismissMetricDeepLink}
             />
           </main>
           <aside className="flex min-h-0 min-w-0 flex-col gap-3">
@@ -1368,6 +1424,8 @@ function HomeTwoColumnSection({
               renderCurrentState={renderCurrentState}
               renderRecentActivities={renderRecentActivities}
               renderUploadTraining={renderUploadTraining}
+              metricDeepLink={metricDeepLink}
+              onDismissMetricDeepLink={dismissMetricDeepLink}
             />
           </aside>
         </div>
