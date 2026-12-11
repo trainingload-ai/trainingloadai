@@ -363,11 +363,9 @@ export function StrengthExerciseEditor({
           <Button
             type="button"
             variant="outline"
-            size={mobile ? "dialog-action" : "default"}
+            size={mobile ? "dialog-action" : "sm"}
             className={
-              mobile
-                ? "sm:h-11 sm:min-h-11 sm:text-base"
-                : "h-9 rounded-control px-4 text-body font-medium"
+              mobile ? "sm:h-11 sm:min-h-11 sm:text-base" : "font-medium"
             }
             disabled={preset?.pending}
             onClick={onClose}
@@ -376,11 +374,11 @@ export function StrengthExerciseEditor({
           </Button>
           <Button
             type="submit"
-            size={mobile ? "dialog-action" : "default"}
+            size={mobile ? "dialog-action" : "sm"}
             className={
               mobile
                 ? "flex-1 sm:h-11 sm:min-h-11 sm:text-base"
-                : "h-9 rounded-control px-4 text-body font-medium"
+                : "font-medium"
             }
             disabled={
               Boolean(preset?.pending) || (!preset && !draft.name.trim())

@@ -520,7 +520,7 @@ export function ImportBatchProgressDialog({
             size="dialog-action"
             className={cn(
               adaptiveDialogFooterActionButtonClassName,
-              "w-full flex-none sm:w-full",
+              "w-full flex-none pc:w-auto",
             )}
             onClick={() => onOpenChange(false)}
           >

@@ -77,6 +77,7 @@ export default function SetupPage() {
       {status.isError ? (
         <Button
           variant="outline"
+          size="control"
           className="w-full"
           onClick={() => void status.refetch()}
         >
@@ -97,7 +98,7 @@ export default function SetupPage() {
           <p role="alert" className="text-sm text-muted-foreground">
             {t("localSessionFailed")}
           </p>
-          <Button className="w-full" onClick={() => void enter()}>
+          <Button size="control" className="w-full" onClick={() => void enter()}>
             {t("localSessionRetry")}
           </Button>
         </div>

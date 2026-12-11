@@ -66,6 +66,7 @@ export function DateTimePicker({ form, field }: DatePickerProps) {
           <FormControl>
             <Button
               variant={"outline"}
+              size="control"
               className={cn(
                 "w-full pl-3 text-left font-normal",
                 !field.value && "text-muted-foreground"
@@ -100,7 +101,7 @@ export function DateTimePicker({ form, field }: DatePickerProps) {
                   ).map((hour) => (
                     <Button
                       key={hour}
-                      size="icon"
+                      size="icon-sm"
                       variant={
                         field.value &&
                         field.value.getHours() % (use24HourFormat ? 24 : 12) ===
@@ -122,7 +123,7 @@ export function DateTimePicker({ form, field }: DatePickerProps) {
                   {Array.from({ length: 12 }, (_, i) => i * 5).map((minute) => (
                     <Button
                       key={minute}
-                      size="icon"
+                      size="icon-sm"
                       variant={
                         field.value && field.value.getMinutes() === minute
                           ? "default"

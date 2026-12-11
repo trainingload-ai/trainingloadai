@@ -156,7 +156,7 @@ export function ActivitySelectorModal({
                 <Button
                   type="button"
                   variant="outline"
-                  size="default"
+                  size="control"
                   className="w-full justify-between"
                   onClick={() => setSportTypeOpen(true)}
                 >

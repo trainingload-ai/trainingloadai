@@ -185,10 +185,10 @@ const Overview = React.memo(() => {
                         key={metricKey}
                         type="button"
                         className={cn(
-                          "h-9 rounded-md transition-all duration-200 ease-out flex items-center overflow-hidden whitespace-nowrap",
+                          "h-8 rounded-md transition-all duration-200 ease-out flex items-center overflow-hidden whitespace-nowrap",
                           isActive
                             ? "flex-1 min-w-0 justify-center gap-2 px-3 bg-background text-foreground"
-                            : "w-9 justify-center bg-transparent text-muted-foreground hover:bg-neutral-200 dark:hover:bg-muted",
+                            : "w-8 justify-center bg-transparent text-muted-foreground hover:bg-neutral-200 dark:hover:bg-muted",
                         )}
                         onClick={() => setSelectedStat(metricKey, "")}
                         aria-pressed={isActive}

@@ -394,9 +394,9 @@ function TopBarComponent({
                 onOpenChange={setMobileAccountMenuOpen}
               >
                 <DropdownMenuTrigger
-                  className="flex h-9 w-auto items-center justify-center gap-1 rounded-full px-2"
+                  className="flex h-8 w-auto items-center justify-center gap-1 rounded-full px-2"
                   variant="ghost"
-                  size="icon"
+                  size="icon-sm"
                   aria-label={t("account")}
                 >
                   <DeploymentAccountBadge compact />

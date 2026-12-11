@@ -448,7 +448,7 @@ export function PowerProfile({
           </div>
         </div>
         <Button
-          size="touch"
+          size="touch-sm"
           className="w-full"
           onClick={() => router.push("/account")}
         >

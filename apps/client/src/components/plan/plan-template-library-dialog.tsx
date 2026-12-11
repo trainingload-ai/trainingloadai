@@ -485,7 +485,7 @@ export function PlanTemplateLibraryDialog({
                       type="button"
                       onClick={() => setGoal(tab.goal)}
                       className={cn(
-                        "h-9 rounded-control px-3 text-caption font-medium transition-colors",
+                        "h-8 rounded-control px-3 text-caption font-medium transition-colors",
                         active
                           ? "bg-primary text-primary-foreground"
                           : "bg-surface text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -949,8 +949,8 @@ export function PlanTemplateLibraryDialog({
               <Button
                 type="button"
                 variant="secondary"
-                size="default"
-                className="h-9 px-4 text-body font-medium dark:hover:bg-surface-pressed"
+                size="sm"
+                className="font-medium dark:hover:bg-surface-pressed"
                 onClick={handleCustomizeWithAi}
               >
                 {zh
@@ -960,14 +960,14 @@ export function PlanTemplateLibraryDialog({
               <Button
                 type="button"
                 variant="default"
-                size="default"
+                size="sm"
                 disabled={
                   !daysValid ||
                   importMutation.isPending ||
                   isTemplateUpdating ||
                   template.slug !== selectedSlug
                 }
-                className="h-9 gap-2 px-4 text-body font-medium"
+                className="gap-2 font-medium"
                 onClick={() => importMutation.mutate()}
               >
                 {importMutation.isPending ? (

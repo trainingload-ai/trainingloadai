@@ -55,6 +55,7 @@ export function CompetitionTimePicker({
         <Button
           type="button"
           variant="outline"
+          size="control"
           className="w-full justify-start font-normal text-muted-foreground"
           onClick={() => onChange("07:00")}
         >

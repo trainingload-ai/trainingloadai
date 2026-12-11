@@ -61,6 +61,7 @@ export function CalendarHeader() {
           <FilterEvents />
           <MotionButton
             variant="outline"
+            size="sm"
             onClick={() => setView("agenda")}
             asChild
             variants={buttonHover}
@@ -80,6 +81,7 @@ export function CalendarHeader() {
           </MotionButton>
           <ButtonGroup className="flex">
             <MotionButton
+              size="sm"
               aria-label={t("viewByDay")}
               onClick={() => {
                 setView("day");
@@ -92,6 +94,7 @@ export function CalendarHeader() {
             </MotionButton>
 
             <MotionButton
+              size="sm"
               aria-label={t("viewByWeek")}
               onClick={() => setView("week")}
               variants={buttonHover}
@@ -102,6 +105,7 @@ export function CalendarHeader() {
             </MotionButton>
 
             <MotionButton
+              size="sm"
               aria-label={t("viewByMonth")}
               onClick={() => setView("month")}
               variants={buttonHover}
@@ -111,6 +115,7 @@ export function CalendarHeader() {
               <HugeIcon icon={GridIcon} className="h-4 w-4" />
             </MotionButton>
             <MotionButton
+              size="sm"
               aria-label={t("viewByYear")}
               onClick={() => setView("year")}
               variants={buttonHover}
@@ -127,6 +132,7 @@ export function CalendarHeader() {
 
           <AddEditEventDialog>
             <MotionButton
+              size="sm"
               variants={buttonHover}
               whileHover="hover"
               whileTap="tap"

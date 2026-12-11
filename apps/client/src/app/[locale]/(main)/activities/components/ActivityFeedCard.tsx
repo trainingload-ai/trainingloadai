@@ -199,7 +199,7 @@ export function ActivityFeedCard({
             <DropdownMenu>
               <DropdownMenuTrigger
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 className="cursor-pointer hover:bg-background active:bg-background"
               >
                 <HugeIcon icon={MoreHorizontalIcon} />

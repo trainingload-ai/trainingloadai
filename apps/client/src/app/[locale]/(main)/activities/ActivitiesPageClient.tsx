@@ -459,7 +459,7 @@ export function ActivitiesPageClient({
               <button
                 type="button"
                 onClick={() => setLogStrengthOpen(true)}
-                className="mt-3 inline-flex h-9 w-full max-w-[220px] items-center justify-center rounded-control bg-secondary px-4 text-body font-medium text-secondary-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="mt-3 inline-flex h-8 w-full max-w-[220px] items-center justify-center rounded-control bg-secondary px-3 text-mobile-caption font-medium text-secondary-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pc:text-xs"
               >
                 {t("logStrength.action")}
               </button>

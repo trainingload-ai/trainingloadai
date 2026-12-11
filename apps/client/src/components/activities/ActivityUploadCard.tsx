@@ -45,7 +45,7 @@ export function ActivityUploadCard({
             type="button"
             disabled={publicDemo.active}
             title={publicDemo.active ? demoText("readOnlyAction") : undefined}
-            className="mt-3 inline-flex h-9 w-full max-w-[220px] items-center justify-center rounded-control bg-primary px-4 text-body font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45"
+            className="mt-3 inline-flex h-8 w-full max-w-[220px] items-center justify-center rounded-control bg-primary px-3 text-mobile-caption font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45 pc:text-xs"
           >
             {buttonLabel}
           </button>

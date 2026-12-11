@@ -411,10 +411,10 @@ function MobileEditorColumnPane({
         />
         <Button
           type="submit"
-          size="sm"
+          size="touch-sm"
           variant="default"
           disabled={!newSectionTitle.trim()}
-          className="h-10 shrink-0 gap-1 rounded-control px-3 text-caption font-medium"
+          className="shrink-0 gap-1 font-medium"
         >
           <HugeIcon icon={Add01Icon} className="size-4" aria-hidden="true" />
           <span>{t("addSection")}</span>

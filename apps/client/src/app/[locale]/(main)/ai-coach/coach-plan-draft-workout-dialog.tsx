@@ -701,7 +701,8 @@ export function CoachPlanDraftWorkoutDialog({
               asChild
               type="button"
               variant="secondary"
-              className="h-9 gap-2 rounded-control px-4 text-body font-medium"
+              size="sm"
+              className="gap-2 font-medium"
             >
               <Link href={calendarHref} onClick={() => onOpenChange(false)}>
                 <HugeIcon icon={Calendar03Icon} aria-hidden="true" className="size-4" />
@@ -712,7 +713,8 @@ export function CoachPlanDraftWorkoutDialog({
           <Button
             type="button"
             variant="outline"
-            className="h-9 rounded-control px-4 text-body font-medium"
+            size="sm"
+            className="font-medium"
             onClick={() => onOpenChange(false)}
           >
             {t("workoutDialogClose")}

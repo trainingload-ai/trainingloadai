@@ -23,29 +23,27 @@ const buttonVariants = cva(
       },
       size: {
         auto: "h-auto",
-        default: "h-9 px-4 py-2",
+        default:
+          "h-8 rounded-control px-3 text-mobile-caption pc:text-xs",
+        control: "h-9 rounded-control px-4 py-2 text-sm",
         xs: "h-6 text-caption rounded-control gap-1 px-2 has-[>svg]:px-2",
         compact:
           "h-7 rounded-control gap-2 px-3 text-caption has-[>svg]:px-2",
         sm: "h-8 rounded-md px-3 text-mobile-caption pc:text-xs",
         lg: "h-10 rounded-md px-8",
         xl: "h-11 rounded-md px-8",
-        touch: "h-11 rounded-control-lg px-4 pc:h-9",
+        touch: "h-11 rounded-control-lg px-4 pc:h-9 pc:rounded-control",
         "touch-sm":
-          "h-11 rounded-control-lg px-4 text-mobile-caption pc:h-8 pc:px-3 pc:text-xs",
+          "h-11 rounded-control-lg px-4 text-mobile-caption pc:h-8 pc:rounded-control pc:px-3 pc:text-xs",
         "touch-compact":
           "h-10 rounded-control px-3 text-body pc:h-7 pc:px-2 pc:text-caption",
         "touch-xs":
           "h-9 rounded-control px-3 text-mobile-caption pc:h-7 pc:px-2 pc:text-xs",
         "dialog-action":
-          "h-11 min-h-11 px-4 text-base sm:h-10 sm:min-h-10 sm:px-8 sm:text-sm",
+          "h-11 min-h-11 px-4 text-base pc:h-8 pc:min-h-8 pc:rounded-control pc:px-3 pc:text-xs",
         "dialog-action-compact":
-          "h-11 min-h-11 px-2 text-mobile-caption pc:text-xs sm:h-10 sm:min-h-10 sm:px-6 sm:text-sm",
-        menu: "h-10 rounded-md px-3",
-        composer: "size-8 rounded-full p-0 sm:w-auto sm:px-3",
-        "composer-compact": "size-8 rounded-full p-0 sm:w-auto sm:px-3",
+          "h-11 min-h-11 px-2 text-mobile-caption pc:h-8 pc:min-h-8 pc:rounded-control pc:px-3 pc:text-xs",
         "toolbar-color": "h-8 w-14 p-0",
-        filter: "h-9 px-3 py-2 text-caption sm:h-auto sm:p-2",
         icon: "h-9 w-9",
         "icon-xs": "size-6 rounded-xs p-0 has-[>svg]:p-0",
         "icon-compact": "size-7 rounded-md p-0 has-[>svg]:p-0",
@@ -53,7 +51,7 @@ const buttonVariants = cva(
         "icon-lg": "size-11 rounded-md p-0 has-[>svg]:p-0",
         "icon-responsive": "size-8 rounded-full p-0 pc:size-6 has-[>svg]:p-0",
         "icon-touch": "size-11 rounded-full p-0 pc:size-8 has-[>svg]:p-0",
-        "icon-editor": "size-8 p-0 sm:size-9 has-[>svg]:p-0",
+        "icon-editor": "size-8 p-0 has-[>svg]:p-0",
       },
     },
     defaultVariants: {

@@ -72,7 +72,7 @@ export function DistanceTabs({
                 data-value={option.value}
                 onClick={() => onDistanceChange(option.value)}
                 className={cn(
-                  "min-h-9 cursor-pointer select-none whitespace-nowrap rounded-control px-3 text-caption font-medium transition-colors outline-none sm:min-h-8 sm:px-3",
+                  "h-8 cursor-pointer select-none whitespace-nowrap rounded-control px-3 text-caption font-medium transition-colors outline-none",
                   isActive
                     ? "bg-foreground text-background"
                     : "bg-neutral-200/70 text-muted-foreground hover:bg-neutral-300 dark:bg-muted dark:hover:bg-muted/80",

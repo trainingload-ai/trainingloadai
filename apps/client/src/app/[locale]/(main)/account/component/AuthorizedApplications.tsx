@@ -214,6 +214,8 @@ export function AuthorizedApplications({
               <Button
                 type="button"
                 variant="outline"
+                size="dialog-action"
+                className={adaptiveDialogFooterActionButtonClassName}
                 disabled={revoke.isPending}
                 onClick={() => setSelected(null)}
               >
@@ -222,6 +224,7 @@ export function AuthorizedApplications({
               <Button
                 type="button"
                 variant="destructive"
+                size="dialog-action"
                 className={adaptiveDialogFooterActionButtonClassName}
                 disabled={revoke.isPending}
                 onClick={() => void handleRevoke()}

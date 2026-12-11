@@ -884,7 +884,7 @@ export function WorkoutEditorSheet({
                       onClick={() => handleStructureKindChange(kind)}
                       disabled={readOnly}
                       className={cn(
-                        "h-9 rounded-control px-3 text-body font-semibold transition-colors",
+                        "h-9 rounded-control px-3 text-body font-semibold transition-colors pc:h-8 pc:text-xs",
                         structureKind === kind
                           ? "bg-primary text-primary-foreground shadow-card"
                           : "text-foreground",
@@ -1018,7 +1018,7 @@ export function WorkoutEditorSheet({
                           onClick={() => setMode(option)}
                           disabled={readOnly}
                           className={cn(
-                            "h-9 rounded-control px-3 text-body font-semibold transition-colors",
+                            "h-9 rounded-control px-3 text-body font-semibold transition-colors pc:h-8 pc:text-xs",
                             mode === option
                               ? "bg-primary text-primary-foreground shadow-card"
                               : "text-foreground",

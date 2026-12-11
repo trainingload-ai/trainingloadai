@@ -27,7 +27,7 @@ export function LoadErrorState({ onRetry, retrying = false, compact = false }: {
           {t("ErrorBoundary.loadFailedDescription")}
         </p>
       </div>
-      <Button type="button" size="xl" className={cn("w-full max-w-44", compact ? "mt-4" : "mt-6")}
+      <Button type="button" size="touch-sm" className={cn("w-full max-w-44", compact ? "mt-4" : "mt-6")}
         disabled={retrying} onClick={onRetry}>
         {t(retrying ? "ActivityDetail.loading" : "ErrorBoundary.retry")}
       </Button>

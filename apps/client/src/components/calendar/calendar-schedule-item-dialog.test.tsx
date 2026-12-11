@@ -262,4 +262,35 @@ describe("one dialog for races and schedule markers", () => {
     expect(mocks.marker).not.toHaveBeenCalled();
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   });
+
+  it("renders competition detail footer actions with matching 32px desktop button sizing", () => {
+    const event = {
+      id: "planned-race",
+      title: "上海马拉松",
+      startDate: "2027-11-28",
+      sportType: "RUN",
+      importance: "CRITICAL",
+      version: 1,
+      status: "PLANNED",
+    } as CompetitionEvent;
+    mount({
+      type: "COMPETITION",
+      mode: "view",
+      competition: event,
+    });
+
+    const cancelButton = screen.getByRole("button", {
+      name: zh.CalendarSchedule.actions.cancel,
+    });
+    const editButton = screen.getByRole("button", {
+      name: zh.CompetitionEvents.actions.edit,
+    });
+
+    for (const button of [cancelButton, editButton]) {
+      expect(button.className).toContain("pc:h-8");
+      expect(button.className).toContain("pc:px-3");
+      expect(button.className).toContain("pc:text-xs");
+      expect(button.className).toContain("pc:rounded-control");
+    }
+  });
 });

@@ -190,7 +190,8 @@ export function CoachCourseDetailProvider({
                       asChild
                       type="button"
                       variant="secondary"
-                      className="h-9 w-full gap-2 rounded-control px-4 text-body font-medium"
+                      size="sm"
+                      className="w-full gap-2 font-medium"
                     >
                       <Link
                         href={calendarHref}

@@ -647,7 +647,7 @@ export function CalendarWorkoutInspector({
                 size="sm"
                 disabled={undoDisabled}
                 onClick={onUndoWorkout}
-                className="h-9 px-2 text-caption text-muted-foreground hover:text-foreground"
+                className="px-2 text-caption text-muted-foreground hover:text-foreground"
               >
                 <span>{undoLabel}</span>
               </Button>
@@ -659,7 +659,7 @@ export function CalendarWorkoutInspector({
               ref={deleteTrigger}
               disabled={commands.pending || !canDelete}
               onClick={() => changeDeleteOpen(true)}
-              className="h-9 gap-1 px-2 text-caption text-destructive hover:bg-destructive-soft hover:text-destructive"
+              className="gap-1 px-2 text-caption text-destructive hover:bg-destructive-soft hover:text-destructive"
             >
               {commands.pending ? (
                 <HugeIcon icon={Loading03Icon} className="size-3 animate-spin" />
@@ -691,7 +691,7 @@ export function CalendarWorkoutInspector({
               aria-controls={inlineEditing ? editorId : undefined}
               disabled={!canEdit}
               onClick={() => changeEditorOpen(true)}
-              className="h-9 gap-1 px-3 text-caption dark:bg-muted dark:text-foreground dark:hover:bg-surface-pressed"
+              className="gap-1 px-3 text-caption dark:bg-muted dark:text-foreground dark:hover:bg-surface-pressed"
             >
               <HugeIcon icon={PencilEdit02Icon} className="size-3" />
               <span>{zh ? "手动编辑" : "Edit"}</span>
@@ -700,7 +700,7 @@ export function CalendarWorkoutInspector({
               type="button"
               size="sm"
               onClick={handleAskCoachEdit}
-              className="h-9 gap-1 px-3 text-caption"
+              className="gap-1 px-3 text-caption"
             >
               <HugeIcon icon={BubbleChatIcon} className="size-3" />
               <span>{zh ? "问 Trainingload AI" : "Ask AI"}</span>

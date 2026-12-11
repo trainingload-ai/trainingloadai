@@ -1514,7 +1514,7 @@ export function LogStrengthActivityDialog({
                                   onClick={() =>
                                     removeSet(exercise.key, set.key)
                                   }
-                                    className="inline-flex h-9 w-7 items-center justify-center rounded-control text-destructive opacity-60 transition-opacity hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-30"
+                                    className="inline-flex h-9 w-7 items-center justify-center rounded-control text-destructive opacity-60 transition-opacity hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-30 pc:h-8"
                                 >
                                   <HugeIcon icon={Cancel01Icon} className="h-3.5 w-3.5" />
                                 </button>
@@ -1528,9 +1528,9 @@ export function LogStrengthActivityDialog({
                     <button
                       type="button"
                       onClick={() => addSet(exercise.key)}
-                      className="group mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-control p-0 text-xs font-medium text-secondary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring pc:min-h-9"
+                      className="group mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-control p-0 text-xs font-medium text-secondary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring pc:min-h-8"
                     >
-                      <span className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-control bg-secondary px-3 transition-colors group-hover:bg-muted">
+                      <span className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-control bg-secondary px-3 transition-colors group-hover:bg-muted pc:h-8">
                         <HugeIcon icon={Add01Icon} className="h-3.5 w-3.5" aria-hidden="true" />
                         {t("addSet")}
                       </span>
@@ -1545,7 +1545,8 @@ export function LogStrengthActivityDialog({
                 ref={addExerciseRef}
                 type="button"
                 variant="secondary"
-                className="h-11 w-full gap-2 rounded-control bg-surface text-sm font-medium text-foreground hover:bg-secondary pc:h-9"
+                size="touch-sm"
+                className="w-full gap-2 bg-surface font-medium text-foreground hover:bg-secondary"
                 onClick={openExercisePicker}
               >
                 <HugeIcon icon={Add01Icon} className="size-4" aria-hidden="true" />
@@ -1585,7 +1586,7 @@ export function LogStrengthActivityDialog({
             <Button
               type="submit"
               size="dialog-action"
-              className="w-full text-sm pc:w-auto"
+              className="w-full pc:w-auto"
               disabled={submitting || association.blocked}
             >
               {submitting ? (

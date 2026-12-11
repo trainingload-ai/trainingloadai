@@ -141,7 +141,7 @@ export default function WelcomeDialog(props: WelcomeDialogProps) {
             size="dialog-action"
             className={cn(
               adaptiveDialogFooterActionButtonClassName,
-              "w-full flex-none sm:w-full",
+              "w-full flex-none pc:w-auto",
             )}
             onClick={() => handleClose(false)}
           >

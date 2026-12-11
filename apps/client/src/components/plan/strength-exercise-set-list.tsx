@@ -135,8 +135,8 @@ export function StrengthExerciseSetList({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon-lg"
-                        className="w-full"
+                        size="icon-touch"
+                        className="w-full rounded-control"
                         ref={(node) => {
                           editTriggers.current[index] = node;
                         }}
@@ -291,11 +291,11 @@ export function StrengthExerciseSetList({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon-lg"
+                        size="icon-touch"
                         disabled={disabled || rows.length <= minimumSets}
                         aria-label={`${log("removeSet")} ${index + 1}`}
                         onClick={() => update(index, null)}
-                        className="text-muted-foreground hover:text-destructive"
+                        className="rounded-md text-muted-foreground hover:text-destructive"
                       >
                         <HugeIcon icon={Cancel01Icon} aria-hidden="true" />
                       </Button>

@@ -242,8 +242,8 @@ export function StrengthCourseEditor({
             </Button>
             <Button
               type="submit"
-              size="sm"
-              className="h-9 flex-1 pc:min-w-24"
+              size="touch-sm"
+              className="flex-1 pc:min-w-24"
               disabled={saving}
               aria-busy={saving}
             >

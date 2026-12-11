@@ -413,7 +413,7 @@ export function StrengthWorkoutBuilder({
                     size="sm"
                     variant="secondary"
                     data-slot="workout-builder-add"
-                    className="mt-1 min-h-9 w-full bg-muted px-3 text-caption shadow-none"
+                    className="mt-1 h-8 w-full bg-muted px-3 text-caption shadow-none"
                     onClick={() =>
                       updateExercise(exerciseIndex, appendStrengthPlanSet)
                     }

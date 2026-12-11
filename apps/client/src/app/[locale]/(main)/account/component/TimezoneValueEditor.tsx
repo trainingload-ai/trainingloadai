@@ -110,6 +110,7 @@ export function TimezoneValueEditor({
   const trigger = (
     <Button
       variant="outline"
+      size="control"
       role="combobox"
       aria-expanded={open}
       className="w-full justify-between"

@@ -649,7 +649,7 @@ export function ActivitySharePosterModal({
 
             <div className="lg:hidden">
               <Button
-                size="xl"
+                size="touch-sm"
                 className="w-full"
                 onClick={() => {
                   if (!activityId) return;

@@ -202,7 +202,9 @@ export function DateMultiSelectDropdown({
           </div>
           <DrawerFooter>
             <DrawerClose asChild>
-              <Button variant="outline">{t("confirm")}</Button>
+              <Button variant="outline" size="touch-sm">
+                {t("confirm")}
+              </Button>
             </DrawerClose>
           </DrawerFooter>
         </DrawerContent>

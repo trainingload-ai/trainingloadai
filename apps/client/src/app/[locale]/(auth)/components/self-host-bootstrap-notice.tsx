@@ -97,7 +97,7 @@ export default function SelfHostBootstrapNotice({
   return (
     <div className="space-y-4">
       <p role="alert" className="text-sm text-muted-foreground">{t("localSessionFailed")}</p>
-      <Button type="button" variant="outline" className="w-full" disabled={isRefreshing} onClick={onRefresh}>
+      <Button type="button" variant="outline" size="control" className="w-full" disabled={isRefreshing} onClick={onRefresh}>
         <HugeIcon icon={RefreshIcon} aria-hidden className={isRefreshing ? "animate-spin" : undefined} />
         {t("localSessionRetry")}
       </Button>

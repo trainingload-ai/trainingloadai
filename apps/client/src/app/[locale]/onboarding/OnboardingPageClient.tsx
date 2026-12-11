@@ -487,7 +487,7 @@ function Navigation({
       {showBack ? (
         <Button
           variant="outline"
-          size="touch"
+          size="touch-sm"
           className="w-full tablet:w-auto"
           onClick={onBack}
           disabled={isSaving}
@@ -497,7 +497,7 @@ function Navigation({
         </Button>
       ) : null}
       <Button
-        size="touch"
+        size="touch-sm"
         className="w-full tablet:w-auto"
         onClick={onNext}
         disabled={!canNext || isSaving}
@@ -794,6 +794,7 @@ function BasicsStep({
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
+                  size="control"
                   className={cn(
                     "w-full justify-between font-normal",
                     !birthMonth && "text-muted-foreground",
@@ -1676,7 +1677,7 @@ export function OnboardingPageClient() {
     step === 1 ? (
       <div className="flex tablet:justify-end">
         <Button
-          size="touch"
+          size="touch-sm"
           className="w-full sm:w-auto sm:min-w-32"
           disabled={isSaving}
           onClick={() => void handleNext()}

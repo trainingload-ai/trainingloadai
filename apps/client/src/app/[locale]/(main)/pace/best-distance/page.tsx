@@ -284,7 +284,7 @@ const BestDistancePage = () => {
             time={bestDistanceFilters.time[0] || { mode: "all-time" }}
             setTime={(time) => setBestDistanceTimes([time])}
             exclude={["last7Days", "last14Days", "thisMonth"]}
-            triggerSize="filter"
+            triggerSize="sm"
             triggerClassName="w-full justify-center bg-input-surface font-medium text-muted-foreground shadow-none hover:bg-muted sm:w-auto sm:font-normal [&_svg]:hidden pc:text-xs"
           />
         </div>

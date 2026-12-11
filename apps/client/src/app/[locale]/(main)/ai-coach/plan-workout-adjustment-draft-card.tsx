@@ -80,7 +80,8 @@ export function PlanWorkoutAdjustmentDraftCard({
   const applyButton = (
     <Button
       type="button"
-      className="h-9 gap-2 rounded-control px-4 text-body font-medium"
+      size="sm"
+      className="gap-2 font-medium"
       disabled={disabled || applying || applied}
       onClick={() => {
         void applyDraft();

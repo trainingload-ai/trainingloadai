@@ -154,7 +154,7 @@ function StatsControlSidebar({
               key={option}
               type="button"
               variant="ghost"
-              size="touch"
+              size="touch-sm"
               className={cn(
                 "justify-start rounded-control px-3 text-left font-medium tabular-nums",
                 option === year

@@ -312,7 +312,7 @@ export function ManualPlanWeekGrid({
                     type="button"
                     data-testid="mobile-plan-open-type-picker"
                     onClick={() => setSheetPage("type")}
-                    className="inline-flex min-h-9 items-center gap-2 rounded-control bg-brand-soft px-3 text-body font-semibold text-brand-text"
+                    className="inline-flex min-h-9 items-center gap-2 rounded-control bg-brand-soft px-3 text-body font-semibold text-brand-text pc:h-8 pc:min-h-8 pc:text-xs"
                   >
                     <HugeIcon icon={Add01Icon} className="size-4" />
                     {t("sessions.add")}
@@ -379,7 +379,7 @@ export function ManualPlanWeekGrid({
                               entry.sessionIndex,
                             );
                           }}
-                          className="ml-2 grid size-9 shrink-0 place-items-center rounded-full text-destructive active:bg-destructive-soft"
+                          className="ml-2 grid size-9 shrink-0 place-items-center rounded-full text-destructive active:bg-destructive-soft pc:size-7"
                         >
                           <HugeIcon icon={Delete02Icon} className="size-4" />
                         </button>

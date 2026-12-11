@@ -1316,7 +1316,7 @@ const StepCard = React.memo(function StepCard({
         </button>
         <Button
           type="button"
-          size="icon-lg"
+          size="icon-touch"
           variant="ghost"
           className="ml-1 shrink-0 rounded-full text-destructive"
           onClick={() => onRemove(module.id)}
@@ -1718,7 +1718,7 @@ const RepeatCard = React.memo(function RepeatCard({
         </button>
         <Button
           type="button"
-          size="icon-lg"
+          size="icon-touch"
           variant="ghost"
           className="ml-1 shrink-0 rounded-full text-destructive"
           onClick={() => onRemove(module.id)}
@@ -2113,7 +2113,7 @@ export function StructuredWorkoutBuilder({
             type="button"
             data-testid="mobile-add-workout-step"
             onClick={addStep}
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-card bg-card px-4 text-base font-medium text-brand-text shadow-card active:bg-muted"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-card bg-card px-4 text-base font-medium text-brand-text shadow-card active:bg-muted pc:h-8 pc:min-h-8 pc:text-xs"
           >
             <HugeIcon icon={Add01Icon} className="size-[19px]" />
             {t("buttons.addStep")}
@@ -2122,7 +2122,7 @@ export function StructuredWorkoutBuilder({
             type="button"
             data-testid="mobile-add-workout-repeat"
             onClick={addRepeat}
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-card bg-card px-4 text-base font-medium text-brand-text shadow-card active:bg-muted"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-card bg-card px-4 text-base font-medium text-brand-text shadow-card active:bg-muted pc:h-8 pc:min-h-8 pc:text-xs"
           >
             <HugeIcon icon={RepeatIcon} className="size-[19px]" />
             {t("buttons.addRepeat")}

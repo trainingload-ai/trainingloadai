@@ -116,7 +116,7 @@ function PickerSheet({
             <Button
               type="button"
               variant="outline"
-              size="touch"
+              size="touch-sm"
               className="flex-1"
               onClick={onClear}
             >
@@ -125,7 +125,7 @@ function PickerSheet({
           ) : null}
           <Button
             type="button"
-            size="touch"
+            size="touch-sm"
             className="flex-[2]"
             onClick={onConfirm}
           >

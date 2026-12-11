@@ -113,7 +113,7 @@ export function WorkoutDetailActions({
                   type="button"
                   disabled={busy || !isAvailable(key)}
                   onClick={() => selectAction(key)}
-                  className={`inline-flex min-h-9 items-center gap-2 rounded-full px-2 text-caption font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-35 ${key === "delete" ? "text-destructive" : "text-muted-foreground"}`}
+                  className={`inline-flex min-h-9 items-center gap-2 rounded-full px-2 text-caption font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-35 pc:h-8 pc:min-h-8 ${key === "delete" ? "text-destructive" : "text-muted-foreground"}`}
                 >
                   <HugeIcon icon={icon} className="size-3.5" aria-hidden="true" />
                   {key === "edit" ? t("mobile.modify") : labels[key]}

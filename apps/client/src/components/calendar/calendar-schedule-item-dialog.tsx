@@ -725,7 +725,7 @@ export function CalendarScheduleItemDialog({
               <Button
                 type="button"
                 variant="outline"
-                size="touch"
+                size="touch-sm"
                 disabled={busy}
                 onClick={onClose}
               >
@@ -734,7 +734,7 @@ export function CalendarScheduleItemDialog({
               {isViewing ? (
                 <Button
                   type="button"
-                  size="touch"
+                  size="touch-sm"
                   disabled={busy}
                   onClick={() => setMode("edit")}
                 >
@@ -745,7 +745,7 @@ export function CalendarScheduleItemDialog({
                 <Button
                   type="submit"
                   form={formId}
-                  size="touch"
+                  size="touch-sm"
                   disabled={busy}
                 >
                   {busy ? (

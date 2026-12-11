@@ -90,7 +90,7 @@ export const ConversationScrollButton = ({
           className,
         )}
         onClick={handleScrollToBottom}
-        size="icon"
+        size="icon-sm"
         type="button"
         variant="outline"
         {...props}
@@ -158,7 +158,7 @@ export const ConversationDownload = ({
         className,
       )}
       onClick={handleDownload}
-      size="icon"
+      size="icon-sm"
       type="button"
       variant="outline"
       {...props}

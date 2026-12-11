@@ -722,7 +722,7 @@ function UploadWorkoutFileMobile({ t }: { t: TranslateFn }) {
         trigger={
           <Button
             type="button"
-            size="xl"
+            size="touch-sm"
             disabled={publicDemo.active}
             title={publicDemo.active ? demoText("readOnlyAction") : undefined}
             className="w-full gap-2 bg-foreground text-background hover:bg-foreground/90"

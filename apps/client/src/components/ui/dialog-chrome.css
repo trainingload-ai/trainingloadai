@@ -75,17 +75,5 @@
       padding-inline: 0;
       padding-block-end: 0;
     }
-
-    .tl-dialog-content .tl-dialog-footer > :where(button, a, [role="button"]),
-    .tl-dialog-content .tl-dialog-footer > [data-dialog-actions] > :where(button, a, [role="button"]) {
-      block-size: 2rem;
-      min-block-size: 2rem;
-      inline-size: auto;
-      flex: 0 0 auto;
-      padding-inline: 0.75rem;
-      border-radius: var(--radius-control);
-      font-size: 0.75rem;
-      line-height: 1rem;
-    }
   }
 }

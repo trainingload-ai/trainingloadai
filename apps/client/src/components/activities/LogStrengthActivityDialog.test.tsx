@@ -972,6 +972,6 @@ describe("LogStrengthActivityDialog", () => {
     const addExerciseButton = within(main as HTMLElement).getByRole("button", {
       name: "Add exercise",
     });
-    expect(addExerciseButton).toHaveClass("rounded-control", "pc:h-9");
+    expect(addExerciseButton).toHaveClass("pc:rounded-control", "pc:h-8");
   });
 });

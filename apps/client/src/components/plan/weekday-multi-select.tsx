@@ -62,6 +62,7 @@ export function WeekdayMultiSelect({
         <Button
           type="button"
           variant="outline"
+          size="control"
           role="combobox"
           aria-expanded={open}
           aria-label={ariaLabel}

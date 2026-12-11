@@ -162,7 +162,7 @@ export function ManualPlanMetaForm({
                     onClick={() =>
                       field.onChange(Math.max(1, Number(field.value) - 1))
                     }
-                    className="grid size-10 place-items-center rounded-control text-muted-foreground transition-colors active:bg-muted disabled:opacity-30"
+                    className="grid size-10 place-items-center rounded-control text-muted-foreground transition-colors active:bg-muted disabled:opacity-30 pc:size-8"
                   >
                     <HugeIcon icon={Remove01Icon} className="size-4" />
                   </button>
@@ -185,7 +185,7 @@ export function ManualPlanMetaForm({
                     onClick={() =>
                       field.onChange(Math.min(24, Number(field.value) + 1))
                     }
-                    className="grid size-10 place-items-center rounded-control text-muted-foreground transition-colors active:bg-muted disabled:opacity-30"
+                    className="grid size-10 place-items-center rounded-control text-muted-foreground transition-colors active:bg-muted disabled:opacity-30 pc:size-8"
                   >
                     <HugeIcon icon={Add01Icon} className="size-4" />
                   </button>

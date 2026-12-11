@@ -46,7 +46,7 @@ export function Settings() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon">
+        <Button variant="outline" size="icon-sm">
           <HugeIcon icon={Settings01Icon} />
         </Button>
       </DropdownMenuTrigger>

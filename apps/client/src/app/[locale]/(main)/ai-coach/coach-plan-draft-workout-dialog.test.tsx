@@ -127,17 +127,14 @@ describe("CoachPlanDraftWorkoutDialog", () => {
       screen.getByText("热身 15 分钟后进入阈值配速，保持呼吸均匀。"),
     ).toBeInTheDocument();
 
-    // Sticky bg-popover footer (not isolated bg-surface) with calendar link & h-9 close button
+    // Sticky bg-popover footer (not isolated bg-surface) with calendar link & h-8 close button
     const footer = document.querySelector("[data-coach-workout-dialog-footer]");
     expect(footer).toHaveClass("bg-popover");
     expect(footer).not.toHaveClass("bg-surface");
     const calendarLink = screen.getByRole("link", { name: "在日历中查看" });
     expect(calendarLink).toHaveAttribute("href", "/calendar?date=2026-12-10");
-    expect(calendarLink).toHaveClass("h-9", "rounded-control");
-    expect(screen.getByRole("button", { name: "关闭" })).toHaveClass(
-      "h-9",
-      "rounded-control",
-    );
+    expect(calendarLink).toHaveClass("h-8");
+    expect(screen.getByRole("button", { name: "关闭" })).toHaveClass("h-8");
 
     // Switch to Workout tab -> shows WorkoutRenderer (no legacy disabled textarea)
     fireEvent.mouseDown(tabs[1]);

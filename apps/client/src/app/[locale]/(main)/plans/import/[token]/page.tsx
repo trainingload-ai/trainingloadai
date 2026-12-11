@@ -97,13 +97,13 @@ export default function VdotPlanImportPage() {
             <button
               type="button"
               onClick={() => void load()}
-              className="inline-flex h-9 items-center rounded-control bg-primary px-4 text-body font-medium text-primary-foreground hover:bg-primary/90"
+              className="inline-flex h-8 items-center rounded-control bg-primary px-3 text-mobile-caption font-medium text-primary-foreground hover:bg-primary/90 pc:text-xs"
             >
               {copy.retry}
             </button>
             <Link
               href="/calendar"
-              className="inline-flex h-9 items-center rounded-control bg-secondary px-4 text-body font-medium text-secondary-foreground hover:bg-muted"
+              className="inline-flex h-8 items-center rounded-control bg-secondary px-3 text-mobile-caption font-medium text-secondary-foreground hover:bg-muted pc:text-xs"
             >
               {copy.back}
             </Link>
@@ -265,7 +265,7 @@ export default function VdotPlanImportPage() {
         <div className="mt-5 flex shrink-0 flex-wrap gap-3 sm:mt-0">
           <Link
             href="/calendar"
-            className="inline-flex h-9 items-center rounded-control bg-secondary px-4 text-body font-medium text-secondary-foreground hover:bg-muted"
+            className="inline-flex h-8 items-center rounded-control bg-secondary px-3 text-mobile-caption font-medium text-secondary-foreground hover:bg-muted pc:text-xs"
           >
             {copy.cancel}
           </Link>
@@ -273,7 +273,7 @@ export default function VdotPlanImportPage() {
             type="button"
             onClick={() => void confirm()}
             disabled={confirming}
-            className="inline-flex h-9 items-center gap-2 rounded-control bg-primary px-4 text-body font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-2 rounded-control bg-primary px-3 text-mobile-caption font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 pc:text-xs"
           >
             {confirming ? (
               <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin" />

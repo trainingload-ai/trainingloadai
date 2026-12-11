@@ -55,10 +55,10 @@ export function StrengthLibraryPicker({
     <Button
       type="button"
       variant="secondary"
-      size={desktop ? "default" : "dialog-action"}
+      size={desktop ? "sm" : "dialog-action"}
       className={
         desktop
-          ? "h-9 w-full shrink-0 justify-start px-3"
+          ? "w-full shrink-0 justify-start px-3"
           : "w-full shrink-0 justify-start sm:h-11 sm:min-h-11 sm:text-base"
       }
       onClick={() => onCustom(query.trim())}

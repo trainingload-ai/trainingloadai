@@ -14,5 +14,7 @@ describe("dialog-chrome.css cascade safety", () => {
     expect(withoutComments).not.toMatch(/select-trigger/);
     expect(withoutComments).not.toMatch(/\binput\s*\[/);
     expect(withoutComments).not.toMatch(/\bselect\b/);
+    expect(withoutComments).not.toMatch(/\[data-dialog-actions\]/);
+    expect(withoutComments).not.toMatch(/\.tl-dialog-footer\s*>/);
   });
 });

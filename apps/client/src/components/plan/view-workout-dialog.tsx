@@ -320,7 +320,8 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
                 ref={logStrengthTriggerRef}
                 data-sheet-page-trigger={`strength-log-${workoutId}`}
                 variant="secondary"
-                className="h-10 w-full rounded-control-lg px-4 text-xs font-medium"
+                size="touch-sm"
+                className="w-full font-medium"
                 onClick={openStrengthLog}
               >
                 <HugeIcon icon={Dumbbell01Icon} className="size-3.5" aria-hidden="true" />
@@ -351,7 +352,8 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
             <Button
               ref={logStrengthTriggerRef}
               variant="secondary"
-              className="h-10 w-full rounded-control-lg px-4 text-xs font-medium"
+              size="touch-sm"
+              className="w-full font-medium"
               onClick={openStrengthLog}
             >
               <HugeIcon icon={Dumbbell01Icon} className="size-3.5" aria-hidden="true" />

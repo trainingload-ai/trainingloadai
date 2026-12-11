@@ -239,18 +239,18 @@ export function AdaptiveDialogDescription(
 }
 
 /**
- * AdaptiveDialog 底部主操作区（取消/确认等）：横排均分，抵消 DialogFooter 默认 `sm:justify-end`。
+ * AdaptiveDialog 底部主操作区（取消/确认等）：移动端横排均分，PC 端恢复右对齐。
  */
 export const adaptiveDialogFooterActionsClassName = cn(
-  "w-full flex-row gap-2 sm:gap-3 justify-stretch sm:justify-stretch",
+  "w-full flex-row gap-2 sm:gap-3 justify-stretch sm:justify-stretch lg:justify-end lg:gap-2 pc:justify-end pc:gap-2",
 );
 
 /**
  * 底部主按钮样式（outline / default 共用）。配合 {@link adaptiveDialogFooterActionsClassName}，
- * 按钮尺寸统一使用 `size="dialog-action"`。
+ * 按钮尺寸统一使用 `size="dialog-action"`，PC 端恢复内容自适应宽度。
  */
 export const adaptiveDialogFooterActionButtonClassName = cn(
-  "flex-1 basis-0 min-w-0 touch-manipulation",
+  "flex-1 basis-0 min-w-0 touch-manipulation pc:flex-none pc:basis-auto",
 );
 
 /** 左侧说明 + 右侧按钮等混合 footer（如图表下方提示条） */

@@ -81,7 +81,8 @@ export function ZoneEditorToolbar({
           <AdaptiveDialogTrigger asChild>
             <Button
               variant="outline"
-              className="h-9 w-auto shrink-0 justify-between gap-2 whitespace-nowrap"
+              size="control"
+              className="w-auto shrink-0 justify-between gap-2 whitespace-nowrap"
             >
               <span className="truncate">
                 {getZoneEditorSportLabel({ sportType, t })}
@@ -156,7 +157,8 @@ export function ZoneEditorToolbar({
             <AdaptiveDialogTrigger asChild>
               <Button
                 variant="outline"
-                className="h-9 w-auto max-w-[240px] shrink-0 justify-between gap-2 whitespace-nowrap"
+                size="control"
+                className="w-auto max-w-[240px] shrink-0 justify-between gap-2 whitespace-nowrap"
               >
                 <span className="truncate">
                   {benchmarks.find((item) => item.value === selectedBenchmark)?.label ??

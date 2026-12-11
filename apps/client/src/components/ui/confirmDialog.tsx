@@ -58,7 +58,12 @@ export function ConfirmDialog({
           </AlertDialogCancel>
           <AlertDialogAction 
             onClick={handleConfirm}
-            className={cn(buttonVariants({ variant: confirmButtonVariant }))}
+            className={cn(
+              buttonVariants({
+                variant: confirmButtonVariant,
+                size: "touch-sm",
+              }),
+            )}
           >
             {confirmText}
           </AlertDialogAction>
