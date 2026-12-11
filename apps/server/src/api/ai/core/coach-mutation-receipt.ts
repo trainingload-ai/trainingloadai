@@ -56,7 +56,7 @@ export function readCoachMutationReceipt<UiPayload>(
     type: row.type,
     riskTier: row.riskTier,
     summary: row.summary,
-    undoUntil: row.undoUntil,
+    undoUntil: row.undoneAt ? null : row.undoUntil,
     createdAt: row.createdAt,
     payloadForUi: asRecord(row.invocationPayload)?.value as UiPayload,
   };

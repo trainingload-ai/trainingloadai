@@ -34,39 +34,81 @@ it("renders a saved receipt only for the explicit calendar save action", () => {
     ),
   ).toEqual(saved);
 });
-it("does not call a different or older draft assessment complete", () => {
-  const reply = (id: string, revision = 6) =>
-    message([
-      {
-        type: "data-coach-tool",
-        data: {
-          name: "PlanCalendarEdit",
-          input: { id, revision, stage: "READY" },
-        },
+it("evaluates completion from run status, calendar edit activity, or answer text without relying on dead PlanCalendarEdit parts", () => {
+  const emptyReply = message([]);
+  const activityReply = message([
+    {
+      type: "data-coach-activity",
+      data: {
+        status: "completed",
+        toolName: "plan.calendar_edit",
+        calendarEdit: { planId: "plan" },
       },
-    ]);
+    },
+  ]);
+  const textReply = message([{ type: "text", text: "已评估你的草稿变更。" }]);
+  const interruptedRun = message([
+    {
+      type: "data-coach-run",
+      data: { attemptId: "att-1", status: "interrupted" },
+    },
+  ]);
   expect(calendarSaveAssessment(saved, [], false)).toBe("waitingForCoach");
   expect(calendarSaveAssessment(saved, [], true)).toBe("evaluating");
-  expect(calendarSaveAssessment(saved, [reply("other")], false)).toBe(
+  expect(calendarSaveAssessment(saved, [emptyReply], false)).toBe(
     "reviewIncomplete",
   );
-  expect(calendarSaveAssessment(saved, [reply("draft", 4)], false)).toBe(
+  expect(calendarSaveAssessment(saved, [interruptedRun], false)).toBe(
     "reviewIncomplete",
   );
-  expect(calendarSaveAssessment(saved, [reply("draft")], false)).toBe(
+  expect(calendarSaveAssessment(saved, [activityReply], false)).toBe(
     "evaluated",
   );
+  expect(calendarSaveAssessment(saved, [textReply], false)).toBe("evaluated");
 });
 
-it("keeps an interrupted assessment incomplete even after validation succeeded", () => {
-  const reply = { ...message([{type:"data-coach-tool",data:{name:"PlanCalendarEdit",input:{id:"draft",revision:6,stage:"READY"}}}]), content:[{type:"data",name:"coach-turn-error",data:{code:"model_unavailable"}}] } as CoachMessageView;
-  expect(calendarSaveAssessment(saved,[reply],false)).toBe("reviewIncomplete");
+it("keeps an interrupted assessment incomplete even after activity succeeded", () => {
+  const reply = {
+    ...message([
+      {
+        type: "data-coach-activity",
+        data: { status: "completed", toolName: "plan.calendar_edit" },
+      },
+    ]),
+    content: [
+      {
+        type: "data",
+        name: "coach-turn-error",
+        data: { code: "model_unavailable" },
+      },
+    ],
+  } as CoachMessageView;
+  expect(calendarSaveAssessment(saved, [reply], false)).toBe(
+    "reviewIncomplete",
+  );
 });
 
 it("allows a successful retry to complete a previously interrupted assessment", () => {
-  const failed = {...message([]),content:[{type:"data",name:"coach-turn-error",data:{code:"model_unavailable"}}]} as CoachMessageView;
-  const success = message([{type:"data-coach-tool",data:{name:"PlanCalendarEdit",input:{id:"draft",revision:7,stage:"READY"}}}]);
-  expect(calendarSaveAssessment(saved,[failed,success],false)).toBe("evaluated");
+  const failed = {
+    ...message([]),
+    content: [
+      {
+        type: "data",
+        name: "coach-turn-error",
+        data: { code: "model_unavailable" },
+      },
+    ],
+  } as CoachMessageView;
+  const success = message([
+    {
+      type: "data-coach-run",
+      data: { attemptId: "att-2", status: "completed" },
+    },
+    { type: "text", text: "评估完成" },
+  ]);
+  expect(calendarSaveAssessment(saved, [failed, success], false)).toBe(
+    "evaluated",
+  );
 });
 
 it("shows the saved receipt in the current thread and advances only after its assessment reply", async () => {
@@ -84,7 +126,17 @@ it("shows the saved receipt in the current thread and advances only after its as
   const ui = render(view([],"ready"));
   ui.rerender(view([user],"submitted"));
   await screen.findByText("已保存，等待教练评估");
-  const assessed = {id:"assessment",role:"assistant",parts:[{type:"data-coach-tool",data:{name:"PlanCalendarEdit",input:{id:"draft",revision:6,stage:"READY"}}}]};
+  const assessed = {
+    id: "assessment",
+    role: "assistant",
+    parts: [
+      {
+        type: "data-coach-run",
+        data: { attemptId: "att-1", status: "completed" },
+      },
+      { type: "text", text: "课表已核对完成。" },
+    ],
+  };
   ui.rerender(view([user,assessed],"ready"));
   await screen.findByText("已保存，教练评估完成");
   ui.unmount();

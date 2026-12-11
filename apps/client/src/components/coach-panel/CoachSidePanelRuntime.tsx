@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@/i18n/navigation";
 import {
   aiCoachMessagesQueryKey,
   fetchCoachSessionMessages,
 } from "@/api/ai-coach";
+import { markCoachMessagesStale } from "@/app/[locale]/(main)/ai-coach/coach-message-cache";
 import { coachRowsToUiMessages } from "@/app/[locale]/(main)/ai-coach/coach-rows-to-ui-messages";
 import { CoachRuntimeProvider } from "@/app/[locale]/(main)/ai-coach/coach-runtime-provider";
 import { CoachMarkdownSessionIdContext } from "@/app/[locale]/(main)/ai-coach/coach-markdown";
@@ -211,14 +212,27 @@ export default function CoachSidePanelRuntime({
     staleTime: 30_000,
     retry: false,
   });
+  const wasVisibleRef = useRef(visible);
+  useEffect(() => {
+    if (wasVisibleRef.current && !visible && sid) {
+      void markCoachMessagesStale(queryClient, sid);
+    }
+    wasVisibleRef.current = visible;
+  }, [queryClient, sid, visible]);
   const initialMessages = useMemo(
     () => coachRowsToUiMessages(messagesQuery.data ?? []),
     [messagesQuery.data],
   );
+  const waitingForFreshMessages =
+    messagesQuery.isFetching &&
+    (messagesQuery.data === undefined || messagesQuery.isStale);
   const loadedForSid =
     !visible || !sessionReady
       ? false
-      : messagesQuery.isFetched || messagesQuery.data !== undefined || messagesQuery.isError;
+      : !waitingForFreshMessages &&
+        (messagesQuery.isFetched ||
+          messagesQuery.data !== undefined ||
+          messagesQuery.isError);
 
   const closePanelIfNarrow = useCallback(() => {
     if (desktop === false) {

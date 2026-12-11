@@ -231,6 +231,7 @@ export function CoachPromptExamples() {
   const demoText = useGuestAccessText();
   const publicDemo = usePublicDemo();
   const thread = useCoachActions()!;
+  const isRunning = useCoachThread((state) => state.isRunning);
   const prompts = useMemo(() => getCoachPromptExamples(t), [t]);
   const [visiblePrompts, setVisiblePrompts] = useState(() =>
     prompts.slice(0, COACH_PROMPT_EXAMPLE_LIMIT),
@@ -247,11 +248,11 @@ export function CoachPromptExamples() {
           <button
             key={prompt}
             type="button"
-            className="w-full rounded-card bg-surface px-4 py-3 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted active:bg-muted"
-            disabled={publicDemo.active}
+            className="w-full rounded-card bg-surface px-4 py-3 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted active:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={publicDemo.active || isRunning}
             title={publicDemo.active ? demoText("readOnlyAction") : undefined}
             onClick={() => {
-              if (!publicDemo.active) thread.append(prompt);
+              if (!publicDemo.active && !isRunning) void thread.append(prompt);
             }}
           >
             {prompt}
@@ -270,10 +271,10 @@ export function CoachPromptExamples() {
               size="compact"
               variant="secondary"
               className="whitespace-nowrap bg-surface px-3 shadow-none transition-colors hover:bg-muted"
-              disabled={publicDemo.active}
+              disabled={publicDemo.active || isRunning}
               title={publicDemo.active ? demoText("readOnlyAction") : undefined}
               onClick={() => {
-                if (!publicDemo.active) thread.append(prompt);
+                if (!publicDemo.active && !isRunning) void thread.append(prompt);
               }}
             >
               {prompt}

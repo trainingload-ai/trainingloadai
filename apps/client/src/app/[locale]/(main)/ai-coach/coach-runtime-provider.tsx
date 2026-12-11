@@ -781,17 +781,37 @@ export function CoachRuntimeProvider({
       reconcilePlanDecisionStates(current, persistedDecisionStates),
     );
   }, [entry?.key, persistedDecisionStates, runtime.setMessages]);
+  const lastSyncedInitialRef = useRef<CoachUiMessage[]>(initialMessages);
+  useEffect(() => {
+    if (initialMessages === lastSyncedInitialRef.current) return;
+    if (runtime.status === "submitted" || runtime.status === "streaming") {
+      return;
+    }
+    lastSyncedInitialRef.current = initialMessages;
+    if (initialMessages.length === 0) return;
+    const currentMessages = chatRef.current?.messages ?? [];
+    if (
+      initialMessages.length >= currentMessages.length &&
+      hasServerTranscriptChanged(currentMessages, initialMessages)
+    ) {
+      runtime.setMessages(initialMessages);
+    }
+  }, [initialMessages, runtime.setMessages, runtime.status]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       cancelHistorySync();
+      const activeSid = sidRef.current;
+      if (activeSid && (chatRef.current?.messages.length ?? 0) > 0) {
+        void markCoachMessagesStale(queryClient, activeSid);
+      }
       // StrictMode immediately remounts effects; do not abort seed sends then.
       queueMicrotask(() => {
         if (!mountedRef.current) void chatRef.current?.stop();
       });
     };
-  }, [cancelHistorySync]);
+  }, [cancelHistorySync, queryClient]);
 
   useEffect(() => {
     if (!sid || !session?.user?.id) return;

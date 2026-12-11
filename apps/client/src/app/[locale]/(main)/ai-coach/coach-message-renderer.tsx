@@ -7,7 +7,12 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { CoachAssistantToolData } from "@/lib/ai-coach-ui-parts";
-import { CoachConversationVariantContext } from "./coach-preview-panel";
+import {
+  CoachConversationVariantContext,
+  CoachSchedulePreviewContext,
+} from "./coach-preview-panel";
+import { readCoachPublishedCalendars } from "./coach-calendar-artifact";
+import { CoachPublishedCalendarCard } from "./coach-published-calendar-card";
 import { CoachMarkdown } from "./coach-markdown";
 import {
   readCoachProgressSnapshot,
@@ -210,9 +215,15 @@ function CoachAssistantMessage({
   showTurnError?: boolean;
 }) {
   const variant = useContext(CoachConversationVariantContext);
+  const schedulePreview = useContext(CoachSchedulePreviewContext);
   const isEmbedded = variant === "embedded";
   const hasRun = useCoachMessage((message) =>
     message.ui.parts.some((part) => part.type === "data-coach-run"),
+  );
+  const calendars = useCoachMessage(readCoachPublishedCalendars);
+  const publishedCalendars = useMemo(
+    () => calendars.filter((calendar) => calendar.explicitOpen),
+    [calendars],
   );
   const ordered = useOrderedAssistantContent();
   const isThreadRunning = useCoachThread((state) => state.isRunning);
@@ -237,7 +248,8 @@ function CoachAssistantMessage({
     !hasRun &&
     !turnError &&
     shouldShowTrailingCoachWaiting(ordered.content, isStreaming);
-  const showCards = !isStreaming && cardGroups.length > 0;
+  const showCards =
+    !isStreaming && (cardGroups.length > 0 || publishedCalendars.length > 0);
   if (!textBlocks.length && !showTrailingWaiting && !turnError && !showCards)
     return null;
 
@@ -269,6 +281,20 @@ function CoachAssistantMessage({
                 !isEmbedded && "@[460px]:grid-cols-2",
               )}
             >
+              {publishedCalendars.map((calendar) => (
+                <CoachPublishedCalendarCard
+                  key={calendar.id}
+                  calendar={calendar}
+                  className={cn(!isEmbedded && "col-span-full")}
+                  onOpen={(date) =>
+                    schedulePreview?.openPublishedCalendar?.(
+                      calendar.id,
+                      date ?? calendar.initialDate,
+                      calendar.planId,
+                    )
+                  }
+                />
+              ))}
               {cardGroups.map((part) => (
                 <CoachV2AssistantCards
                   key={part.id}

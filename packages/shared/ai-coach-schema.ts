@@ -228,15 +228,20 @@ export type CoachPlanCalendar = {
   initialDate: string;
 };
 
+const DEFAULT_COACH_PLAN_CALENDAR_TITLE = "Training Plan";
+
 export function readCoachPlanCalendar(value: unknown): CoachPlanCalendar | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const { planId, title, initialDate } = value as Record<string, unknown>;
   if (
     typeof planId !== "string" || !planId.trim() ||
-    typeof title !== "string" || !title.trim() ||
     !isCalendarDate(initialDate)
   ) return null;
-  return { planId, title, initialDate };
+  const resolvedTitle =
+    typeof title === "string" && title.trim()
+      ? title.trim()
+      : DEFAULT_COACH_PLAN_CALENDAR_TITLE;
+  return { planId, title: resolvedTitle, initialDate };
 }
 
 export const PLAN_WORKOUT_ADJUSTMENT_DRAFT_TYPE =

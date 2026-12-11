@@ -14,11 +14,6 @@ import type { CoachFactContextService } from './coach-fact-context.service';
 import { Logger } from '@nestjs/common';
 import { projectCoachCompetitionEvents } from '@shared/coach-competition-events';
 import {
-  projectCoachIntensityStrategy,
-  projectCoachTrainingBaseline,
-  projectCoachTrainingPlanContext,
-} from '@shared/coach-training-evidence';
-import {
   ToolLoopAgent,
   InvalidToolInputError,
   type ModelMessage,
@@ -148,7 +143,6 @@ export function appendAmbientMemory(
 
 const COACH_UI_CARD_TOOL_DISPLAY_NAMES: Record<string, string> = {
   'plan.day_view': 'PlanDayView',
-  'plan.calendar_edit': 'PlanCalendarEdit',
   'activity.recent': 'ActivityRecent',
   'activity.day_view': 'ActivityDayView',
   'pmc.range': 'PmcRange',
@@ -166,9 +160,6 @@ const COACH_UI_CARD_TOOL_DISPLAY_NAMES: Record<string, string> = {
   'profile.zones': 'ProfileZones',
   'profile.zone_ranges': 'ProfileZoneRanges',
   'competition.events.list': 'CompetitionEvents',
-  'training.baseline': 'TrainingBaseline',
-  'training.plan_context': 'TrainingPlanContext',
-  'workout.intensity_strategy': 'WorkoutIntensityStrategy',
   coach_decision_draft: 'CoachDecisionDraft',
   present_independent_workout_draft: 'PresentIndependentWorkoutDraft',
   coach_decision_apply: 'CoachDecisionApplied',
@@ -780,15 +771,9 @@ export function buildCoachUiCardToolUseBlocks(args: {
           : null
         : canonical === 'competition.events.list'
           ? projectCoachCompetitionEvents(call.input, result?.output)
-          : canonical === 'training.baseline'
-            ? projectCoachTrainingBaseline(result?.output)
-            : canonical === 'training.plan_context'
-              ? projectCoachTrainingPlanContext(result?.output)
-              : canonical === 'workout.intensity_strategy'
-                ? projectCoachIntensityStrategy(result?.output)
-                : uiName === 'CoachMetricCard'
-                  ? null
-                  : result?.output;
+          : uiName === 'CoachMetricCard'
+            ? null
+            : result?.output;
     if (uiName && result?.ok === true && publicOutput != null) {
       return {
         type: 'tool_use',

@@ -39,7 +39,7 @@ export const CoachInlineAskContext = createContext<((prompt: string) => void) | 
 
 export const CoachSchedulePreviewContext = createContext<{
   openAdjustment?: (id: string, date?: string) => void;
-  openPublishedCalendar?: (id: string, date?: string) => void;
+  openPublishedCalendar?: (id: string, date?: string, planId?: string) => void;
   open: (decisionId: string, date?: string) => void;
   cancelledDecisionId: string | null;
   initialMove: PlanCalendarMoveImpact | undefined;
@@ -120,6 +120,7 @@ export function CoachConversationDialogContent({
 
 export function CoachConversationLayout({
   conversation,
+  conversationHeaderAction,
   preview,
   mobileView,
   onMobileViewChange,
@@ -127,6 +128,7 @@ export function CoachConversationLayout({
   conversationRef,
 }: {
   conversation: ReactNode;
+  conversationHeaderAction?: ReactNode;
   preview: ReactNode;
   mobileView: "conversation" | "preview";
   onMobileViewChange: (view: "conversation" | "preview") => void;
@@ -176,6 +178,11 @@ export function CoachConversationLayout({
             data-coach-surface=""
             className="flex h-full min-h-0 min-w-0 flex-1 flex-col"
           >
+            {conversationHeaderAction ? (
+              <div className="flex shrink-0 items-center justify-end px-3 pt-2 sm:px-5">
+                {conversationHeaderAction}
+              </div>
+            ) : null}
             {conversation}
           </div>
         </ResizablePanel>

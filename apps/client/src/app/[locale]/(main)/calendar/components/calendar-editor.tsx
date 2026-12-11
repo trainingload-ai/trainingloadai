@@ -71,6 +71,8 @@ function VersionedCalendarEditor({
   showInitialControls,
   instanceId,
   inlineWorkoutEditor,
+  followDate,
+  followDateSeq,
 }: {
   planId: string;
   initialDate: string;
@@ -86,6 +88,8 @@ function VersionedCalendarEditor({
   showInitialControls?: boolean;
   instanceId?: string;
   inlineWorkoutEditor?: boolean;
+  followDate?: string;
+  followDateSeq?: number;
 }) {
   const t = useTranslations("CalendarMove");
   const tCalendar = useTranslations("CalendarExperience");
@@ -322,6 +326,8 @@ function VersionedCalendarEditor({
       <div className="min-h-0 flex-1">
         <CalendarMovePreviewCalendar
           initialDate={initialDate}
+          followDate={followDate}
+          followDateSeq={followDateSeq}
           instanceId={adjustmentId ?? instanceId}
           planId={planId}
           inlineWorkoutEditor={inlineWorkoutEditor}

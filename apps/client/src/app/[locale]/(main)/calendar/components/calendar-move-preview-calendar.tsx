@@ -75,6 +75,7 @@ export function CalendarMovePreviewCalendar({
   renderScheduleOverlay,
   inlineWorkoutEditor = false,
   followDate,
+  followDateSeq,
   onBrowse,
 }: {
   initialDate: string;
@@ -105,6 +106,7 @@ export function CalendarMovePreviewCalendar({
   ) => ReactNode;
   inlineWorkoutEditor?: boolean;
   followDate?: string;
+  followDateSeq?: number;
   onBrowse?: () => void;
 }) {
   const locale = useLocale();
@@ -119,7 +121,7 @@ export function CalendarMovePreviewCalendar({
     ? queryClient.getQueryData<{ date: string; month: string }>(viewKey)
     : undefined;
   const [date, setDate] = useState(() => {
-    const initial = dayjs(previousView?.date ?? initialDate);
+    const initial = dayjs(followDate ?? previousView?.date ?? initialDate);
     return initial.isValid() ? initial : dayjs();
   });
   const {
@@ -221,10 +223,17 @@ export function CalendarMovePreviewCalendar({
   useEffect(() => {
     if (!followDate) return;
     const next = dayjs(followDate);
+    if (!next.isValid()) return;
     setDate(next);
+    if (instanceId) {
+      queryClient.setQueryData(viewKey, {
+        date: next.format("YYYY-MM-DD"),
+        month: next.startOf("month").format("YYYY-MM-DD"),
+      });
+    }
     resetScrollAnchor(next);
     setCurrentMonth(next.startOf("month"));
-  }, [followDate, resetScrollAnchor, setCurrentMonth]);
+  }, [followDate, followDateSeq, resetScrollAnchor, setCurrentMonth]);
   const navigate = (direction: 1 | -1, fromMonth?: string) => {
     const month = fromMonth ? dayjs(`${fromMonth}-01`) : displayedMonth;
     const destination = month.add(direction, "month");

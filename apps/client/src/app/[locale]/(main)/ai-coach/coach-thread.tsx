@@ -139,6 +139,7 @@ function EmbeddedCoachEmptyState({
   const publicDemo = usePublicDemo();
   const demoText = useGuestAccessText();
   const actions = useCoachActions();
+  const isRunning = useCoachThread((state) => state.isRunning);
 
   const rawName = session?.user?.name?.trim() ?? "";
   const greeting = rawName
@@ -254,10 +255,12 @@ function EmbeddedCoachEmptyState({
           <button
             key={item.key}
             type="button"
-            disabled={publicDemo.active}
+            disabled={publicDemo.active || isRunning}
             title={publicDemo.active ? demoText("readOnlyAction") : undefined}
             onClick={() => {
-              if (!publicDemo.active) actions?.append(item.prompt);
+              if (!publicDemo.active && !isRunning) {
+                void actions?.append(item.prompt);
+              }
             }}
             className="group flex w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -400,7 +403,7 @@ export function CoachThread({
                       : undefined
                   }
                   className={cn(
-                    "mx-auto flex w-full flex-col p-0",
+                    "mx-auto flex w-full min-w-0 flex-col p-0",
                     !isEmpty && "pb-5",
                     embedded
                       ? cn(

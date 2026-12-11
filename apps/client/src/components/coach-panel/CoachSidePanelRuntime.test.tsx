@@ -561,4 +561,39 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
       }),
     );
   });
+
+  it("P1-1: waits for fresh server messages instead of mounting with stale cached messages on reopen", async () => {
+    const { fetchCoachSessionMessages } = await import("@/api/ai-coach");
+    let resolveFetch!: (rows: unknown[]) => void;
+    vi.mocked(fetchCoachSessionMessages).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFetch = (rows) => resolve(rows as never);
+        }),
+    );
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const key = ["ai-coach-messages", "sid-stale"] as const;
+    client.setQueryData(key, [{ id: "old-1", role: "user", content: "old" }]);
+    await client.invalidateQueries({ queryKey: key, refetchType: "none" });
+
+    render(
+      <QueryClientProvider client={client}>
+        <CoachSidePanelRuntime sid="sid-stale" onPersistSid={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+    // Must NOT mount CoachRuntimeProvider prematurely with stale cached data while fetching
+    expect(runtimePropsSpy).not.toHaveBeenCalled();
+
+    resolveFetch([
+      { id: "old-1", role: "user", content: "old" },
+      { id: "new-2", role: "assistant", content: "fresh reply" },
+    ]);
+
+    await screen.findByRole("button", { name: "Open activity overview" });
+    expect(runtimePropsSpy).toHaveBeenCalledTimes(1);
+  });
 });

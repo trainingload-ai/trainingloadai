@@ -2,6 +2,7 @@ import { readCoachPlanCalendar } from '@shared/ai-coach-schema';
 import { isCalendarDate } from '@shared/plan-calendar';
 
 export const COACH_PLAN_CALENDAR_TOOL = 'PlanCalendarView';
+const DEFAULT_PRIMARY_PLAN_TITLE = 'Training Plan';
 
 export function coachPlanCalendarBlock(
   callId: string,
@@ -21,9 +22,11 @@ export function coachPlanCalendarBlock(
       : isCalendarDate(snapshot.asOf)
         ? snapshot.asOf
         : snapshot.from;
+  const rawTitle =
+    typeof snapshot.plan?.title === 'string' ? snapshot.plan.title.trim() : '';
   const calendar = readCoachPlanCalendar({
     planId: snapshot.plan?.id,
-    title: snapshot.plan?.title,
+    title: rawTitle || DEFAULT_PRIMARY_PLAN_TITLE,
     initialDate,
   });
   return calendar

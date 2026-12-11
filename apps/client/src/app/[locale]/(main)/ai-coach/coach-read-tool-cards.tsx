@@ -155,6 +155,18 @@ export function CoachVolatileReadToolCards({
   );
 }
 
+const WIDE_READ_TOOL_CARDS = new Set([
+  "FitnessAssessment",
+  "FitnessTracking",
+  "PlanDayView",
+  "ActivityRecent",
+  "ActivityDayView",
+  "PmcRange",
+  "TrainingVisualization",
+  "CoachHealthVisualization",
+  "ProfileZoneRanges",
+]);
+
 export function CoachReadToolCard({
   name,
   input,
@@ -168,6 +180,8 @@ export function CoachReadToolCard({
   chartRef?: { messageId: string; deliveryId: string };
   onAction?: (text: string, content: unknown) => void | Promise<void>;
 }) {
+  const variant = useContext(CoachConversationVariantContext);
+  const isEmbedded = variant === "embedded";
   const expectedKind: Record<string, string> = {
     CoachMetricCard: "coach_metric_card",
     PlanDayView: "plan_day_view",
@@ -184,43 +198,53 @@ export function CoachReadToolCard({
   if (expectedKind[name] && payloadKind !== expectedKind[name]) {
     return <CoachInvalidStructuredCard />;
   }
+  const wrapWide = (node: React.ReactNode) =>
+    !isEmbedded && WIDE_READ_TOOL_CARDS.has(name) ? (
+      <div className="col-span-full min-w-0">{node}</div>
+    ) : (
+      node
+    );
   switch (name) {
     case "CoachMetricCard":
       return <CoachMetricCard payload={input} />;
     case "FitnessTracking":
-      return (
+      return wrapWide(
         <FitnessTrackingCard
           input={input}
           onAction={onAction}
           disabled={disabled}
-        />
+        />,
       );
     case "FitnessAssessment":
-      return (
+      return wrapWide(
         <FitnessAssessmentCard
           input={input}
           onAction={onAction}
           disabled={disabled}
-        />
+        />,
       );
     case "PlanDayView":
-      return <PlanDayViewCard payload={input} />;
+      return wrapWide(<PlanDayViewCard payload={input} />);
     case "ActivityRecent":
-      return <ActivityRecentCard payload={input} />;
+      return wrapWide(<ActivityRecentCard payload={input} />);
     case "ActivityDayView":
-      return <ActivityDayViewCard payload={input} />;
+      return wrapWide(<ActivityDayViewCard payload={input} />);
     case "PmcRange":
-      return <PmcRangeCard payload={input} />;
+      return wrapWide(<PmcRangeCard payload={input} />);
     case "TrainingVisualization":
-      return <TrainingVisualizationCard payload={input} chartRef={chartRef} summary />;
+      return wrapWide(
+        <TrainingVisualizationCard payload={input} chartRef={chartRef} summary />,
+      );
     case "CoachHealthVisualization":
-      return <CoachHealthCard payload={input} chartRef={chartRef} summary />;
+      return wrapWide(
+        <CoachHealthCard payload={input} chartRef={chartRef} summary />,
+      );
     case "CoachDetailView":
       return <CoachDetailLink payload={input} />;
     case "ProfileZones":
       return <ProfileZonesCard payload={input} />;
     case "ProfileZoneRanges":
-      return <ProfileZoneRangesCard payload={input} />;
+      return wrapWide(<ProfileZoneRangesCard payload={input} />);
     case "CompetitionEvents":
       return <CompetitionEventsCard payload={input} />;
     default:

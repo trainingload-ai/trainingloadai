@@ -210,3 +210,62 @@ export async function invalidateAfterPlanMutation(
     broadcastPlanMutation(options?.planId);
   }
 }
+
+/**
+ * Invalidate domain caches after undoing a Coach mutation receipt (MutationAppliedCard).
+ */
+export async function invalidateAfterCoachActionUndo(
+  qc: QueryClient,
+  actionType: string,
+) {
+  const tasks: Promise<unknown>[] = [
+    qc.invalidateQueries({ queryKey: ["ai-coach", "actions"] }),
+    qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
+    qc.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),
+    qc.invalidateQueries({ queryKey: ["athlete-memory", "document"] }),
+  ];
+
+  if (
+    [
+      "ACTIVITY_META_UPDATE",
+      "ACTIVITY_SESSION_RPE",
+      "ACTIVITY_DELETE",
+      "ACTIVITY_LINK",
+      "ACTIVITY_UNLINK",
+    ].includes(actionType)
+  ) {
+    tasks.push(
+      invalidateActivityDerivedCaches(qc),
+      qc.invalidateQueries({ queryKey: queryKeys.root.activity }),
+      qc.invalidateQueries({ queryKey: queryKeys.activity.cards() }),
+      qc.invalidateQueries({ queryKey: queryKeys.activity.planLink() }),
+    );
+  } else if (actionType === "USER_BODY_METRIC_UPDATE") {
+    tasks.push(
+      qc.invalidateQueries({ queryKey: queryKeys.root.userProfile }),
+      qc.invalidateQueries({ queryKey: ["userBodyMetrics"] }),
+      qc.invalidateQueries({ queryKey: ["health-data"] }),
+      qc.invalidateQueries({ queryKey: queryKeys.user.settings() }),
+    );
+  } else if (actionType === "USER_THRESHOLD_UPDATE") {
+    tasks.push(
+      qc.invalidateQueries({ queryKey: queryKeys.root.userProfile }),
+      qc.invalidateQueries({ queryKey: queryKeys.root.userZones }),
+      qc.invalidateQueries({ queryKey: queryKeys.root.userFitnessMetricPairs }),
+      qc.invalidateQueries({
+        queryKey: queryKeys.root.fitnessStatusMetricPair,
+      }),
+      qc.invalidateQueries({ queryKey: queryKeys.pmc.data() }),
+      qc.invalidateQueries({ queryKey: queryKeys.pmc.fitnessStatus() }),
+    );
+  } else if (actionType === "COMPETITION_EVENT_MUTATION") {
+    tasks.push(
+      qc.invalidateQueries({ queryKey: queryKeys.root.competitionEvents }),
+      qc.invalidateQueries({ queryKey: queryKeys.competitionImpact.all() }),
+    );
+  } else if (actionType.startsWith("PLAN_")) {
+    tasks.push(invalidateAfterPlanMutation(qc));
+  }
+
+  await Promise.all(tasks);
+}

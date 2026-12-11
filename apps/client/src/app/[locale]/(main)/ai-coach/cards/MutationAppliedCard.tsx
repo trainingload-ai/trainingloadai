@@ -45,12 +45,16 @@ type MutationAppliedToolResult = {
   summary: string;
   /** ISO；HIGH 风险动作恒为 null */
   undoUntil: string | null;
+  /** Non-null when already undone on the server */
+  undoneAt?: string | null;
   payload: unknown;
 };
 
 export type MutationAppliedCardProps = {
   /** 服务端回执（即 SSE tool_result.content） */
   result: MutationAppliedToolResult;
+  /** Server-confirmed undone flag (e.g. from coach actions list after reload) */
+  undone?: boolean;
   /** 撤销成功后的回调（用于 invalidate plan/activity 缓存） */
   onUndone?: (actionId: string) => void;
   /** 标题（不传则按 type 用默认 i18n key） */
@@ -105,6 +109,7 @@ function useUndoCountdown(undoUntilIso: string | null): number {
 
 export function MutationAppliedCard({
   result,
+  undone = false,
   onUndone,
   title,
   subtitle,
@@ -113,9 +118,10 @@ export function MutationAppliedCard({
 }: MutationAppliedCardProps) {
   const t = useTranslations("AiCoachPage.mutationApplied");
   const remaining = useUndoCountdown(result.undoUntil);
-  const [isUndone, setIsUndone] = React.useState(false);
+  const [localUndone, setLocalUndone] = React.useState(false);
   const [isUndoing, setIsUndoing] = React.useState(false);
 
+  const isUndone = localUndone || undone || Boolean(result.undoneAt);
   const isHighRisk = result.riskTier === "HIGH";
   const canUndo = !isHighRisk && !isUndone && remaining > 0;
   const lifecycle = getLifecycleReceipt(result);
@@ -131,7 +137,7 @@ export function MutationAppliedCard({
     setIsUndoing(true);
     try {
       await undoCoachAction(result.actionId);
-      setIsUndone(true);
+      setLocalUndone(true);
       onUndone?.(result.actionId);
       toast.success(t("undoSuccess"));
     } catch (err) {

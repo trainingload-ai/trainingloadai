@@ -1,7 +1,10 @@
 "use client";
 
 import { memo, useCallback, useContext, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calendar03Icon } from "@hugeicons/core-free-icons";
+import { fetchCoachActions } from "@/api/ai-coach";
+import { invalidateAfterCoachActionUndo } from "@/lib/query-invalidation";
 import {
   coachPlanSaveErrorKind,
   type CoachPlanSaveErrorKind,
@@ -132,6 +135,7 @@ function CoachV2AssistantCardsInner({
   const isRunning = useCoachThread((state) => state.isRunning);
   const receipts = useCoachThreadReceipts();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const isMobile = useIsMobile();
   const createCoachPlan = useCreateCoachPlanFromDraft();
   const [planSaveError, setPlanSaveError] = useState<
@@ -238,6 +242,33 @@ function CoachV2AssistantCardsInner({
         .map((item) => item.input)
         .filter(isMutationAppliedPayload),
     [tools],
+  );
+  const hasActiveUndoWindow = useMemo(
+    () =>
+      mutationCards.some(
+        (card) =>
+          card.riskTier !== "HIGH" &&
+          !card.undoneAt &&
+          typeof card.undoUntil === "string" &&
+          Date.parse(card.undoUntil) > Date.now(),
+      ),
+    [mutationCards],
+  );
+  const recentActionsQuery = useQuery({
+    queryKey: ["ai-coach", "actions", "undo-state"],
+    queryFn: () => fetchCoachActions({ take: 20 }),
+    enabled: hasActiveUndoWindow,
+    staleTime: 5_000,
+    retry: false,
+  });
+  const undoneActionIds = useMemo(
+    () =>
+      new Set(
+        (recentActionsQuery.data ?? [])
+          .filter((action) => Boolean(action.undoneAt))
+          .map((action) => action.id),
+      ),
+    [recentActionsQuery.data],
   );
 
   const decisionCards = useMemo(
@@ -399,7 +430,7 @@ function CoachV2AssistantCardsInner({
   if (!tools.length) return null;
 
   return (
-    <div className="space-y-2">
+    <div className="contents">
       {savedPlan ? (
         <CoachPlanSavedDialog
           plan={savedPlan}
@@ -408,31 +439,35 @@ function CoachV2AssistantCardsInner({
         />
       ) : null}
       {question && questionReply ? (
-        <CoachQuestionAnsweredView
-          prompt={question.prompt}
-          reply={questionReply}
-        />
+        <div className="col-span-full">
+          <CoachQuestionAnsweredView
+            prompt={question.prompt}
+            reply={questionReply}
+          />
+        </div>
       ) : question ? (
-        <CoachQuestionSurface
-          id={coachQuestionIdentity(
-            assistantMessageId,
-            question.tool.toolCallId,
-          )}
-        >
-          {(dismiss, inactive) => (
-            <CoachQuestionCard
-              onDismiss={dismiss}
-              prompt={question.prompt}
-              disabled={isRunning || questionDisabled || inactive}
-              onSubmit={submitQuestionAnswers}
-              onSkip={skipQuestion}
-            />
-          )}
-        </CoachQuestionSurface>
+        <div className="col-span-full">
+          <CoachQuestionSurface
+            id={coachQuestionIdentity(
+              assistantMessageId,
+              question.tool.toolCallId,
+            )}
+          >
+            {(dismiss, inactive) => (
+              <CoachQuestionCard
+                onDismiss={dismiss}
+                prompt={question.prompt}
+                disabled={isRunning || questionDisabled || inactive}
+                onSubmit={submitQuestionAnswers}
+                onSkip={skipQuestion}
+              />
+            )}
+          </CoachQuestionSurface>
+        </div>
       ) : null}
 
       {readCards.length > 0 ? (
-        <div className="space-y-2">
+        <div className="contents">
           {readCards.map((tool, index) => (
             <CoachReadToolCard
               key={getCoachToolRenderKey(
@@ -460,27 +495,35 @@ function CoachV2AssistantCardsInner({
       ) : null}
 
       {mutationCards.length > 0 ? (
-        <div className="space-y-2">
+        <div className="col-span-full space-y-2">
           {mutationCards.map((result, index) => (
             <MutationAppliedCard
               key={`${assistantMessageId || "assistant-message"}:mutation:${result.actionId}:${index}`}
               result={result}
+              undone={undoneActionIds.has(result.actionId)}
+              onUndone={() => {
+                void invalidateAfterCoachActionUndo(queryClient, result.type);
+              }}
               dense
             />
           ))}
         </div>
       ) : null}
 
-      <CoachVolatileDecisionCards
-        cards={decisionCards}
-        appliedDecisionIds={receipts.appliedDecisions}
-        confirmDisabled={isRunning}
-        onConfirmDecision={confirmCoachDecision}
-        onReanalyzeDecision={reanalyzeCoachDecision}
-      />
+      {decisionCards.length > 0 ? (
+        <div className="col-span-full space-y-2">
+          <CoachVolatileDecisionCards
+            cards={decisionCards}
+            appliedDecisionIds={receipts.appliedDecisions}
+            confirmDisabled={isRunning}
+            onConfirmDecision={confirmCoachDecision}
+            onReanalyzeDecision={reanalyzeCoachDecision}
+          />
+        </div>
+      ) : null}
 
       {planDraft ? (
-        <Plan open>
+        <Plan open className="col-span-full">
           <PlanContent className="p-0">
             {openDraftPreview && planDraftTool ? (
               <CoachPreviewCard
@@ -602,24 +645,29 @@ function CoachV2AssistantCardsInner({
       {workoutAdjustmentDraft &&
       (!workoutAdjustmentDraft.decisionId ||
         receipts.appliedDecisions.has(workoutAdjustmentDraft.decisionId)) ? (
-        <PlanWorkoutAdjustmentDraftCard
-          draft={workoutAdjustmentDraft as PlanWorkoutAdjustmentDraft}
-          alreadyApplied={
-            receipts.appliedWorkoutAdjustments.has(assistantMessageId) ||
-            Boolean(
-              workoutAdjustmentDraft.decisionId &&
-              receipts.appliedDecisions.has(workoutAdjustmentDraft.decisionId),
-            )
-          }
-          disabled={isRunning}
-          onApplied={notifyWorkoutAdjustmentApplied}
-        />
+        <div className="col-span-full">
+          <PlanWorkoutAdjustmentDraftCard
+            draft={workoutAdjustmentDraft as PlanWorkoutAdjustmentDraft}
+            alreadyApplied={
+              receipts.appliedWorkoutAdjustments.has(assistantMessageId) ||
+              Boolean(
+                workoutAdjustmentDraft.decisionId &&
+                receipts.appliedDecisions.has(workoutAdjustmentDraft.decisionId),
+              )
+            }
+            disabled={isRunning}
+            onApplied={notifyWorkoutAdjustmentApplied}
+          />
+        </div>
       ) : null}
 
       {Array.from({ length: invalidStructuredCardCount }, (_, index) => (
-        <CoachInvalidStructuredCard
+        <div
           key={`${assistantMessageId}:invalid-structured-card:${index}`}
-        />
+          className="col-span-full"
+        >
+          <CoachInvalidStructuredCard />
+        </div>
       ))}
     </div>
   );

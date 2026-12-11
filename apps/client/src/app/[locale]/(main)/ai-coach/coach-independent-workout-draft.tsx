@@ -9,7 +9,6 @@ import {
 import { parseWorkoutDefinition } from "@/api/workout";
 import { WorkoutRenderer } from "@/components/workout/WorkoutRenderer";
 import { LoadErrorState } from "@/components/ui/load-error-state";
-import { PendingWorkoutCard } from "@/components/coach-panel/PendingWorkoutCard";
 import { CalendarWorkoutPreviewDetails } from "../calendar/components/CalendarWorkoutPreviewDetails";
 
 function useDraft(id: string) {
@@ -19,28 +18,6 @@ function useDraft(id: string) {
     retry: false,
     meta: { errorSurface: "inline" },
   });
-}
-
-/** Keep historical draft messages readable through the current course UI. */
-export function CoachIndependentWorkoutDraftCard({ id }: { id: string }) {
-  const query = useDraft(id);
-  const t = useTranslations("CalendarMove.workingDraft");
-  if (!query.data)
-    return query.isError ? (
-      <LoadErrorState
-        compact
-        retrying={query.isFetching}
-        onRetry={() => void query.refetch()}
-      />
-    ) : null;
-  return (
-    <PendingWorkoutCard
-      workout={query.data.workout}
-      workoutId={query.data.calendarWorkout?.id}
-      durationSeconds={query.data.calendarWorkout?.summary.durationSeconds}
-      label={query.data.state === "READY" ? t("pendingAdd") : undefined}
-    />
-  );
 }
 
 export function DraftWorkoutPreview({

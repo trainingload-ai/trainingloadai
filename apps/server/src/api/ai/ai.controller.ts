@@ -587,6 +587,7 @@ export class AiController {
   @Get('coach/sessions/:sid/messages/:messageId/charts/:deliveryId')
   @RequiresRuntimeCapability('ai')
   @SessionOnly()
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.AI_HISTORY_READ)
   readCoachMetricChart(
     @CurrentUserId() userId: string,
     @Param('sid') sid: string,

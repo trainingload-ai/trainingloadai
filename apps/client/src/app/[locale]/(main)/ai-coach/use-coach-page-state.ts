@@ -140,6 +140,10 @@ export function useCoachPageState(enabled: boolean, protectedSid?: string) {
     handleSessionDeleted,
     initialMessages,
     isLoading:
-      Boolean(enabled && session?.user?.id && sid) && messagesQuery.isPending,
+      Boolean(enabled && session?.user?.id && sid) &&
+      (messagesQuery.isPending ||
+        (!messagesQuery.isFetchedAfterMount &&
+          messagesQuery.isStale &&
+          messagesQuery.isFetching)),
   };
 }

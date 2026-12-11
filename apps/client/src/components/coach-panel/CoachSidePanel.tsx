@@ -382,7 +382,7 @@ export function CoachSidePanel() {
               aria-label={zh ? "放大到完整页面" : "Open full page"}
               onClick={() => {
                 const target = historyOpen
-                  ? "/ai-coach/history"
+                  ? "/ai-coach?view=history"
                   : panel.sid
                     ? `/ai-coach?sid=${encodeURIComponent(panel.sid)}`
                     : "/ai-coach";

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import zh from "../../../../../../../packages/messages/client-core/zh.json";
-import { CoachHealthCard } from "./coach-health-card";
+import { CoachHealthCard, resolveCoachHealthUnit } from "./coach-health-card";
 import { healthFixture } from "./__fixtures__/coach-data";
 
 vi.mock("@/api/health-data", () => ({
@@ -53,5 +53,67 @@ describe("health daily records", () => {
     expect(within(first).getByLabelText(/较前一天/)).toHaveTextContent("—");
     expect(records.querySelectorAll("li")).toHaveLength(7);
     expect(within(records).getAllByRole("button")).toHaveLength(6);
+  });
+
+  it("maps units accurately for all 8 health metrics instead of hardcoding bpm", () => {
+    expect(resolveCoachHealthUnit("hrv")).toBe("ms");
+    expect(resolveCoachHealthUnit("sleep")).toBe("min");
+    expect(resolveCoachHealthUnit("restingHeartRate")).toBe("bpm");
+    expect(resolveCoachHealthUnit("sleepHeartRate")).toBe("bpm");
+    expect(resolveCoachHealthUnit("spo2")).toBe("%");
+    expect(resolveCoachHealthUnit("steps")).toBe("steps");
+    expect(resolveCoachHealthUnit("stress")).toBe("");
+    expect(resolveCoachHealthUnit("bodyBattery")).toBe("");
+
+    const spo2Payload = {
+      ...structuredClone(healthFixture),
+      scope: { ...healthFixture.scope, metric: "spo2" as const },
+      value: 98,
+      chart: undefined,
+      baseline: undefined,
+      comparison: undefined,
+    };
+    const spo2View = render(
+      <NextIntlClientProvider locale="zh" messages={zh} timeZone="Asia/Shanghai">
+        <CoachHealthCard payload={spo2Payload} />
+      </NextIntlClientProvider>,
+    );
+    expect(spo2View.container.textContent).toContain("98%");
+    expect(spo2View.container.textContent).not.toContain("bpm");
+    spo2View.unmount();
+
+    const stepsPayload = {
+      ...structuredClone(healthFixture),
+      scope: { ...healthFixture.scope, metric: "steps" as const },
+      value: 10542,
+      chart: undefined,
+      baseline: undefined,
+      comparison: undefined,
+    };
+    const stepsView = render(
+      <NextIntlClientProvider locale="zh" messages={zh} timeZone="Asia/Shanghai">
+        <CoachHealthCard payload={stepsPayload} />
+      </NextIntlClientProvider>,
+    );
+    expect(stepsView.container.textContent).toContain("10,542 steps");
+    expect(stepsView.container.textContent).not.toContain("bpm");
+    stepsView.unmount();
+
+    const stressPayload = {
+      ...structuredClone(healthFixture),
+      scope: { ...healthFixture.scope, metric: "stress" as const },
+      value: 32,
+      chart: undefined,
+      baseline: undefined,
+      comparison: undefined,
+    };
+    const stressView = render(
+      <NextIntlClientProvider locale="zh" messages={zh} timeZone="Asia/Shanghai">
+        <CoachHealthCard payload={stressPayload} />
+      </NextIntlClientProvider>,
+    );
+    expect(stressView.container.textContent).toContain("32");
+    expect(stressView.container.textContent).not.toContain("bpm");
+    stressView.unmount();
   });
 });

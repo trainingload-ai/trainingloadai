@@ -9,8 +9,28 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
   isCoachHealthVisualization,
+  type CoachHealthMetric,
   type CoachHealthVisualization,
 } from "@shared/ai-coach-schema";
+
+export function resolveCoachHealthUnit(metric: CoachHealthMetric): string {
+  switch (metric) {
+    case "hrv":
+      return "ms";
+    case "sleep":
+      return "min";
+    case "restingHeartRate":
+    case "sleepHeartRate":
+      return "bpm";
+    case "spo2":
+      return "%";
+    case "steps":
+      return "steps";
+    case "stress":
+    case "bodyBattery":
+      return "";
+  }
+}
 import {
   formatHealthHrvLabel,
   formatHealthProviderLabel,
@@ -203,10 +223,15 @@ export function CoachHealthCard({
         provider: scope.provider ?? null,
       })
     : formatHealthProviderLabel(scope.provider);
-  const unit =
-    scope.metric === "hrv" ? "ms" : scope.metric === "sleep" ? "min" : "bpm";
-  const formatValue = (input: number) =>
-    `${format.number(scope.metric === "sleep" ? input / 60 : input, { maximumFractionDigits: 1 })} ${unit}`;
+  const unit = resolveCoachHealthUnit(scope.metric);
+  const formatValue = (input: number) => {
+    const formatted = format.number(
+      scope.metric === "sleep" ? input / 60 : input,
+      { maximumFractionDigits: scope.metric === "steps" ? 0 : 1 },
+    );
+    if (!unit) return formatted;
+    return unit === "%" ? `${formatted}%` : `${formatted} ${unit}`;
+  };
   const open = (selectedDate?: string) => {
     if (chartRef && openChart)
       openChart(

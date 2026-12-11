@@ -40,17 +40,11 @@ export function shouldPinFailedActivity(input: {
   );
 }
 
-// Evidence belongs to its execution. Deliverables and confirmation actions stay
-// outside the collapsed process, even when they also originated in a tool.
-const TIMELINE_EVIDENCE = new Set([
-  "PlanDayView",
-  "ActivityRecent",
-  "ActivityDayView",
-  "PmcRange",
-  "ProfileZones",
-  "ProfileZoneRanges",
-  "CompetitionEvents",
-]);
+// Background read calls stay silent on the server via OPT_IN_READ_CARD_TOOLS.
+// When the server explicitly emits a read card (presentCard: true or explicit
+// section), render it in the main conversation stream instead of hiding it inside
+// the collapsed chain-of-thought activity rows.
+const TIMELINE_EVIDENCE = new Set<string>();
 
 export function coachActivityResults(message: CoachUiMessage) {
   const results = new Map<string, CoachAssistantToolData>();

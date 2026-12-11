@@ -17,22 +17,21 @@ import {
   calendarWorkoutStatusClassName,
 } from "../calendar/components/CalendarWorkoutPreview";
 import { startOfCalendarWeek } from "../calendar/components/utils";
-import { CoachCalendarWorkingDraftCard } from "./coach-calendar-working-draft-card";
 import { useCalendarWorkingDraftQuery } from "../calendar/components/use-calendar-working-draft";
 import { CoachPreviewCard } from "./cards/coach-preview-card";
 
 export function CoachPublishedCalendarCard({
   calendar,
   onOpen,
-  expired = false,
+  className,
 }: {
   calendar: CoachPlanCalendar;
   onOpen: (date?: string) => void;
-  expired?: boolean;
+  className?: string;
 }) {
   const t = useTranslations();
   const format = useFormatter();
-  const workingQuery = useCalendarWorkingDraftQuery(calendar.planId, !expired);
+  const workingQuery = useCalendarWorkingDraftQuery(calendar.planId, true);
   const weekStartsOn = useCalendarWeekStartsOn();
   const weekStart = startOfCalendarWeek(
     dayjs(calendar.initialDate),
@@ -81,6 +80,7 @@ export function CoachPublishedCalendarCard({
       day: "numeric",
       timeZone: "UTC",
     });
+  const pendingEditCount = workingQuery.data?.edits?.length ?? 0;
   const subtitle = [
     `${shortDate(weekStart)} – ${shortDate(weekEnd)}`,
     workouts && t("CalendarExperience.planWorkoutCount", { count: weekCount }),
@@ -88,34 +88,27 @@ export function CoachPublishedCalendarCard({
     .filter(Boolean)
     .join(" · ");
 
-  if (
-    !expired &&
-    (workingQuery.data || workingQuery.isError || workingQuery.isPending)
-  )
-    return (
-      <CoachCalendarWorkingDraftCard
-        planId={calendar.planId}
-        title={calendar.title}
-        onOpen={() => onOpen(calendar.initialDate)}
-      />
-    );
   return (
-    <div
-      className={cn("@container w-full", expired && "opacity-60")}
-      data-calendar-card-expired={expired || undefined}
-    >
+    <div className={cn("@container w-full", className)}>
       <CoachPreviewCard
         title={calendar.title}
-        subtitle={
-          expired
-            ? `${t("CalendarMove.workingDraft.expired")} · ${subtitle}`
-            : subtitle
-        }
+        subtitle={subtitle}
         icon={Calendar03Icon}
         actionLabel={t("AiCoachPage.workspace.viewCalendar")}
         onOpen={() => onOpen(calendar.initialDate)}
-        disabled={expired}
       >
+        {pendingEditCount > 0 ? (
+          <div
+            data-calendar-working-status
+            className="mb-2 flex items-center gap-2 rounded-control bg-muted px-3 py-1 text-caption text-foreground"
+          >
+            <span>
+              {t("CalendarMove.workingDraft.summaryReady", {
+                count: pendingEditCount,
+              })}
+            </span>
+          </div>
+        ) : null}
         <ol className="grid grid-cols-7 gap-1 @min-[35rem]:gap-2">
           {Array.from({ length: 7 }, (_, index) => {
             const key = addCalendarDays(weekStart, index);

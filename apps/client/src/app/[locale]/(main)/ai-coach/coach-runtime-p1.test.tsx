@@ -549,4 +549,62 @@ describe("P1-4 non-sticky intent and P1-9 reconnect / focus recovery", () => {
     expect(hasServerTranscriptChanged([runningMsg], [runningMsg])).toBe(false);
     expect(hasServerTranscriptChanged([runningMsg], [completedMsg])).toBe(true);
   });
+
+  it("P1-1: syncs newer initialMessages into live useChat state when idle", async () => {
+    const staleMessages: CoachUiMessage[] = [
+      {
+        id: "u1",
+        role: "user",
+        parts: [{ type: "text", text: "第一句" }],
+      },
+    ];
+    const freshMessages: CoachUiMessage[] = [
+      ...staleMessages,
+      {
+        id: "a1",
+        role: "assistant",
+        parts: [{ type: "text", text: "刚完成的最新回复" }],
+      },
+    ];
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const view = render(
+      <QueryClientProvider client={queryClient}>
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <CoachRuntimeProvider
+            sid="sid-sync-initial"
+            initialMessages={staleMessages}
+            enableUrlSeed={false}
+          >
+            <RuntimeProbe />
+          </CoachRuntimeProvider>
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId("msg-count").textContent).toBe("1");
+
+    view.rerender(
+      <QueryClientProvider client={queryClient}>
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <CoachRuntimeProvider
+            sid="sid-sync-initial"
+            initialMessages={freshMessages}
+            enableUrlSeed={false}
+          >
+            <RuntimeProbe />
+          </CoachRuntimeProvider>
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("msg-count").textContent).toBe("2"),
+    );
+    expect(screen.getByTestId("msg-texts").textContent).toContain(
+      "刚完成的最新回复",
+    );
+  });
 });

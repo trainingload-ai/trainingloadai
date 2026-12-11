@@ -29,6 +29,8 @@ export function CalendarWorkingEditor({
   showStatus = true,
   onSaveDraft,
   coachRunning = false,
+  followDate,
+  followDateSeq,
 }: {
   planId: string;
   initialDate: string;
@@ -38,6 +40,8 @@ export function CalendarWorkingEditor({
   showStatus?: boolean;
   onSaveDraft?: (draft: CalendarWorkingDraft) => Promise<void>;
   coachRunning?: boolean;
+  followDate?: string;
+  followDateSeq?: number;
 }) {
   const t = useTranslations("CalendarMove.workingDraft");
   const tm = useTranslations("CalendarMove");
@@ -116,6 +120,8 @@ export function CalendarWorkingEditor({
         <CalendarMovePreviewCalendar
           planId={planId}
           initialDate={initialDate}
+          followDate={followDate}
+          followDateSeq={followDateSeq}
           instanceId={`working:${planId}`}
           presentation={null}
           inlineWorkoutEditor={inlineWorkoutEditor}
