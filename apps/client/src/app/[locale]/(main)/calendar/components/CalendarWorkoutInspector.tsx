@@ -8,6 +8,7 @@ import {
   ArrowLeftRightIcon,
   ArrowRight01Icon,
   ArrowUp02Icon,
+  ArrowUpRight01Icon,
   Bicycle01Icon,
   BubbleChatIcon,
   Delete02Icon,
@@ -39,7 +40,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { isMobileCoachViewport } from "@/components/coach-panel/coach-viewport";
-import { CoachInlineAskContext } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
+import {
+  CoachInlineAskContext,
+  useCoachDetailHost,
+} from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
 import { cn } from "@/lib/utils";
 import { usePcViewport } from "@/hooks/use-mobile";
 import { calendarToday } from "./calendar-move-model";
@@ -51,7 +55,16 @@ import {
 } from "./CalendarWorkoutActivity";
 import { WorkoutStructureEditorDialog } from "./WorkoutStructureEditorDialog";
 
-type InspectorTab = "general" | "workout" | "activity" | "comments";
+export type CalendarWorkoutInspectorTab =
+  | "general"
+  | "workout"
+  | "activity"
+  | "comments";
+
+export type CalendarWorkoutLinkedActivityMeta = {
+  hashId: string;
+  title?: string;
+};
 
 export function CalendarWorkoutInspector({
   workout: initialWorkout,
@@ -72,6 +85,9 @@ export function CalendarWorkoutInspector({
   undoDisabled = false,
   onMoveWorkout,
   onAskCoach,
+  onTabChange,
+  onLinkedActivityChange,
+  hasExternalFooter = false,
   reserveCloseSpace = false,
 }: {
   workout: PlanWorkout;
@@ -92,6 +108,11 @@ export function CalendarWorkoutInspector({
   undoDisabled?: boolean;
   onMoveWorkout?: () => void;
   onAskCoach?: (prompt: string) => void;
+  onTabChange?: (tab: CalendarWorkoutInspectorTab) => void;
+  onLinkedActivityChange?: (
+    linked: CalendarWorkoutLinkedActivityMeta | null,
+  ) => void;
+  hasExternalFooter?: boolean;
   reserveCloseSpace?: boolean;
 }) {
   const isSyntheticId = /^(original:|candidate:|independent-draft:)/.test(
@@ -113,14 +134,31 @@ export function CalendarWorkoutInspector({
   const locale = useLocale();
   const zh = locale.startsWith("zh");
   const t = useTranslations("CalendarExperience");
+  const tMobile = useTranslations("MobileCalendarTimeline");
   const tStrength = useTranslations("WorkoutEditor.strength.preview");
   const tSetType = useTranslations("LogStrengthActivityDialog.setType");
   const tEquipment = useTranslations("StrengthCatalog.equipment");
   const desktop = usePcViewport() === true;
   const editTrigger = useRef<HTMLButtonElement>(null);
   const coachPanel = useCoachPanel();
+  const detailHost = useCoachDetailHost();
   const inlineAskCoach = useContext(CoachInlineAskContext);
-  const [tab, setTab] = useState<InspectorTab>("general");
+  const [tab, setTab] = useState<CalendarWorkoutInspectorTab>("general");
+  const linkedActivityHashId =
+    activityQuery.activity?.hashId?.trim() ||
+    activityQuery.link?.activity?.hashId?.trim() ||
+    undefined;
+  const linkedActivityTitle =
+    activityQuery.activity?.activityName?.trim() ||
+    activityQuery.link?.activity?.title?.trim() ||
+    undefined;
+  useEffect(() => {
+    onLinkedActivityChange?.(
+      linkedActivityHashId
+        ? { hashId: linkedActivityHashId, title: linkedActivityTitle }
+        : null,
+    );
+  }, [linkedActivityHashId, linkedActivityTitle, onLinkedActivityChange]);
   const bodyScrollRef = useRef<HTMLDivElement>(null);
   const commentsScrollRef = useRef<HTMLDivElement>(null);
   const [scrollEdge, setScrollEdge] = useState({ top: false, bottom: false });
@@ -300,7 +338,11 @@ export function CalendarWorkoutInspector({
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden group-data-[side=left]/workout-inspector:flex-row-reverse">
       <Tabs
         value={tab}
-        onValueChange={(value) => setTab(value as InspectorTab)}
+        onValueChange={(value) => {
+          const nextTab = value as CalendarWorkoutInspectorTab;
+          setTab(nextTab);
+          onTabChange?.(nextTab);
+        }}
         className={cn(
           "flex min-h-0 min-w-0 flex-1 flex-col bg-transparent text-popover-foreground",
           inlineEditing &&
@@ -381,7 +423,11 @@ export function CalendarWorkoutInspector({
                   label: ts("comments"),
                   badge: comments.length,
                 },
-              ] as Array<{ id: InspectorTab; label: string; badge?: number }>
+              ] as Array<{
+                id: CalendarWorkoutInspectorTab;
+                label: string;
+                badge?: number;
+              }>
             ).map((item) => (
               <TabsTrigger
                 key={item.id}
@@ -696,15 +742,36 @@ export function CalendarWorkoutInspector({
               <HugeIcon icon={PencilEdit02Icon} className="size-3" />
               <span>{zh ? "手动编辑" : "Edit"}</span>
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleAskCoachEdit}
-              className="gap-1 px-3 text-caption"
-            >
-              <HugeIcon icon={BubbleChatIcon} className="size-3" />
-              <span>{zh ? "问 Trainingload AI" : "Ask AI"}</span>
-            </Button>
+            {detailHost.showAskCoach ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleAskCoachEdit}
+                className="gap-1 px-3 text-caption"
+              >
+                <HugeIcon icon={BubbleChatIcon} className="size-3" />
+                <span>{zh ? "问 Trainingload AI" : "Ask AI"}</span>
+              </Button>
+            ) : !hasExternalFooter &&
+              tab === "activity" &&
+              linkedActivityHashId &&
+              detailHost.openActivity ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  onClose?.();
+                  detailHost.openActivity?.(
+                    linkedActivityHashId,
+                    linkedActivityTitle,
+                  );
+                }}
+                className="gap-1 px-3 text-caption"
+              >
+                <HugeIcon icon={ArrowUpRight01Icon} className="size-3" aria-hidden="true" />
+                <span>{tMobile("viewFullActivity")}</span>
+              </Button>
+            ) : null}
           </div>
         </div>
 

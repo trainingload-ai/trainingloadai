@@ -1,7 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CoachMarkdown, classifyCoachMarkdownHref } from "./coach-markdown";
+import {
+  CoachMarkdown,
+  classifyCoachMarkdownHref,
+  parseCoachMarkdownEntityTarget,
+} from "./coach-markdown";
 import { CoachInternalLinkContext } from "./coach-preview-panel";
+import { CoachCourseDialogContext } from "@/components/coach-panel/CoachCourseChangeTarget";
 
 const mocks = vi.hoisted(() => ({
   desktop: true,
@@ -184,5 +189,92 @@ describe("Coach Markdown external links", () => {
       expect(td.className).toContain("whitespace-nowrap");
       expect(td.className).toContain("tabular-nums");
     }
+  });
+
+  it("parses workout and activity deep links cleanly and ignores plain calendar or stats routes", () => {
+    expect(
+      parseCoachMarkdownEntityTarget(
+        "/calendar?date=2026-12-08&workoutId=wk_showcase_142_01",
+      ),
+    ).toEqual({
+      kind: "workout",
+      workoutId: "wk_showcase_142_01",
+      date: "2026-12-08",
+      side: "after",
+      appHref: "/calendar?date=2026-12-08&workoutId=wk_showcase_142_01",
+    });
+    expect(parseCoachMarkdownEntityTarget("/calendar?date=2026-12-08")).toBeNull();
+    expect(
+      parseCoachMarkdownEntityTarget("/activities/act-99?section=timeline"),
+    ).toEqual({
+      kind: "activity",
+      hashId: "act-99",
+      section: "timeline",
+      appHref: "/activities/act-99?section=timeline",
+    });
+    expect(parseCoachMarkdownEntityTarget("/activities/stats")).toBeNull();
+  });
+
+  it("makes workout and activity table rows clickable without double-firing on inline links or firing during text selection", () => {
+    mocks.desktop = false;
+    const openCourseDialog = vi.fn();
+    const navigateInternal = vi.fn();
+
+    const { container } = render(
+      <CoachInternalLinkContext.Provider value={navigateInternal}>
+        <CoachCourseDialogContext.Provider value={openCourseDialog}>
+          <CoachMarkdown>
+            {[
+              "| 日期 | 课表名称 | 状态 |",
+              "| --- | --- | --- |",
+              "| 2026-12-08 | [阈值巡航间歇 3×10min](/calendar?date=2026-12-08&workoutId=wk_1) | 已完成 |",
+              "| 2026-12-09 | [滨江轻松跑](/activities/act_2) | 已完成 |",
+              "| 2026-12-10 | 休息日 | 无链接 |",
+            ].join("\n")}
+          </CoachMarkdown>
+        </CoachCourseDialogContext.Provider>
+      </CoachInternalLinkContext.Provider>,
+    );
+
+    const headerRow = container.querySelector("thead tr");
+    expect(headerRow).not.toHaveAttribute("data-coach-clickable-row");
+
+    const bodyRows = container.querySelectorAll("tbody tr");
+    expect(bodyRows.length).toBe(3);
+    expect(bodyRows[0]).toHaveAttribute("data-coach-clickable-row", "workout");
+    expect(bodyRows[0]?.className).toContain("cursor-pointer");
+    expect(bodyRows[1]).toHaveAttribute("data-coach-clickable-row", "activity");
+    expect(bodyRows[1]?.className).toContain("cursor-pointer");
+    expect(bodyRows[2]).not.toHaveAttribute("data-coach-clickable-row");
+    expect(bodyRows[2]?.className).not.toContain("cursor-pointer");
+
+    // Clicking a non-link cell in workout row opens the shared workout dialog
+    fireEvent.click(screen.getByText("2026-12-08"));
+    expect(openCourseDialog).toHaveBeenCalledTimes(1);
+    expect(openCourseDialog).toHaveBeenCalledWith({
+      id: "wk_1",
+      date: "2026-12-08",
+      side: "after",
+    });
+
+    // Clicking the inline workout link fires openCourseDialog exactly once (no double trigger)
+    openCourseDialog.mockClear();
+    fireEvent.click(screen.getByRole("link", { name: "阈值巡航间歇 3×10min" }));
+    expect(openCourseDialog).toHaveBeenCalledTimes(1);
+    expect(navigateInternal).not.toHaveBeenCalled();
+
+    // Clicking a non-link cell in an activity-only row routes via navigateInternal
+    fireEvent.click(screen.getByText("2026-12-09"));
+    expect(navigateInternal).toHaveBeenCalledTimes(1);
+    expect(navigateInternal).toHaveBeenCalledWith("/activities/act_2");
+
+    // Clicking while user has an active text selection does not trigger row click
+    openCourseDialog.mockClear();
+    const selSpy = vi
+      .spyOn(window, "getSelection")
+      .mockReturnValue({ isCollapsed: false } as Selection);
+    fireEvent.click(screen.getByText("2026-12-08"));
+    expect(openCourseDialog).not.toHaveBeenCalled();
+    selSpy.mockRestore();
   });
 });

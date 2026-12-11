@@ -1500,19 +1500,19 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/coach-conversation-workspace.tsx",
-          "line": 238
+          "line": 286
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/coach-markdown.tsx",
-          "line": 115
+          "line": 84
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/coach-markdown.tsx",
-          "line": 294
+          "line": 234
         },
         {
           "file": "apps/client/src/components/coach-panel/CoachSidePanelRuntime.tsx",
-          "line": 326
+          "line": 351
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",

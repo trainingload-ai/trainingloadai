@@ -2,9 +2,11 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useState,
   useId,
+  type MouseEvent,
   type ReactNode,
   type CSSProperties,
 } from "react";
@@ -13,7 +15,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { Calendar03Icon } from "@hugeicons/core-free-icons";
+import { ArrowUpRight01Icon, Calendar03Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { isCalendarDate } from "@shared/plan-calendar";
@@ -31,17 +33,46 @@ import { usePcViewport } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { LoadErrorState } from "@/components/ui/load-error-state";
-import { CalendarWorkoutInspector } from "@/app/[locale]/(main)/calendar/components/CalendarWorkoutInspector";
+import {
+  CalendarWorkoutInspector,
+  type CalendarWorkoutInspectorTab,
+  type CalendarWorkoutLinkedActivityMeta,
+} from "@/app/[locale]/(main)/calendar/components/CalendarWorkoutInspector";
 import { CalendarWorkoutPreviewDetails } from "@/app/[locale]/(main)/calendar/components/CalendarWorkoutPreviewDetails";
+import { primaryWorkoutActivity } from "@/app/[locale]/(main)/calendar/components/calendar-workout-session";
 import { calendarWorkingDraftQueryOptions } from "@/app/[locale]/(main)/calendar/components/use-calendar-working-draft";
 import { coachWorkspaceBridge } from "./coach-workspace-bridge";
 import { useCoachPanel } from "./CoachPanelProvider";
-import { CoachSchedulePreviewContext } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
+import {
+  CoachSchedulePreviewContext,
+  CoachSidePanelDismissContext,
+  useCoachDetailHost,
+} from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
 
-type CourseTarget = { id: string; date: string; side: "before" | "after" };
+export type CoachCourseDialogTarget = {
+  id: string;
+  date?: string;
+  side: "before" | "after";
+};
+
+type CourseTarget = CoachCourseDialogTarget;
 const CourseDetailContext = createContext<
   ((target: CourseTarget) => void) | null
 >(null);
+/** Always available in both /ai-coach and CoachSidePanel for opening the shared workout dialog. */
+export const CoachCourseDialogContext = createContext<
+  ((target: CoachCourseDialogTarget) => void) | null
+>(null);
+
+function isModifierClick(event: MouseEvent<HTMLElement>): boolean {
+  return (
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    event.button !== 0
+  );
+}
 
 /** Resolve the current shared version, never a stale conversation tool snapshot. */
 export async function resolveCoachCourseDetail(
@@ -78,7 +109,9 @@ export async function resolveCoachCourseDetail(
     const workout =
       target.side === "before" ? (before ?? after!) : (after ?? before!);
     return {
-      workout: { ...workout, scheduledDate: target.date },
+      workout: target.date
+        ? { ...workout, scheduledDate: target.date }
+        : workout,
       readOnly: true,
     };
   }
@@ -128,64 +161,208 @@ export function CoachCourseDetailProvider({
   onAskCoach?: (prompt: string) => void;
 }) {
   const [target, setTarget] = useState<CourseTarget | null>(null);
+  const [activeTab, setActiveTab] =
+    useState<CalendarWorkoutInspectorTab>("general");
+  const [linkedActivity, setLinkedActivity] =
+    useState<CalendarWorkoutLinkedActivityMeta | null>(null);
+  const openTarget = useCallback((next: CourseTarget | null) => {
+    setTarget(next);
+    setActiveTab("general");
+    setLinkedActivity(null);
+  }, []);
   const client = useQueryClient();
+  const detailHost = useCoachDetailHost();
+  const schedulePreview = useContext(CoachSchedulePreviewContext);
+  const dismissSidePanel = useContext(CoachSidePanelDismissContext);
   const t = useTranslations("CalendarExperience");
   const tWorkspace = useTranslations("AiCoachPage.workspace");
+  const tMobile = useTranslations("MobileCalendarTimeline");
+
   const query = useQuery({
     queryKey: ["coach-course-detail", target?.id, target?.side, target?.date],
     queryFn: () => resolveCoachCourseDetail(client, target!),
-    enabled: mode === "page" && Boolean(target),
+    enabled: Boolean(target),
     retry: false,
     meta: { errorSurface: "inline" },
   });
-  const calendarHref =
-    target?.date && isCalendarDate(target.date)
-      ? buildCalendarDateHref(target.date)
-      : null;
+
+  const rawDate =
+    target?.date?.trim().slice(0, 10) ||
+    query.data?.workout.scheduledDate?.trim().slice(0, 10) ||
+    undefined;
+  const effectiveDate = isCalendarDate(rawDate) ? rawDate : undefined;
+  const calendarHref = effectiveDate
+    ? buildCalendarDateHref(effectiveDate)
+    : null;
+  const primaryLink = query.data?.workout
+    ? primaryWorkoutActivity(query.data.workout)
+    : undefined;
+  const effectiveActivity: CalendarWorkoutLinkedActivityMeta | null =
+    linkedActivity ??
+    (primaryLink?.activity?.hashId
+      ? {
+          hashId: primaryLink.activity.hashId,
+          title: primaryLink.activity.title ?? undefined,
+        }
+      : null);
+  const showActivityFooter =
+    activeTab === "activity" && Boolean(effectiveActivity?.hashId);
+  const openCalendarInSplit =
+    detailHost.host === "coach-page" &&
+    Boolean(detailHost.openCalendar || schedulePreview?.openPublishedCalendar);
+  const openActivityInSplit =
+    detailHost.host === "coach-page" && Boolean(detailHost.openActivity);
+  const courseRef = target?.id
+    ? { id: target.id, side: target.side }
+    : undefined;
+  const targetKey = target
+    ? `${target.id}:${target.side}:${target.date ?? ""}`
+    : "none";
+
   return (
-    <CourseDetailContext.Provider value={mode === "page" ? setTarget : null}>
+    <CoachCourseDialogContext.Provider value={openTarget}>
+    <CourseDetailContext.Provider value={mode === "page" ? openTarget : null}>
       {children}
-      {mode === "page" ? (
-        <Dialog
-          open={Boolean(target)}
-          onOpenChange={(open) => {
-            if (!open) setTarget(null);
-          }}
+      <Dialog
+        open={Boolean(target)}
+        onOpenChange={(open) => {
+          if (!open) openTarget(null);
+        }}
+      >
+        <DialogContent
+          desktopLayout="workspace"
+          showFallbackTitle={false}
+          showCloseButton={!query.data?.readOnly}
+          aria-describedby={undefined}
+          className="@container/workout-inspector flex h-[46rem] max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-overlay bg-popover p-0 shadow-popover pc:w-[400px] pc:max-w-[calc(100vw-2rem)] pc:p-0"
         >
-          <DialogContent
-            desktopLayout="workspace"
-            showFallbackTitle={false}
-            showCloseButton={!query.data?.readOnly}
-            aria-describedby={undefined}
-            className="@container/workout-inspector flex h-[46rem] max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-overlay bg-popover p-0 shadow-popover pc:w-[400px] pc:max-w-[calc(100vw-2rem)] pc:p-0"
-          >
-            <DialogTitle className="sr-only">
-              {query.data?.workout.name || t("workoutDetails")}
-            </DialogTitle>
-            {query.data ? (
-              <>
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                  {query.data.readOnly ? (
-                    <CalendarWorkoutPreviewDetails
-                      workout={query.data.workout}
-                      onAskCoach={onAskCoach}
-                      onClose={() => setTarget(null)}
-                    />
+          <DialogTitle className="sr-only">
+            {query.data?.workout.name || t("workoutDetails")}
+          </DialogTitle>
+          {query.data ? (
+            <>
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                {query.data.readOnly ? (
+                  <CalendarWorkoutPreviewDetails
+                    key={targetKey}
+                    workout={query.data.workout}
+                    hasExternalFooter
+                    onTabChange={setActiveTab}
+                    onLinkedActivityChange={setLinkedActivity}
+                    onAskCoach={onAskCoach}
+                    onClose={() => openTarget(null)}
+                  />
+                ) : (
+                  <CalendarWorkoutInspector
+                    key={targetKey}
+                    workout={query.data.workout}
+                    reserveCloseSpace
+                    hasExternalFooter
+                    onTabChange={setActiveTab}
+                    onLinkedActivityChange={setLinkedActivity}
+                    onAskCoach={onAskCoach}
+                    onClose={() => openTarget(null)}
+                    onDeleted={() => openTarget(null)}
+                  />
+                )}
+              </div>
+              {showActivityFooter && effectiveActivity ? (
+                <div
+                  data-coach-course-detail-footer=""
+                  data-coach-course-detail-footer-action="activity"
+                  className="flex shrink-0 items-center justify-end bg-popover px-4 py-3 shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)] dark:shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.32)]"
+                >
+                  {openActivityInSplit ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="w-full gap-2 font-medium"
+                      onClick={() => {
+                        openTarget(null);
+                        detailHost.openActivity?.(
+                          effectiveActivity.hashId,
+                          effectiveActivity.title,
+                        );
+                      }}
+                    >
+                      <HugeIcon
+                        icon={ArrowUpRight01Icon}
+                        aria-hidden="true"
+                        className="size-4"
+                      />
+                      <span>{tMobile("viewFullActivity")}</span>
+                    </Button>
                   ) : (
-                    <CalendarWorkoutInspector
-                      workout={query.data.workout}
-                      reserveCloseSpace
-                      onAskCoach={onAskCoach}
-                      onClose={() => setTarget(null)}
-                      onDeleted={() => setTarget(null)}
-                    />
+                    <Button
+                      asChild
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="w-full gap-2 font-medium"
+                    >
+                      <Link
+                        href={`/activities/${encodeURIComponent(effectiveActivity.hashId)}`}
+                        onClick={(event) => {
+                          openTarget(null);
+                          if (
+                            detailHost.openActivity &&
+                            !isModifierClick(event)
+                          ) {
+                            event.preventDefault();
+                            detailHost.openActivity(
+                              effectiveActivity.hashId,
+                              effectiveActivity.title,
+                            );
+                            return;
+                          }
+                          if (detailHost.host === "coach-side-panel") {
+                            dismissSidePanel?.();
+                          }
+                        }}
+                      >
+                        <HugeIcon
+                          icon={ArrowUpRight01Icon}
+                          aria-hidden="true"
+                          className="size-4"
+                        />
+                        <span>{tMobile("viewFullActivity")}</span>
+                      </Link>
+                    </Button>
                   )}
                 </div>
-                {calendarHref ? (
-                  <div
-                    data-coach-course-detail-footer=""
-                    className="flex shrink-0 items-center justify-end bg-popover px-4 py-3 shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)] dark:shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.32)]"
-                  >
+              ) : calendarHref && effectiveDate ? (
+                <div
+                  data-coach-course-detail-footer=""
+                  data-coach-course-detail-footer-action="calendar"
+                  className="flex shrink-0 items-center justify-end bg-popover px-4 py-3 shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)] dark:shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.32)]"
+                >
+                  {openCalendarInSplit ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="w-full gap-2 font-medium"
+                      onClick={() => {
+                        openTarget(null);
+                        if (detailHost.openCalendar) {
+                          detailHost.openCalendar(effectiveDate, courseRef);
+                        } else {
+                          schedulePreview?.openPublishedCalendar?.(
+                            "",
+                            effectiveDate,
+                          );
+                        }
+                      }}
+                    >
+                      <HugeIcon
+                        icon={Calendar03Icon}
+                        aria-hidden="true"
+                        className="size-4"
+                      />
+                      <span>{tWorkspace("openCalendar")}</span>
+                    </Button>
+                  ) : (
                     <Button
                       asChild
                       type="button"
@@ -195,43 +372,55 @@ export function CoachCourseDetailProvider({
                     >
                       <Link
                         href={calendarHref}
-                        onClick={() => {
-                          if (target?.date) {
-                            coachWorkspaceBridge.setFocusDate(
-                              target.date,
-                              target.id
-                                ? { id: target.id, side: target.side }
-                                : undefined,
-                            );
+                        onClick={(event) => {
+                          openTarget(null);
+                          if (
+                            detailHost.openCalendar &&
+                            !isModifierClick(event)
+                          ) {
+                            event.preventDefault();
+                            detailHost.openCalendar(effectiveDate, courseRef);
+                            return;
                           }
-                          setTarget(null);
+                          coachWorkspaceBridge.setFocusDate(
+                            effectiveDate,
+                            courseRef,
+                          );
+                          if (detailHost.host === "coach-side-panel") {
+                            dismissSidePanel?.();
+                          }
                         }}
                       >
-                        <HugeIcon icon={Calendar03Icon} aria-hidden="true" className="size-4" />
+                        <HugeIcon
+                          icon={Calendar03Icon}
+                          aria-hidden="true"
+                          className="size-4"
+                        />
                         <span>{tWorkspace("openCalendar")}</span>
                       </Link>
                     </Button>
-                  </div>
-                ) : null}
-              </>
-            ) : query.isError ? (
-              <div className="p-4">
-                <LoadErrorState
-                  compact
-                  retrying={query.isFetching}
-                  onRetry={() => void query.refetch()}
-                />
-              </div>
-            ) : (
-              <div
-                role="status"
-                className="m-4 h-24 animate-pulse rounded-card bg-surface"
+                  )}
+                </div>
+              ) : null}
+            </>
+          ) : query.isError ? (
+            <div className="p-4">
+              <LoadErrorState
+                compact
+                retrying={query.isFetching}
+                onRetry={() => void query.refetch()}
               />
-            )}
-          </DialogContent>
-        </Dialog>
-      ) : null}
+            </div>
+          ) : (
+            <div
+              role="status"
+              className="m-4 h-24 animate-pulse rounded-card bg-surface"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </CourseDetailContext.Provider>
+    </CoachCourseDialogContext.Provider>
   );
 }
 

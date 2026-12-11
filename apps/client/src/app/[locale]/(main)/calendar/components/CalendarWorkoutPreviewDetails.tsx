@@ -5,17 +5,29 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
 import { Button } from "@/components/ui/button";
-import { CalendarWorkoutInspector } from "./CalendarWorkoutInspector";
+import {
+  CalendarWorkoutInspector,
+  type CalendarWorkoutInspectorTab,
+  type CalendarWorkoutLinkedActivityMeta,
+} from "./CalendarWorkoutInspector";
 
 /** Pending versions use the same inspector without reading or mutating a published identity. */
 export function CalendarWorkoutPreviewDetails({
   workout,
   onClose,
   onAskCoach,
+  onTabChange,
+  onLinkedActivityChange,
+  hasExternalFooter = false,
 }: {
   workout: PlanWorkout;
   onClose: () => void;
   onAskCoach?: (prompt: string) => void;
+  onTabChange?: (tab: CalendarWorkoutInspectorTab) => void;
+  onLinkedActivityChange?: (
+    linked: CalendarWorkoutLinkedActivityMeta | null,
+  ) => void;
+  hasExternalFooter?: boolean;
 }) {
   const t = useTranslations("SharedUI");
   return (
@@ -33,6 +45,9 @@ export function CalendarWorkoutPreviewDetails({
         workout={workout}
         readOnly
         reserveCloseSpace
+        hasExternalFooter={hasExternalFooter}
+        onTabChange={onTabChange}
+        onLinkedActivityChange={onLinkedActivityChange}
         onClose={onClose}
         onAskCoach={onAskCoach}
       />

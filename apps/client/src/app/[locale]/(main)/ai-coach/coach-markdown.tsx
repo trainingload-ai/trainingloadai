@@ -11,7 +11,12 @@ import {
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 import { routing } from "@/i18n/routing";
-import { resolveActivityDetailSectionParam } from "@/lib/activity-detail-policy";
+import { isCalendarDate } from "@shared/plan-calendar";
+import {
+  resolveActivityDetailSectionParam,
+  type ActivityDetailSection,
+} from "@/lib/activity-detail-policy";
+import { CoachCourseDialogContext } from "@/components/coach-panel/CoachCourseChangeTarget";
 import { useRuntimeEnvironment } from "@/hooks/use-runtime-environment";
 import {
   hasReviewComparison,
@@ -56,6 +61,120 @@ export type ClassifiedCoachLink =
   | { kind: "hash"; href: string }
   | { kind: "internal"; appHref: string; rawHref: string }
   | { kind: "external"; url: string };
+
+export type CoachMarkdownEntityTarget =
+  | {
+      kind: "workout";
+      workoutId: string;
+      date?: string;
+      side: "before" | "after";
+      appHref: string;
+    }
+  | {
+      kind: "activity";
+      hashId: string;
+      section: ActivityDetailSection;
+      appHref: string;
+    };
+
+export function parseCoachMarkdownEntityTarget(
+  appHref: string,
+): CoachMarkdownEntityTarget | null {
+  try {
+    const parsed = new URL(appHref, "http://localhost");
+    const pathname = parsed.pathname.replace(/\/$/, "");
+    if (pathname === "/calendar") {
+      const workoutId = parsed.searchParams.get("workoutId")?.trim();
+      if (!workoutId) return null;
+      const rawDate = parsed.searchParams.get("date")?.trim().slice(0, 10);
+      const date = rawDate && isCalendarDate(rawDate) ? rawDate : undefined;
+      const rawSide = parsed.searchParams.get("side")?.trim().toLowerCase();
+      return {
+        kind: "workout",
+        workoutId,
+        date,
+        side: rawSide === "before" ? "before" : "after",
+        appHref,
+      };
+    }
+    const activityMatch = pathname.match(/^\/activities\/([^/]+)$/);
+    if (
+      activityMatch &&
+      activityMatch[1] !== "stats" &&
+      activityMatch[1] !== "search"
+    ) {
+      const hashId = decodeURIComponent(activityMatch[1]);
+      const section =
+        resolveActivityDetailSectionParam(
+          parsed.searchParams.get("section"),
+        ) ?? "overview";
+      return {
+        kind: "activity",
+        hashId,
+        section,
+        appHref,
+      };
+    }
+  } catch {
+    // Ignore malformed hrefs
+  }
+  return null;
+}
+
+type HastLikeNode = {
+  type?: string;
+  tagName?: string;
+  properties?: Record<string, unknown>;
+  children?: unknown[];
+};
+
+function collectHastLinkHrefs(node: unknown, hrefs: string[]): void {
+  if (!node || typeof node !== "object") return;
+  const element = node as HastLikeNode;
+  if (element.type === "element" && element.tagName === "a") {
+    const href = element.properties?.href;
+    if (typeof href === "string" && href.trim()) {
+      hrefs.push(href);
+    }
+  }
+  if (Array.isArray(element.children)) {
+    for (const child of element.children) {
+      collectHastLinkHrefs(child, hrefs);
+    }
+  }
+}
+
+export function extractRowEntityTarget(
+  node: unknown,
+): CoachMarkdownEntityTarget | null {
+  if (!node || typeof node !== "object") return null;
+  const row = node as HastLikeNode;
+  if (!Array.isArray(row.children)) return null;
+  // Never make table header rows clickable.
+  if (
+    row.children.some(
+      (child) =>
+        Boolean(child) &&
+        typeof child === "object" &&
+        (child as HastLikeNode).type === "element" &&
+        (child as HastLikeNode).tagName === "th",
+    )
+  ) {
+    return null;
+  }
+  const hrefs: string[] = [];
+  collectHastLinkHrefs(row, hrefs);
+  let activityFallback: CoachMarkdownEntityTarget | null = null;
+  for (const href of hrefs) {
+    const classified = classifyCoachMarkdownHref(href);
+    if (classified.kind !== "internal") continue;
+    const target = parseCoachMarkdownEntityTarget(classified.appHref);
+    if (!target) continue;
+    if (target.kind === "workout") return target;
+    if (!activityFallback) activityFallback = target;
+  }
+  return activityFallback;
+}
 
 function stripLeadingLocalePrefix(pathname: string): string {
   for (const locale of LOCALE_LIST) {
@@ -244,6 +363,7 @@ export const CoachMarkdown = memo(function CoachMarkdown({
   const contextSid = useContext(CoachMarkdownSessionIdContext);
   const navigateInternal = useContext(CoachInternalLinkContext);
   const openActivity = useContext(CoachActivityPreviewContext);
+  const openCourseDialog = useContext(CoachCourseDialogContext);
   const searchParams = useSearchParams();
   const effectiveSid = contextSid ?? searchParams?.get("sid") ?? "";
   const reviewSession = effectiveSid.startsWith("review-digest-");
@@ -285,31 +405,33 @@ export const CoachMarkdown = memo(function CoachMarkdown({
 
   const handleInternalLink = useCallback(
     (appHref: string) => {
+      const entityTarget = parseCoachMarkdownEntityTarget(appHref);
+      if (entityTarget?.kind === "workout" && openCourseDialog) {
+        openCourseDialog({
+          id: entityTarget.workoutId,
+          date: entityTarget.date,
+          side: entityTarget.side,
+        });
+        return true;
+      }
       if (navigateInternal) {
         navigateInternal(appHref);
         return true;
       }
-      if (openActivity) {
-        try {
-          const parsed = new URL(appHref, "http://localhost");
-          const pathname = parsed.pathname.replace(/\/$/, "");
-          const match = pathname.match(/^\/activities\/([^/]+)$/);
-          if (match && match[1] !== "stats" && match[1] !== "search") {
-            const hashId = decodeURIComponent(match[1]);
-            const section =
-              resolveActivityDetailSectionParam(
-                parsed.searchParams.get("section"),
-              ) ?? "overview";
-            openActivity({ kind: "activity_detail", hashId, section }, hashId);
-            return true;
-          }
-        } catch {
-          // Ignore parse failure
-        }
+      if (entityTarget?.kind === "activity" && openActivity) {
+        openActivity(
+          {
+            kind: "activity_detail",
+            hashId: entityTarget.hashId,
+            section: entityTarget.section,
+          },
+          entityTarget.hashId,
+        );
+        return true;
       }
       return false;
     },
-    [navigateInternal, openActivity],
+    [navigateInternal, openActivity, openCourseDialog],
   );
 
   const components = useMemo<ComponentProps<typeof Streamdown>["components"]>(
@@ -376,16 +498,51 @@ export const CoachMarkdown = memo(function CoachMarkdown({
       tr: function CoachMarkdownTr({
         children: rowChildren,
         className: rowClassName,
-        node: _node,
+        node,
+        onClick: rowOnClick,
         ...rest
       }) {
+        const rowTarget = extractRowEntityTarget(node);
         return (
           <tr
             {...rest}
+            data-coach-clickable-row={rowTarget?.kind}
             className={cn(
-              "transition-colors hover:bg-muted/60",
+              "transition-colors",
+              rowTarget
+                ? "cursor-pointer hover:bg-muted/50"
+                : "hover:bg-muted/60",
               rowClassName,
             )}
+            onClick={(event) => {
+              rowOnClick?.(event);
+              if (
+                !rowTarget ||
+                event.defaultPrevented ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                event.button !== 0
+              ) {
+                return;
+              }
+              const selection = window.getSelection?.();
+              if (selection && !selection.isCollapsed) {
+                return;
+              }
+              const clickedElement = event.target as HTMLElement | null;
+              if (
+                clickedElement?.closest(
+                  'a, button, input, select, textarea, summary, [role="button"], [role="link"]',
+                )
+              ) {
+                return;
+              }
+              if (handleInternalLink(rowTarget.appHref)) {
+                event.preventDefault();
+              }
+            }}
           >
             {rowChildren}
           </tr>

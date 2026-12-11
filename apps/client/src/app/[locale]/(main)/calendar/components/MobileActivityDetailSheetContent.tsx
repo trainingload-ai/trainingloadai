@@ -3,7 +3,7 @@
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { cn } from "@/lib/utils";
 
-import React from "react";
+import React, { Suspense } from "react";
 import dynamic from "next/dynamic";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loading03Icon, StarIcon } from "@hugeicons/core-free-icons";
@@ -32,10 +32,19 @@ import { getActivityDetailState } from "@shared/activity-detail";
 import { getThirdPartyProviderName } from "@deployment/provider-presentation";
 import { isThirdPartyProviderLogo } from "@/components/icons/third-party-provider-logo";
 
-const ActivityDetailAnalysis = dynamic(() =>
-  import("../../activities/[activityId]/components/common-activity").then(
-    (module) => module.ActivityDetailContent,
-  ),
+const ActivityDetailAnalysis = dynamic(
+  () =>
+    import("../../activities/[activityId]/components/common-activity").then(
+      (module) => module.ActivityDetailContent,
+    ),
+  {
+    loading: () => (
+      <div
+        role="status"
+        className="h-24 animate-pulse rounded-control bg-surface"
+      />
+    ),
+  },
 );
 const RPE_STARS = [2, 4, 6, 8, 10] as const;
 function StatCell({
@@ -418,13 +427,22 @@ export function MobileActivityDetailSheetContent({
         <GenericActivityDataNotice activity={activity} />
 
         {showAnalysis && getActivityDetailState(activity).canShowEnhancedDetail ? (
-          <ActivityDetailAnalysis
-            key={activityId}
-            activity={activity}
-            activityId={activityId}
-            presentation="embedded"
-            showPlanned={false}
-          />
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                className="h-24 animate-pulse rounded-control bg-surface"
+              />
+            }
+          >
+            <ActivityDetailAnalysis
+              key={activityId}
+              activity={activity}
+              activityId={activityId}
+              presentation="embedded"
+              showPlanned={false}
+            />
+          </Suspense>
         ) : null}
 
         <MobileActivityRpeSection activity={activity} />

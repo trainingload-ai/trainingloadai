@@ -14,17 +14,20 @@ import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { isCalendarDate } from "@shared/plan-calendar";
 import { coachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
+import { CoachCourseDetailProvider } from "@/components/coach-panel/CoachCourseChangeTarget";
 import { CalendarEditor } from "../calendar/components/calendar-editor";
 import { calendarToday } from "../calendar/components/calendar-move-model";
 import { CoachPlanGenerationCalendar } from "./coach-plan-generation-calendar";
 import { CoachPlanDraftCalendarPreview } from "./coach-plan-draft-calendar-preview";
 import {
   CoachConversationLayout,
+  CoachDetailHostContext,
   CoachInternalLinkContext,
   CoachPlanDraftPreviewContext,
   CoachPlanGenerationPreviewContext,
   CoachPreviewPanel,
   CoachSchedulePreviewContext,
+  type CoachDetailHostContextValue,
 } from "./coach-preview-panel";
 import {
   calendarAdjustmentArtifact,
@@ -232,6 +235,51 @@ export function CoachConversationWorkspace({
     [workspace],
   );
 
+  const openSplitCalendar = useCallback(
+    (date?: string) => {
+      const normalized =
+        typeof date === "string" ? date.trim().slice(0, 10) : undefined;
+      const validDate = isCalendarDate(normalized) ? normalized : undefined;
+      if (calendarTarget) {
+        openCalendar("published-calendar", calendarTarget.id, {
+          initialDate: validDate,
+          planId:
+            calendarTarget.kind === "published-calendar"
+              ? calendarTarget.planId
+              : undefined,
+        });
+        return;
+      }
+      if (validDate) {
+        coachWorkspaceBridge.setFocusDate(validDate);
+      }
+      router.push(buildCalendarDateHref(validDate));
+    },
+    [calendarTarget, openCalendar, router],
+  );
+
+  const openSplitActivity = useCallback(
+    (hashId: string, title?: string) => {
+      const normalized = hashId.trim();
+      if (!normalized) return;
+      read.openEntity(
+        { kind: "activity_detail", hashId: normalized, section: "overview" },
+        title?.trim() || activityDetailT("title"),
+      );
+    },
+    [activityDetailT, read],
+  );
+
+  const detailHostValue = useMemo<CoachDetailHostContextValue>(
+    () => ({
+      host: "coach-page",
+      showAskCoach: false,
+      openCalendar: (date) => openSplitCalendar(date),
+      openActivity: openSplitActivity,
+    }),
+    [openSplitActivity, openSplitCalendar],
+  );
+
   const navigateInternal = useCallback(
     (href: string) => {
       try {
@@ -256,17 +304,7 @@ export function CoachConversationWorkspace({
         }
         if (pathname === "/calendar" && calendarTarget) {
           const dateParam = parsed.searchParams.get("date") ?? undefined;
-          openCalendar(
-            "published-calendar",
-            calendarTarget.id,
-            {
-              initialDate: dateParam,
-              planId:
-                calendarTarget.kind === "published-calendar"
-                  ? calendarTarget.planId
-                  : undefined,
-            },
-          );
+          openSplitCalendar(dateParam);
           return;
         }
       } catch {
@@ -274,10 +312,11 @@ export function CoachConversationWorkspace({
       }
       router.push(href);
     },
-    [activityDetailT, calendarTarget, openCalendar, read, router],
+    [activityDetailT, calendarTarget, openSplitCalendar, read, router],
   );
 
   return (
+    <CoachDetailHostContext.Provider value={detailHostValue}>
     <CoachInternalLinkContext.Provider value={navigateInternal}>
     <CoachReadViewProvider read={read}>
       <CoachSchedulePreviewContext.Provider
@@ -306,6 +345,7 @@ export function CoachConversationWorkspace({
           <CoachPlanGenerationPreviewContext.Provider
             value={(id) => openCalendar("plan-generation-calendar", id)}
           >
+            <CoachCourseDetailProvider mode="page">
             <CoachConversationLayout
               conversation={children}
               conversationHeaderAction={
@@ -429,10 +469,12 @@ export function CoachConversationWorkspace({
                 ) : null
               }
             />
+            </CoachCourseDetailProvider>
           </CoachPlanGenerationPreviewContext.Provider>
         </CoachPlanDraftPreviewContext.Provider>
       </CoachSchedulePreviewContext.Provider>
     </CoachReadViewProvider>
     </CoachInternalLinkContext.Provider>
+    </CoachDetailHostContext.Provider>
   );
 }

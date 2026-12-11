@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -38,6 +39,38 @@ import styles from "./coach-preview-panel.module.css";
 export const CoachConversationVariantContext = createContext<"page" | "embedded">("page");
 export const CoachPendingChangesEnabledContext = createContext<boolean>(true);
 export const CoachInlineAskContext = createContext<((prompt: string) => void) | null>(null);
+
+export type CoachDetailHostMode =
+  | "standalone"
+  | "coach-page"
+  | "coach-side-panel";
+
+export type CoachDetailHostContextValue = {
+  /** Which host surface is rendering the shared detail/inspector view. */
+  host: CoachDetailHostMode;
+  /** Whether "Ask Trainingload AI" actions are visible in this host. */
+  showAskCoach: boolean;
+  /** Open the calendar focused on a date (split calendar tab in /ai-coach; route/focus in side panel). */
+  openCalendar?: (
+    date: string,
+    course?: { id: string; side?: "before" | "after" },
+  ) => void;
+  /** Open full activity details (split activity tab in /ai-coach; route in side panel). */
+  openActivity?: (hashId: string, title?: string) => void;
+};
+
+const DEFAULT_COACH_DETAIL_HOST: CoachDetailHostContextValue = {
+  host: "standalone",
+  showAskCoach: true,
+};
+
+export const CoachDetailHostContext = createContext<CoachDetailHostContextValue>(
+  DEFAULT_COACH_DETAIL_HOST,
+);
+
+export function useCoachDetailHost(): CoachDetailHostContextValue {
+  return useContext(CoachDetailHostContext);
+}
 
 export const CoachSchedulePreviewContext = createContext<{
   openAdjustment?: (id: string, date?: string) => void;

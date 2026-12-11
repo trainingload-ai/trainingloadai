@@ -71,8 +71,11 @@ import { CoachConversationWorkspace } from "./coach-conversation-workspace";
 import { CoachMarkdownSessionIdContext } from "./coach-markdown";
 import {
   CoachConversationVariantContext,
+  CoachDetailHostContext,
   CoachInlineAskContext,
   CoachPendingChangesEnabledContext,
+  useCoachDetailHost,
+  type CoachDetailHostContextValue,
 } from "./coach-preview-panel";
 import { readAiOperationFromPartData } from "./coach-operation-event";
 import {
@@ -930,6 +933,17 @@ export function CoachRuntimeProvider({
   const handleConsumeEntry = useCallback((entryKey: string) => {
     onConsumeEntryRef.current?.(entryKey);
   }, []);
+  const parentDetailHost = useCoachDetailHost();
+  const fallbackDetailHost = useMemo<CoachDetailHostContextValue>(
+    () =>
+      parentDetailHost.host !== "standalone"
+        ? parentDetailHost
+        : {
+            host: variant === "page" ? "coach-page" : "coach-side-panel",
+            showAskCoach: false,
+          },
+    [parentDetailHost, variant],
+  );
   const courseReviewValue = useMemo(
     () => ({ reanalyze: reanalyzeCourseDecision }),
     [reanalyzeCourseDecision],
@@ -946,6 +960,38 @@ export function CoachRuntimeProvider({
       containerSurface={containerSurface}
     />
   );
+  const usePageWorkspace =
+    threadContainer === undefined && variant === "page";
+  const body = (
+    <CoachCourseReviewContext.Provider value={courseReviewValue}>
+      <CoachRuntimeEntryStarter
+        entry={entry}
+        chat={runtime}
+        ready={Boolean(session?.user?.id)}
+        onDispatchEntry={handleDispatchEntry}
+        onConsumeEntry={handleConsumeEntry}
+      />
+      {enableUrlSeed ? (
+        <CoachSeedAutoStarter
+          sessionId={sid}
+          intentOverrideRef={intentOverrideRef}
+          branchContextRef={branchContextRef}
+        />
+      ) : null}
+      {threadContainer === undefined ? (
+        usePageWorkspace ? (
+          <CoachConversationWorkspace sid={sid}>
+            {thread}
+          </CoachConversationWorkspace>
+        ) : (
+          thread
+        )
+      ) : threadContainer ? (
+        createPortal(thread, threadContainer)
+      ) : null}
+      {children}
+    </CoachCourseReviewContext.Provider>
+  );
   return (
     <CoachMarkdownSessionIdContext.Provider value={sid || null}>
     <CoachChatProvider chat={runtime} onStopError={handleStopError}>
@@ -953,40 +999,19 @@ export function CoachRuntimeProvider({
         <CoachPendingChangesEnabledContext.Provider
           value={pendingChangesEnabled}
         >
+          <CoachDetailHostContext.Provider value={fallbackDetailHost}>
           <CoachInlineAskContext.Provider
             value={variant === "page" ? handleAskCoach : null}
           >
-            <CoachCourseDetailProvider mode={variant} onAskCoach={handleAskCoach}>
-              <CoachCourseReviewContext.Provider value={courseReviewValue}>
-              <CoachRuntimeEntryStarter
-                entry={entry}
-                chat={runtime}
-                ready={Boolean(session?.user?.id)}
-                onDispatchEntry={handleDispatchEntry}
-                onConsumeEntry={handleConsumeEntry}
-              />
-              {enableUrlSeed ? (
-                <CoachSeedAutoStarter
-                  sessionId={sid}
-                  intentOverrideRef={intentOverrideRef}
-                  branchContextRef={branchContextRef}
-                />
-              ) : null}
-              {threadContainer === undefined ? (
-                variant === "page" ? (
-                  <CoachConversationWorkspace sid={sid}>
-                    {thread}
-                  </CoachConversationWorkspace>
-                ) : (
-                  thread
-                )
-              ) : threadContainer ? (
-                createPortal(thread, threadContainer)
-              ) : null}
-              {children}
-            </CoachCourseReviewContext.Provider>
-          </CoachCourseDetailProvider>
+            {usePageWorkspace ? (
+              body
+            ) : (
+              <CoachCourseDetailProvider mode={variant}>
+                {body}
+              </CoachCourseDetailProvider>
+            )}
           </CoachInlineAskContext.Provider>
+          </CoachDetailHostContext.Provider>
         </CoachPendingChangesEnabledContext.Provider>
     </CoachConversationVariantContext.Provider>
   </CoachChatProvider>

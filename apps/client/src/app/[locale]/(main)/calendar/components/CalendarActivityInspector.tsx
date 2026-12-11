@@ -3,6 +3,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
 import {
+  ArrowUpRight01Icon,
   BubbleChatIcon,
   Delete02Icon,
   Loading03Icon,
@@ -21,7 +22,10 @@ import {
 } from "@/lib/query-invalidation";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { isMobileCoachViewport } from "@/components/coach-panel/coach-viewport";
-import { CoachInlineAskContext } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
+import {
+  CoachInlineAskContext,
+  useCoachDetailHost,
+} from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
 import { cn } from "@/lib/utils";
 import { MobileActivityDetailSheetContent } from "./MobileActivityDetailSheetContent";
 
@@ -40,9 +44,11 @@ export function CalendarActivityInspector({
 }) {
   const locale = useLocale();
   const tActivities = useTranslations("activities");
+  const tMobile = useTranslations("MobileCalendarTimeline");
   const zh = locale.startsWith("zh");
   const queryClient = useQueryClient();
   const coachPanel = useCoachPanel();
+  const detailHost = useCoachDetailHost();
   const inlineAskCoach = useContext(CoachInlineAskContext);
   const [deleting, setDeleting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -151,15 +157,34 @@ export function CalendarActivityInspector({
         </Button>
 
         <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleAskCoach}
-            className="h-8 gap-1 px-3 text-caption"
-          >
-            <HugeIcon icon={BubbleChatIcon} className="size-3" />
-            <span>{zh ? "问 Trainingload AI" : "Ask AI"}</span>
-          </Button>
+          {detailHost.showAskCoach ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleAskCoach}
+              className="h-8 gap-1 px-3 text-caption"
+            >
+              <HugeIcon icon={BubbleChatIcon} className="size-3" />
+              <span>{zh ? "问 Trainingload AI" : "Ask AI"}</span>
+            </Button>
+          ) : activity.hashId && detailHost.openActivity ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                onClose?.();
+                detailHost.openActivity?.(activity.hashId!, title);
+              }}
+              className="h-8 gap-1 px-3 text-caption"
+            >
+              <HugeIcon
+                icon={ArrowUpRight01Icon}
+                className="size-3"
+                aria-hidden="true"
+              />
+              <span>{tMobile("viewFullActivity")}</span>
+            </Button>
+          ) : null}
         </div>
       </div>
       <WorkoutActionConfirm

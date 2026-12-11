@@ -14,6 +14,7 @@ import { CoachMarkdownSessionIdContext } from "@/app/[locale]/(main)/ai-coach/co
 import {
   CoachActivityPreviewContext,
   CoachChartPreviewContext,
+  CoachDetailHostContext,
   CoachInternalLinkContext,
   CoachLocalPreviewContext,
   CoachPlanDraftPreviewContext,
@@ -21,6 +22,7 @@ import {
   CoachSchedulePreviewContext,
   CoachSidePanelDismissContext,
   type CoachChartView,
+  type CoachDetailHostContextValue,
   type CoachLocalPreviewTarget,
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
 import { calendarToday } from "@/app/[locale]/(main)/calendar/components/calendar-move-model";
@@ -271,7 +273,7 @@ export default function CoachSidePanelRuntime({
   }, [desktop, panel]);
 
   const openCalendarPage = useCallback(
-    (date?: string) => {
+    (date?: string, course?: { id: string; side?: "before" | "after" }) => {
       const normalized =
         typeof date === "string" ? date.trim().slice(0, 10) : undefined;
       const validDate = isCalendarDate(normalized) ? normalized : undefined;
@@ -279,7 +281,10 @@ export default function CoachSidePanelRuntime({
         typeof window !== "undefined" &&
         window.location.pathname.replace(/\/$/, "").endsWith("/calendar");
       if (validDate) {
-        coachWorkspaceBridge.setFocusDate(validDate);
+        coachWorkspaceBridge.setFocusDate(
+          validDate,
+          course ? { id: course.id, side: course.side ?? "after" } : undefined,
+        );
       } else if (onCalendar) {
         coachWorkspaceBridge.setFocusDate(calendarToday());
       }
@@ -289,6 +294,26 @@ export default function CoachSidePanelRuntime({
       }
     },
     [closePanelIfNarrow, router],
+  );
+
+  const openActivityPage = useCallback(
+    (hashId: string) => {
+      const normalized = hashId.trim();
+      if (!normalized) return;
+      closePanelIfNarrow();
+      router.push(`/activities/${encodeURIComponent(normalized)}`);
+    },
+    [closePanelIfNarrow, router],
+  );
+
+  const detailHostValue = useMemo<CoachDetailHostContextValue>(
+    () => ({
+      host: "coach-side-panel",
+      showAskCoach: false,
+      openCalendar: (date, course) => openCalendarPage(date, course),
+      openActivity: (hashId) => openActivityPage(hashId),
+    }),
+    [openActivityPage, openCalendarPage],
   );
 
   const openPlanPage = useCallback(() => {
@@ -390,6 +415,7 @@ export default function CoachSidePanelRuntime({
   }
 
   return (
+    <CoachDetailHostContext.Provider value={detailHostValue}>
     <CoachMarkdownSessionIdContext.Provider value={sid}>
       <CoachSidePanelDismissContext.Provider value={closePanelIfNarrow}>
       <CoachInternalLinkContext.Provider value={navigateInternal}>
@@ -423,5 +449,6 @@ export default function CoachSidePanelRuntime({
       </CoachInternalLinkContext.Provider>
       </CoachSidePanelDismissContext.Provider>
     </CoachMarkdownSessionIdContext.Provider>
+    </CoachDetailHostContext.Provider>
   );
 }

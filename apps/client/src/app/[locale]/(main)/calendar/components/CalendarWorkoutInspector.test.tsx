@@ -14,7 +14,7 @@ import { useCalendarWorkoutActivity } from "./CalendarWorkoutActivity";
 import { CalendarWorkoutInspector } from "./CalendarWorkoutInspector";
 import { CalendarWorkoutPreviewDetails } from "./CalendarWorkoutPreviewDetails";
 import { CalendarActivityInspector } from "./CalendarActivityInspector";
-import { CoachInlineAskContext } from "../../ai-coach/coach-preview-panel";
+import { CoachDetailHostContext } from "../../ai-coach/coach-preview-panel";
 
 const state = vi.hoisted(() => ({
   workout: undefined as PlanWorkout | undefined,
@@ -474,38 +474,97 @@ it("delegates edit, delete, and undo actions to embedded draft callbacks without
   expect(state.deleteWorkout).not.toHaveBeenCalled();
 });
 
-it("sends workout prompt inline inside /ai-coach and opens side panel on /calendar without closing the inspector", () => {
+it("hides Ask AI inside AI Coach hosts, routes linked activity tab to host openActivity, and keeps Ask AI on standalone /calendar", () => {
   const onClose = vi.fn();
-  const inlineAsk = vi.fn();
+  const openActivity = vi.fn();
+  const linkedWorkout = {
+    ...workout,
+    id: "wk-linked",
+    links: [
+      {
+        id: "link-1",
+        planId: "plan",
+        planWorkoutId: "wk-linked",
+        activityId: 42,
+        source: "MANUAL",
+        role: "PRIMARY",
+        linkedAt: "2026-12-08T08:00:00Z",
+        unlinkedAt: null,
+        activity: { hashId: "act-42", title: "Morning Tempo Run" },
+      },
+    ],
+  } as unknown as PlanWorkout;
+  state.activity = {
+    id: 42,
+    hashId: "act-42",
+    activityName: "Morning Tempo Run",
+    startTime: "2026-12-08T07:00:00Z",
+    distance: 8800,
+  };
 
-  // Case 1: embedded inside /ai-coach (CoachInlineAskContext provided)
+  // Case 1: inside /ai-coach host (showAskCoach: false)
   const { unmount } = render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <CoachInlineAskContext.Provider value={inlineAsk}>
-        <CalendarWorkoutInspector workout={workout} onClose={onClose} />
-      </CoachInlineAskContext.Provider>
+      <CoachDetailHostContext.Provider
+        value={{
+          host: "coach-page",
+          showAskCoach: false,
+          openActivity,
+        }}
+      >
+        <CalendarWorkoutInspector workout={linkedWorkout} onClose={onClose} />
+      </CoachDetailHostContext.Provider>
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: /Ask AI/i }));
-  expect(inlineAsk).toHaveBeenCalledTimes(1);
-  expect(inlineAsk.mock.calls[0][0]).toContain("Leg strength");
-  expect(state.openWithPrompt).not.toHaveBeenCalled();
-  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: /Ask AI/i })).toBeNull();
+  select("activity");
+  const fullActivityBtn = screen.getByRole("button", {
+    name: "viewFullActivity",
+  });
+  fireEvent.click(fullActivityBtn);
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(openActivity).toHaveBeenCalledWith("act-42", "Morning Tempo Run");
   unmount();
 
-  // Case 2: standalone /calendar (no CoachInlineAskContext)
+  // Case 2: inside CoachSidePanel host (showAskCoach: false)
+  const sidePanelView = render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <CoachDetailHostContext.Provider
+        value={{
+          host: "coach-side-panel",
+          showAskCoach: false,
+          openActivity,
+        }}
+      >
+        <CalendarWorkoutInspector
+          workout={linkedWorkout}
+          hasExternalFooter
+          onClose={onClose}
+        />
+      </CoachDetailHostContext.Provider>
+    </QueryClientProvider>,
+  );
+  expect(screen.queryByRole("button", { name: /Ask AI/i })).toBeNull();
+  select("activity");
+  // When hosted in Dialog with external footer, avoid duplicating viewFullActivity inside inspector footer.
+  expect(screen.queryByRole("button", { name: "viewFullActivity" })).toBeNull();
+  sidePanelView.unmount();
+
+  // Case 3: standalone /calendar (default standalone host keeps Ask AI)
   renderInspector(workout, { onClose });
   fireEvent.click(screen.getByRole("button", { name: /Ask AI/i }));
   expect(state.openWithPrompt).toHaveBeenCalledTimes(1);
   expect(state.openWithPrompt.mock.calls[0][0].prompt).toContain("Leg strength");
-  expect(onClose).not.toHaveBeenCalled();
+  expect(onClose).toHaveBeenCalledTimes(1);
 });
 
-it("sends activity prompt inline inside /ai-coach and opens side panel on /calendar without closing the activity inspector", () => {
+it("hides Ask AI in CalendarActivityInspector inside AI Coach hosts and routes to viewFullActivity while keeping Ask AI on standalone /calendar", () => {
   const onClose = vi.fn();
-  const inlineAsk = vi.fn();
+  const openActivity = vi.fn();
   const activity = {
     id: 42,
     hashId: "act-42",
@@ -518,16 +577,22 @@ it("sends activity prompt inline inside /ai-coach and opens side panel on /calen
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <CoachInlineAskContext.Provider value={inlineAsk}>
+      <CoachDetailHostContext.Provider
+        value={{
+          host: "coach-page",
+          showAskCoach: false,
+          openActivity,
+        }}
+      >
         <CalendarActivityInspector activity={activity} onClose={onClose} />
-      </CoachInlineAskContext.Provider>
+      </CoachDetailHostContext.Provider>
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: /Ask AI/i }));
-  expect(inlineAsk).toHaveBeenCalledTimes(1);
-  expect(inlineAsk.mock.calls[0][0]).toContain("Morning Tempo Run");
+  expect(screen.queryByRole("button", { name: /Ask AI/i })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "viewFullActivity" }));
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(openActivity).toHaveBeenCalledWith("act-42", "Morning Tempo Run");
   expect(state.openWithPrompt).not.toHaveBeenCalled();
-  expect(onClose).not.toHaveBeenCalled();
   unmount();
 
   render(
@@ -542,7 +607,7 @@ it("sends activity prompt inline inside /ai-coach and opens side panel on /calen
   expect(state.openWithPrompt.mock.calls[0][0].prompt).toContain(
     "Morning Tempo Run",
   );
-  expect(onClose).not.toHaveBeenCalled();
+  expect(onClose).toHaveBeenCalledTimes(1);
 });
 
 it("closes workout and activity inspectors before handing off to Coach on mobile viewports", () => {
