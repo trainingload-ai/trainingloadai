@@ -255,12 +255,6 @@ export function DeploymentUnauthenticatedAccountAction(_props: {
   return null;
 }
 
-export function RouteDeliveryActions(_props: {
-  route: import("@shared/routes").SavedRouteDetail;
-}) {
-  return null;
-}
-
 export type WorkoutEditorSyncDraftProps = {
   sportType: string;
   structureKind: "ENDURANCE" | "STRENGTH" | "FREEFORM";
