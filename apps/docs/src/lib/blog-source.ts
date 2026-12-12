@@ -1,7 +1,15 @@
 import { loader } from "fumadocs-core/source";
 import { blog } from "@/.source";
 import { i18n, SEO_INDEXED_LANGUAGES } from "@/lib/i18n";
-import { absoluteAlternatesForLocales } from "@/lib/locale-url";
+import {
+  absoluteAlternatesForLocales,
+  absoluteAlternatesForPath,
+  isEnglishOnlyIndexedPath,
+} from "@/lib/locale-url";
+
+function isEnglishOnlyBlogSlug(slug: string[]) {
+  return isEnglishOnlyIndexedPath(`/blog/${slug.join("/")}`);
+}
 
 export const blogSource = loader({
   i18n,
@@ -15,6 +23,10 @@ export function getNativeBlogPage(slug: string[], lang: string) {
 }
 
 export function getBlogPageWithFallback(slug: string[], lang: string) {
+  if (isEnglishOnlyBlogSlug(slug) && lang !== i18n.defaultLanguage) {
+    return undefined;
+  }
+
   const nativePage = getNativeBlogPage(slug, lang);
   if (nativePage) {
     return {
@@ -53,7 +65,12 @@ export function getBlogPagesWithFallback(lang: string) {
   const nativeBySlug = new Map(
     nativePages.map((page) => [page.slugs.join("/"), page]),
   );
-  const fallbackPages = getNativeBlogPages(i18n.defaultLanguage);
+  const fallbackPages = getNativeBlogPages(i18n.defaultLanguage).filter(
+    (page) => !isEnglishOnlyBlogSlug(page.slugs),
+  );
+  const filteredNativePages = nativePages.filter(
+    (page) => !isEnglishOnlyBlogSlug(page.slugs),
+  );
   const fallbackSlugs = new Set(
     fallbackPages.map((page) => page.slugs.join("/")),
   );
@@ -62,7 +79,9 @@ export function getBlogPagesWithFallback(lang: string) {
     ...fallbackPages.map(
       (page) => nativeBySlug.get(page.slugs.join("/")) ?? page,
     ),
-    ...nativePages.filter((page) => !fallbackSlugs.has(page.slugs.join("/"))),
+    ...filteredNativePages.filter(
+      (page) => !fallbackSlugs.has(page.slugs.join("/")),
+    ),
   ];
 }
 
@@ -106,13 +125,17 @@ export function generateBlogParamsWithFallback() {
 
 /** Build hreflang entries only for native translations of a blog post. */
 export function blogAlternatesForSlug(siteUrl: string, slug: string[]) {
+  const articlePath = `/blog/${slug.join("/")}`;
+  if (isEnglishOnlyBlogSlug(slug)) {
+    return absoluteAlternatesForPath(siteUrl, articlePath);
+  }
+
   const translatedLanguages = SEO_INDEXED_LANGUAGES.filter((lang) =>
     getNativeBlogPage(slug, lang),
   );
   const defaultLanguage =
     translatedLanguages.find((lang) => lang === i18n.defaultLanguage) ??
     translatedLanguages[0];
-  const articlePath = `/blog/${slug.join("/")}`;
 
   return absoluteAlternatesForLocales(
     siteUrl,

@@ -20860,6 +20860,7 @@
           "rpeScale": "RPE Scale for Running (1–10)",
           "marathonPaceChart": "Marathon Pace Chart",
           "whatToEatBeforeRunning": "What to Eat Before Running",
+          "runningElectrolytes": "Running Electrolytes & Sodium Guide",
           "allTools": "All Free Training Tools"
         }
       },
@@ -23503,6 +23504,142 @@
           "copyError": "Copy failed"
         },
         "empty": "—"
+      }
+    }
+  },
+  "runningElectrolytesCalculator": {
+    "eyebrow": "Precision Hydration & ACSM Model",
+    "title": "Sweat & Sodium Loss Estimator",
+    "subtitle": "Estimate hourly sodium loss, practical electrolyte replacement targets, and safe fluid intake—or calculate your exact sweat rate from a pre/post-run weigh-in.",
+    "regionLabel": "Sweat and sodium loss calculator",
+    "tabs": {
+      "label": "Calculator mode",
+      "quick": "Quick Estimator",
+      "weighIn": "Exact Weigh-In Test"
+    },
+    "quick": {
+      "durationLabel": "Run Duration (min)",
+      "durationHint": "15–600 min",
+      "durationUnit": "min",
+      "durationPresetsLabel": "Common run durations",
+      "durationPreset": "{minutes} min",
+      "temperatureLabel": "Ambient Temperature",
+      "temperatureOptions": {
+        "cool": "Cool (<15°C / <59°F)",
+        "mild": "Mild (15–22°C / 59–72°F)",
+        "warm": "Warm (22–28°C / 72–82°F)",
+        "hot": "Hot (>28°C / >82°F)"
+      },
+      "sweatRateLabel": "Sweat Rate Profile",
+      "sweatRateOptions": {
+        "light": "Light (~{rate} L/h)",
+        "average": "Average (~{rate} L/h)",
+        "heavy": "Heavy (~{rate} L/h)"
+      },
+      "saltinessLabel": "Sweat Saltiness",
+      "saltinessOptions": {
+        "low": "Low (500 mg/L)",
+        "average": "Average (950 mg/L)",
+        "salty": "Salty (1,500 mg/L)"
+      }
+    },
+    "weighIn": {
+      "unitLabel": "Unit System",
+      "unitOptions": {
+        "metric": "Metric (kg / mL)",
+        "imperial": "Imperial (lbs / fl oz)"
+      },
+      "preWeightLabel": "Pre-Run Weight ({unit})",
+      "postWeightLabel": "Post-Run Weight ({unit})",
+      "fluidLabel": "Fluid Consumed ({unit})",
+      "urineLabel": "Urine Loss ({unit})",
+      "durationLabel": "Run Duration (min)",
+      "saltinessLabel": "Sweat Saltiness",
+      "weightUnitMetric": "kg",
+      "weightUnitImperial": "lbs",
+      "fluidUnitMetric": "mL",
+      "fluidUnitImperial": "fl oz",
+      "formulaHint": "Formula: Sweat Rate (L/h) = (Pre-Run kg − Post-Run kg + Fluid L − Urine L) ÷ Duration (h)"
+    },
+    "validation": {
+      "durationRange": "Enter a run duration between {min} and {max} minutes.",
+      "weightRange": "Enter a body weight between {min} and {max} {unit}.",
+      "fluidRange": "Enter fluid consumed between {min} and {max} {unit}.",
+      "urineRange": "Enter urine loss between {min} and {max} {unit}.",
+      "nonPositiveSweatRateTitle": "Negative or zero net fluid loss",
+      "nonPositiveSweatRateBody": "Your calculated sweat rate is {rate} L/h. You likely drank more than you sweated—double-check your weigh-in and fluid inputs, and avoid over-drinking plain water to prevent exercise-associated hyponatremia.",
+      "extremeSweatRateNote": "Your measured sweat rate exceeds 3.5 L/h, which is unusually high. Double-check your scale units, towel-dry weight, and fluid volume."
+    },
+    "results": {
+      "heading": "Estimated Sweat & Hydration Targets",
+      "estimatedLossLabel": "Estimated Sodium Loss",
+      "estimatedLossValue": "~{mg} mg Na/hr",
+      "estimatedLossSub": "Sweat rate {liters} L/h ({oz} fl oz/h) at {conc} mg/L",
+      "recommendedSodiumLabel": "Recommended Sodium Target",
+      "recommendedSodiumValue": "{min}–{max} mg Na/hr",
+      "recommendedSodiumSub": "50–70% hourly sodium replacement",
+      "recommendedFluidLabel": "Recommended Fluid Target",
+      "recommendedFluidValue": "{minMl}–{maxMl} mL/hr",
+      "recommendedFluidSub": "{minOz}–{maxOz} fl oz/hr (bounded below sweat rate)",
+      "totalRunLabel": "Total Run Target ({duration} min)",
+      "totalRunValue": "{sodiumMin}–{sodiumMax} mg Na",
+      "totalRunSub": "{fluidMinMl}–{fluidMaxMl} mL ({fluidMinOz}–{fluidMaxOz} fl oz) total fluid · ~{lossTotal} mg Na lost",
+      "carbGuidanceLabel": "Carbohydrate Pairing",
+      "carbGuidanceValue": "{min}–{max} g carbs/hr",
+      "priorityBadges": {
+        "water_only": "Plain water is usually sufficient",
+        "electrolytes_recommended": "Add electrolytes to your bottle",
+        "electrolytes_plus_carbs": "Pair electrolytes + 30–60 g/h carbs",
+        "marathon_fueling": "Full race plan: electrolytes + 60–90 g/h carbs"
+      },
+      "hyponatremiaNote": "Safety note: Aim to replace 50–70% of sodium losses and stay below 100% of your sweat rate in fluids. Over-drinking plain water during runs longer than 90 minutes can dilute blood sodium and cause exercise-associated hyponatremia."
+    },
+    "decisionTable": {
+      "regionLabel": "Electrolyte and hydration decision table by run duration and heat",
+      "caption": "When runners need electrolytes, hourly sodium and fluid targets, and carbohydrate pairing by run duration and weather.",
+      "columns": {
+        "durationHeat": "Duration & Weather",
+        "strategy": "Hydration Strategy",
+        "sodium": "Sodium / Hour",
+        "fluid": "Fluid / Hour",
+        "carbs": "Carbs / Hour"
+      },
+      "rows": {
+        "under_60_cool": {
+          "durationHeat": "<60 min · Cool / Mild (<22°C)",
+          "strategy": "Plain water to thirst; electrolytes optional unless starting dehydrated",
+          "sodium": "0–250 mg/h",
+          "fluid": "250–450 mL/h",
+          "carbs": "Not needed"
+        },
+        "under_60_hot": {
+          "durationHeat": "<60 min · Warm / Hot (>22°C)",
+          "strategy": "Light electrolyte drink if sweating heavily or doing back-to-back sessions",
+          "sodium": "300–500 mg/h",
+          "fluid": "400–600 mL/h",
+          "carbs": "Optional (mouth rinse or 0–30 g/h)"
+        },
+        "60_to_90": {
+          "durationHeat": "60–90 min · Any Weather",
+          "strategy": "Electrolytes recommended in warm/humid air; start early before thirst spikes",
+          "sodium": "400–700 mg/h",
+          "fluid": "450–700 mL/h",
+          "carbs": "30–45 g/h"
+        },
+        "90_to_150": {
+          "durationHeat": "90–150 min · Long Run / Half",
+          "strategy": "Consistent sodium + steady sipping every 15–20 min to curb late-run cramping",
+          "sodium": "500–900 mg/h",
+          "fluid": "550–800 mL/h",
+          "carbs": "45–60 g/h"
+        },
+        "marathon_150_plus": {
+          "durationHeat": "Marathon 2.5h+ / Ultra",
+          "strategy": "High-sodium formula (500–1,000+ mg/L) + rehearsed race-day gut fueling",
+          "sodium": "600–1,200 mg/h",
+          "fluid": "600–850 mL/h",
+          "carbs": "60–90 g/h"
+        }
       }
     }
   }

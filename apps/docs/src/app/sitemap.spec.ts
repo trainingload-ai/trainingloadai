@@ -465,5 +465,21 @@ describe("sitemap", () => {
         entry.url.endsWith("/zh/triathlon-training-plan"),
       ),
     ).toBe(false);
+
+    const runningElectrolytesEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/blog/running-electrolytes",
+    );
+    expect(runningElectrolytesEntry).toBeDefined();
+    expect(runningElectrolytesEntry?.priority).toBe(0.7);
+    expect(runningElectrolytesEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/blog/running-electrolytes",
+      "x-default": "https://www.trainingload.ai/blog/running-electrolytes",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/blog/running-electrolytes"),
+      ),
+    ).toBe(false);
   });
 });

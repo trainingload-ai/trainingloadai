@@ -458,6 +458,17 @@ const assets = {
     preview: "zones",
     tabs: ["3–4H", "1–2H", "15–30M"],
   },
+  "running-electrolytes": {
+    kicker: "RUNNING HYDRATION",
+    title: ["Running Electrolytes", "& Sodium Guide"],
+    description: "Hourly sodium targets & Sweat-Sodium Loss Calculator",
+    screenTitle: "90 min · Warm (22–28°C) · Avg sweater",
+    metric: "500+",
+    unit: "MG NA/HR",
+    detail: "500–750 mg/h target · 550–750 mL/h fluid · Weigh-in test",
+    preview: "zones",
+    tabs: ["QUICK", "WEIGH-IN", "HEAT CHART"],
+  },
   "treadmill-calorie-calculator": {
     kicker: "TREADMILL TOOL",
     title: ["Treadmill Calorie", "Calculator"],

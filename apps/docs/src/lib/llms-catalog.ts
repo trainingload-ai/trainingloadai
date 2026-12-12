@@ -530,6 +530,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate gross and net calories burned walking by distance, duration, or steps using the ACSM metabolic walking equation. Adjusts for walking speed, 0%–15% incline grade, and 0–40 lbs (0–18 kg) rucking backpack weight, with an 8-row body-weight chart and printable PNG.",
   },
   {
+    title: "Running Electrolytes Guide & Sweat Sodium Calculator",
+    path: "/blog/running-electrolytes",
+    description:
+      "Science-backed running electrolytes and hydration guide with an interactive Sweat & Sodium Loss Estimator (Quick Estimator and Exact Weigh-In Test in metric or imperial units), Duration x Heat decision table covering <60 min to marathon 2.5h+ with carb pairing, electrolyte formula criteria, and hyponatremia safety guidance.",
+  },
+  {
     title: "Running Calorie Calculator",
     path: "/running-calorie-calculator",
     description:
