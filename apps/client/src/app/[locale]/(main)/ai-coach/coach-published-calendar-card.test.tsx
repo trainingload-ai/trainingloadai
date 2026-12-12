@@ -202,3 +202,31 @@ it("preserves an interrupted working draft's visible entry while failed read car
     "working:working:plan",
   );
 });
+
+it("marks the stretched card trigger with data-tap-feedback=false and forwards clicked day dates", () => {
+  const open = vi.fn();
+  const client = new QueryClient();
+  const calendar = readCoachPublishedCalendar(message("day-click"))!;
+  const { container } = render(
+    <QueryClientProvider client={client}>
+      <NextIntlClientProvider locale="zh" messages={messages}>
+        <CoachPublishedCalendarCard calendar={calendar} onOpen={open} />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+
+  const cardArticle = container.querySelector("article");
+  expect(cardArticle?.className).toContain("tap-feedback");
+
+  const headerButton = screen.getByRole("button", { name: /Plan/ });
+  expect(headerButton).toHaveAttribute("data-tap-feedback", "false");
+  fireEvent.click(headerButton);
+  expect(open).toHaveBeenLastCalledWith("2099-12-01");
+
+  const dayButton = container.querySelector<HTMLButtonElement>(
+    'button[data-calendar-day="2099-12-03"]',
+  );
+  expect(dayButton).not.toBeNull();
+  fireEvent.click(dayButton!);
+  expect(open).toHaveBeenLastCalledWith("2099-12-03");
+});

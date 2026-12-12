@@ -26,6 +26,7 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import { useContext, useId, useState } from "react";
 import { getSportDisplayName } from "@/api/sports";
 import { getPlanStatusLabel } from "@/components/plan/detail/plan-detail-utils";
+import { Link } from "@/i18n/navigation";
 import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import { ActivitySummaryCard } from "@/components/activities/activity-summary-card";
 import { CoachCourseChangeTarget } from "@/components/coach-panel/CoachCourseChangeTarget";
@@ -315,25 +316,39 @@ function CoachPlanDetailCard({ view }: { view: Extract<CoachEntityView, { kind: 
   );
 }
 
+function buildCompetitionEventsHref(date?: string): string {
+  const year =
+    typeof date === "string" && /^\d{4}-/.test(date.trim())
+      ? date.trim().slice(0, 4)
+      : "";
+  return year ? `/competitions?year=${year}` : "/competitions";
+}
+
 function CompetitionEventsCard({ payload }: { payload: unknown }) {
   const t = useTranslations("AiCoachPage.readCards.competitionEvents");
   const dismissSidePanel = useContext(CoachSidePanelDismissContext);
   const data = parseCoachCompetitionEvents(payload);
   if (!data) return <CoachInvalidStructuredCard />;
+  const cardHref = buildCompetitionEventsHref(
+    data.events[0]?.startDate ?? data.startDate,
+  );
   const eventsList = data.events.length ? (
     <ul className="space-y-2">
       {data.events.map((event, index) => (
-        <li
-          key={`${event.startDate}:${index}`}
-          className="rounded-control bg-surface px-3 py-2"
-        >
-          <p className="text-sm font-medium">{event.title}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {event.startDate}
-            {event.endDate && event.endDate !== event.startDate
-              ? ` — ${event.endDate}`
-              : ""}
-          </p>
+        <li key={`${event.startDate}:${index}`}>
+          <Link
+            href={buildCompetitionEventsHref(event.startDate)}
+            onClick={() => dismissSidePanel?.()}
+            className="relative z-10 block rounded-control bg-surface px-3 py-2 transition-colors hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <p className="text-sm font-medium text-foreground">{event.title}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {event.startDate}
+              {event.endDate && event.endDate !== event.startDate
+                ? ` — ${event.endDate}`
+                : ""}
+            </p>
+          </Link>
         </li>
       ))}
     </ul>
@@ -346,7 +361,7 @@ function CompetitionEventsCard({ payload }: { payload: unknown }) {
       icon={Calendar03Icon}
       title={t("title")}
       subtitle={`${data.startDate} — ${data.endDate}`}
-      href="/competitions"
+      href={cardHref}
       onNavigate={() => dismissSidePanel?.()}
     >
       {eventsList}

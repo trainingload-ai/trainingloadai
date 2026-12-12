@@ -39,7 +39,7 @@ export function CoachPreviewCard({
       className={cn(
         "relative w-full min-w-0 rounded-card bg-card px-4 py-3 shadow-card transition-colors",
         children ? "space-y-2" : "",
-        interactive && "hover:bg-muted/60",
+        interactive && "tap-feedback hover:bg-muted/60",
       )}
     >
       <header className="flex items-center gap-2">
@@ -51,10 +51,12 @@ export function CoachPreviewCard({
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-baseline gap-2">
             <h3 className="truncate text-xs font-semibold text-foreground">
+              {/* Keep tap feedback on the card so pointer:coarse scale/filter rules do not trap after:inset-0 inside the title trigger. */}
               {onOpen ? (
                 <button
                   type="button"
                   disabled={disabled}
+                  data-tap-feedback="false"
                   onClick={disabled ? undefined : onOpen}
                   className="text-start after:absolute after:inset-0 after:rounded-card disabled:cursor-default focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                 >
@@ -66,6 +68,7 @@ export function CoachPreviewCard({
               ) : href && !disabled ? (
                 <Link
                   href={href}
+                  data-tap-feedback="false"
                   onClick={onNavigate}
                   className="text-start after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                 >

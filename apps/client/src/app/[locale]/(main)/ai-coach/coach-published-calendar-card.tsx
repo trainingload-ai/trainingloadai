@@ -121,78 +121,91 @@ export function CoachPublishedCalendarCard({
             const title =
               primaryWorkout?.name?.trim() ||
               t("CalendarExperience.plannedTraining");
+            const dayLabel = format.dateTime(day, {
+              weekday: "short",
+              month: "numeric",
+              day: "numeric",
+              timeZone: "UTC",
+            });
             return (
-              <li
-                key={key}
-                className={cn(
-                  "flex min-w-0 flex-col items-center gap-1 rounded-control py-2",
-                  "@min-[35rem]:items-stretch @min-[35rem]:gap-2 @min-[35rem]:py-0",
-                  selected &&
-                    "bg-primary text-primary-foreground @min-[35rem]:bg-transparent @min-[35rem]:text-foreground",
-                )}
-              >
-                <span
+              <li key={key} className="flex min-w-0">
+                <button
+                  type="button"
+                  data-calendar-day={key}
+                  aria-label={dayLabel}
+                  aria-current={selected ? "date" : undefined}
+                  onClick={() => onOpen(key)}
                   className={cn(
-                    "text-center text-caption @min-[35rem]:text-xs @min-[35rem]:text-muted-foreground",
-                    !selected && "text-muted-foreground",
+                    "relative z-10 flex w-full min-w-0 flex-col items-center gap-1 rounded-control py-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "@min-[35rem]:items-stretch @min-[35rem]:gap-2 @min-[35rem]:py-0",
+                    selected
+                      ? "bg-primary text-primary-foreground @min-[35rem]:bg-transparent @min-[35rem]:text-foreground"
+                      : "hover:bg-muted/80 @min-[35rem]:hover:bg-transparent",
                   )}
                 >
-                  {format.dateTime(day, { weekday: "short", timeZone: "UTC" })}
-                </span>
-                <div
-                  className={cn(
-                    "flex flex-1 flex-col items-center gap-1 rounded-control",
-                    "@min-[35rem]:min-h-[100px] @min-[35rem]:items-stretch @min-[35rem]:gap-2 @min-[35rem]:bg-surface @min-[35rem]:p-2",
-                    !inMonth &&
-                      "@min-[35rem]:bg-secondary @min-[35rem]:text-muted-foreground",
-                    selected &&
-                      "@min-[35rem]:ring-2 @min-[35rem]:ring-inset @min-[35rem]:ring-ring",
-                  )}
-                >
-                  <time
-                    dateTime={key}
-                    aria-current={selected ? "true" : undefined}
-                    className="text-sm font-semibold tabular-nums"
-                  >
-                    {day.getUTCDate()}
-                  </time>
                   <span
-                    aria-hidden
                     className={cn(
-                      "size-1 rounded-full @min-[35rem]:hidden",
-                      primaryWorkout
-                        ? selected
-                          ? "bg-current"
-                          : "bg-success"
-                        : "bg-transparent",
+                      "text-center text-caption @min-[35rem]:text-xs @min-[35rem]:text-muted-foreground",
+                      !selected && "text-muted-foreground",
                     )}
-                  />
-                  {primaryWorkout ? (
-                    <div className="hidden min-w-0 space-y-1 @min-[35rem]:block">
-                      <div
-                        className={cn(
-                          "flex min-w-0 flex-col gap-1 rounded-xs p-1",
-                          calendarWorkoutStatusClassName(
-                            getPlanWorkoutDisplayKind(primaryWorkout),
-                          ),
-                        )}
-                      >
-                        <CalendarWorkoutPreview
-                          workout={primaryWorkout}
-                          title={title}
-                        />
+                  >
+                    {format.dateTime(day, { weekday: "short", timeZone: "UTC" })}
+                  </span>
+                  <div
+                    className={cn(
+                      "flex flex-1 flex-col items-center gap-1 rounded-control",
+                      "@min-[35rem]:min-h-[100px] @min-[35rem]:items-stretch @min-[35rem]:gap-2 @min-[35rem]:bg-surface @min-[35rem]:p-2",
+                      !inMonth &&
+                        "@min-[35rem]:bg-secondary @min-[35rem]:text-muted-foreground",
+                      selected &&
+                        "@min-[35rem]:ring-2 @min-[35rem]:ring-inset @min-[35rem]:ring-ring",
+                    )}
+                  >
+                    <time
+                      dateTime={key}
+                      aria-current={selected ? "true" : undefined}
+                      className="text-sm font-semibold tabular-nums"
+                    >
+                      {day.getUTCDate()}
+                    </time>
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "size-1 rounded-full @min-[35rem]:hidden",
+                        primaryWorkout
+                          ? selected
+                            ? "bg-current"
+                            : "bg-success"
+                          : "bg-transparent",
+                      )}
+                    />
+                    {primaryWorkout ? (
+                      <div className="hidden min-w-0 space-y-1 @min-[35rem]:block">
+                        <div
+                          className={cn(
+                            "flex min-w-0 flex-col gap-1 rounded-xs p-1",
+                            calendarWorkoutStatusClassName(
+                              getPlanWorkoutDisplayKind(primaryWorkout),
+                            ),
+                          )}
+                        >
+                          <CalendarWorkoutPreview
+                            workout={primaryWorkout}
+                            title={title}
+                          />
+                        </div>
+                        {dayWorkouts.length > 1 ? (
+                          <p className="text-caption text-muted-foreground">
+                            +
+                            {t("CalendarExperience.planWorkoutCount", {
+                              count: dayWorkouts.length - 1,
+                            })}
+                          </p>
+                        ) : null}
                       </div>
-                      {dayWorkouts.length > 1 ? (
-                        <p className="text-caption text-muted-foreground">
-                          +
-                          {t("CalendarExperience.planWorkoutCount", {
-                            count: dayWorkouts.length - 1,
-                          })}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
+                    ) : null}
+                  </div>
+                </button>
               </li>
             );
           })}

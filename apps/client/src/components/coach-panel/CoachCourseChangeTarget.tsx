@@ -449,14 +449,20 @@ export function CoachCourseChangeTarget({
   const desktop = usePcViewport();
   const contentId = useId();
   const control = {
+    "data-tap-feedback": "false" as const,
     className:
       "absolute inset-0 rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     "aria-label": appearance["aria-label"],
     "aria-labelledby": appearance["aria-label"] ? undefined : contentId,
   };
+  const interactive =
+    isCalendarDate(date) &&
+    Boolean(
+      (open && (workoutId || schedulePreview?.openPublishedCalendar)) || !open,
+    );
   return (
     <article
-      className={`relative ${appearance.className ?? ""}`}
+      className={`relative ${interactive ? "tap-feedback " : ""}${appearance.className ?? ""}`}
       style={appearance.style}
     >
       <div id={contentId}>{children}</div>

@@ -12,6 +12,8 @@ import {
 } from "./coach-preview-panel";
 import { CoachPendingProposalList } from "@/components/coach-panel/CoachPendingProposalItems";
 import type { CoachPendingEntityProposal } from "@shared/coach-pending-proposal";
+import { CoachPublishedCalendarCard } from "./coach-published-calendar-card";
+import { CoachReadToolCard } from "./coach-read-tool-cards";
 
 const viewportState = vi.hoisted(() => ({
   isPc: false,
@@ -32,12 +34,17 @@ vi.mock("@/hooks/use-mobile", () => ({
   useMobileOnlyOpen: (open: boolean) => !viewportState.isPc && open,
 }));
 
+const linkClicks = vi.hoisted(() => ({
+  hrefs: [] as string[],
+}));
+
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   Link: ({ href, children, onClick, ...rest }: any) => (
     <a
       href={href}
       onClick={(event) => {
+        linkClicks.hrefs.push(String(href));
         onClick?.(event);
         event.preventDefault();
       }}
@@ -48,10 +55,19 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
+vi.mock("@/api/usePlans", () => ({
+  usePlanDetail: () => ({ data: undefined }),
+}));
+
+vi.mock("@/lib/calendar-week-start", () => ({
+  useCalendarWeekStartsOn: () => 1,
+}));
+
 vi.mock("@/api/plans", () => ({
   getActivePlan: vi.fn().mockResolvedValue({
     plan: { id: "plan-1", title: "春季 10K 备赛计划" },
   }),
+  getScheduledWorkouts: vi.fn().mockResolvedValue({ inPlan: [], outOfPlan: [] }),
   getPlanWorkoutDetail: vi.fn(),
   fetchIndependentWorkoutDraft: vi.fn(),
 }));
@@ -81,9 +97,17 @@ vi.mock("./coach-calendar-move-recovery-card", () => ({
 }));
 
 vi.mock("../calendar/components/calendar-editor", () => ({
-  CalendarEditor: ({ planId, initialDate }: { planId: string; initialDate?: string }) => (
+  CalendarEditor: ({
+    planId,
+    initialDate,
+    followDate,
+  }: {
+    planId: string;
+    initialDate?: string;
+    followDate?: string;
+  }) => (
     <div data-testid="mock-calendar-editor">
-      {planId}:{initialDate}
+      {planId}:{followDate ?? initialDate}
     </div>
   ),
 }));
@@ -183,6 +207,7 @@ beforeEach(() => {
   viewportState.isPc = false;
   threadState.messages = [];
   threadState.isRunning = false;
+  linkClicks.hrefs = [];
 });
 
 afterEach(() => {
@@ -300,5 +325,123 @@ describe("Item 154: Mobile BottomSheet unification and PC split preservation", (
     expect(dialog?.className).toContain("pc:max-w-lg");
     expect(dialog?.className).toContain("pc:rounded-overlay");
     expect(dialog?.className).not.toContain("sm:max-w-lg");
+  });
+
+  it("opens calendar BottomSheet on mobile from both CoachPublishedCalendarCard header and individual day cells, and routes CompetitionEvents header and rows", async () => {
+    viewportState.isPc = false;
+
+    function RealCardsInsideWorkspace() {
+      const schedule = useContext(CoachSchedulePreviewContext);
+      return (
+        <div>
+          <CoachPublishedCalendarCard
+            calendar={{
+              planId: "plan-1",
+              title: "春季 10K 科学提速计划",
+              initialDate: "2026-12-11",
+            }}
+            onOpen={(date) =>
+              schedule?.openPublishedCalendar?.(
+                "active:plan-1",
+                date ?? "2026-12-11",
+                "plan-1",
+              )
+            }
+          />
+          <CoachReadToolCard
+            name="CompetitionEvents"
+            input={{
+              kind: "competition_events",
+              startDate: "2026-12-11",
+              endDate: "2026-12-31",
+              total: 2,
+              events: [
+                {
+                  title: "上海冬季 10K 精英赛",
+                  startDate: "2026-12-20",
+                  endDate: "2026-12-20",
+                },
+                {
+                  title: "苏州年终半程马拉松",
+                  startDate: "2026-12-27",
+                  endDate: "2026-12-27",
+                },
+              ],
+            }}
+          />
+        </div>
+      );
+    }
+
+    const { container } = renderWithProviders(
+      <CoachConversationWorkspace sid="sid-mobile-155">
+        <RealCardsInsideWorkspace />
+      </CoachConversationWorkspace>,
+    );
+
+    // Wait for active plan query to populate published calendar target.
+    await screen.findByRole("button", { name: zh.AiCoachPage.workspace.calendar });
+
+    // 1. Calendar card header stretched button protects after:inset-0 from pointer:coarse scale/filter.
+    const calendarHeaderTrigger = screen.getByRole("button", {
+      name: /春季 10K 科学提速计划/,
+    });
+    expect(calendarHeaderTrigger).toHaveAttribute("data-tap-feedback", "false");
+    fireEvent.click(calendarHeaderTrigger);
+
+    const sheetFromHeader = await screen.findByRole("dialog");
+    expect(sheetFromHeader).toHaveAttribute("data-coach-preview-sheet");
+    expect(screen.getByTestId("mock-calendar-editor")).toHaveTextContent(
+      "plan-1:2026-12-11",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: zh.AiCoachPage.workspace.closePreview }),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    // 2. Clicking a specific day cell opens the calendar BottomSheet focused on that exact day.
+    const dayCellBtn = container.querySelector<HTMLButtonElement>(
+      'button[data-calendar-day="2026-12-09"]',
+    );
+    expect(dayCellBtn).not.toBeNull();
+    fireEvent.click(dayCellBtn!);
+
+    const sheetFromDay = await screen.findByRole("dialog");
+    expect(sheetFromDay).toHaveAttribute("data-coach-preview-sheet");
+    expect(screen.getByTestId("mock-calendar-editor")).toHaveTextContent(
+      "plan-1:2026-12-09",
+    );
+    expect(
+      screen.getByRole("link", { name: zh.AiCoachPage.workspace.openFullPage }),
+    ).toHaveAttribute("href", "/calendar?date=2026-12-09");
+    fireEvent.click(
+      screen.getByRole("button", { name: zh.AiCoachPage.workspace.closePreview }),
+    );
+
+    // 3. CompetitionEvents header stretched link and individual event rows all route to /competitions?year=2026.
+    const competitionHeaderLink = screen.getByRole("link", {
+      name: zh.AiCoachPage.readCards.competitionEvents.title,
+    });
+    expect(competitionHeaderLink).toHaveAttribute("data-tap-feedback", "false");
+    expect(competitionHeaderLink).toHaveAttribute("href", "/competitions?year=2026");
+    fireEvent.click(competitionHeaderLink);
+
+    const firstEventLink = screen.getByRole("link", {
+      name: /上海冬季 10K 精英赛/,
+    });
+    expect(firstEventLink).toHaveAttribute("href", "/competitions?year=2026");
+    fireEvent.click(firstEventLink);
+
+    const secondEventLink = screen.getByRole("link", {
+      name: /苏州年终半程马拉松/,
+    });
+    expect(secondEventLink).toHaveAttribute("href", "/competitions?year=2026");
+    fireEvent.click(secondEventLink);
+
+    expect(linkClicks.hrefs).toEqual([
+      "/competitions?year=2026",
+      "/competitions?year=2026",
+      "/competitions?year=2026",
+    ]);
   });
 });

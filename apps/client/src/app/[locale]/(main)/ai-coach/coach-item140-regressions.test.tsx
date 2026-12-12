@@ -429,7 +429,8 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
     expect(screen.queryByRole("button")).toBeNull();
     const links = screen.getAllByRole("link");
     expect(links.map((el) => el.getAttribute("href"))).toEqual([
-      "/competitions",
+      "/competitions?year=2026",
+      "/competitions?year=2026",
     ]);
     for (const link of links) {
       fireEvent.click(link);
