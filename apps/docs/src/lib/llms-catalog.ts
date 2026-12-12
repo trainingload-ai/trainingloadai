@@ -311,6 +311,12 @@ export const llmGuidePages: LlmToolPage[] = [
       "Honest Garmin Connect alternative for endurance athletes who keep Garmin watch sync and add transparent PMC (CTL/ATL/TSB) forecasting, multi-device aggregation, CP/eFTP/LTHR thresholds, free browser FIT tools, self-hosted Garmin Personal API, and native MCP.",
   },
   {
+    title: "ChatGPT & Claude as a Running Coach vs. TrainingLoad.ai",
+    path: "/api/docs-markdown/en/guide/chatgpt-and-claude-alternative-for-training-load",
+    description:
+      "Compare using raw ChatGPT or Claude as a running or cycling coach against TrainingLoad.ai's deterministic PMC (CTL/ATL/TSB) engine, adaptive AI Coach, and native MCP for Claude Desktop and ChatGPT.",
+  },
+  {
     title: "Strava Alternative for Training Load & Endurance Analytics",
     path: "/api/docs-markdown/en/guide/strava-alternative-for-training-load",
     description:

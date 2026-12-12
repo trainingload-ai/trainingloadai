@@ -310,6 +310,25 @@ describe("sitemap", () => {
       ),
     ).toBe(false);
 
+    const chatgptClaudeEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+    );
+    expect(chatgptClaudeEntry).toBeDefined();
+    expect(chatgptClaudeEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+      "x-default":
+        "https://www.trainingload.ai/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith(
+          "/zh/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+        ),
+      ),
+    ).toBe(false);
+
     const heatPaceEntry = entries.find(
       (entry) =>
         entry.url ===

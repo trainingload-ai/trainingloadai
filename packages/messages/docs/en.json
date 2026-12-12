@@ -12779,6 +12779,14 @@
         "bestFor": "Garmin watch and Edge users who keep Garmin Connect for device sync and want transparent PMC training load analytics, multi-brand aggregation, and confirmable AI coaching alongside it."
       },
       {
+        "name": "ChatGPT & Claude",
+        "keyword": "ChatGPT & Claude running coach alternative",
+        "summary": "Raw ChatGPT and Claude require manual CSV pasting, hallucinate TSS/CTL/ATL/TSB math, and forget earlier weeks of your build. Trainingload.ai pairs a deterministic PMC physiology engine and confirmable AI Coach with native MCP so Claude Desktop and ChatGPT can query your real synced workouts.",
+        "href": "/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+        "cta": "ChatGPT & Claude running coach vs. TrainingLoad.ai",
+        "bestFor": "Runners and cyclists who already chat with Claude or ChatGPT about workouts and want deterministic PMC load math, automatic watch sync, and native MCP context."
+      },
+      {
         "name": "Strava",
         "keyword": "Strava alternative",
         "summary": "Strava leads on social feeds, clubs, and segment leaderboards, while basic training metrics sit behind a subscription. Trainingload.ai is a Strava alternative when you want transparent PMC (CTL/ATL/TSB) forecasting, CP/eFTP thresholds, and confirmable AI training plans synced directly from Strava.",
