@@ -109,24 +109,12 @@ describe("/heat-adjusted-pace-calculator SEO, i18n, style, and link contracts", 
       "/rpe-scale",
       "/pace-charts/marathon",
       "/blog/what-to-eat-before-running",
+      "/blog/running-electrolytes",
       "/tools",
     ]);
 
     for (const href of hrefs) {
       expect(verifyRouteExists(href), `Expected ${href} to exist`).toBe(true);
-    }
-
-    const pageSource = readFileSync(
-      path.join(import.meta.dirname, "page.tsx"),
-      "utf8",
-    );
-    const clientSource = readFileSync(
-      path.join(import.meta.dirname, "client.tsx"),
-      "utf8",
-    );
-    for (const deferred of ["/blog/running-electrolytes"]) {
-      expect(pageSource).not.toContain(deferred);
-      expect(clientSource).not.toContain(deferred);
     }
   });
 

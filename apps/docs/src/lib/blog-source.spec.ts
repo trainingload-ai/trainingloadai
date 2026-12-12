@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const { pages, source } = vi.hoisted(() => {
   const articleSlug = ["what-are-ctl-atl-tsb"];
+  const englishOnlySlug = ["running-electrolytes"];
   const nativePages = [
     {
       path: "en/what-are-ctl-atl-tsb",
@@ -12,6 +13,13 @@ const { pages, source } = vi.hoisted(() => {
       path: "zh/what-are-ctl-atl-tsb",
       slugs: articleSlug,
       data: { title: "什么是 CTL、ATL、TSB？" },
+    },
+    {
+      path: "en/running-electrolytes",
+      slugs: englishOnlySlug,
+      data: {
+        title: "Running Electrolytes: How Much Sodium You Need & When to Take Them",
+      },
     },
   ];
 
@@ -46,11 +54,13 @@ import {
   blogAlternatesForSlug,
   blogIndexAlternates,
   generateBlogParamsWithFallback,
+  getBlogPagesWithFallback,
   getBlogPageWithFallback,
   getNativeBlogLanguages,
 } from "@/lib/blog-source";
 
 const ARTICLE_SLUG = ["what-are-ctl-atl-tsb"];
+const ENGLISH_ONLY_SLUG = ["running-electrolytes"];
 
 describe("blog localization and SEO", () => {
   it("serves native English and Chinese articles", () => {
@@ -69,7 +79,7 @@ describe("blog localization and SEO", () => {
     expect(fallback?.contentLanguage).toBe("en");
     expect(fallback?.isFallback).toBe(true);
     expect(fallback?.page.data.title).toContain("CTL");
-    expect(pages).toHaveLength(2);
+    expect(pages).toHaveLength(3);
   });
 
   it("keeps fallback locales out of hreflang and sitemap locale sets", () => {
@@ -96,5 +106,47 @@ describe("blog localization and SEO", () => {
     expect(params).toHaveLength(10);
     expect(params.map(({ lang }) => lang)).toContain("de");
     expect(params.map(({ lang }) => lang)).toContain("zh-hant");
+  });
+
+  it("isolates English-only /blog/running-electrolytes from non-EN routes, static params, alternates, and blog index lists", () => {
+    const english = getBlogPageWithFallback(ENGLISH_ONLY_SLUG, "en");
+    expect(english?.contentLanguage).toBe("en");
+    expect(english?.isFallback).toBe(false);
+
+    const nonEnglishLocales = [
+      "zh",
+      "zh-hant",
+      "ja",
+      "ko",
+      "de",
+      "es",
+      "fr",
+      "pt-BR",
+      "it",
+    ];
+    for (const locale of nonEnglishLocales) {
+      expect(getBlogPageWithFallback(ENGLISH_ONLY_SLUG, locale)).toBeUndefined();
+      const indexSlugs = getBlogPagesWithFallback(locale).map((p) =>
+        p.slugs.join("/"),
+      );
+      expect(indexSlugs).not.toContain("running-electrolytes");
+    }
+
+    const englishIndexSlugs = getBlogPagesWithFallback("en").map((p) =>
+      p.slugs.join("/"),
+    );
+    expect(englishIndexSlugs).toContain("running-electrolytes");
+
+    const staticParams = generateBlogParamsWithFallback().filter(
+      ({ slug }) => slug.join("/") === "running-electrolytes",
+    );
+    expect(staticParams).toEqual([{ lang: "en", slug: ENGLISH_ONLY_SLUG }]);
+
+    expect(
+      blogAlternatesForSlug("https://www.trainingload.ai/", ENGLISH_ONLY_SLUG),
+    ).toEqual({
+      en: "https://www.trainingload.ai/blog/running-electrolytes",
+      "x-default": "https://www.trainingload.ai/blog/running-electrolytes",
+    });
   });
 });

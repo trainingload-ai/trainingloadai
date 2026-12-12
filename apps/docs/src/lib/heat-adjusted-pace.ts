@@ -735,5 +735,6 @@ export const HEAT_ADJUSTED_PACE_RELATED_HREFS = [
   { key: "rpeScale", href: "/rpe-scale" },
   { key: "marathonPaceChart", href: "/pace-charts/marathon" },
   { key: "whatToEatBeforeRunning", href: "/blog/what-to-eat-before-running" },
+  { key: "runningElectrolytes", href: "/blog/running-electrolytes" },
   { key: "allTools", href: "/tools" },
 ] as const;

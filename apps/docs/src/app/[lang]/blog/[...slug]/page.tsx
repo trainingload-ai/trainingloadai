@@ -14,11 +14,24 @@ import { ClientMessages } from "@/components/ClientMessages";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import { localePrefix } from "@/lib/locale-url";
-import { dateLocale, openGraphLocale, schemaLanguage } from "@/lib/seo-schema";
+import { isEnglishOnlyIndexedPath, localePrefix } from "@/lib/locale-url";
+import {
+  breadcrumbSchema,
+  dateLocale,
+  faqPageSchema,
+  normalizeSchemaFaqItems,
+  openGraphLocale,
+  schemaGraph,
+  schemaId,
+  schemaLanguage,
+  webPageSchema,
+} from "@/lib/seo-schema";
 import { getMDXComponents } from "@/mdx-components";
 import { ZoomableImage } from "@/components/ZoomableImage";
 import { BlogArticleLink } from "@/components/BlogArticleLink";
+import { SweatSodiumCalculator } from "@/components/calculators/SweatSodiumCalculator";
+import { RunningElectrolytesDecisionTable } from "@/components/calculators/RunningElectrolytesDecisionTable";
+import { RUNNING_ELECTROLYTES_CHART_IMAGE } from "@/lib/sweat-sodium";
 
 function getSiteUrl() {
   const raw = process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai";
@@ -40,6 +53,13 @@ export async function generateMetadata(props: {
   params: Promise<{ slug: string[]; lang: string }>;
 }): Promise<Metadata> {
   const params = await props.params;
+  const slugPath = params.slug.join("/");
+  if (
+    isEnglishOnlyIndexedPath(`/blog/${slugPath}`) &&
+    params.lang !== "en"
+  ) {
+    return {};
+  }
   const resolved = getBlogPageWithFallback(params.slug, params.lang);
   if (!resolved) return {};
   const { page, contentLanguage, isFallback } = resolved;
@@ -115,6 +135,10 @@ export default async function BlogPostPage(props: {
 }) {
   const params = await props.params;
   const { lang } = params;
+  const slugPath = params.slug.join("/");
+  if (isEnglishOnlyIndexedPath(`/blog/${slugPath}`) && lang !== "en") {
+    notFound();
+  }
   const siteUrl = getSiteUrl();
   const prefix = localePrefix(lang);
   const resolved = getBlogPageWithFallback(params.slug, lang);
@@ -126,13 +150,14 @@ export default async function BlogPostPage(props: {
 
   const { page, contentLanguage } = resolved;
   const canonicalPrefix = localePrefix(contentLanguage);
-  const url = `${siteUrl}${canonicalPrefix}/blog/${params.slug.join("/")}`;
+  const url = `${siteUrl}${canonicalPrefix}/blog/${slugPath}`;
 
-  const slugPath = params.slug.join("/");
+  const isRunningElectrolytes = slugPath === "running-electrolytes";
   const isCompactToolBlog =
     slugPath === "how-many-miles-is-10000-steps" ||
     slugPath === "how-many-steps-in-a-mile" ||
-    slugPath === "what-to-eat-before-running";
+    slugPath === "what-to-eat-before-running" ||
+    isRunningElectrolytes;
 
   const blogFaqItems: ReadonlyArray<{ question: string; answer: string }> =
     slugPath === "how-many-steps-in-a-mile"
@@ -201,7 +226,38 @@ export default async function BlogPostPage(props: {
                 "Eat solid meals 2.5 to 3 hours out, choose low-FODMAP, low-fiber carbs like white rice, sourdough toast, ripe banana, or sports drink, and train your gut on easy runs.",
             },
           ]
-        : [];
+        : isRunningElectrolytes
+          ? [
+              {
+                question:
+                  "When should you take electrolytes for running—before, during, or after?",
+                answer:
+                  "Take electrolytes during runs lasting longer than 60 minutes (or shorter runs in hot, humid conditions), sipping steadily every 15–20 minutes. Before a hot long run or marathon, pre-loading with 500–1,000 mg of sodium in 500 mL of water 60–90 minutes before starting helps maintain plasma volume, and taking electrolytes afterward speeds rehydration when you finish noticeably lighter.",
+              },
+              {
+                question: "How much sodium per hour do runners need?",
+                answer:
+                  "Most runners perform well on 300 to 750 mg of sodium per hour during runs over 60 minutes, targeting roughly 50–70% of hourly sweat sodium loss. Heavy or salty sweaters running in warm or humid weather often need 750 to 1,200 mg per hour, while cool, easy runs under 60 minutes usually require little or no supplemental sodium.",
+              },
+              {
+                question:
+                  "Do I need electrolytes for a 30- to 45-minute run?",
+                answer:
+                  "In cool or mild temperatures (<22°C / 72°F), most runners do not need an electrolyte drink for a 30- to 45-minute easy run—plain water and normal meals easily cover the small loss. Consider adding 300–500 mg of sodium if it is hot and humid, you are a heavy salty sweater, or you are doing a hard interval session before another workout later that day.",
+              },
+              {
+                question: "How do I know if I am a salty sweater?",
+                answer:
+                  "Common practical signs of high sweat sodium concentration (~1,500 mg/L) include chalky white salt streaks on dark clothing, hats, or watch straps after runs; sweat that noticeably stings your eyes or tastes very salty; and strong cravings for salty foods after long sessions. If you want an exact number, combine an at-home weigh-in sweat rate test with a lab or patch sweat sodium test.",
+              },
+              {
+                question:
+                  "Can you drink too much plain water while running a marathon?",
+                answer:
+                  "Yes. Drinking plain water faster than you sweat dilutes blood sodium concentration and can cause exercise-associated hyponatremia (EAH), a serious medical condition. Never try to gain weight during a run—drink to thirst or stay between 50% and 80% of your measured sweat rate, and include sodium whenever runs extend past 60–90 minutes.",
+              },
+            ]
+          : [];
 
   const MDXContent = page.data.body;
   const date = page.data.date ? new Date(page.data.date) : null;
@@ -241,55 +297,175 @@ export default async function BlogPostPage(props: {
     keywords: page.data.tags?.join(", "),
   };
 
+  const singleGraphStructuredData = isRunningElectrolytes
+    ? schemaGraph([
+        webPageSchema({
+          id: schemaId(url, "webpage"),
+          url,
+          name: page.data.title,
+          description: page.data.description ?? "",
+          lang: contentLanguage,
+          mainEntityId: schemaId(url, "article"),
+          primaryImageUrl: resolveAbsoluteUrl(
+            siteUrl,
+            RUNNING_ELECTROLYTES_CHART_IMAGE,
+          ),
+        }),
+        {
+          "@type": "BlogPosting",
+          "@id": schemaId(url, "article"),
+          mainEntityOfPage: {
+            "@id": schemaId(url, "webpage"),
+          },
+          headline: page.data.title,
+          description: page.data.description,
+          url,
+          inLanguage: schemaLanguage(contentLanguage),
+          datePublished: date?.toISOString(),
+          dateModified: date?.toISOString(),
+          author: {
+            "@type": page.data.authorType || "Person",
+            name: page.data.author || "Trainingload.ai Team",
+          },
+          publisher: {
+            "@type": "Organization",
+            name: "Trainingload.ai",
+            logo: {
+              "@type": "ImageObject",
+              url: `${siteUrl}/LOGO_LIGHT.svg`,
+            },
+          },
+          image:
+            page.data.socialImage || page.data.image
+              ? resolveAbsoluteUrl(
+                  siteUrl,
+                  page.data.socialImage || page.data.image || "",
+                )
+              : undefined,
+          keywords: page.data.tags?.join(", "),
+        },
+        breadcrumbSchema({
+          id: schemaId(url, "breadcrumb"),
+          items: [
+            { name: "Home", item: `${siteUrl}/` },
+            { name: "Blog", item: `${siteUrl}/blog` },
+            { name: page.data.title, item: url },
+          ],
+        }),
+        faqPageSchema({
+          id: schemaId(url, "faq"),
+          mainEntity: normalizeSchemaFaqItems(blogFaqItems),
+        }),
+      ])
+    : null;
+
+  const mdxElement = (
+    <MDXContent
+      components={getMDXComponents({
+        ...(isRunningElectrolytes
+          ? {
+              SweatSodiumCalculator,
+              RunningElectrolytesDecisionTable,
+            }
+          : {}),
+        pre: ({ children }: { children?: ReactNode }) => (
+          <ScrollableRegion
+            as="pre"
+            role="group"
+            label={page.data.title}
+            className="min-w-full !w-full max-w-full overflow-x-auto rounded-compact border border-neutral-200 bg-white *:flex *:flex-col dark:border-border dark:bg-card"
+          >
+            {children}
+          </ScrollableRegion>
+        ),
+        code: ({
+          className,
+          ...props
+        }: ComponentPropsWithoutRef<"code">) => {
+          // Check if this code is inside a pre tag (code block)
+          const isCodeBlock = className?.includes("language-");
+          if (isCodeBlock) {
+            return <code className={className} {...props} />;
+          }
+          // Inline code
+          return (
+            <code
+              className="bg-white dark:bg-card px-1.5 py-0.5 rounded text-sm"
+              {...props}
+            />
+          );
+        },
+        a: ({ href, ...props }: ComponentPropsWithoutRef<"a">) => {
+          if (!href) return <a {...props} />;
+
+          return (
+            <BlogArticleLink
+              {...props}
+              href={href}
+              contentLanguage={contentLanguage}
+              sourceBlogSlug={slugPath}
+            />
+          );
+        },
+      })}
+    />
+  );
+
   return (
     <>
-      <JsonLd id="structured-data" data={structuredData} />
-      {blogFaqItems.length > 0 ? (
-        <JsonLd
-          id="blog-faq"
-          data={{
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            mainEntity: blogFaqItems.map((item) => ({
-              "@type": "Question",
-              name: item.question,
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: item.answer,
-              },
-            })),
-          }}
-        />
-      ) : null}
-      {isCompactToolBlog ? (
-        <JsonLd
-          id="blog-breadcrumb"
-          data={{
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              {
-                "@type": "ListItem",
-                position: 1,
-                name: "Home",
-                item: `${siteUrl}/`,
-              },
-              {
-                "@type": "ListItem",
-                position: 2,
-                name: "Blog",
-                item: `${siteUrl}/blog`,
-              },
-              {
-                "@type": "ListItem",
-                position: 3,
-                name: page.data.title,
-                item: url,
-              },
-            ],
-          }}
-        />
-      ) : null}
+      {singleGraphStructuredData ? (
+        <JsonLd id="structured-data" data={singleGraphStructuredData} />
+      ) : (
+        <>
+          <JsonLd id="structured-data" data={structuredData} />
+          {blogFaqItems.length > 0 ? (
+            <JsonLd
+              id="blog-faq"
+              data={{
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                mainEntity: blogFaqItems.map((item) => ({
+                  "@type": "Question",
+                  name: item.question,
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: item.answer,
+                  },
+                })),
+              }}
+            />
+          ) : null}
+          {isCompactToolBlog ? (
+            <JsonLd
+              id="blog-breadcrumb"
+              data={{
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                itemListElement: [
+                  {
+                    "@type": "ListItem",
+                    position: 1,
+                    name: "Home",
+                    item: `${siteUrl}/`,
+                  },
+                  {
+                    "@type": "ListItem",
+                    position: 2,
+                    name: "Blog",
+                    item: `${siteUrl}/blog`,
+                  },
+                  {
+                    "@type": "ListItem",
+                    position: 3,
+                    name: page.data.title,
+                    item: url,
+                  },
+                ],
+              }}
+            />
+          ) : null}
+        </>
+      )}
       <article
         lang={schemaLanguage(contentLanguage)}
         className={`mx-auto max-w-5xl px-4 md:px-6 sm:px-6 lg:px-8 ${isCompactToolBlog ? "py-6 md:py-8" : "py-12 md:py-16"}`}
@@ -365,49 +541,16 @@ export default async function BlogPostPage(props: {
         prose-blockquote:border-emerald-600 prose-blockquote:text-xl prose-blockquote:font-medium prose-blockquote:not-italic dark:prose-blockquote:border-emerald-400
         [&_pre]:my-5 [&_pre]:overflow-x-auto [&_table]:w-full [&_table]:min-w-[42rem]"
         >
-          <MDXContent
-            components={getMDXComponents({
-              pre: ({ children }: { children?: ReactNode }) => (
-                <ScrollableRegion
-                  as="pre"
-                  role="group"
-                  label={page.data.title}
-                  className="min-w-full !w-full max-w-full overflow-x-auto rounded-compact border border-neutral-200 bg-white *:flex *:flex-col dark:border-border dark:bg-card"
-                >
-                  {children}
-                </ScrollableRegion>
-              ),
-              code: ({
-                className,
-                ...props
-              }: ComponentPropsWithoutRef<"code">) => {
-                // Check if this code is inside a pre tag (code block)
-                const isCodeBlock = className?.includes("language-");
-                if (isCodeBlock) {
-                  return <code className={className} {...props} />;
-                }
-                // Inline code
-                return (
-                  <code
-                    className="bg-white dark:bg-card px-1.5 py-0.5 rounded text-sm"
-                    {...props}
-                  />
-                );
-              },
-              a: ({ href, ...props }: ComponentPropsWithoutRef<"a">) => {
-                if (!href) return <a {...props} />;
-
-                return (
-                  <BlogArticleLink
-                    {...props}
-                    href={href}
-                    contentLanguage={contentLanguage}
-                    sourceBlogSlug={params.slug.join("/")}
-                  />
-                );
-              },
-            })}
-          />
+          {isRunningElectrolytes ? (
+            <ClientMessages
+              locale="en"
+              namespaces={["docsScreenshot", "runningElectrolytesCalculator"]}
+            >
+              {mdxElement}
+            </ClientMessages>
+          ) : (
+            mdxElement
+          )}
         </div>
       </article>
       {isCompactToolBlog ? (

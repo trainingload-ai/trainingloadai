@@ -2125,6 +2125,89 @@ if (process.argv.includes("--what-to-eat")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--running-electrolytes")) {
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+  const rows = [
+    {
+      duration: "<60 MIN · COOL / MILD (<22°C)",
+      sodium: "0–250 mg/h",
+      fluid: "250–450 mL/h",
+      carbs: "None needed",
+      note: "Plain water to thirst; electrolytes optional.",
+      accent: "#71717A",
+    },
+    {
+      duration: "<60 MIN · WARM / HOT (>22°C)",
+      sodium: "300–500 mg/h",
+      fluid: "400–600 mL/h",
+      carbs: "Optional",
+      note: "Light electrolyte bottle in humid heat.",
+      accent: "#38BDF8",
+    },
+    {
+      duration: "60–90 MIN · ANY WEATHER",
+      sodium: "400–700 mg/h",
+      fluid: "450–700 mL/h",
+      carbs: "30–45 g/h",
+      note: "Sip every 15–20 min before thirst spikes.",
+      accent: "#34D399",
+    },
+    {
+      duration: "90–150 MIN · LONG RUN / HALF",
+      sodium: "500–900 mg/h",
+      fluid: "550–800 mL/h",
+      carbs: "45–60 g/h",
+      note: "Replace 50–70% Na loss + steady carbs.",
+      accent: "#10B981",
+      highlight: true,
+    },
+    {
+      duration: "MARATHON 2.5H+ / ULTRA",
+      sodium: "600–1,200 mg/h",
+      fluid: "600–850 mL/h",
+      carbs: "60–90 g/h",
+      note: "High-Na mix; stay below sweat rate.",
+      accent: "#F59E0B",
+    },
+  ];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" fill="none">
+    <rect width="1200" height="900" fill="#09090B"/>
+    <rect x="1" y="1" width="1198" height="898" stroke="#27272A" stroke-width="2"/>
+    <rect width="1200" height="10" fill="#10B981"/>
+    <text x="52" y="86" font-family="${sans}" font-size="48" font-weight="900" letter-spacing="-1.4" fill="#FFFFFF">RUNNING ELECTROLYTES &amp; SODIUM CHART</text>
+    <text x="54" y="126" font-family="${sans}" font-size="21" font-weight="600" fill="#34D399">HOURLY SODIUM, FLUID &amp; CARB TARGETS BY DURATION AND HEAT (ACSM / PRECISION HYDRATION)</text>
+
+    ${rows
+      .map((row, idx) => {
+        const y = 160 + idx * 132;
+        const fill = row.highlight ? "#11221D" : "#18181B";
+        const stroke = row.highlight ? "#10B981" : "#27272A";
+        return `
+          <rect x="48" y="${y}" width="1104" height="116" rx="14" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+          <rect x="48" y="${y}" width="10" height="116" rx="4" fill="${row.accent}"/>
+          <text x="80" y="${y + 42}" font-family="${sans}" font-size="23" font-weight="900" fill="#FFFFFF">${escapeXml(row.duration)}</text>
+          <text x="80" y="${y + 84}" font-family="${sans}" font-size="18" font-weight="500" fill="#D4D4D8">${escapeXml(row.note)}</text>
+          <text x="765" y="${y + 42}" text-anchor="end" font-family="${mono}" font-size="22" font-weight="800" fill="#34D399">${escapeXml(row.sodium)}</text>
+          <text x="965" y="${y + 42}" text-anchor="end" font-family="${mono}" font-size="22" font-weight="700" fill="#E4E4E7">${escapeXml(row.fluid)}</text>
+          <text x="1126" y="${y + 42}" text-anchor="end" font-family="${mono}" font-size="20" font-weight="700" fill="#A1A1AA">${escapeXml(row.carbs)}</text>
+          <text x="765" y="${y + 84}" text-anchor="end" font-family="${sans}" font-size="14" font-weight="600" fill="#71717A">SODIUM TARGET</text>
+          <text x="965" y="${y + 84}" text-anchor="end" font-family="${sans}" font-size="14" font-weight="600" fill="#71717A">FLUID TARGET</text>
+          <text x="1126" y="${y + 84}" text-anchor="end" font-family="${sans}" font-size="14" font-weight="600" fill="#71717A">CARB PAIRING</text>
+        `;
+      })
+      .join("")}
+
+    <rect x="48" y="822" width="1104" height="1" fill="#27272A"/>
+    <text x="52" y="864" font-family="${sans}" font-size="20" font-weight="700" fill="#E4E4E7">trainingload.ai/blog/running-electrolytes</text>
+    <text x="1148" y="864" text-anchor="end" font-family="${sans}" font-size="19" font-weight="600" fill="#A1A1AA">Sweat &amp; Sodium Calculator · Replace 50–70% Na · Never exceed sweat rate</text>
+  </svg>`;
+  await writePng("running-electrolytes-hydration-chart.png", svg);
+  process.exit(0);
+}
+
 if (process.argv.includes("--marathon-targets")) {
   const { MARATHON_TARGET_CONFIGS, getMarathonTargetMetrics } =
     await import("../src/lib/marathon-target-paces.ts");
