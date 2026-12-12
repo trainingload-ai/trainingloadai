@@ -99,15 +99,32 @@ export default async function FitCourseConverterPage({
     namespace: "converterDirections",
   });
   const directionCopy = tDirections.raw("copy") as ConverterDirectionCopy;
-  const directionLinks = (
-    ["tcx-to-fit", "gpx-to-fit", "fit-to-tcx"] as const
-  )
-    .map((slug) => buildConverterDirection(slug, directionCopy))
-    .filter((item): item is NonNullable<typeof item> => Boolean(item))
-    .map((item) => ({
-      href: `${prefix}/${item.slug}`,
-      label: item.ui.linkLabel,
-    }));
+  const tCombineGpxHub =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "combineGpxFiles.hub",
+        })
+      : null;
+  const directionLinks = [
+    ...(
+      ["tcx-to-fit", "gpx-to-fit", "fit-to-tcx"] as const
+    )
+      .map((slug) => buildConverterDirection(slug, directionCopy))
+      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+      .map((item) => ({
+        href: `${prefix}/${item.slug}`,
+        label: item.ui.linkLabel,
+      })),
+    ...(lang === "en" && tCombineGpxHub
+      ? [
+          {
+            href: "/combine-gpx-files",
+            label: tCombineGpxHub("title"),
+          },
+        ]
+      : []),
+  ];
 
   const pageUrl = `${siteUrl}${prefix}/fit-course-converter`;
   const appId = schemaId(pageUrl, "app");

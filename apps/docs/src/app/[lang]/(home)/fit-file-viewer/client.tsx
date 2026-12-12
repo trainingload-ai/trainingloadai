@@ -197,6 +197,7 @@ function UploadWorkspace({
 export function FitFileViewerClient({ lang }: { lang: string }) {
   const t = useTranslations("fitFileViewer");
   const tCombineHub = useTranslations("combineFitFiles.hub");
+  const tCombineGpxHub = useTranslations("combineGpxFiles.hub");
   const copy = t.raw("page") as FitFileViewerPageMessages;
   const [file, setFile] = useState<File | null>(null);
   const [model, setModel] = useState<FitViewModel | null>(null);
@@ -618,6 +619,10 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
                   {
                     href: "/combine-fit-files",
                     label: tCombineHub("title"),
+                  },
+                  {
+                    href: "/combine-gpx-files",
+                    label: tCombineGpxHub("title"),
                   },
                 ]
               : []),
