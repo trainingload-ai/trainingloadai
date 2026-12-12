@@ -108,6 +108,8 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/half-marathon-training-plan"
   )
     return { changeFrequency: "weekly" as const, priority: 0.88 };
+  if (pathname === "/triathlon-training-plan")
+    return { changeFrequency: "weekly" as const, priority: 0.9 };
   if (
     pathname === "/cycling-training-plan" ||
     pathname === "/ironman-training-plan" ||
@@ -275,6 +277,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/age-grading-calculator": "2026-12-10",
   "/watts-per-kg-calculator": "2026-12-10",
   "/ironman-training-plan": "2026-12-12",
+  "/triathlon-training-plan": "2026-12-12",
 };
 
 async function safeStatMtimeMs(filePath: string) {

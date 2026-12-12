@@ -128,6 +128,12 @@ export const llmProductPages: LlmToolPage[] = [
       "Structured 24-week full-distance Ironman (140.6) training plan with interactive race-day countdown scheduler, 3 weekly volume tiers (8–12h, 12–16h, 16–20h), Base/Build/Peak/Taper CTL and TSS targets, peak week schedule, and bike/run pacing and nutrition anchors.",
   },
   {
+    title: "Triathlon Training Plans & Programs (Sprint to Ironman 140.6)",
+    path: "/triathlon-training-plan",
+    description:
+      "English-first triathlon training plan hub comparing Sprint, Olympic, Half Ironman 70.3, and Full Ironman 140.6 distances, weekly hours, swim-bike-run splits, weekly TSS/CTL targets, an interactive Distance & Plan Matcher, and a beginner 8-week Sprint sample week.",
+  },
+  {
     title: "IRONMAN 70.3 Training Plan",
     path: "/ironman-70-3-training-plan",
     description:

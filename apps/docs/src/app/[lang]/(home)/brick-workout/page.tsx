@@ -103,6 +103,15 @@ export default async function BrickWorkoutPage({
     locale: lang,
     namespace: "brickWorkout.jsonLd",
   });
+  const triathlonHubLabel =
+    lang === "en"
+      ? (
+          await getTranslations({
+            locale: "en",
+            namespace: "triathlonTrainingPlan.reciprocalLinks",
+          })
+        )("brickWorkout")
+      : null;
 
   const pageFaq = normalizeFaqItems(tPage.raw("faq"));
   const ui = tPage.raw("ui") as {
@@ -275,6 +284,14 @@ export default async function BrickWorkoutPage({
         <ToolRelatedLinks
           title={ui.related}
           links={[
+            ...(triathlonHubLabel
+              ? [
+                  {
+                    href: "/triathlon-training-plan",
+                    label: triathlonHubLabel,
+                  },
+                ]
+              : []),
             {
               href: `${prefix}/olympic-triathlon-training-plan`,
               label: tCommon("olympicTriathlonTrainingPlanAction"),

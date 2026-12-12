@@ -63,6 +63,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/age-grading-calculator",
   "/watts-per-kg-calculator",
   "/ironman-training-plan",
+  "/triathlon-training-plan",
 ] as const;
 
 const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);

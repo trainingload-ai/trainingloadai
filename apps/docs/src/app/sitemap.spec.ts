@@ -450,5 +450,20 @@ describe("sitemap", () => {
     expect(
       entries.some((entry) => entry.url.endsWith("/zh/fit-file-repair")),
     ).toBe(false);
+
+    const triathlonPlanEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/triathlon-training-plan",
+    );
+    expect(triathlonPlanEntry).toBeDefined();
+    expect(triathlonPlanEntry?.priority).toBe(0.9);
+    expect(
+      Object.keys(triathlonPlanEntry?.alternates?.languages ?? {}),
+    ).toEqual(["en", "x-default"]);
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/triathlon-training-plan"),
+      ),
+    ).toBe(false);
   });
 });
