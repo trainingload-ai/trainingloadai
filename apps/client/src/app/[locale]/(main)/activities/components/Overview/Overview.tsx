@@ -210,8 +210,11 @@ const Overview = React.memo(() => {
   return (
     <>
       <Card>
-        <CardContent className="p-2 md:p-2 w-full">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 items-center">
+        <CardContent className="@container/activities-overview w-full p-2">
+          <div
+            data-testid="activities-overview-stats"
+            className="grid grid-cols-2 items-center gap-2 @min-[540px]/activities-overview:grid-cols-3 @min-[900px]/activities-overview:grid-cols-6"
+          >
             <Stat titleKey="activities" id="count" postfixKey="times" />
             <Stat titleKey="distance" id="distance" postfixKey="km" />
             <Stat titleKey="duration" id="duration" postfixKey="hours" />

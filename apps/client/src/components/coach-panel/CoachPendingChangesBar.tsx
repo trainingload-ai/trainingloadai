@@ -398,8 +398,8 @@ export function CoachPendingChangesBar({
     };
   }, [expanded, conflictReview]);
 
-  const invalidatePendingQueries = async () => {
-    await Promise.all([
+  const invalidatePendingQueries = () => {
+    void Promise.all([
       queryClient.invalidateQueries({
         queryKey: COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY,
       }),
@@ -408,17 +408,19 @@ export function CoachPendingChangesBar({
       }),
       queryClient.invalidateQueries({ queryKey: ["calendar-working-draft"] }),
       queryClient.invalidateQueries({ queryKey: ["ai-coach-messages"] }),
-    ]);
+    ]).catch(() => undefined);
   };
 
   const invalidateAppliedProposalDomains = async (
     applied: CoachPendingEntityProposal[],
+    alreadyInvalidatedPlanIds?: ReadonlySet<string>,
   ) => {
     const categories = new Set(applied.map((item) => item.category));
     const tasks: Promise<unknown>[] = [];
     if (categories.has("dayMarkers")) {
       tasks.push(
         queryClient.invalidateQueries({ queryKey: CALENDAR_MARKER_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),
       );
     }
     if (categories.has("metrics")) {
@@ -475,15 +477,37 @@ export function CoachPendingChangesBar({
       if (touchesPlanLink) {
         if (linkedPlanIds.size > 0) {
           for (const planId of linkedPlanIds) {
+            if (alreadyInvalidatedPlanIds?.has(planId)) continue;
             tasks.push(invalidateAfterPlanMutation(queryClient, { planId }));
           }
-        } else {
+        } else if (!alreadyInvalidatedPlanIds?.size) {
           tasks.push(invalidateAfterPlanMutation(queryClient));
         }
       }
     }
     if (tasks.length) {
       await Promise.all(tasks);
+    }
+  };
+
+  // Fire-and-forget cross-domain cache invalidations so slow derived queries
+  // (e.g. today-suggestion) never block subsequent write APIs or button state.
+  const scheduleConfirmedDomainInvalidations = (
+    confirmedPlanIds: string[],
+    appliedProposals: CoachPendingEntityProposal[],
+  ) => {
+    const uniquePlanIds = new Set(confirmedPlanIds);
+    const tasks: Promise<unknown>[] = [];
+    for (const planId of uniquePlanIds) {
+      tasks.push(invalidateAfterPlanMutation(queryClient, { planId }));
+    }
+    if (appliedProposals.length > 0) {
+      tasks.push(
+        invalidateAppliedProposalDomains(appliedProposals, uniquePlanIds),
+      );
+    }
+    if (tasks.length > 0) {
+      void Promise.all(tasks).catch(() => undefined);
     }
   };
 
@@ -500,6 +524,8 @@ export function CoachPendingChangesBar({
       let completedChanges = 0;
       let failedDraftId: string | undefined;
       let failedPlanId: string | undefined;
+      const confirmedPlanIds: string[] = [];
+      let appliedProposals: CoachPendingEntityProposal[] = [];
       try {
         for (const draft of selection.drafts) {
           failedDraftId = draft.id;
@@ -516,32 +542,53 @@ export function CoachPendingChangesBar({
               ? draft.calendarContext?.confirmationToken
               : undefined,
           );
+          const finalized = ["APPLIED", "DISCARDED"].includes(next.stage);
           queryClient.setQueryData(
             calendarWorkingDraftKey(draft.planId),
-            ["APPLIED", "DISCARDED"].includes(next.stage) ? null : next,
+            finalized ? null : next,
           );
+          if (finalized) {
+            queryClient.setQueryData<Array<{ id: string }>>(
+              ["calendar-working-drafts"],
+              (current) =>
+                current?.filter((item) => item.id !== draft.id) ?? current,
+            );
+          }
           completedChanges += draft.edits.length;
           failedDraftId = undefined;
           failedPlanId = undefined;
-          if (action === "confirm")
-            await invalidateAfterPlanMutation(queryClient, {
-              planId: draft.planId,
-            });
+          if (action === "confirm") {
+            confirmedPlanIds.push(draft.planId);
+          }
         }
         if (selection.proposals.length > 0) {
           const proposalIds = selection.proposals.map((item) => item.id);
           if (action === "discard") {
             const res = await discardPendingEntityProposals(proposalIds);
             completedChanges += res.discardedCount;
+            if (res.discardedCount >= proposalIds.length) {
+              const discardedSet = new Set(proposalIds);
+              queryClient.setQueryData<CoachPendingEntityProposal[]>(
+                COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY,
+                (current) =>
+                  current?.filter((item) => !discardedSet.has(item.id)) ??
+                  current,
+              );
+            }
           } else {
             const res = await confirmPendingEntityProposals(proposalIds);
             const appliedSet = new Set(res.appliedIds);
-            const appliedProposals = selection.proposals.filter((item) =>
+            appliedProposals = selection.proposals.filter((item) =>
               appliedSet.has(item.id),
             );
             completedChanges += res.appliedIds.length;
-            if (appliedProposals.length > 0) {
-              await invalidateAppliedProposalDomains(appliedProposals);
+            if (appliedSet.size > 0) {
+              queryClient.setQueryData<CoachPendingEntityProposal[]>(
+                COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY,
+                (current) =>
+                  current?.filter((item) => !appliedSet.has(item.id)) ??
+                  current,
+              );
             }
             if (res.failed.length > 0) {
               throw new Error(res.failed[0]?.message || t("failed"));
@@ -553,6 +600,13 @@ export function CoachPendingChangesBar({
           error instanceof Error ? error : new Error(String(error)),
           { completedChanges, failedDraftId, failedPlanId },
         );
+      } finally {
+        if (confirmedPlanIds.length > 0 || appliedProposals.length > 0) {
+          scheduleConfirmedDomainInvalidations(
+            confirmedPlanIds,
+            appliedProposals,
+          );
+        }
       }
     },
     onError: (error, { action, selection }) => {

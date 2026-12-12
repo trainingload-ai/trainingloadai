@@ -37,6 +37,12 @@ function canonicalJson(value: unknown): string {
 @Injectable()
 export class CompetitionImpactService {
   private readonly logger = new Logger(CompetitionImpactService.name);
+  // Deduplicates concurrent evaluations for the same (userId, inputHash, prompt/schema version).
+  private readonly inFlight = new Map<
+    string,
+    Promise<ReturnType<CompetitionImpactService['toResponse']>>
+  >();
+
   constructor(
     private readonly contextService: CompetitionImpactContextService,
     private readonly evaluator: CompetitionImpactEvaluator,
@@ -67,6 +73,91 @@ export class CompetitionImpactService {
       }
     }
 
+    const key = this.inFlightKey(args.userId, inputHash);
+    return this.runInFlight(key, () =>
+      this.computeAndPersist(args, input, inputHash),
+    );
+  }
+
+  async resolveForContext(args: ResolveCompetitionImpactArgs) {
+    const input = await this.contextService.buildInput(args);
+    const inputHash = this.hashInput(input);
+    const cached = await this.competitions.findAssessmentUnique({
+      where: {
+        userId_inputHash_promptVersion_schemaVersion: {
+          userId: args.userId,
+          inputHash,
+          promptVersion: COMPETITION_IMPACT_PROMPT_VERSION,
+          schemaVersion: COMPETITION_IMPACT_SCHEMA_VERSION,
+        },
+      },
+    });
+    const fallbackFresh =
+      cached?.status === CompetitionAssessmentStatus.FALLBACK &&
+      Date.now() - cached.createdAt.getTime() < 10 * 60_000;
+    if (
+      cached?.result &&
+      (cached.status === CompetitionAssessmentStatus.SUCCESS || fallbackFresh)
+    ) {
+      return this.toResponse(cached, true);
+    }
+
+    const result = this.fallback.build(input);
+    const key = this.inFlightKey(args.userId, inputHash);
+    if (!this.inFlight.has(key)) {
+      void this.runInFlight(key, () =>
+        this.computeAndPersist(args, input, inputHash),
+      ).catch((error) => {
+        this.logger.warn(
+          `background impact refresh failed userHash=${this.userLogHash(args.userId)} inputHash=${inputHash} error=${
+            error instanceof Error ? error.message : 'unknown'
+          }`,
+        );
+      });
+    }
+    return {
+      assessmentId: null,
+      status: CompetitionAssessmentStatus.FALLBACK,
+      cacheHit: false,
+      inputHash,
+      assessedAt: new Date().toISOString(),
+      confidence: this.aggregateConfidence(result),
+      model: null,
+      provider: null,
+      promptVersion: COMPETITION_IMPACT_PROMPT_VERSION,
+      schemaVersion: COMPETITION_IMPACT_SCHEMA_VERSION,
+      fallbackVersion: this.fallback.version,
+      events: input.events,
+      result,
+    };
+  }
+
+  private inFlightKey(userId: string, inputHash: string) {
+    return `${userId}:${inputHash}:${COMPETITION_IMPACT_PROMPT_VERSION}:${COMPETITION_IMPACT_SCHEMA_VERSION}`;
+  }
+
+  private runInFlight(
+    key: string,
+    factory: () => Promise<ReturnType<CompetitionImpactService['toResponse']>>,
+  ) {
+    const existing = this.inFlight.get(key);
+    if (existing) {
+      return existing;
+    }
+    const promise = factory().finally(() => {
+      if (this.inFlight.get(key) === promise) {
+        this.inFlight.delete(key);
+      }
+    });
+    this.inFlight.set(key, promise);
+    return promise;
+  }
+
+  private async computeAndPersist(
+    args: ResolveCompetitionImpactArgs,
+    input: CompetitionImpactInput,
+    inputHash: string,
+  ) {
     const startedAt = Date.now();
     let result: CompetitionImpactResult;
     let status: CompetitionAssessmentStatus =
@@ -179,54 +270,6 @@ export class CompetitionImpactService {
       }
       throw error;
     }
-  }
-
-  async resolveForContext(args: ResolveCompetitionImpactArgs) {
-    const input = await this.contextService.buildInput(args);
-    const inputHash = this.hashInput(input);
-    const cached = await this.competitions.findAssessmentUnique({
-      where: {
-        userId_inputHash_promptVersion_schemaVersion: {
-          userId: args.userId,
-          inputHash,
-          promptVersion: COMPETITION_IMPACT_PROMPT_VERSION,
-          schemaVersion: COMPETITION_IMPACT_SCHEMA_VERSION,
-        },
-      },
-    });
-    const fallbackFresh =
-      cached?.status === CompetitionAssessmentStatus.FALLBACK &&
-      Date.now() - cached.createdAt.getTime() < 10 * 60_000;
-    if (
-      cached?.result &&
-      (cached.status === CompetitionAssessmentStatus.SUCCESS || fallbackFresh)
-    ) {
-      return this.toResponse(cached, true);
-    }
-
-    const result = this.fallback.build(input);
-    void this.resolve({ ...args, forceRefresh: true }).catch((error) => {
-      this.logger.warn(
-        `background impact refresh failed userHash=${this.userLogHash(args.userId)} inputHash=${inputHash} error=${
-          error instanceof Error ? error.message : 'unknown'
-        }`,
-      );
-    });
-    return {
-      assessmentId: null,
-      status: CompetitionAssessmentStatus.FALLBACK,
-      cacheHit: false,
-      inputHash,
-      assessedAt: new Date().toISOString(),
-      confidence: this.aggregateConfidence(result),
-      model: null,
-      provider: null,
-      promptVersion: COMPETITION_IMPACT_PROMPT_VERSION,
-      schemaVersion: COMPETITION_IMPACT_SCHEMA_VERSION,
-      fallbackVersion: this.fallback.version,
-      events: input.events,
-      result,
-    };
   }
 
   private hashInput(input: CompetitionImpactInput) {

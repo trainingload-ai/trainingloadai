@@ -215,14 +215,14 @@ function getCoachText(t: TranslateFn, plan: TrainingPlanSummary) {
 function LoadingState() {
   return (
     <div className="mx-auto hidden w-full max-w-6xl flex-col gap-4 pb-2 pc:flex">
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-4">
-        <div className="col-start-2 row-start-1 h-40 rounded-card bg-card shadow-card" />
-        <div className="col-start-2 row-start-2 h-40 rounded-card bg-card shadow-card" />
-        <div className="col-start-1 row-span-3 row-start-1 space-y-4">
+      <div className="grid grid-cols-1 items-start gap-4 @min-[860px]/main:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="space-y-4 @min-[860px]/main:col-start-1 @min-[860px]/main:row-span-3 @min-[860px]/main:row-start-1">
           <div className="h-24 rounded-card bg-card shadow-card" />
           <div className="h-80 rounded-card bg-card shadow-card" />
         </div>
-        <div className="col-start-2 row-start-3 h-36 rounded-card bg-card shadow-card" />
+        <div className="h-40 rounded-card bg-card shadow-card @min-[860px]/main:col-start-2 @min-[860px]/main:row-start-1" />
+        <div className="h-40 rounded-card bg-card shadow-card @min-[860px]/main:col-start-2 @min-[860px]/main:row-start-2" />
+        <div className="h-36 rounded-card bg-card shadow-card @min-[860px]/main:col-start-2 @min-[860px]/main:row-start-3" />
       </div>
     </div>
   );
@@ -257,7 +257,7 @@ function PlanCard({
   const planHref = getPlanHref(plan);
 
   return (
-    <article className="group relative isolate rounded-card bg-card p-4 shadow-card transition-colors hover:bg-muted">
+    <article className="@container/plan-card group relative isolate rounded-card bg-card p-4 shadow-card transition-colors hover:bg-muted">
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-surface text-muted-foreground transition-colors group-hover:text-foreground">
           <StatusIcon status={plan.status} />
@@ -353,7 +353,7 @@ function PlanCard({
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2 pc:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2 @min-[520px]/plan-card:grid-cols-4">
             <div className="rounded-control bg-surface px-3 py-2">
               <div className="text-caption text-muted-foreground">
                 {t("stats.sessionCompletion")}
@@ -504,82 +504,26 @@ export default function PlansDesktopPage() {
   return (
     <>
       <div className={cn("mx-auto hidden w-full max-w-6xl flex-col gap-3 pb-2 pc:flex", sectionStackClassName)}>
-        <div className={cn("flex flex-col gap-2 md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:max-pc:gap-3", sectionStackClassName)}>
-          <div className="order-1 min-w-0 md:col-start-2 md:row-start-1 md:order-none">
-            <Panel className="">
-              <SectionTitle title={t("create.title")} />
-              <div className="space-y-3">
-                <div className="rounded-card bg-card p-4 shadow-card">
-                  <HugeIcon icon={Target02Icon} className="h-5 w-5 text-muted-foreground" />
-                  <div className="mt-2 text-body font-medium">{t("create.cardTitle")}</div>
-                  <p className="mt-1 text-caption leading-5 text-muted-foreground">
-                    {t("create.description")}
-                  </p>
-                  <PlanCreateLauncher
-                    size="sm"
-                    className="mt-4 flex w-full items-center justify-center bg-primary font-medium text-primary-foreground transition-opacity hover:opacity-90"
-                  >
-                    {t("create.button")}
-                  </PlanCreateLauncher>
-                </div>
-              </div>
-            </Panel>
-          </div>
-
-          <div className="order-2 min-w-0 md:col-start-2 md:row-start-2 md:order-none">
-            <Panel className="">
-              <SectionTitle title={t("recent.title")} />
-              <div className="space-y-3">
-                <div className="space-y-2">
-                  {recentPlans.length === 0 ? (
-                    <div className="rounded-card bg-surface px-4 py-3 text-body text-muted-foreground">
-                      {t("recent.empty")}
-                    </div>
-                  ) : (
-                    recentPlans.map((plan) => (
-                      <Link
-                        key={plan.id}
-                        href={getPlanHref(plan)}
-                        className="group block rounded-card bg-card px-4 py-3 shadow-card transition-colors hover:bg-muted"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="truncate text-body font-semibold">{plan.title}</div>
-                            <div className="mt-1 text-caption text-muted-foreground">
-                              {isRollingPlan(plan) ? (
-                                <RollingPlanCoverage plan={plan} />
-                              ) : (
-                                t("recent.itemMeta", {
-                                  weeks: plan.periodWeeks ?? 1,
-                                  sessions: plan.workoutCount,
-                                })
-                              )}
-                            </div>
-                          </div>
-                          <HugeIcon icon={ArrowRight02Icon} className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
-                        </div>
-                        {plan.description?.trim() ? (
-                          <div className="mt-2">
-                            <PlanDescriptionRich markdown={plan.description} variant="sidebar" />
-                          </div>
-                        ) : (
-                          <p className="mt-2 line-clamp-3 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
-                            {getCoachText(t, plan)}
-                          </p>
-                        )}
-                      </Link>
-                    ))
-                  )}
-                </div>
-              </div>
-            </Panel>
-          </div>
-
-          <main className={cn("order-3 flex min-w-0 flex-col gap-2 md:max-pc:gap-3 md:col-start-1 md:row-span-3 md:row-start-1 md:order-none", sectionStackClassName)}>
+        <div
+          data-testid="plans-layout-grid"
+          className={cn(
+            "flex flex-col gap-3 @min-[860px]/main:grid @min-[860px]/main:grid-cols-[minmax(0,1fr)_320px] @min-[860px]/main:items-start",
+            sectionStackClassName,
+          )}
+        >
+          <main
+            className={cn(
+              "@container/plans-main flex min-w-0 flex-col gap-3 @min-[860px]/main:col-start-1 @min-[860px]/main:row-span-3 @min-[860px]/main:row-start-1",
+              sectionStackClassName,
+            )}
+          >
             <Panel className="">
               <SectionTitle title={t("overview.title")} />
               <div className="space-y-3">
-                <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+                <div
+                  data-testid="plans-overview-stats"
+                  className="grid grid-cols-2 gap-4 @min-[540px]/plans-main:grid-cols-4"
+                >
                   {stats.map((stat) => (
                     <div
                       key={stat.label}
@@ -633,7 +577,77 @@ export default function PlansDesktopPage() {
             </Panel>
           </main>
 
-          <div className="order-4 min-w-0 md:col-start-2 md:row-start-3 md:order-none">
+          <div className="min-w-0 @min-[860px]/main:col-start-2 @min-[860px]/main:row-start-1">
+            <Panel className="">
+              <SectionTitle title={t("create.title")} />
+              <div className="space-y-3">
+                <div className="rounded-card bg-card p-4 shadow-card">
+                  <HugeIcon icon={Target02Icon} className="h-5 w-5 text-muted-foreground" />
+                  <div className="mt-2 text-body font-medium">{t("create.cardTitle")}</div>
+                  <p className="mt-1 text-caption leading-5 text-muted-foreground">
+                    {t("create.description")}
+                  </p>
+                  <PlanCreateLauncher
+                    size="sm"
+                    className="mt-4 flex w-full items-center justify-center bg-primary font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                  >
+                    {t("create.button")}
+                  </PlanCreateLauncher>
+                </div>
+              </div>
+            </Panel>
+          </div>
+
+          <div className="min-w-0 @min-[860px]/main:col-start-2 @min-[860px]/main:row-start-2">
+            <Panel className="">
+              <SectionTitle title={t("recent.title")} />
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  {recentPlans.length === 0 ? (
+                    <div className="rounded-card bg-surface px-4 py-3 text-body text-muted-foreground">
+                      {t("recent.empty")}
+                    </div>
+                  ) : (
+                    recentPlans.map((plan) => (
+                      <Link
+                        key={plan.id}
+                        href={getPlanHref(plan)}
+                        className="group block rounded-card bg-card px-4 py-3 shadow-card transition-colors hover:bg-muted"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="truncate text-body font-semibold">{plan.title}</div>
+                            <div className="mt-1 text-caption text-muted-foreground">
+                              {isRollingPlan(plan) ? (
+                                <RollingPlanCoverage plan={plan} />
+                              ) : (
+                                t("recent.itemMeta", {
+                                  weeks: plan.periodWeeks ?? 1,
+                                  sessions: plan.workoutCount,
+                                })
+                              )}
+                            </div>
+                          </div>
+                          <HugeIcon icon={ArrowRight02Icon} className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                        </div>
+                        {plan.description?.trim() ? (
+                          <div className="mt-2">
+                            <PlanDescriptionRich markdown={plan.description} variant="sidebar" />
+                          </div>
+                        ) : (
+                          <p className="mt-2 line-clamp-3 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+                            {getCoachText(t, plan)}
+                          </p>
+                        )}
+                      </Link>
+                    ))
+                  )}
+                </div>
+              </div>
+            </Panel>
+          </div>
+
+          <div className="min-w-0 @min-[860px]/main:col-start-2 @min-[860px]/main:row-start-3">
             <PlanExecutionAdviceCard
               title={tSidebar("coach")}
               askLabel={t("statusGuide.askCoach")}

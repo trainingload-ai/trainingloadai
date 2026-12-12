@@ -146,9 +146,9 @@ function StatsControlSidebar({
   onYearChange: (year: number) => void;
 }) {
   return (
-    <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-3">
+    <aside className="flex min-w-0 flex-col gap-3 @min-[860px]/main:sticky @min-[860px]/main:top-3">
       <section>
-        <div className="grid grid-cols-3 gap-2 lg:max-h-[calc(100vh-96px)] lg:grid-cols-1 lg:overflow-y-auto lg:pr-1">
+        <div className="grid grid-cols-3 gap-2 @min-[480px]/main:grid-cols-4 @min-[860px]/main:max-h-[calc(100dvh-96px)] @min-[860px]/main:grid-cols-1 @min-[860px]/main:overflow-y-auto @min-[860px]/main:pr-1">
           {years.map((option) => (
             <Button
               key={option}
@@ -341,7 +341,10 @@ export function ActivitiesStatsPageClient() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_160px] lg:items-start">
+      <div
+        data-testid="activities-stats-grid"
+        className="grid gap-4 @min-[860px]/main:grid-cols-[minmax(0,1fr)_160px] @min-[860px]/main:items-start"
+      >
         <main className={cn("flex min-w-0 flex-col gap-4", sectionStackClassName)}>
           <YearHeatmapCard
             days={contributionDays}

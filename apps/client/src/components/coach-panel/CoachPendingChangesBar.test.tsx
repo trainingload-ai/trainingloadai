@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   listCalendarWorkingDrafts: vi.fn().mockResolvedValue([]),
   getCalendarWorkingDraft: vi.fn().mockResolvedValue(null),
   writeCalendarWorkingDraft: vi.fn(),
+  invalidateAfterPlanMutation: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/api/ai-coach", async (importOriginal) => {
@@ -47,6 +48,16 @@ vi.mock("@/api/calendar-working-draft", () => ({
   writeCalendarWorkingDraft: (...args: unknown[]) =>
     mocks.writeCalendarWorkingDraft(...args),
 }));
+
+vi.mock("@/lib/query-invalidation", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/query-invalidation")>();
+  return {
+    ...actual,
+    invalidateAfterPlanMutation: (...args: unknown[]) =>
+      mocks.invalidateAfterPlanMutation(...args),
+  };
+});
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -225,6 +236,7 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
       title: "Primary Plan",
       stage: "READY",
       revision: 3,
+      review: { revision: 3, adjustmentId: "draft-load-1", versionId: "version-3" },
       updatedAt: "2026-12-11T10:00:00.000Z",
       progress: { completed: 1, total: 1 },
       edits: [
@@ -793,5 +805,172 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
       expect(scrollViewport?.className).toContain("px-3");
       expect(scrollViewport?.className).toContain("py-1");
     }
+  });
+
+  it("completes mixed draft + entity proposal writes immediately without blocking on slow invalidateAfterPlanMutation", async () => {
+    const draft = {
+      id: "draft-mixed-1",
+      planId: "plan-1",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 5,
+      review: {
+        adjustmentId: "draft-mixed-1",
+        versionId: "ver-5",
+        revision: 5,
+      },
+      updatedAt: "2026-12-12T08:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE" as const,
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Tempo Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+          summary: { durationSeconds: 2700 },
+        },
+      },
+    };
+
+    mocks.listCalendarWorkingDrafts
+      .mockResolvedValueOnce([
+        {
+          id: draft.id,
+          planId: draft.planId,
+          title: draft.title,
+          stage: draft.stage,
+          revision: draft.revision,
+          updatedAt: draft.updatedAt,
+        },
+      ])
+      .mockResolvedValue([]);
+    mocks.getCalendarWorkingDraft.mockResolvedValueOnce(draft).mockResolvedValue(null);
+    mocks.fetchPendingEntityProposals
+      .mockResolvedValueOnce(SAMPLE_PROPOSALS)
+      .mockResolvedValue([]);
+    mocks.writeCalendarWorkingDraft.mockResolvedValueOnce({
+      ...draft,
+      stage: "APPLIED",
+      revision: 6,
+    });
+    mocks.confirmPendingEntityProposals.mockResolvedValueOnce({
+      appliedIds: SAMPLE_PROPOSALS.map((p) => p.id),
+      failed: [],
+    });
+    // Simulate a slow derived-query invalidation (e.g. today-suggestion taking >10s)
+    // that never resolves during this test.
+    mocks.invalidateAfterPlanMutation.mockImplementation(
+      () => new Promise(() => {}),
+    );
+
+    renderBar();
+
+    const confirmBtn = await screen.findByRole("button", {
+      name: /Confirm changes/i,
+    });
+    fireEvent.click(confirmBtn);
+
+    // Second write API must fire immediately without waiting for invalidateAfterPlanMutation.
+    await waitFor(() => {
+      expect(mocks.writeCalendarWorkingDraft).toHaveBeenCalledTimes(1);
+      expect(mocks.confirmPendingEntityProposals).toHaveBeenCalledWith(
+        SAMPLE_PROPOSALS.map((p) => p.id),
+      );
+    });
+
+    // Pending bar must clear immediately while background invalidation is still pending.
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: /Confirm changes/i }),
+      ).toBeNull();
+    });
+
+    // Background invalidation is still triggered for the confirmed plan.
+    expect(mocks.invalidateAfterPlanMutation).toHaveBeenCalledWith(
+      expect.anything(),
+      { planId: "plan-1" },
+    );
+  });
+
+  it("still triggers background invalidation for applied drafts when subsequent entity proposals fail", async () => {
+    const draft = {
+      id: "draft-partial-1",
+      planId: "plan-partial",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 2,
+      review: {
+        adjustmentId: "draft-partial-1",
+        versionId: "ver-2",
+        revision: 2,
+      },
+      updatedAt: "2026-12-12T08:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE" as const,
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Easy Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+        },
+      },
+    };
+
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: draft.id,
+        planId: draft.planId,
+        title: draft.title,
+        stage: draft.stage,
+        revision: draft.revision,
+        updatedAt: draft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue(draft);
+    mocks.fetchPendingEntityProposals.mockResolvedValue(SAMPLE_PROPOSALS.slice(0, 1));
+    mocks.writeCalendarWorkingDraft.mockResolvedValueOnce({
+      ...draft,
+      stage: "APPLIED",
+      revision: 3,
+    });
+    mocks.confirmPendingEntityProposals.mockRejectedValueOnce(
+      new Error("Proposal write failed"),
+    );
+    mocks.invalidateAfterPlanMutation.mockImplementation(
+      () => new Promise(() => {}),
+    );
+
+    renderBar();
+
+    const confirmBtn = await screen.findByRole("button", {
+      name: /Confirm changes/i,
+    });
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringMatching(/1/),
+      );
+    });
+    expect(mocks.invalidateAfterPlanMutation).toHaveBeenCalledWith(
+      expect.anything(),
+      { planId: "plan-partial" },
+    );
   });
 });

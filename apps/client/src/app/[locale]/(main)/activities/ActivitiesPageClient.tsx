@@ -165,6 +165,8 @@ function injectDevelopmentTimelineFixture(items: ActivityTimelineItem[]) {
   return [...mirrorFixtures, ...fixtures, ...items];
 }
 
+const ACTIVITIES_TWO_COLUMN_MIN_WIDTH = 860;
+
 export function ActivitiesPageClient({
   initialItems,
   initialNextCursor,
@@ -176,12 +178,41 @@ export function ActivitiesPageClient({
   initialStatsPreview: SummaryMetricResponse;
   statsPreviewRange: ActivityStatsPreviewRange;
 }) {
-  // 活动页使用服务端首屏数据 + 客户端虚拟列表，滚到底部再按 cursor 增量加载。
+  // Server-seeded timeline with virtualized scroll when the main container is wide enough for 2 columns.
   const t = useTranslations("V2ActivitiesPage");
   useSetPageTitle(t("feed.title"));
   const router = useRouter();
   const isMobile = useIsMobile();
-  const isDesktopFeed = usePcViewport() === true;
+  const isPcViewport = usePcViewport();
+  const [mainContainerWidth, setMainContainerWidth] = React.useState<
+    number | null
+  >(null);
+
+  React.useEffect(() => {
+    const target = getPageScrollElement();
+    if (!target) return;
+    const updateWidth = () => {
+      const nextWidth = Math.round(target.getBoundingClientRect().width);
+      if (nextWidth > 0) {
+        setMainContainerWidth((prev) =>
+          prev === nextWidth ? prev : nextWidth,
+        );
+      }
+    };
+    updateWidth();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", updateWidth);
+      return () => window.removeEventListener("resize", updateWidth);
+    }
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+
+  const isDesktopFeed =
+    mainContainerWidth !== null
+      ? mainContainerWidth >= ACTIVITIES_TWO_COLUMN_MIN_WIDTH
+      : isPcViewport === true;
   const { data: sportCatalog = [] } = useSportCatalog();
   const [items, setItems] = React.useState<ActivityTimelineItem[]>(() =>
     injectDevelopmentTimelineFixture(initialItems),
@@ -259,6 +290,11 @@ export function ActivitiesPageClient({
         : undefined,
   });
   const virtualItems = virtualizer.getVirtualItems();
+
+  React.useEffect(() => {
+    if (!isDesktopFeed) return;
+    virtualizer.measure();
+  }, [isDesktopFeed, mainContainerWidth, virtualizer]);
 
   const refreshFeed = React.useCallback(async () => {
     if (isRefreshing) return;
@@ -393,87 +429,23 @@ export function ActivitiesPageClient({
   }, [prefetchSearchPage]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col pb-3 pc:min-h-0 pc:flex-1 pc:pb-0">
+    <div className="mx-auto flex w-full max-w-6xl flex-col pb-3 @min-[860px]/main:min-h-0 @min-[860px]/main:flex-1 @min-[860px]/main:pb-0">
       <div
+        data-testid="activities-layout-grid"
         className={cn(
-          "flex flex-col gap-4 pc:grid pc:min-h-0 pc:flex-1 pc:grid-cols-[minmax(0,1fr)_320px] pc:grid-rows-[minmax(0,1fr)]",
-          // 显式命名区域，避免「先占 col-2 再占 col-1」时主栏被排到第二行
-          "pc:[grid-template-areas:'main_aside']", sectionStackClassName,
+          "flex flex-col gap-4 @min-[860px]/main:grid @min-[860px]/main:min-h-0 @min-[860px]/main:flex-1 @min-[860px]/main:grid-cols-[minmax(0,1fr)_320px] @min-[860px]/main:grid-rows-[minmax(0,1fr)]",
+          // Named grid areas keep main and aside aligned with DOM/tab order.
+          "@min-[860px]/main:[grid-template-areas:'main_aside']",
+          sectionStackClassName,
         )}
       >
-        {/* 桌面端：右侧一栏内纵向堆叠（地图 + 导入卡片），只占 grid 一列，避免多格 row 错位 */}
-        <aside
-          className={cn(
-            "order-1 flex min-w-0 flex-col gap-4 pc:order-none pc:min-h-0 pc:overflow-y-auto pc:overscroll-y-contain pc:[scrollbar-width:thin] pc:[&>*]:shrink-0",
-            "pc:[grid-area:aside]",
-          )}
-        >
-          <Panel className="overflow-hidden">
-            <div className="overflow-hidden">
-              <Link
-                href="/map"
-                className="group block h-[200px] overflow-hidden rounded-card bg-card p-0 shadow-card transition-colors hover:bg-muted/60 pc:p-4"
-              >
-                <div className="mb-2 hidden items-center justify-between pc:flex">
-                  <p className="text-mobile-caption pc:text-caption text-muted-foreground">
-                    {t("map.description")}
-                  </p>
-                  <HugeIcon icon={ArrowRight02Icon} className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                </div>
-                <div className="relative h-[200px] overflow-hidden rounded-control bg-surface pc:h-[144px]">
-                  <ActivitiesMiniMap />
-                </div>
-              </Link>
-            </div>
-          </Panel>
-
-          <Panel>
-            <ActivityStatsPreviewCard
-              days={statsPreviewDays}
-              onHover={prefetchStatsPage}
-            />
-          </Panel>
-
-          <div id="import" className="scroll-mt-20">
-            <Panel>
-              {/* 屏蔽标题 */}
-              {/* <SectionTitle title={t("import.title")} /> */}
-              <ActivityUploadCard
-                cardTitle={t("import.cardTitle")}
-                description={t("import.description")}
-                buttonLabel={t("import.selectFile")}
-                onUploaded={() => void refreshFeed()}
-              />
-            </Panel>
-          </div>
-
-          <Panel>
-            <div className="rounded-card bg-card p-4 text-center shadow-card">
-              <HugeIcon icon={Dumbbell01Icon} className="mx-auto h-6 w-6 text-muted-foreground" />
-              <div className="mt-2 text-body font-semibold">
-                {t("logStrength.cardTitle")}
-              </div>
-              <p className="mt-1 text-mobile-caption pc:text-caption leading-5 text-muted-foreground">
-                {t("logStrength.description")}
-              </p>
-              <button
-                type="button"
-                onClick={() => setLogStrengthOpen(true)}
-                className="mt-3 inline-flex h-8 w-full max-w-[220px] items-center justify-center rounded-control bg-secondary px-3 text-mobile-caption font-medium text-secondary-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pc:text-xs"
-              >
-                {t("logStrength.action")}
-              </button>
-            </div>
-          </Panel>
-        </aside>
-
         <main
           className={cn(
-            "order-3 flex min-w-0 flex-col gap-4 pc:order-none",
-            "pc:[grid-area:main] pc:min-h-0", sectionStackClassName,
+            "flex min-w-0 flex-col gap-4 @min-[860px]/main:min-h-0 @min-[860px]/main:[grid-area:main]",
+            sectionStackClassName,
           )}
         >
-          <Panel className="pc:shrink-0">
+          <Panel className="@min-[860px]/main:shrink-0">
             <Link
               href="/activities/search"
               onMouseEnter={prefetchSearchPage}
@@ -487,7 +459,7 @@ export function ActivitiesPageClient({
             </Link>
           </Panel>
 
-          <Panel className="pc:flex pc:min-h-0 pc:flex-1 pc:flex-col">
+          <Panel className="@min-[860px]/main:flex @min-[860px]/main:min-h-0 @min-[860px]/main:flex-1 @min-[860px]/main:flex-col">
             <SectionTitle
               title={t("feed.title")}
               action={t("feed.filter")}
@@ -502,7 +474,7 @@ export function ActivitiesPageClient({
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
-              className="pc:min-h-0 pc:flex-1 pc:overflow-y-auto pc:overscroll-y-contain pc:[scrollbar-width:thin]"
+              className="@min-[860px]/main:min-h-0 @min-[860px]/main:flex-1 @min-[860px]/main:overflow-y-auto @min-[860px]/main:overscroll-y-contain @min-[860px]/main:[scrollbar-width:thin]"
             >
               {items.length === 0 ? (
                 <ActivitiesEmptyState
@@ -514,7 +486,7 @@ export function ActivitiesPageClient({
                   onUploaded={() => void refreshFeed()}
                 />
               ) : (
-                <div className="space-y-2 pc:space-y-0">
+                <div className={isDesktopFeed ? "space-y-0" : "space-y-2"}>
                   <div
                     className="flex h-0 items-end justify-center overflow-clip text-mobile-caption pc:text-caption text-muted-foreground transition-all"
                     style={{ height: pullDistance > 0 ? `${pullDistance}px` : 0 }}
@@ -608,6 +580,70 @@ export function ActivitiesPageClient({
             </div>
           </Panel>
         </main>
+
+        {/* Right rail in wide containers; stacks cleanly below the feed when main container is narrow. */}
+        <aside
+          className={cn(
+            "flex min-w-0 flex-col gap-4 @min-[860px]/main:min-h-0 @min-[860px]/main:overflow-y-auto @min-[860px]/main:overscroll-y-contain @min-[860px]/main:[scrollbar-width:thin] @min-[860px]/main:[&>*]:shrink-0",
+            "@min-[860px]/main:[grid-area:aside]",
+          )}
+        >
+          <Panel className="overflow-hidden">
+            <div className="overflow-hidden">
+              <Link
+                href="/map"
+                className="group block h-[200px] overflow-hidden rounded-card bg-card p-0 shadow-card transition-colors hover:bg-muted/60 pc:p-4"
+              >
+                <div className="mb-2 hidden items-center justify-between pc:flex">
+                  <p className="text-mobile-caption pc:text-caption text-muted-foreground">
+                    {t("map.description")}
+                  </p>
+                  <HugeIcon icon={ArrowRight02Icon} className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                </div>
+                <div className="relative h-[200px] overflow-hidden rounded-control bg-surface pc:h-[144px]">
+                  <ActivitiesMiniMap />
+                </div>
+              </Link>
+            </div>
+          </Panel>
+
+          <Panel>
+            <ActivityStatsPreviewCard
+              days={statsPreviewDays}
+              onHover={prefetchStatsPage}
+            />
+          </Panel>
+
+          <div id="import" className="scroll-mt-20">
+            <Panel>
+              <ActivityUploadCard
+                cardTitle={t("import.cardTitle")}
+                description={t("import.description")}
+                buttonLabel={t("import.selectFile")}
+                onUploaded={() => void refreshFeed()}
+              />
+            </Panel>
+          </div>
+
+          <Panel>
+            <div className="rounded-card bg-card p-4 text-center shadow-card">
+              <HugeIcon icon={Dumbbell01Icon} className="mx-auto h-6 w-6 text-muted-foreground" />
+              <div className="mt-2 text-body font-semibold">
+                {t("logStrength.cardTitle")}
+              </div>
+              <p className="mt-1 text-mobile-caption pc:text-caption leading-5 text-muted-foreground">
+                {t("logStrength.description")}
+              </p>
+              <button
+                type="button"
+                onClick={() => setLogStrengthOpen(true)}
+                className="mt-3 inline-flex h-8 w-full max-w-[220px] items-center justify-center rounded-control bg-secondary px-3 text-mobile-caption font-medium text-secondary-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pc:text-xs"
+              >
+                {t("logStrength.action")}
+              </button>
+            </div>
+          </Panel>
+        </aside>
       </div>
       <LogStrengthActivityDialog
         open={logStrengthOpen}

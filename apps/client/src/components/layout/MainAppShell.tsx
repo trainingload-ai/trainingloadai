@@ -324,6 +324,7 @@ export function MainAppShell({
                     id="main-content"
                     tabIndex={-1}
                     className={cn(
+                      "@container/main",
                       publicDemo.active && "overscroll-y-auto",
                       isCalendar && "pc:overflow-hidden",
                     )}
