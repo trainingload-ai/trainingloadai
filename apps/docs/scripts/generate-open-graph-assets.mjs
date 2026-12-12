@@ -469,6 +469,17 @@ const assets = {
     preview: "power",
     tabs: ["SPEED", "STATIONARY", "WATTS (KJ)"],
   },
+  "altitude-pace-calculator": {
+    kicker: "RUNNING TOOL",
+    title: ["Altitude Pace", "Calculator"],
+    description: "Convert running pace & altitude race times (ft / m)",
+    screenTitle: "Denver · 5,280 ft (1,609 m) · 10K",
+    metric: "46:40",
+    unit: "10K (+3.7%)",
+    detail: "45:00 sea-level eq · 94.6% VO2max · VDOT 45.3",
+    preview: "pace",
+    tabs: ["SEA → ALT", "ALT → SEA", "ACCLIMATED"],
+  },
   "heat-adjusted-pace-calculator": {
     kicker: "RUNNING TOOL",
     title: ["Heat-Adjusted", "Pace Calculator"],

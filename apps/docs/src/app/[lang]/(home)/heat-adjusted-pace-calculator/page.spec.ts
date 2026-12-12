@@ -102,6 +102,7 @@ describe("/heat-adjusted-pace-calculator SEO, i18n, style, and link contracts", 
 
     const hrefs = HEAT_ADJUSTED_PACE_RELATED_HREFS.map((item) => item.href);
     expect(hrefs).toEqual([
+      "/altitude-pace-calculator",
       "/running-pace-calculator",
       "/vdot-calculator",
       "/heart-rate-zones-calculator",
@@ -123,10 +124,7 @@ describe("/heat-adjusted-pace-calculator SEO, i18n, style, and link contracts", 
       path.join(import.meta.dirname, "client.tsx"),
       "utf8",
     );
-    for (const deferred of [
-      "/altitude-pace-calculator",
-      "/blog/running-electrolytes",
-    ]) {
+    for (const deferred of ["/blog/running-electrolytes"]) {
       expect(pageSource).not.toContain(deferred);
       expect(clientSource).not.toContain(deferred);
     }
