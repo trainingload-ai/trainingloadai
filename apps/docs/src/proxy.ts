@@ -153,6 +153,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/running-times/10k" &&
         pathname !== "/running-times/half-marathon" &&
         pathname !== "/running-times/marathon" &&
+        pathname !== "/docs/guide/garmin-connect-alternative-for-training-load" &&
         pathname !== "/docs/guide/strava-alternative-for-training-load" &&
         pathname !== "/age-grading-calculator" &&
         pathname !== "/watts-per-kg-calculator" &&

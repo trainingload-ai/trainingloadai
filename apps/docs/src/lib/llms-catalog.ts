@@ -185,7 +185,7 @@ export const llmProductPages: LlmToolPage[] = [
     title: "Best training load app alternatives",
     path: "/alternatives",
     description:
-      "Compare Strava, TrainingPeaks, Intervals.icu, Runalyze, and FormBeat alternatives. Trainingload.ai is a training load app that turns completed workouts into AI-reviewed plan adjustments.",
+      "Compare Garmin Connect, Strava, TrainingPeaks, Intervals.icu, Runalyze, and FormBeat alternatives. Trainingload.ai is a training load app that turns completed workouts into AI-reviewed plan adjustments.",
   },
 ];
 
@@ -303,6 +303,12 @@ export const llmGuidePages: LlmToolPage[] = [
     path: "/api/docs-markdown/en/guide/effective-vo2max-for-endurance",
     description:
       "Use history tabs and activity estimates, distinguish the current value from the four-week outlook and reference range, and handle unavailable or outdated running observations.",
+  },
+  {
+    title: "Garmin Connect Alternative for Serious Training Load Analysis",
+    path: "/api/docs-markdown/en/guide/garmin-connect-alternative-for-training-load",
+    description:
+      "Honest Garmin Connect alternative for endurance athletes who keep Garmin watch sync and add transparent PMC (CTL/ATL/TSB) forecasting, multi-device aggregation, CP/eFTP/LTHR thresholds, free browser FIT tools, self-hosted Garmin Personal API, and native MCP.",
   },
   {
     title: "Strava Alternative for Training Load & Endurance Analytics",

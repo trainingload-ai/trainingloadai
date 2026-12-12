@@ -53,6 +53,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/running-times/10k",
   "/running-times/half-marathon",
   "/running-times/marathon",
+  "/docs/guide/garmin-connect-alternative-for-training-load",
   "/docs/guide/strava-alternative-for-training-load",
   "/age-grading-calculator",
   "/watts-per-kg-calculator",

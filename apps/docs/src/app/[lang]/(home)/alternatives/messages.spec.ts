@@ -34,6 +34,7 @@ const COMPETITOR_HREFS = [
 ] as const;
 
 const EN_COMPETITOR_HREFS = [
+  "/docs/guide/garmin-connect-alternative-for-training-load",
   "/docs/guide/strava-alternative-for-training-load",
   ...COMPETITOR_HREFS,
 ] as const;
@@ -69,14 +70,22 @@ describe("alternatives hub messages", () => {
     }
   });
 
-  it("exposes Strava + four named competitor pages in English and keeps non-English locales free of English-only links", () => {
+  it("exposes Garmin Connect + Strava + four named competitor pages in English and keeps non-English locales free of English-only links", () => {
     for (const lang of Object.keys(messages) as Array<keyof typeof messages>) {
       const copy = messages[lang].alternatives;
       if (lang === "en") {
-        expect(copy.competitors).toHaveLength(5);
+        expect(copy.competitors).toHaveLength(6);
         expect(copy.competitors.map((item) => item.href)).toEqual([
           ...EN_COMPETITOR_HREFS,
         ]);
+        const garminCard = copy.competitors.find(
+          (item) =>
+            item.href ===
+            "/docs/guide/garmin-connect-alternative-for-training-load",
+        );
+        expect(garminCard?.cta).toBe(
+          "Garmin Connect alternative for training load",
+        );
         const stravaCard = copy.competitors.find(
           (item) =>
             item.href === "/docs/guide/strava-alternative-for-training-load",

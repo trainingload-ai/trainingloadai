@@ -23,6 +23,7 @@ import {
   normalizeSchemaFaqItems,
   openGraphLocale,
   schemaLanguage,
+  webPageSchema,
 } from "@/lib/seo-schema";
 import { i18n, SEO_INDEXED_LANGUAGES } from "@/lib/i18n";
 import { optimizeSeoText } from "@/lib/seo-metadata";
@@ -233,6 +234,16 @@ export default async function Page(props: {
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
+      webPageSchema({
+        id: docsNodeId(url, "webpage"),
+        url,
+        name: page.data.title,
+        description:
+          page.data.description ??
+          `${page.data.title} documentation for Trainingload.ai.`,
+        lang,
+        mainEntityId: docsNodeId(url, "article"),
+      }),
       {
         "@type": "TechArticle",
         "@id": docsNodeId(url, "article"),

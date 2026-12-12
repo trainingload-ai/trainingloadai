@@ -2318,7 +2318,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 234
+          "line": 235
         },
         {
           "file": "apps/docs/src/lib/seo-schema.ts",
@@ -3648,7 +3648,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 35
+          "line": 36
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",

@@ -274,6 +274,25 @@ describe("sitemap", () => {
       entries.some((entry) => entry.url.endsWith("/zh/running-times/marathon")),
     ).toBe(false);
 
+    const garminEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/docs/guide/garmin-connect-alternative-for-training-load",
+    );
+    expect(garminEntry).toBeDefined();
+    expect(garminEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/docs/guide/garmin-connect-alternative-for-training-load",
+      "x-default":
+        "https://www.trainingload.ai/docs/guide/garmin-connect-alternative-for-training-load",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith(
+          "/zh/docs/guide/garmin-connect-alternative-for-training-load",
+        ),
+      ),
+    ).toBe(false);
+
     const stravaEntry = entries.find(
       (entry) =>
         entry.url ===
