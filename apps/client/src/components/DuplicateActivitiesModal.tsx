@@ -70,7 +70,11 @@ export function DuplicateActivitiesModal({
       onViewActivity(hashId);
     } else {
       // Default behavior: open activity details in new tab
-      window.open(`/activities/${hashId}`, "_blank");
+      window.open(
+        `/${locale}/activities/${hashId}`,
+        "_blank",
+        "noopener,noreferrer",
+      );
     }
   };
 

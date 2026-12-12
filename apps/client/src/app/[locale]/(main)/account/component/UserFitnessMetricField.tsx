@@ -76,6 +76,7 @@ export function UserFitnessMetricField({
   value: number | undefined;
 }) {
   const t = useTranslations("UserProfile");
+  const tCalendarHeader = useTranslations("CalendarHeader");
   const demoText = useGuestAccessText();
   const publicDemo = usePublicDemo();
   const queryClient = useQueryClient();
@@ -412,8 +413,9 @@ export function UserFitnessMetricField({
                 size="icon-sm"
                 onClick={addRow}
                 disabled={!canAddRow || isSaving}
+                aria-label={tCalendarHeader("addButton")}
               >
-                <HugeIcon icon={Add01Icon} className="h-4 w-4" />
+                <HugeIcon icon={Add01Icon} className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
             <div className="overflow-hidden rounded-card bg-card shadow-card">

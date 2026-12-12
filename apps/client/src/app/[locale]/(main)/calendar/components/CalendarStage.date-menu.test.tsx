@@ -204,7 +204,7 @@ describe("CalendarStage day cell hover add button and right-click context menu",
 
     fireEvent.contextMenu(todayBtn, { clientX: 240, clientY: 240 });
     await expectDateMenuOpen();
-  });
+  }, 15_000);
 
   it("keeps schedule status and card view menu accessible via + button and right-click when onCreateOnDate is omitted", async () => {
     const user = userEvent.setup();

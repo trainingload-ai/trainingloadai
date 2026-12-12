@@ -27,10 +27,18 @@ export function parseFitnessStatusLayout(
     const result: FitnessStatusLayoutItem[] = [];
     for (const item of parsed) {
       if (!item || typeof item !== "object") continue;
-      const key = (item as any).key;
-      const span = (item as any).span;
-      if (!validKeySet.has(key)) continue;
-      if (!validSpans.has(span)) continue;
+      const record = item as Record<string, unknown>;
+      const rawKey = record.key;
+      const rawSpan = record.span;
+      if (
+        typeof rawKey !== "string" ||
+        !validKeySet.has(rawKey as FitnessStatusMetricKey)
+      ) {
+        continue;
+      }
+      if (typeof rawSpan !== "number" || !validSpans.has(rawSpan)) continue;
+      const key = rawKey as FitnessStatusMetricKey;
+      const span = rawSpan as FitnessStatusLayoutItem["span"];
       if (seen.has(key)) continue;
       seen.add(key);
       result.push({ key, span });

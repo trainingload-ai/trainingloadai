@@ -323,7 +323,7 @@ export function PersonalConnectionDialog({
                     <a
                       className="inline-block text-xs text-muted-foreground underline underline-offset-4"
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       href={
                         region === "cn"
                           ? "https://connect.garmin.cn/app/settings/personalApiToken"

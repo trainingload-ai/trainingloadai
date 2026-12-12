@@ -8,7 +8,7 @@
 | Inventory | Entries |
 | --- | ---: |
 | Environment variables | 292 |
-| External URL literals | 212 |
+| External URL literals | 210 |
 | Filesystem write sites | 228 |
 | Runtime variables missing from configuration docs | 228 |
 

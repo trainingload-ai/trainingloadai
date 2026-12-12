@@ -14,6 +14,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { CoachAssistantToolData } from "@/lib/ai-coach-ui-parts";
@@ -466,24 +467,24 @@ function CoachAssistantMessage({
               )}
             >
               {publishedCalendars.map((calendar) => (
-                <CoachPublishedCalendarCard
-                  key={calendar.id}
-                  calendar={calendar}
-                  className={cn(!isEmbedded && "col-span-full")}
-                  onOpen={(date) =>
-                    schedulePreview?.openPublishedCalendar?.(
-                      calendar.id,
-                      date ?? calendar.initialDate,
-                      calendar.planId,
-                    )
-                  }
-                />
+                <ErrorBoundary key={calendar.id}>
+                  <CoachPublishedCalendarCard
+                    calendar={calendar}
+                    className={cn(!isEmbedded && "col-span-full")}
+                    onOpen={(date) =>
+                      schedulePreview?.openPublishedCalendar?.(
+                        calendar.id,
+                        date ?? calendar.initialDate,
+                        calendar.planId,
+                      )
+                    }
+                  />
+                </ErrorBoundary>
               ))}
               {cardGroups.map((part) => (
-                <CoachV2AssistantCards
-                  key={part.id}
-                  toolsOverride={part.tools}
-                />
+                <ErrorBoundary key={part.id}>
+                  <CoachV2AssistantCards toolsOverride={part.tools} />
+                </ErrorBoundary>
               ))}
             </div>
           </div>

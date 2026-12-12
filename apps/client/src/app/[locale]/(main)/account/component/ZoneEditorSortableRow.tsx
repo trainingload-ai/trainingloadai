@@ -54,6 +54,7 @@ export function ZoneEditorSortableRow({
   zone: ZoneRow;
 }) {
   const t = useTranslations("ZoneSettings.editor");
+  const tCalendarDialogs = useTranslations("CalendarDialogs");
   const {
     attributes,
     listeners,
@@ -175,8 +176,9 @@ export function ZoneEditorSortableRow({
           size="icon-sm"
           className="text-muted-foreground/70 hover:text-destructive opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all"
           onClick={() => removeZone(index)}
+          aria-label={tCalendarDialogs("delete")}
         >
-          <HugeIcon icon={Delete02Icon} className="h-4 w-4" />
+          <HugeIcon icon={Delete02Icon} className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
     </div>

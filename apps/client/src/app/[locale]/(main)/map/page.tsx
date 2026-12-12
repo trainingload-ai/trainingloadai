@@ -4,6 +4,7 @@ import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { useStore } from "@/lib/store";
 import { useTranslations } from "next-intl";
 import { SubHeader } from "@/components/SubHeader/SubHeader";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 
 function MapLoadingFallback() {
   return (
@@ -28,7 +29,9 @@ const MapPage = () => {
     <div className="h-full min-h-0">
       <div className="h-full min-h-0 relative">
         {/* 地图 */}
-        <MapBoxMap interactive />
+        <ErrorBoundary>
+          <MapBoxMap interactive />
+        </ErrorBoundary>
 
         {/* 顶部内嵌筛选器：覆盖在地图上方，不占用地图高度 */}
         <div className="absolute left-0 right-0 top-0 z-20 px-safe-or-4 pt-safe-or-2">

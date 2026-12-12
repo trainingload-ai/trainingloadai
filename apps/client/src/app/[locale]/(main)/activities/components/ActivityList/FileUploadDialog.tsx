@@ -85,6 +85,7 @@ export function FileUploadDialog({
   const [isProgressOpen, setIsProgressOpen] = useState(false);
   const [currentBatchId, setCurrentBatchId] = useState<string | null>(null);
   const t = useTranslations("activities");
+  const tCommon = useTranslations("dashboard.overview");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [fileInspections, setFileInspections] = useState<
     Record<string, FileInspectionState>
@@ -393,8 +394,9 @@ export function FileUploadDialog({
                         size="icon-xs"
                         onClick={() => removeFile(index)}
                         className="shrink-0"
+                        aria-label={tCommon("remove")}
                       >
-                        <HugeIcon icon={Cancel01Icon} className="h-4 w-4" />
+                        <HugeIcon icon={Cancel01Icon} className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
                   ))}
@@ -457,8 +459,11 @@ export function FileUploadDialog({
         onCreateNew={handleForceUpload}
         onCancel={handleCancelUpload}
         onViewActivity={(hashId) => {
-          // 可以添加查看活动详情的逻辑
-          window.open(`${locale}/activities/${hashId}`, "_blank");
+          window.open(
+            `/${locale}/activities/${hashId}`,
+            "_blank",
+            "noopener,noreferrer",
+          );
         }}
       />
     </>

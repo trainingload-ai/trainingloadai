@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useTheme } from "next-themes";
+import { toast } from "sonner";
 import {
   Activity01Icon,
   ArrowLeft01Icon,
@@ -214,7 +215,10 @@ export function MobileMeMenu({
       if (preference === "language") {
         const nextLocale = value as Locale;
         persistLocalePreference(nextLocale);
-        void updatePreferredLocale(nextLocale).catch(() => undefined);
+        void updatePreferredLocale(nextLocale).catch((error) => {
+          console.warn("Failed to persist preferred locale:", error);
+          toast.error(settingsT("failedToUpdateSettings"));
+        });
         router.replace(
           // @ts-expect-error the active localized route owns these params
           { pathname, params },

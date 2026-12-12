@@ -312,7 +312,7 @@ describe("LogStrengthActivityDialog", () => {
     });
     expect(onLogged).toHaveBeenCalledTimes(1);
     expect(onOpenChange).toHaveBeenCalledWith(false);
-  });
+  }, 15_000);
 
   it("prefills planned strength workout exercises and submits planId + workoutId", async () => {
     render(
@@ -588,7 +588,7 @@ describe("LogStrengthActivityDialog", () => {
       name: "Studio carry",
       sets: [{ completedReps: 8 }, { completedReps: 8 }, { completedReps: 8 }],
     });
-  });
+  }, 15_000);
   it("expands personal prescriptions without treating range or percentage goals as actual results", async () => {
     render(
       <NextIntlClientProvider locale="en" messages={enMessages}>

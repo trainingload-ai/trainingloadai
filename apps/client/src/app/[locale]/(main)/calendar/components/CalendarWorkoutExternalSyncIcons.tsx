@@ -175,24 +175,27 @@ function resolveReasonText(
 
   const normalizedCode = normalizeErrorCode(item.errorCode, item.errorMessage);
   const mappedKey = resolveExternalSyncErrorReasonKey(normalizedCode);
+  const trimmedErrorMessage = item.errorMessage?.trim() ?? "";
+  const hasReadableErrorMessage =
+    trimmedErrorMessage.length > 0 && isHumanReadableMessage(item.errorMessage);
 
   if (item.status === "UNSUPPORTED") {
     if (mappedKey) return t(mappedKey);
-    if (isHumanReadableMessage(item.errorMessage)) {
-      return item.errorMessage!.trim();
+    if (hasReadableErrorMessage) {
+      return trimmedErrorMessage;
     }
     return t("reasons.unsupported");
   }
   if (item.status === "DEGRADED") {
-    if (isHumanReadableMessage(item.errorMessage)) {
-      return `${t("reasons.degraded")} (${item.errorMessage!.trim()})`;
+    if (hasReadableErrorMessage) {
+      return `${t("reasons.degraded")} (${trimmedErrorMessage})`;
     }
     return t("reasons.degraded");
   }
   if (item.status === "FAILED" || item.status === "CONFLICT") {
     if (mappedKey) return t(mappedKey);
-    if (isHumanReadableMessage(item.errorMessage)) {
-      return item.errorMessage!.trim();
+    if (hasReadableErrorMessage) {
+      return trimmedErrorMessage;
     }
     return item.status === "CONFLICT"
       ? t("reasons.conflict")

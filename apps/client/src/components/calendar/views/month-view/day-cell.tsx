@@ -15,8 +15,7 @@ import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { DroppableArea } from "@/components/calendar/dnd/droppable-area";
 import { EventListDialog } from "@/components/calendar/dialogs/events-list-dialog";
-import { useMediaQuery } from "@/components/calendar/hooks";
-import { MOBILE_BREAKPOINT } from "@/hooks/use-mobile";
+import { MOBILE_BREAKPOINT, useMediaQuery } from "@/hooks/use-mobile";
 
 interface IProps {
   cell: ICalendarCell;

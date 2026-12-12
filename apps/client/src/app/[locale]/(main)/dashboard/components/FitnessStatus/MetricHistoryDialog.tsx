@@ -240,7 +240,7 @@ export function MetricHistoryPanel({
               key={`${metricKey}-${link.href}-${link.label}`}
               href={link.href}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 self-start text-foreground underline decoration-muted-foreground/40 underline-offset-4 hover:decoration-foreground"
             >
               {link.label}

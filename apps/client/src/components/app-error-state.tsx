@@ -50,12 +50,16 @@ export function AppErrorState({ kind, digest, onRetry }: AppErrorStateProps) {
         <div className="mt-7 flex flex-col items-start gap-2 sm:flex-row sm:items-center">
           {isNotFound ? (
             <>
-              <Link href="/" className="inline-flex sm:w-auto">
-                <Button size="sm" className={primaryButtonClass}>
-                  <HugeIcon icon={Home09Icon} className="h-4 w-4" />
+              <Button
+                asChild
+                size="sm"
+                className={`${primaryButtonClass} sm:w-auto`}
+              >
+                <Link href="/">
+                  <HugeIcon icon={Home09Icon} className="h-4 w-4" aria-hidden="true" />
                   {t("notFound.primary")}
-                </Button>
-              </Link>
+                </Link>
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
@@ -76,16 +80,17 @@ export function AppErrorState({ kind, digest, onRetry }: AppErrorStateProps) {
                 <HugeIcon icon={RefreshIcon} className="h-4 w-4" />
                 {t("serverError.primary")}
               </Button>
-              <Link href="/" className="inline-flex sm:w-auto">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className={outlineButtonClass}
-                >
-                  <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" />
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className={`${outlineButtonClass} sm:w-auto`}
+              >
+                <Link href="/">
+                  <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" aria-hidden="true" />
                   {t("serverError.secondary")}
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </>
           )}
         </div>

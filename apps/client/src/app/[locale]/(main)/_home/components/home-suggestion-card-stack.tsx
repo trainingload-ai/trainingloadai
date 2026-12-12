@@ -326,7 +326,7 @@ export function HomeSuggestionCardStack({
                   <a
                     href={suggestion.weatherAttribution.legalPageUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     onClick={(event) => event.stopPropagation()}
                     className="relative z-10 underline underline-offset-2"
                   >
@@ -410,7 +410,7 @@ export function HomeSuggestionCardStack({
                   <a
                     href={suggestion.weatherAttribution.legalPageUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="underline underline-offset-2"
                   >
                     {t("aiTodaySuggestion.weatherAttribution", {

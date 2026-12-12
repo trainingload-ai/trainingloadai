@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { CoachCard } from "./cards/CoachCard";
@@ -27,7 +27,10 @@ export function FitnessAssessmentCard({
   const [busy, setBusy] = useState(false),
     [sent, setSent] = useState(false),
     [error, setError] = useState(false),
-    [checkedAt] = useState(Date.now);
+    [checkedAt, setCheckedAt] = useState<number | null>(null);
+  useEffect(() => {
+    setCheckedAt(Date.now());
+  }, []);
   if (!isFitnessResult(input)) return null;
   const r = input;
   if (
@@ -50,7 +53,8 @@ export function FitnessAssessmentCard({
     }
   };
   const locked = !!disabled || busy || sent || !onAction;
-  const canRecompute = canRecomputeFitnessResult(r, checkedAt);
+  const canRecompute =
+    checkedAt !== null && canRecomputeFitnessResult(r, checkedAt);
   const canOfferWorkout = r.nextActions.includes("OFFER_WORKOUT");
   const hasActions = canRecompute || canOfferWorkout;
   const sportLabel = t(`sports.${r.sport}`);

@@ -20,6 +20,7 @@ import { useStore } from "@/lib/store";
 
 export function MonthlyActivityCalendar() {
   const t = useTranslations("activities");
+  const tHeader = useTranslations("CalendarHeader");
   const { activitiesFilters } = useStore();
   const { selectedSportType } = activitiesFilters;
   const locale = useLocale();
@@ -74,15 +75,17 @@ export function MonthlyActivityCalendar() {
                 onClick={() =>
                   setCurrentMonth((prev) => prev.subtract(1, "month"))
                 }
+                aria-label={tHeader("prevMonth")}
               >
-                <HugeIcon icon={ArrowLeft01Icon} className="h-4 w-4" />
+                <HugeIcon icon={ArrowLeft01Icon} className="h-4 w-4" aria-hidden="true" />
               </Button>
               <Button
                 variant="ghost"
                 size="icon-xs"
                 onClick={() => setCurrentMonth((prev) => prev.add(1, "month"))}
+                aria-label={tHeader("nextMonth")}
               >
-                <HugeIcon icon={ArrowRight01Icon} className="h-4 w-4" />
+                <HugeIcon icon={ArrowRight01Icon} className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           </div>

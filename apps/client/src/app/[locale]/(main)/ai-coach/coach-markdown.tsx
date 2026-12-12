@@ -674,7 +674,7 @@ export const CoachMarkdown = memo(function CoachMarkdown({
                 isOpen={modalOpen}
                 onClose={() => setModalOpen(false)}
                 onConfirm={() => {
-                  window.open(externalUrl, "_blank", "noreferrer");
+                  window.open(externalUrl, "_blank", "noopener,noreferrer");
                 }}
                 openExternalLink={openExternalLink}
               />
@@ -684,7 +684,7 @@ export const CoachMarkdown = memo(function CoachMarkdown({
                 isOpen={modalOpen}
                 onClose={() => setModalOpen(false)}
                 onConfirm={() => {
-                  window.open(externalUrl, "_blank", "noreferrer");
+                  window.open(externalUrl, "_blank", "noopener,noreferrer");
                 }}
               />
             )}

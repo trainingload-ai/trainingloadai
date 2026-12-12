@@ -1165,20 +1165,6 @@
     },
     {
       "host": "github.com",
-      "url": "https://github.com/google/material-design-icons",
-      "references": [
-        {
-          "file": "apps/client/src/components/plan/plan-week-sport-icon.tsx",
-          "line": 8
-        }
-      ],
-      "capability": "auth",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "github.com",
       "url": "https://github.com/mscdex/busboy/issues/20",
       "references": [
         {
@@ -3702,20 +3688,6 @@
         }
       ],
       "capability": "product-internal",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "www.trainingpeaks.com",
-      "url": "https://www.trainingpeaks.com/blog/power-profiling/",
-      "references": [
-        {
-          "file": "apps/client/src/app/[locale]/(main)/power/components/PowerProfile/PowerProfile.tsx",
-          "line": 539
-        }
-      ],
-      "capability": "web-asset-or-tooling",
       "owners": [
         "apps"
       ]

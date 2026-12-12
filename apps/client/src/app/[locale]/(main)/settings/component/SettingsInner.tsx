@@ -225,7 +225,10 @@ export function SettingsInner() {
       if (tempLocale && tempLocale !== locale) {
         persistLocalePreference(tempLocale);
         startTransition(() => {
-          void updatePreferredLocale(tempLocale).catch(() => {});
+          void updatePreferredLocale(tempLocale).catch((error) => {
+            console.warn("Failed to persist preferred locale:", error);
+            toast.error(t("failedToUpdateSettings"));
+          });
           router.replace(
             // @ts-expect-error current route params match pathname
             { pathname, params },

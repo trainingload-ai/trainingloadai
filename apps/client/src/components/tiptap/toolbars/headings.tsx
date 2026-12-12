@@ -18,7 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { useToolbar } from "./toolbar-provider";
-import { useMediaQuery } from "@/hooks/use-media-querry";
+import { useMediaQuery } from "@/hooks/use-mobile";
 import { MobileToolbarGroup, MobileToolbarItem } from "./mobile-toolbar-group";
 
 const levels = [1, 2, 3, 4] as const;

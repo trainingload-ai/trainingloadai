@@ -66,7 +66,7 @@ function extractSpeedValues(rows: Array<Record<string, unknown>>): number[] {
     let v: unknown = undefined;
     for (const k of candidates) {
       if (k in r) {
-        v = (r as any)[k];
+        v = r[k];
         break;
       }
     }

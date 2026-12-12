@@ -142,7 +142,7 @@ export function ActivityWeatherCard({
             className="inline-flex items-center gap-1 hover:text-foreground"
             href={weather.attribution.legalPageUrl}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
           >
             {t("source", { name: weather.attribution.serviceName })}
             <HugeIcon icon={LinkSquare02Icon} className="h-3 w-3" />

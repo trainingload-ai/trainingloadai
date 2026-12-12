@@ -393,10 +393,12 @@ function SortableShell({
     >
       {typeof children === "function"
         ? null
-        : React.isValidElement(children)
+        : React.isValidElement<{ dragHandleProps?: Record<string, unknown> }>(
+              children,
+            )
           ? React.cloneElement(children, {
               dragHandleProps: { ...attributes, ...listeners },
-            } as any)
+            })
           : children}
     </div>
   );
@@ -1065,6 +1067,8 @@ const StepCard = React.memo(function StepCard({
   const compactControlStyle = compact ? WORKOUT_CONTROL_STYLE : undefined;
 
   const pageT = useTranslations("PlanCreatePage");
+  const tDrag = useTranslations("ActivityDetail.bestIntervals");
+  const tEditorButtons = useTranslations("WorkoutEditor.buttons");
   const mobile = useIsMobile();
   const [mobileExpanded, setMobileExpanded] = React.useState(false);
 
@@ -1321,8 +1325,9 @@ const StepCard = React.memo(function StepCard({
           className="ml-1 shrink-0 rounded-full text-destructive"
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
+          aria-label={tEditorButtons("delete")}
         >
-          <HugeIcon icon={Delete02Icon} className="size-[17px]" />
+          <HugeIcon icon={Delete02Icon} className="size-[17px]" aria-hidden="true" />
         </Button>
       </div>
 
@@ -1330,10 +1335,11 @@ const StepCard = React.memo(function StepCard({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            aria-label={tDrag("dragColumn", { column: pageT("cards.step") })}
             className="grid size-7 touch-none cursor-grab select-none place-items-center rounded-control text-muted-foreground transition hover:bg-muted hover:text-foreground active:cursor-grabbing"
             {...dragHandleProps}
           >
-            <HugeIcon icon={DragDropVerticalIcon} className="h-4 w-4" />
+            <HugeIcon icon={DragDropVerticalIcon} className="h-4 w-4" aria-hidden="true" />
           </button>
           <div className="text-body font-medium">{pageT("cards.step")}</div>
         </div>
@@ -1344,8 +1350,9 @@ const StepCard = React.memo(function StepCard({
           className="text-muted-foreground hover:text-destructive"
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
+          aria-label={tEditorButtons("delete")}
         >
-          <HugeIcon icon={Delete02Icon} className="h-4 w-4" />
+          <HugeIcon icon={Delete02Icon} className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
 
@@ -1640,6 +1647,8 @@ const RepeatCard = React.memo(function RepeatCard({
 
   const t = useTranslations("PlanCreatePage");
   const tMobile = useTranslations("WorkoutEditor.mobile");
+  const tDrag = useTranslations("ActivityDetail.bestIntervals");
+  const tEditorButtons = useTranslations("WorkoutEditor.buttons");
   const mobile = useIsMobile();
   const [mobileExpanded, setMobileExpanded] = React.useState(false);
   const sensors = useSensors(
@@ -1723,8 +1732,9 @@ const RepeatCard = React.memo(function RepeatCard({
           className="ml-1 shrink-0 rounded-full text-destructive"
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
+          aria-label={tEditorButtons("delete")}
         >
-          <HugeIcon icon={Delete02Icon} className="size-[17px]" />
+          <HugeIcon icon={Delete02Icon} className="size-[17px]" aria-hidden="true" />
         </Button>
       </div>
 
@@ -1732,10 +1742,11 @@ const RepeatCard = React.memo(function RepeatCard({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            aria-label={tDrag("dragColumn", { column: t("cards.repeat") })}
             className="grid size-7 touch-none cursor-grab select-none place-items-center rounded-control text-muted-foreground transition hover:bg-muted hover:text-foreground active:cursor-grabbing"
             {...dragHandleProps}
           >
-            <HugeIcon icon={DragDropVerticalIcon} className="h-4 w-4" />
+            <HugeIcon icon={DragDropVerticalIcon} className="h-4 w-4" aria-hidden="true" />
           </button>
           <div className="text-body font-medium">{t("cards.repeat")}</div>
         </div>
@@ -1746,8 +1757,9 @@ const RepeatCard = React.memo(function RepeatCard({
           className="text-muted-foreground hover:text-destructive"
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
+          aria-label={tEditorButtons("delete")}
         >
-          <HugeIcon icon={Delete02Icon} className="h-4 w-4" />
+          <HugeIcon icon={Delete02Icon} className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
 

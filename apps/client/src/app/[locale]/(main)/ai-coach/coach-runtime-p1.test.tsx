@@ -20,7 +20,6 @@ import {
   hasRunningCoachRun,
   hasServerTranscriptChanged,
 } from "./coach-runtime-recovery";
-import { readStoredSessionIntent } from "./coach-runtime-storage";
 import { readPendingAiOperation } from "@/lib/ai-operation-recovery";
 import zhMessages from "../../../../../../../packages/messages/client-core/zh.json";
 
@@ -431,7 +430,9 @@ describe("P1-4 non-sticky intent and P1-9 reconnect / focus recovery", () => {
 
     await waitFor(() => expect(seenUrls.length).toBe(1));
     expect(new URL(seenUrls[0]).searchParams.get("intent")).toBe("plan-builder");
-    expect(readStoredSessionIntent("sid-intent-1")).toBeNull();
+    expect(
+      window.sessionStorage.getItem("ai-coach-v2-session-intent"),
+    ).toBeNull();
 
     // Wait for first turn to settle, then send an ordinary follow-up.
     await waitFor(() =>

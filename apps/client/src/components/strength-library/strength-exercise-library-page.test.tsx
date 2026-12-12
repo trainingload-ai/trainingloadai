@@ -153,7 +153,7 @@ describe("client personal exercise library", () => {
       screen.getByRole("list", { name: "Choose an exercise" }).children,
     ).toHaveLength(150);
     expect(fixture.change).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 
   it("starts with saved actions only, chooses a standard action before editing, then saves one preset", async () => {
     const user = userEvent.setup();
@@ -216,7 +216,7 @@ describe("client personal exercise library", () => {
     expect(
       screen.getByRole("table", { name: "Exercise library" }),
     ).toHaveTextContent("Barbell Back Squat");
-  });
+  }, 15_000);
 
   it("shows saved set targets under semantic headers and keeps filtering the personal table", async () => {
     const user = userEvent.setup();

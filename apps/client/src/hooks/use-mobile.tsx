@@ -10,7 +10,7 @@ export const PC_MEDIA_QUERY = `(min-width: ${PC_BREAKPOINT}px)`;
 export const BELOW_PC_MEDIA_QUERY = `(max-width: ${PC_BREAKPOINT - 1}px)`;
 export const COMPACT_SIDEBAR_MEDIA_QUERY = `(max-width: ${PC_BREAKPOINT - 1}px)`;
 
-function useMediaQuery(query: string) {
+function useMediaQueryState(query: string) {
   const [matches, setMatches] = React.useState<boolean | undefined>(undefined);
 
   React.useEffect(() => {
@@ -24,8 +24,12 @@ function useMediaQuery(query: string) {
   return matches;
 }
 
+export function useMediaQuery(query: string): boolean {
+  return useMediaQueryState(query) ?? false;
+}
+
 export function useMobileViewport() {
-  return useMediaQuery(MOBILE_MEDIA_QUERY);
+  return useMediaQueryState(MOBILE_MEDIA_QUERY);
 }
 
 export function useIsMobile() {
@@ -33,16 +37,16 @@ export function useIsMobile() {
 }
 
 export function useTabletViewport() {
-  return useMediaQuery(TABLET_MEDIA_QUERY);
+  return useMediaQueryState(TABLET_MEDIA_QUERY);
 }
 
 export function usePcViewport() {
-  return useMediaQuery(PC_MEDIA_QUERY);
+  return useMediaQueryState(PC_MEDIA_QUERY);
 }
 
 /** Tablet widths use the icon-only sidebar by default. */
 export function useCompactSidebarViewport() {
-  return useMediaQuery(COMPACT_SIDEBAR_MEDIA_QUERY);
+  return useMediaQueryState(COMPACT_SIDEBAR_MEDIA_QUERY);
 }
 
 /**
@@ -54,7 +58,7 @@ export function useMobileOnlyOpen(
   onOpenChange: (open: boolean) => void,
   mediaQuery = MOBILE_MEDIA_QUERY,
 ) {
-  const matches = useMediaQuery(mediaQuery);
+  const matches = useMediaQueryState(mediaQuery);
 
   React.useEffect(() => {
     if (!open || matches) return;

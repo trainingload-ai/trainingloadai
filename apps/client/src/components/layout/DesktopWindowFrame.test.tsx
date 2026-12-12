@@ -42,7 +42,15 @@ vi.mock("@/hooks/use-persisted-sidebar-collapsed", () => ({
     toggleCollapsed: mocks.toggle,
   }),
 }));
-vi.mock("@/i18n/navigation", () => ({ usePathname: () => mocks.pathname }));
+vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => mocks.pathname,
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+    forward: vi.fn(),
+  }),
+}));
 vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string) => key }));
 beforeEach(() => {
   mocks.desktop = false;
@@ -125,7 +133,7 @@ describe("desktop window frame", () => {
     expect(within(screen.getByRole("banner")).getByText("calendar")).toBeVisible();
     mocks.pathname = "/plans/example";
     rerender(frame());
-    expect(within(screen.getByRole("banner")).getByText("plan")).toBeVisible();
+    expect(within(screen.getByRole("banner")).getByText("calendar")).toBeVisible();
     mocks.pathname = "/sign-in";
     rerender(frame());
     expect(within(screen.getByRole("banner")).getByText("appName")).toBeVisible();

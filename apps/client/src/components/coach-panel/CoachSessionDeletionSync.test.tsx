@@ -19,10 +19,6 @@ import {
   readPendingAiOperation,
 } from "@/lib/ai-operation-recovery";
 import {
-  readStoredSessionIntent,
-  writeStoredSessionIntent,
-} from "@/app/[locale]/(main)/ai-coach/coach-runtime-storage";
-import {
   CoachRuntimeEntryStarter,
   type CoachRuntimeEntry,
 } from "@/app/[locale]/(main)/ai-coach/coach-runtime-entry";
@@ -256,7 +252,13 @@ describe("Coach session deletion sync between sidebar, side panel, and determini
       entityId: "fact-guidance-today-1",
       requestFingerprint: "fp-old",
     });
-    writeStoredSessionIntent("fact-guidance-today-1", "today-suggestion");
+    window.sessionStorage.setItem(
+      "ai-coach-v2-session-intent",
+      JSON.stringify({
+        sid: "fact-guidance-today-1",
+        intent: "today-suggestion",
+      }),
+    );
 
     render(
       <QueryClientProvider client={queryClient}>
@@ -336,7 +338,9 @@ describe("Coach session deletion sync between sidebar, side panel, and determini
     expect(
       readPendingAiOperation("COACH_SESSION", "fact-guidance-today-1"),
     ).toBeNull();
-    expect(readStoredSessionIntent("fact-guidance-today-1")).toBeNull();
+    expect(
+      window.sessionStorage.getItem("ai-coach-v2-session-intent"),
+    ).toBeNull();
     expect(
       window.sessionStorage.getItem(
         "trainingload-coach-side-panel-session-v1:athlete-1",

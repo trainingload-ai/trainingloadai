@@ -154,7 +154,9 @@ export default function ActivityTimeline({
   const axis =
     layout.axis === "distance" && distance?.length ? "distance" : "time";
   const maxX =
-    axis === "distance" ? distance!.at(-1)!.value! : (model?.duration ?? 0);
+    axis === "distance"
+      ? (distance?.at(-1)?.value ?? 0)
+      : (model?.duration ?? 0);
   const current = hovered ?? pinned;
   const readingTime = hovered ?? (keyboardInspecting ? pinned : null);
   const activeRange = preview ?? range;
@@ -471,7 +473,10 @@ export default function ActivityTimeline({
     setHovered(null);
   };
   const atPointer = (event: PointerEvent) => {
-    const rect = plotRef.current!.getBoundingClientRect();
+    const plotNode = plotRef.current;
+    if (!plotNode) return null;
+    const rect = plotNode.getBoundingClientRect();
+    if (rect.width <= 0) return null;
     const x =
       plotViewport[0] +
       Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)) *

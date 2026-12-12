@@ -84,7 +84,11 @@ describe("Coach Markdown external links", () => {
     clickExternalLink();
     expect(await screen.findByText("webDescription")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "open" }));
-    expect(window.open).toHaveBeenCalledWith(url, "_blank", "noreferrer");
+    expect(window.open).toHaveBeenCalledWith(
+      url,
+      "_blank",
+      "noopener,noreferrer",
+    );
     expect(mocks.open).not.toHaveBeenCalled();
   });
 

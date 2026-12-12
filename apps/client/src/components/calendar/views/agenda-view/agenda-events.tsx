@@ -56,16 +56,18 @@ export const AgendaEvents: FC = () => {
         <CommandInput placeholder={t("searchPlaceholder")} />
       </div>
       <CommandList className="max-h-max px-3">
-        {groupedAndSortedEvents.map(([date, groupedEvents]) => (
-          <CommandGroup
-            key={date}
-            heading={
-              agendaModeGroupBy === "date"
-                ? fullDateFormatter.format(parseISO(date))
-                : toCapitalize(groupedEvents![0].color)
-            }
-          >
-            {groupedEvents!.map((event) => (
+        {groupedAndSortedEvents.map(([date, groupedEvents]) => {
+          if (!groupedEvents?.length) return null;
+          return (
+            <CommandGroup
+              key={date}
+              heading={
+                agendaModeGroupBy === "date"
+                  ? fullDateFormatter.format(parseISO(date))
+                  : toCapitalize(groupedEvents[0].color)
+              }
+            >
+              {groupedEvents.map((event) => (
               <CommandItem
                 key={event.id}
                 className={cn(
@@ -132,8 +134,9 @@ export const AgendaEvents: FC = () => {
                 </EventDetailsDialog>
               </CommandItem>
             ))}
-          </CommandGroup>
-        ))}
+            </CommandGroup>
+          );
+        })}
         <CommandEmpty>{t("noResults")}</CommandEmpty>
       </CommandList>
     </Command>

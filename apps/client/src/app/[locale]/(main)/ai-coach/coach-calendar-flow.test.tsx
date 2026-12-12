@@ -77,6 +77,11 @@ beforeEach(() => {
     title: "训练计划",
     revision: 5,
     stage: "READY",
+    review: {
+      adjustmentId: "adjustment",
+      versionId: "version",
+      revision: 5,
+    },
     edits: [
       {
         kind: "UPDATE",
@@ -289,6 +294,11 @@ describe("calendar changes delivered in the conversation", () => {
         revision: 7,
         stage: "READY",
         edits: draft.edits.slice(1),
+        review: {
+          adjustmentId: "adjustment",
+          versionId: "version",
+          revision: 7,
+        },
       });
 
     mount();

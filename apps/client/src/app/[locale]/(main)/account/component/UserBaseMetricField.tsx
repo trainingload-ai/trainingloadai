@@ -62,6 +62,8 @@ export function UserBaseMetricField({
   type: BodyMetricType;
 }) {
   const t = useTranslations("UserProfile");
+  const tCalendarHeader = useTranslations("CalendarHeader");
+  const tCalendarDialogs = useTranslations("CalendarDialogs");
   const [open, setOpen] = useState(false);
   const isMobile = useIsMobile();
   const replaceBodyMetricsMutation = useReplaceUserBodyMetrics();
@@ -348,8 +350,9 @@ export function UserBaseMetricField({
               size="icon-sm"
               onClick={addRow}
               disabled={!canAddRow}
+              aria-label={tCalendarHeader("addButton")}
             >
-              <HugeIcon icon={Add01Icon} className="h-4 w-4" />
+              <HugeIcon icon={Add01Icon} className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
           <div className="overflow-hidden rounded-card bg-card shadow-card">
@@ -411,8 +414,9 @@ export function UserBaseMetricField({
                             size="icon-sm"
                             className="text-muted-foreground hover:text-destructive"
                             onClick={() => removeRow(index)}
+                            aria-label={tCalendarDialogs("delete")}
                           >
-                            <HugeIcon icon={Delete02Icon} className="h-4 w-4" />
+                            <HugeIcon icon={Delete02Icon} className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         </TableCell>
                       </TableRow>

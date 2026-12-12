@@ -46,8 +46,8 @@ export function Settings() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon-sm">
-          <HugeIcon icon={Settings01Icon} />
+        <Button variant="outline" size="icon-sm" aria-label={t("title")}>
+          <HugeIcon icon={Settings01Icon} aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56">

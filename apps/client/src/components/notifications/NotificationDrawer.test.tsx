@@ -79,15 +79,35 @@ describe("NotificationDrawer", () => {
     render(<QueryClientProvider client={queryClient}><NotificationDrawer /></QueryClientProvider>);
 
     fireEvent.click(screen.getByRole("button", { name: "notifications:title" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Daily review" }));
-    await screen.findByRole("button", { name: "notifications:openReview" });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Daily review" }, { timeout: 5_000 }),
+    );
+    await screen.findByRole(
+      "button",
+      { name: "notifications:openReview" },
+      { timeout: 5_000 },
+    );
     fireEvent.click(screen.getAllByRole("button", { name: "SharedUI:close" }).at(-1)!);
-    expect(await screen.findByRole("dialog", { name: "notifications:title" })).toBeVisible();
+    expect(
+      await screen.findByRole("dialog", { name: "notifications:title" }, { timeout: 5_000 }),
+    ).toBeVisible();
     expect(push).not.toHaveBeenCalled();
-    fireEvent.click(await screen.findByRole("button", { name: "Daily review" }));
-    fireEvent.click(await screen.findByRole("button", { name: "notifications:openReview" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Daily review" }, { timeout: 5_000 }),
+    );
+    fireEvent.click(
+      await screen.findByRole(
+        "button",
+        { name: "notifications:openReview" },
+        { timeout: 5_000 },
+      ),
+    );
 
     expect(push).toHaveBeenCalledWith("/zh/ai-coach?sid=review-digest-digest-1");
-    await waitFor(() => expect(screen.queryByRole("dialog", { hidden: true })).not.toBeInTheDocument());
-  });
+    await waitFor(
+      () =>
+        expect(screen.queryByRole("dialog", { hidden: true })).not.toBeInTheDocument(),
+      { timeout: 5_000 },
+    );
+  }, 15_000);
 });

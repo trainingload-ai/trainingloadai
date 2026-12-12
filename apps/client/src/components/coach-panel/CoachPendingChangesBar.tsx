@@ -408,7 +408,9 @@ export function CoachPendingChangesBar({
       }),
       queryClient.invalidateQueries({ queryKey: ["calendar-working-draft"] }),
       queryClient.invalidateQueries({ queryKey: ["ai-coach-messages"] }),
-    ]).catch(() => undefined);
+    ]).catch((error) => {
+      console.warn("Failed to refresh pending coach queries:", error);
+    });
   };
 
   const invalidateAppliedProposalDomains = async (
@@ -507,7 +509,9 @@ export function CoachPendingChangesBar({
       );
     }
     if (tasks.length > 0) {
-      void Promise.all(tasks).catch(() => undefined);
+      void Promise.all(tasks).catch((error) => {
+        console.warn("Failed to refresh confirmed coach domain queries:", error);
+      });
     }
   };
 
