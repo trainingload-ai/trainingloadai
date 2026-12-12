@@ -156,6 +156,7 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/fit-to-csv" ||
     pathname === "/combine-fit-files" ||
     pathname === "/combine-gpx-files" ||
+    pathname === "/fit-file-repair" ||
     pathname === "/max-heart-rate-calculator" ||
     pathname === "/heart-rate-zones-calculator" ||
     pathname === "/zone-2-heart-rate-calculator" ||
@@ -262,6 +263,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/fit-to-csv": "2026-12-09",
   "/combine-fit-files": "2026-12-09",
   "/combine-gpx-files": "2026-12-12",
+  "/fit-file-repair": "2026-12-12",
   "/running-times/1-mile": "2026-12-09",
   "/running-times/5k": "2026-12-09",
   "/running-times/10k": "2026-12-09",

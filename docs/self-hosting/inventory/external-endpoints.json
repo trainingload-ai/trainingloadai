@@ -745,8 +745,12 @@
           "line": 146
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
+          "line": 152
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 591
+          "line": 592
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -758,11 +762,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 578
+          "line": 586
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 596
+          "line": 604
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
+          "line": 642
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1184,8 +1192,12 @@
           "line": 145
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
+          "line": 151
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 578
+          "line": 579
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -3302,7 +3314,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 614
+          "line": 622
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3457,6 +3469,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-course-converter/page.tsx",
           "line": 82
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -3676,11 +3692,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 75
+          "line": 76
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 129
+          "line": 130
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",

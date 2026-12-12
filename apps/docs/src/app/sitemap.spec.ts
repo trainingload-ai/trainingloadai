@@ -437,5 +437,18 @@ describe("sitemap", () => {
         entry.url.endsWith("/zh/ironman-training-plan"),
       ),
     ).toBe(false);
+
+    const fitRepairEntry = entries.find(
+      (entry) => entry.url === "https://www.trainingload.ai/fit-file-repair",
+    );
+    expect(fitRepairEntry).toBeDefined();
+    expect(fitRepairEntry?.priority).toBe(0.8);
+    expect(fitRepairEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/fit-file-repair",
+      "x-default": "https://www.trainingload.ai/fit-file-repair",
+    });
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/fit-file-repair")),
+    ).toBe(false);
   });
 });

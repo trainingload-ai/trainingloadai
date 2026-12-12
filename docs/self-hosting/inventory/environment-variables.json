@@ -3847,6 +3847,10 @@
           "line": 82
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
+          "line": 39
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
           "line": 24
         },
@@ -4064,11 +4068,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 75
+          "line": 76
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 129
+          "line": 130
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",

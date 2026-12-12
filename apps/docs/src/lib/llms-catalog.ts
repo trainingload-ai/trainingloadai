@@ -410,6 +410,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Merge two or more GPX 1.1 or GPX 1.0 tracks or timeless routes into one clean .GPX file locally in the browser with zero upload. Supports chronological sorting and manual route ordering, single vs. separate <trkseg> blocks, overlap trimming, verbatim heart rate/power/cadence/elevation extension preservation, and an interactive SVG route map preview.",
   },
   {
+    title: "Free Online FIT File Repair Tool",
+    path: "/fit-file-repair",
+    description:
+      "Repair corrupt, truncated, or malformed Garmin, Wahoo, COROS, and Zwift .FIT files locally in the browser with zero upload. Rescues intact records before truncation, filters invalid timestamps, GPS teleport spikes (> 500 m), and extreme HR (> 240 bpm) or power (> 2500 W) spikes, and rebuilds verified 14-byte headers, Session/Activity summaries, and Header + File CRC-16 checksums.",
+  },
+  {
     title: "FTP Calculator: Calculate Cycling FTP, eFTP & 7 Power Zones",
     path: "/ftp-calculator",
     description:

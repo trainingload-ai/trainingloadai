@@ -137,6 +137,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/fit-to-csv" &&
         pathname !== "/combine-fit-files" &&
         pathname !== "/combine-gpx-files" &&
+        pathname !== "/fit-file-repair" &&
         pathname !== "/cycling-calorie-calculator" &&
         pathname !== "/altitude-pace-calculator" &&
         pathname !== "/heat-adjusted-pace-calculator" &&

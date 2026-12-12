@@ -6,6 +6,7 @@ import {
   GitMerge,
   Map as MapIcon,
   RefreshCw,
+  Wrench,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ToolRelatedCards } from "@/components/ToolPageLayout";
@@ -29,6 +30,7 @@ export function ConverterRelatedTools({
   const tViewer = useTranslations("fitFileViewer");
   const tCombineHub = useTranslations("combineFitFiles.hub");
   const tCombineGpxHub = useTranslations("combineGpxFiles.hub");
+  const tRepairHub = useTranslations("fitFileRepair.hub");
   const tCommon = useTranslations("commonLinks");
   const ui = (currentDirection ?? directions[0])?.ui;
   if (!ui) return null;
@@ -120,6 +122,17 @@ export function ConverterRelatedTools({
               ? ui.relatedOtherTitle
               : tCombineGpxHub("signal"),
             output: { label: outputLabel, value: tCombineGpxHub("output") },
+          },
+          {
+            href: "/fit-file-repair",
+            toolKey: "fitFileRepair",
+            title: tRepairHub("title"),
+            description: tRepairHub("description"),
+            icon: Wrench,
+            signal: currentDirection
+              ? ui.relatedOtherTitle
+              : tRepairHub("signal"),
+            output: { label: outputLabel, value: tRepairHub("output") },
           },
         ]
       : []),

@@ -513,6 +513,17 @@ const assets = {
     preview: "power",
     tabs: ["COGGAN", "ZWIFT CAT", "4-DURATION"],
   },
+  "fit-file-repair": {
+    kicker: "LOCAL FIT TOOL",
+    title: ["FIT File Repair", "Tool Online"],
+    description: "Fix corrupt, truncated & malformed Garmin & Strava .FIT files",
+    screenTitle: "garmin-activity-repaired.fit",
+    metric: "99.4%",
+    unit: "RECOVERED",
+    detail: "Header & File CRC rebuilt · Session restored",
+    preview: "file",
+    tabs: ["CRC FIX", "SPIKES", "SESSION"],
+  },
   "combine-gpx-files": {
     kicker: "GPX MERGER",
     title: ["Combine GPX Files", "Online"],

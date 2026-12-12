@@ -56,6 +56,7 @@ function renderForLocale(lang: string) {
           fitFileViewer: enMessages.fitFileViewer,
           combineFitFiles: { hub: enMessages.combineFitFiles.hub },
           combineGpxFiles: { hub: enMessages.combineGpxFiles.hub },
+          fitFileRepair: { hub: enMessages.fitFileRepair.hub },
           commonLinks: enMessages.commonLinks,
         }}
       >
