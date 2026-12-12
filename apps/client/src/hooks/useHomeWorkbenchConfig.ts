@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getCustomizedHomeWorkbenchPresetIds,
   isHomeWorkbenchPresetCustomized,
@@ -49,19 +49,22 @@ export function useHomeWorkbenchConfig(
     [tSections],
   );
 
-  const { data: settings } = useQuery({
+  const { data: settings, isError: settingsError } = useQuery({
     queryKey: queryKeys.user.settings(),
     queryFn: () => getUserSettings(),
     staleTime: 60_000,
     enabled: !publicDemo.active,
   });
-  const { data: profile } = useQuery({
+  const { data: profile, isPending: loadingProfile } = useQuery({
     queryKey: queryKeys.user.profile(),
     queryFn: () => getUserProfile(),
     staleTime: 60_000,
     enabled: !publicDemo.active,
   });
 
+  // Prevent editing a fallback layout before the user's saved presets arrive.
+  const isHydrated = publicDemo.active || (settings != null && !loadingProfile);
+  const settingsUnavailable = !publicDemo.active && settingsError && settings == null;
   const preferredSports =
     profile !== undefined
       ? (profile.preferredSports ?? null)
@@ -80,47 +83,41 @@ export function useHomeWorkbenchConfig(
     [locale, preferredSports, remoteRaw, translateSectionTitle],
   );
 
-  const [savedConfig, setSavedConfig] =
-    useState<HomeWorkbenchConfig>(resolvedDefault);
-  const [draftConfig, setDraftConfig] = useState<HomeWorkbenchConfig | null>(
-    null,
-  );
-
-  useEffect(() => {
-    setSavedConfig(resolvedDefault);
-  }, [resolvedDefault]);
-
+  const [demoLayout, setDemoLayout] = useState<HomeWorkbenchConfig | null>(null);
+  const [draftConfig, setDraftConfig] = useState<HomeWorkbenchConfig | null>(null);
+  const [pending, setPending] = useState<HomeWorkbenchConfig | null>(null);
+  const { mutate: save, isError, variables } = useMutation({
+    scope: { id: "home-workbench-layout" },
+    mutationFn: async (next: HomeWorkbenchConfig) => {
+      const serialized = JSON.stringify(next);
+      await updateUserSetting("HOME_WORKBENCH_LAYOUT", serialized);
+      return serialized;
+    },
+    onSuccess: async (serialized) => {
+      const queryKey = queryKeys.user.settings();
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData<UserSettings>(queryKey, (prev) =>
+        prev ? { ...prev, HOME_WORKBENCH_LAYOUT: serialized } : prev,
+      );
+    },
+  });
+  // The draft stays editable and the account cache contains only confirmed writes.
+  const savedConfig = publicDemo.active
+    ? demoLayout ?? resolvedDefault
+    : pending ?? resolvedDefault;
   const isEditing = draftConfig !== null;
   const config = draftConfig ?? savedConfig;
-
   const persistConfig = useCallback(
     (next: HomeWorkbenchConfig) => {
-      const normalized = saveHomeWorkbenchConfig(
-        next,
-        locale,
-        translateSectionTitle,
-      );
-      const serialized = JSON.stringify(normalized);
-      setSavedConfig(normalized);
-      if (publicDemo.active) return;
-      queryClient.setQueryData<UserSettings | undefined>(
-        queryKeys.user.settings(),
-        (prev) =>
-          prev
-            ? { ...prev, HOME_WORKBENCH_LAYOUT: serialized }
-            : { HOME_WORKBENCH_LAYOUT: serialized },
-      );
-      void updateUserSetting("HOME_WORKBENCH_LAYOUT", serialized)
-        .then(() => {
-          void queryClient.invalidateQueries({
-            queryKey: queryKeys.user.settings(),
-          });
-        })
-        .catch(() => {
-          // Keep optimistic in-memory state if network fails.
-        });
+      if (!isHydrated) return;
+      const normalized = saveHomeWorkbenchConfig(next, locale, translateSectionTitle);
+      if (publicDemo.active) setDemoLayout(normalized);
+      else {
+        setPending(normalized);
+        save(normalized, { onSuccess: () => setPending(null) });
+      }
     },
-    [locale, publicDemo.active, queryClient, translateSectionTitle],
+    [isHydrated, locale, publicDemo.active, save, translateSectionTitle],
   );
 
   const updateDraft = useCallback(
@@ -131,8 +128,8 @@ export function useHomeWorkbenchConfig(
   );
 
   const startEditing = useCallback(() => {
-    setDraftConfig(savedConfig);
-  }, [savedConfig]);
+    if (isHydrated) setDraftConfig(savedConfig);
+  }, [isHydrated, savedConfig]);
 
   const selectPreset = useCallback(
     (presetId: HomeWorkbenchPresetId) => {
@@ -401,6 +398,12 @@ export function useHomeWorkbenchConfig(
   return {
     config,
     isEditing,
+    isHydrated,
+    settingsUnavailable,
+    saveFailed: isError,
+    retrySave: useCallback(() => {
+      if (isError && variables) save(variables, { onSuccess: () => setPending(null) });
+    }, [isError, save, variables]),
     isCurrentPresetCustomized,
     customizedPresetIds,
     startEditing,

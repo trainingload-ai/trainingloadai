@@ -204,8 +204,9 @@ export function SportZonesWidget({
   );
   const title = tWidgets(meta.titleKey);
 
+  const today = dayjs().format("YYYY-MM-DD");
   const timeRanges = useMemo<Time[]>(() => {
-    const end = dayjs().endOf("day");
+    const end = dayjs(today).endOf("day");
     const start = end.subtract(days - 1, "day").startOf("day");
     return [
       {
@@ -214,7 +215,7 @@ export function SportZonesWidget({
         endDate: end.toISOString(),
       },
     ];
-  }, [days]);
+  }, [days, today]);
 
   const paceDist = usePaceZonesDistribution(
     meta.zoneType === "PACE" ? timeRanges : null,
@@ -363,7 +364,7 @@ export function SportZonesWidget({
     systemUnit,
   ]);
 
-  const retainedRows = useRetainedData(rows, rows.length === 0);
+  const retainedRows = useRetainedData(rows, isLoading && rows.length === 0);
   const displayRows = isLoading && retainedRows.length > 0 ? retainedRows : rows;
   const isInitialLoading = isLoading && displayRows.length === 0;
   const isRefetching = isLoading && displayRows.length > 0;

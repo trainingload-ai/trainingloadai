@@ -1,4 +1,5 @@
 import dayjs from "dayjs";
+import isoWeek from "dayjs/plugin/isoWeek";
 import type { SummaryMetricKey } from "@/api/charts";
 import { SportType as ApiSportType } from "@/api/activities";
 import type { UserFitnessMetricType } from "@/api/settings";
@@ -8,6 +9,19 @@ import type {
   ManualMetricSegment,
   MetricKey,
 } from "./metric-history-chart-types";
+
+dayjs.extend(isoWeek);
+
+// Weekly summary rows use ISO weeks, while weekPressure is a daily PMC series.
+export function metricHistoryWindows(metricKey: MetricKey, count: number, today: string) {
+  const weekly = metricKey.startsWith("week") && metricKey !== "weekPressure";
+  const endDate = dayjs(today).endOf(weekly ? "isoWeek" : "day");
+  const periodDays = count * (weekly ? 7 : 1);
+  const startDate = endDate.subtract(periodDays - 1, "day").startOf("day");
+  const comparisonEndDate = startDate.subtract(1, "day").endOf("day");
+  const comparisonStartDate = startDate.subtract(periodDays, "day").startOf("day");
+  return { startDate, endDate, comparisonStartDate, comparisonEndDate };
+}
 
 // MetricKey 到数据字段和颜色的唯一映射，图表层只按 dataKey 取值。
 export const METRIC_HISTORY_CONFIG: Record<

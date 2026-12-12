@@ -323,6 +323,7 @@ function PmcCombinedWidget({
     useAnalyticsDateRange("30d", initialFrom, initialTo);
   const { colors } = useChartPalette();
 
+  const today = dayjs().format("YYYY-MM-DD");
   const { startDate, endDate } = useMemo(() => {
     if (customRange) {
       return {
@@ -330,7 +331,7 @@ function PmcCombinedWidget({
         endDate: dayjs(customRange.to).endOf("day").toISOString(),
       };
     }
-    const end = dayjs().endOf("day");
+    const end = dayjs(today).endOf("day");
     const start =
       range === "ytd"
         ? end.startOf("year")
@@ -339,7 +340,7 @@ function PmcCombinedWidget({
       startDate: start.toISOString(),
       endDate: end.toISOString(),
     };
-  }, [customRange, range]);
+  }, [customRange, range, today]);
 
   const { data, isLoading } = usePMCData({ startDate, endDate });
 
@@ -353,7 +354,7 @@ function PmcCombinedWidget({
       tss: Math.round(row.value ?? 0),
     }));
   }, [data]);
-  const chartData = useRetainedData(rawChartData, rawChartData.length === 0);
+  const chartData = useRetainedData(rawChartData, isLoading && rawChartData.length === 0);
 
   const latest = chartData[chartData.length - 1];
   const localeKey = zh ? "zh" : "en";
@@ -456,10 +457,7 @@ function PowerCurveWidget({
 }) {
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
-  const timeRanges = useMemo(
-    () => [buildTimeForRange(range, customRange)],
-    [customRange, range],
-  );
+  const timeRanges = [buildTimeForRange(range, customRange)];
   const { data, isLoading } = usePowerDurationCurve(timeRanges, sportType);
 
   const row = data?.[0] as Record<string, unknown> | undefined;
@@ -473,7 +471,7 @@ function PowerCurveWidget({
       };
     }).filter((d) => d.watts > 0);
   }, [row]);
-  const chartData = useRetainedData(rawChartData, rawChartData.length === 0);
+  const chartData = useRetainedData(rawChartData, isLoading && rawChartData.length === 0);
 
   const summaryItems = useMemo(
     () =>
@@ -533,7 +531,7 @@ function MaxPowerHistoryWidget({
   zh: boolean;
 }) {
   const [range, setRange] = useState<AnalyticsRange>("90d");
-  const time = useMemo(() => buildTimeForRange(range), [range]);
+  const time = buildTimeForRange(range);
   const { data, isLoading } = usePowerMmpHistory(time, sportType, "week", "5m");
   const { getMetricColor } = useChartPalette();
   const barColor = getMetricColor("power");
@@ -555,7 +553,7 @@ function MaxPowerHistoryWidget({
       }))
       .filter((d) => d.watts > 0);
   }, [data]);
-  const chartData = useRetainedData(rawChartData, rawChartData.length === 0);
+  const chartData = useRetainedData(rawChartData, isLoading && rawChartData.length === 0);
 
   const peak = chartData.reduce((m, d) => Math.max(m, d.watts), 0);
   const xValues = useMemo(() => chartData.map((_, i) => i), [chartData]);
@@ -642,7 +640,7 @@ function PowerProfileWidget({
   zh: boolean;
 }) {
   const [range, setRange] = useState<AnalyticsRange>("90d");
-  const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
+  const timeRanges = [buildTimeForRange(range)];
   const { data, isLoading } = usePowerDurationCurve(timeRanges, sportType);
   const { data: profile } = useUserProfile();
   const { progressColors } = useChartPalette();
@@ -721,7 +719,7 @@ function PowerProfileWidget({
   ]);
   const profileBars = useRetainedData(
     rawProfileBars,
-    rawProfileBars.length === 0,
+    isLoading && rawProfileBars.length === 0,
   );
   const isInitialLoading = isLoading && profileBars.length === 0;
   const isRefetching = isLoading && profileBars.length > 0;
@@ -811,10 +809,7 @@ function PaceCurveWidget({
 }) {
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
-  const timeRanges = useMemo(
-    () => [buildTimeForRange(range, customRange)],
-    [customRange, range],
-  );
+  const timeRanges = [buildTimeForRange(range, customRange)];
   const resolvedSport: SportType = sportType === "all" ? "RUN" : sportType;
   const { data, isLoading } = usePaceDistanceCurve(timeRanges, resolvedSport);
 
@@ -851,7 +846,7 @@ function PaceCurveWidget({
       })
       .filter((d) => d.paceSec > 0);
   }, [keys, row]);
-  const chartData = useRetainedData(rawChartData, rawChartData.length === 0);
+  const chartData = useRetainedData(rawChartData, isLoading && rawChartData.length === 0);
 
   const unit = resolvedSport === "SWIM" ? "/100m" : "/km";
   const summaryItems = useMemo(
@@ -932,10 +927,7 @@ function HeartRateCurveWidget({
 }) {
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
-  const timeRanges = useMemo(
-    () => [buildTimeForRange(range, customRange)],
-    [customRange, range],
-  );
+  const timeRanges = [buildTimeForRange(range, customRange)];
   const { data, isLoading } = useHeartRateDurationCurve(timeRanges, sportType);
 
   const row = data?.[0] as Record<string, unknown> | undefined;
@@ -949,7 +941,7 @@ function HeartRateCurveWidget({
       };
     }).filter((d) => d.bpm > 0);
   }, [row]);
-  const chartData = useRetainedData(rawChartData, rawChartData.length === 0);
+  const chartData = useRetainedData(rawChartData, isLoading && rawChartData.length === 0);
 
   const summaryItems = useMemo(
     () =>

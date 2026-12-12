@@ -55,7 +55,7 @@ import { ReplaceActivityPlanLinkDto } from '../dto/replace-activity-plan-link.dt
 import { UpdatePlanWorkoutDto } from '../dto/update-plan-workout.dto';
 import {
   CreateScheduledWorkoutDto,
-  type CreateIndependentWorkoutDto,
+  type CreateCalendarWorkoutDto,
   type TransitionIndependentWorkoutDraftDto,
   type UpdateIndependentWorkoutDto,
 } from '../dto/create-scheduled-workout.dto';
@@ -684,16 +684,23 @@ export class PlanWriteSupport {
     };
   }
 
-  async createIndependentWorkout(
+  // Both routes append to the athlete's calendar. Keep the original receipt
+  // table and independent request hash so older clients can still retry.
+  private async createWorkoutOnce(
     userId: string,
-    { idempotencyKey, ...dto }: CreateIndependentWorkoutDto,
-    _meta?: CoachEventMeta,
+    idempotencyKey: string | undefined,
+    request:
+      | CreateScheduledWorkoutDto
+      | { planId: string; dto: CreateScheduledWorkoutDto },
+    create: (tx: Prisma.TransactionClient) => Promise<{
+      workout: ReturnType<typeof mapPlanWorkoutRow>;
+    }>,
   ) {
     const fingerprint =
       idempotencyKey &&
       createHash('sha256')
         .update(
-          JSON.stringify(dto, (_, value) =>
+          JSON.stringify(request, (_, value) =>
             value && typeof value === 'object' && !Array.isArray(value)
               ? Object.fromEntries(
                   Object.entries(value).sort(([left], [right]) =>
@@ -704,9 +711,9 @@ export class PlanWriteSupport {
           ),
         )
         .digest('hex');
-    const result = await this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(tx, userId);
       if (idempotencyKey && fingerprint) {
-        await acquireHashtextAdvisoryXactLock(tx, userId);
         const receipt = await tx.independentWorkoutCreation.findUnique({
           where: { userId_key: { userId, key: idempotencyKey } },
         });
@@ -731,11 +738,7 @@ export class PlanWriteSupport {
           return { workout: this.normalizePlanWorkoutRow(row), created: false };
         }
       }
-      const { workout } = await this.createIndependentWorkoutInTransaction(
-        userId,
-        dto,
-        tx,
-      );
+      const { workout } = await create(tx);
       if (idempotencyKey && fingerprint && workout) {
         await tx.independentWorkoutCreation.create({
           data: {
@@ -748,6 +751,19 @@ export class PlanWriteSupport {
       }
       return { workout, created: true };
     });
+  }
+
+  async createIndependentWorkout(
+    userId: string,
+    { idempotencyKey, ...dto }: CreateCalendarWorkoutDto,
+    _meta?: CoachEventMeta,
+  ) {
+    const result = await this.createWorkoutOnce(
+      userId,
+      idempotencyKey,
+      dto,
+      (tx) => this.createIndependentWorkoutLocked(userId, dto, tx),
+    );
     if (result.created && result.workout)
       await this.emitWorkoutsChanged(userId, 'independent_create', [
         result.workout.id,
@@ -861,6 +877,14 @@ export class PlanWriteSupport {
     tx: Prisma.TransactionClient,
   ) {
     await acquireHashtextAdvisoryXactLock(tx, userId);
+    return this.createIndependentWorkoutLocked(userId, dto, tx);
+  }
+
+  private async createIndependentWorkoutLocked(
+    userId: string,
+    dto: CreateScheduledWorkoutDto,
+    tx: Prisma.TransactionClient,
+  ) {
     if (!isCalendarDate(dto.scheduledDate))
       throw new UnprocessableEntityException('Invalid workout date');
     this.assertWorkoutDefinitionPresent(dto);
@@ -1095,14 +1119,12 @@ export class PlanWriteSupport {
   async createPlanWorkout(
     userId: string,
     planId: string,
-    dto: CreateScheduledWorkoutDto,
+    { idempotencyKey, ...dto }: CreateCalendarWorkoutDto,
     meta?: CoachEventMeta,
   ) {
-    this.assertWorkoutDefinitionPresent(dto);
-    const definition = this.resolveWorkoutDefinitionInput(dto);
-
-    const result = await this.prisma.$transaction(async (tx) => {
-      await acquireHashtextAdvisoryXactLock(tx, userId);
+    const create = async (tx: Prisma.TransactionClient) => {
+      this.assertWorkoutDefinitionPresent(dto);
+      const definition = this.resolveWorkoutDefinitionInput(dto);
       const plan = await this.assertPlanOwnership(userId, planId, tx);
       if (plan.status !== 'ACTIVE' && plan.status !== 'PAUSED') {
         throw new BusinessException({
@@ -1201,16 +1223,22 @@ export class PlanWriteSupport {
         },
         tx,
       );
-      return full;
-    });
+      return { workout: this.normalizePlanWorkoutRow(full) };
+    };
 
-    const workout = this.normalizePlanWorkoutRow(result);
-    await this.emitWorkoutsChanged(
+    const { workout, created } = await this.createWorkoutOnce(
       userId,
-      'plan_workout_create',
-      workout?.id ? [workout.id] : [],
-      planId,
+      idempotencyKey,
+      { planId, dto },
+      create,
     );
+    if (created)
+      await this.emitWorkoutsChanged(
+        userId,
+        'plan_workout_create',
+        workout?.id ? [workout.id] : [],
+        planId,
+      );
     return { workout };
   }
 

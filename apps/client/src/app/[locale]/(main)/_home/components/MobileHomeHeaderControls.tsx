@@ -22,6 +22,7 @@ import { MobilePresetSheet } from "./MobilePresetSheet";
 type WorkbenchHook = ReturnType<typeof useHomeWorkbenchConfig>;
 
 type HeaderBridgeSnapshot = {
+  isHydrated: boolean;
   presetId: HomeWorkbenchPresetId;
   presetSheetOpen: boolean;
   onOpenPresets: () => void;
@@ -47,6 +48,7 @@ function createHeaderBridgeStore(
     },
     update: (next) => {
       if (
+        snapshot.isHydrated === next.isHydrated &&
         snapshot.presetId === next.presetId &&
         snapshot.presetSheetOpen === next.presetSheetOpen &&
         snapshot.onOpenPresets === next.onOpenPresets &&
@@ -98,6 +100,7 @@ function MobileHomePresetTrigger({ store }: { store: HeaderBridgeStore }) {
       aria-expanded={snapshot.presetSheetOpen}
       aria-label={label}
       title={label}
+      disabled={!snapshot.isHydrated}
       onClick={snapshot.onOpenPresets}
     >
       <PresetSportIcon presetId={snapshot.presetId} />
@@ -120,6 +123,7 @@ function MobileHomeEditTrigger({ store }: { store: HeaderBridgeStore }) {
       data-mobile-home-edit-trigger="true"
       aria-label={label}
       title={label}
+      disabled={!snapshot.isHydrated}
       onClick={snapshot.onOpenEditor}
     >
       <HugeIcon icon={PreferenceHorizontalIcon} aria-hidden="true" />
@@ -156,6 +160,7 @@ export function MobileHomeHeaderControls({
 
   const [store] = useState(() =>
     createHeaderBridgeStore({
+      isHydrated: workbench.isHydrated,
       presetId: workbench.config.presetId,
       presetSheetOpen: false,
       onOpenPresets: handleOpenPresets,
@@ -165,6 +170,7 @@ export function MobileHomeHeaderControls({
 
   useEffect(() => {
     store.update({
+      isHydrated: workbench.isHydrated,
       presetId: workbench.config.presetId,
       presetSheetOpen,
       onOpenPresets: handleOpenPresets,
@@ -176,6 +182,7 @@ export function MobileHomeHeaderControls({
     presetSheetOpen,
     store,
     workbench.config.presetId,
+    workbench.isHydrated,
   ]);
 
   // Register stable slot components once so preset label updates flow through

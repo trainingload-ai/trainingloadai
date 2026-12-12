@@ -485,7 +485,7 @@ export function MobileViewWorkoutDialog({
                 "aria-labelledby": undefined,
               }
             : {})}
-          className="flex h-[96dvh] max-h-[96dvh] flex-col gap-0 overflow-clip rounded-t-[28px] bg-background p-0 pb-0"
+          className="flex h-[96dvh] max-h-[96dvh] flex-col gap-0 overflow-clip rounded-t-overlay bg-background p-0 pb-0"
         >
           <div
             aria-hidden="true"

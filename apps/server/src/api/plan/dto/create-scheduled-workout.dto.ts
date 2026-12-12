@@ -57,7 +57,7 @@ export class CreateScheduledWorkoutDto {
   blocks?: unknown;
 }
 
-export class CreateIndependentWorkoutDto extends CreateScheduledWorkoutDto {
+export class CreateCalendarWorkoutDto extends CreateScheduledWorkoutDto {
   @IsOptional()
   @IsUUID('4')
   idempotencyKey?: string;

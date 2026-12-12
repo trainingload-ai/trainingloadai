@@ -3,6 +3,7 @@ import {
   buildManualMetricSegments,
   getFitnessMetricType,
   isFitnessMetricKey,
+  metricHistoryWindows,
   isSlowMovingTrendMetricKey,
 } from "./metric-history-chart-model";
 import {
@@ -19,6 +20,22 @@ import {
 import dayjs from "dayjs";
 
 describe("metric history chart model", () => {
+  it("requests two distinct sets of seven ISO weeks across New Year", () => {
+    const range = metricHistoryWindows("weekDistance", 7, "2027-01-01");
+    expect(range.startDate.format("YYYY-MM-DD")).toBe("2026-11-16");
+    expect(range.endDate.format("YYYY-MM-DD")).toBe("2027-01-03");
+    expect(range.comparisonStartDate.format("YYYY-MM-DD")).toBe("2026-09-28");
+    expect(range.comparisonEndDate.format("YYYY-MM-DD")).toBe("2026-11-15");
+    expect(range.comparisonEndDate.valueOf() + 1).toBe(range.startDate.valueOf());
+  });
+
+  it.each(["ctl", "weekPressure"] as const)("keeps %s on daily windows", metric => {
+    const range = metricHistoryWindows(metric, 7, "2027-01-01");
+    expect(range.startDate.format("YYYY-MM-DD")).toBe("2026-12-26");
+    expect(range.endDate.format("YYYY-MM-DD")).toBe("2027-01-01");
+    expect(range.comparisonEndDate.format("YYYY-MM-DD")).toBe("2026-12-25");
+  });
+
   it("routes VO2max, W', D', and AeT through fitness metric timeline mappings", () => {
     expect(isFitnessMetricKey("vo2Max")).toBe(true);
     expect(getFitnessMetricType("vo2Max")).toBe("VO2_MAX");

@@ -88,7 +88,7 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  border-radius: 10px;
+  border-radius: var(--tl-radius-control-lg);
   color: var(--muted-foreground);
   transition: color 120ms ease, background-color 120ms ease;
 }

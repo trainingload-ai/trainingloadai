@@ -88,10 +88,7 @@ export function SummaryMetricChart({
   const [rangeDays, setRangeDays] = React.useState<RangeDays>(defaultRangeDays);
   const rangeDaysNumber = Number(rangeDays);
 
-  const currentEnd = React.useMemo(
-    () => dayjs().endOf("day").toISOString(),
-    [],
-  );
+  const currentEnd = dayjs().endOf("day").toISOString();
 
   const previousEnd = React.useMemo(
     () => dayjs(currentEnd).subtract(rangeDaysNumber, "day").toISOString(),
@@ -162,7 +159,7 @@ export function SummaryMetricChart({
   const rawHasData = mergedData.some(
     (row) => row.current != null || row.previous != null,
   );
-  const retainedMergedData = useRetainedData(mergedData, !rawHasData);
+  const retainedMergedData = useRetainedData(mergedData, isLoading && !rawHasData);
   const displayData =
     isLoading && retainedMergedData.length > 0 ? retainedMergedData : mergedData;
   const hasDisplayData = displayData.some(

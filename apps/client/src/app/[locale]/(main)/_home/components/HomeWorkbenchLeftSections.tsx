@@ -624,7 +624,7 @@ export function HomeWorkbenchSections({
       sections.some((s) => s.widgets.some((w) => w.type === "health_metric")),
     [sections],
   );
-  const healthQuery = useHealthOverview(35);
+  const healthQuery = useHealthOverview(35, undefined, hasAnyHealthWidget);
   const healthCardsByKey = useMemo(() => {
     const cards = buildHealthOverviewCards(healthQuery.data?.days ?? []);
     return new Map(cards.map((card) => [card.key, card]));
@@ -848,9 +848,6 @@ export function HomeWorkbenchSections({
     if (!over || active.id === over.id) return;
     workbench.reorderSections(column, String(active.id), String(over.id));
   };
-
-  // Reference hasAnyHealthWidget to keep lint clean while healthQuery stays cached
-  void hasAnyHealthWidget;
 
   return (
     <div className="@container/home-col flex min-w-0 flex-col gap-3">

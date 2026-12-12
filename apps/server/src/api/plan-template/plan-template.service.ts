@@ -709,10 +709,13 @@ export class PlanTemplateService {
     template: PlanTemplateDefinition,
   ): asserts row is PlanTemplatePreview {
     if (!row) throw new NotFoundException('Plan template preview not found');
+    // A consumed token is a receipt. Publishing a new version must not
+    // turn a successful import with a lost response into another append.
     if (
       row.templateKey !== template.key ||
-      row.templateVersion !== template.version ||
-      row.templateContentHash !== template.contentHash
+      (!row.createdPlanId &&
+        (row.templateVersion !== template.version ||
+          row.templateContentHash !== template.contentHash))
     ) {
       throw new GoneException(
         'Plan template preview is stale; create a new preview',

@@ -38,8 +38,7 @@ import { LinkPlanWorkoutActivityDto } from '../dto/link-plan-workout-activity.dt
 import { UpdatePlanWorkoutStatusDto } from '../dto/update-plan-workout-status.dto';
 import { UpdatePlanWorkoutDto } from '../dto/update-plan-workout.dto';
 import {
-  CreateIndependentWorkoutDto,
-  CreateScheduledWorkoutDto,
+  CreateCalendarWorkoutDto,
   TransitionIndependentWorkoutDraftDto,
   UpdateIndependentWorkoutDto,
 } from '../dto/create-scheduled-workout.dto';
@@ -330,7 +329,7 @@ export class PlanController {
   @Post('workouts/independent')
   async createIndependentWorkout(
     @CurrentUserId() userId: string,
-    @Body() dto: CreateIndependentWorkoutDto,
+    @Body() dto: CreateCalendarWorkoutDto,
   ) {
     return this.planService.createIndependentWorkout(userId, dto);
   }
@@ -414,7 +413,7 @@ export class PlanController {
   async createPlanWorkout(
     @Param('planId') planId: string,
     @CurrentUserId() userId: string,
-    @Body() dto: CreateScheduledWorkoutDto,
+    @Body() dto: CreateCalendarWorkoutDto,
   ) {
     return this.planService.createPlanWorkout(userId, planId, dto);
   }

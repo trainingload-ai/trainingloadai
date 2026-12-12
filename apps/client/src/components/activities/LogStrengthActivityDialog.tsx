@@ -1705,7 +1705,7 @@ export function LogStrengthActivityDialog({
         <DrawerContent
           aria-labelledby={titleId}
           aria-describedby={undefined}
-          className="h-[96dvh] max-h-[96dvh] gap-0 overflow-hidden rounded-t-[28px] bg-background p-0 pb-0"
+          className="h-[96dvh] max-h-[96dvh] gap-0 overflow-hidden rounded-t-overlay bg-background p-0 pb-0"
         >
           <div
             aria-hidden="true"

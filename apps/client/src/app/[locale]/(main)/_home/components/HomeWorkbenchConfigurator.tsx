@@ -98,6 +98,7 @@ export function HomeWorkbenchConfigurator({
           type="button"
           variant="ghost"
           size="compact"
+          disabled={!workbench.isHydrated}
           onClick={workbench.startEditing}
           className={TOOLBAR_GHOST_BUTTON_CLASS_NAME}
         >
@@ -111,6 +112,7 @@ export function HomeWorkbenchConfigurator({
           type="button"
           variant="ghost"
           size="compact"
+          disabled={!workbench.isHydrated}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((prev) => !prev)}

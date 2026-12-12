@@ -92,7 +92,7 @@ export function StrengthSummaryWidget({
   );
   const [days, setDays] = useState<7 | 14 | 30>(7);
   const { data: rawData, isLoading } = useStrengthSummary(days, true);
-  const data = useRetainedData(rawData, !rawData);
+  const data = useRetainedData(rawData, isLoading && !rawData);
   const isInitialLoading = isLoading && !data;
   const isRefetching = isLoading && Boolean(data);
 

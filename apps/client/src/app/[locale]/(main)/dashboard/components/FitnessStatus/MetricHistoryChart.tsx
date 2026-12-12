@@ -17,6 +17,7 @@ import {
   getPmcSportValue,
   getWeeklySummaryQueryKey,
   isFitnessMetricKey,
+  metricHistoryWindows,
   METRIC_HISTORY_CONFIG,
 } from "./metric-history-chart-model";
 import type {
@@ -203,7 +204,7 @@ function useMetricHistoryData({
 
           return series.slice(-Math.max(1, rangeDaysNumber));
         }
-        const end = dayjs().endOf("isoWeek").toISOString();
+        const end = endDate.toISOString();
         const totalWeeks = Math.max(1, rangeDaysNumber);
         const summaryKey = getWeeklySummaryQueryKey(metricKey);
 
@@ -299,22 +300,12 @@ function MetricHistoryChartData({
       : (selectedSportType as unknown as ApiSportType);
 
   const rangeDaysNumber = Number(rangeDays);
-  const endDate = React.useMemo(() => dayjs().endOf("day"), []);
-  const startDate = React.useMemo(
-    () =>
-      dayjs()
-        .subtract(rangeDaysNumber - 1, "day")
-        .startOf("day"),
-    [rangeDaysNumber],
-  );
-  const comparisonEndDate = React.useMemo(
-    () => startDate.subtract(1, "day").endOf("day"),
-    [startDate],
-  );
-  const comparisonStartDate = React.useMemo(
-    () => comparisonEndDate.subtract(rangeDaysNumber - 1, "day").startOf("day"),
-    [comparisonEndDate, rangeDaysNumber],
-  );
+  const today = dayjs().format("YYYY-MM-DD");
+  const { startDate, endDate, comparisonStartDate, comparisonEndDate } =
+    React.useMemo(
+      () => metricHistoryWindows(metricKey, rangeDaysNumber, today),
+      [metricKey, rangeDaysNumber, today],
+    );
 
   const isFitnessMetric = isFitnessMetricKey(metricKey);
 

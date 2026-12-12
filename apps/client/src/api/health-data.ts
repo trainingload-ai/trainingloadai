@@ -34,12 +34,12 @@ export async function getHealthOverview(days = 30, endDate = localDateKey()) {
   );
 }
 
-export function useHealthOverview(days = 30, endDate = localDateKey()) {
+export function useHealthOverview(days = 30, endDate = localDateKey(), enabled = true) {
   const effectiveEndDate = endDate || localDateKey();
   return useSimpleApiQuery(
     ["health-data", "overview", String(days), effectiveEndDate],
     () => getHealthOverview(days, effectiveEndDate),
-    { staleTime: 5 * 60 * 1000 },
+    { enabled, staleTime: 5 * 60 * 1000 },
   );
 }
 

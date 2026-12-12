@@ -141,6 +141,10 @@ function createMockWorkbench(
     customizedPresetIds: new Set<HomeWorkbenchPresetId>(),
     startEditing: vi.fn(),
     selectPreset: vi.fn(),
+    isHydrated: true,
+    settingsUnavailable: false,
+    saveFailed: false,
+    retrySave: vi.fn(),
     previewPreset: vi.fn(),
     resetCurrentPreset: vi.fn(),
     saveEditing: vi.fn(),
@@ -252,6 +256,23 @@ describe("shouldSwitchTabOnSwipe", () => {
 });
 
 describe("MobileHomeHeaderControls", () => {
+  it("enables the mobile preset and edit triggers only once settings arrive", async () => {
+    const header = (isHydrated: boolean) => (
+      <MobileNavigationProvider>
+        <MobileNavigationHeader />
+        <MobileHomeHeaderControls workbench={createMockWorkbench("cycling", { isHydrated })} />
+      </MobileNavigationProvider>
+    );
+    const view = render(header(false));
+    const edit = await screen.findByRole("button", { name: "编辑首页布局" });
+    const presets = screen.getByRole("button", { name: "切换首页预设: 骑行" });
+    expect(edit).toBeDisabled();
+    expect(presets).toBeDisabled();
+    view.rerender(header(true));
+    await waitFor(() => expect(edit).toBeEnabled());
+    expect(presets).toBeEnabled();
+  });
+
   it("renders pure-icon preset trigger and edit trigger in MobileTopBar and syncs preset updates live", async () => {
     function Harness() {
       const [presetId, setPresetId] =

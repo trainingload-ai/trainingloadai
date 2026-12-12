@@ -96,11 +96,14 @@ import { getPlanWorkoutDisplayKind } from "@/components/plan/detail/plan-detail-
 import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useHomeWorkbenchConfig } from "@/hooks/useHomeWorkbenchConfig";
+import { isHomeWidgetQuery } from "./home-widget-queries";
 import { MobileHomeHeaderControls } from "./components/MobileHomeHeaderControls";
 import {
   HomeEditModeContentGuard,
   HomeWorkbenchSections,
 } from "./components/HomeWorkbenchLeftSections";
+import { parseHomeMetricDeepLink } from "./home-metric-deeplink";
+import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
 
 const HomeWorkbenchConfigurator = dynamic(
   () =>
@@ -120,8 +123,6 @@ const DeepAnalyticsWidget = dynamic(
     loading: () => <ChartCardSkeleton variant="area" heightClassName="h-[220px]" />,
   },
 );
-import { parseHomeMetricDeepLink } from "./home-metric-deeplink";
-import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
 
 type TranslateFn = ReturnType<typeof useTranslations>;
 
@@ -1812,6 +1813,21 @@ export default function V2HomePageClient({
   const workbench = useHomeWorkbenchConfig({
     fallbackPreferredSports: sourceData.profile?.preferredSports,
   });
+  const tFitness = useTranslations("dashboard.fitnessStatus");
+  const tError = useTranslations("ErrorBoundary");
+  const { saveFailed, retrySave, settingsUnavailable } = workbench;
+  useEffect(() => {
+    if (!saveFailed && !settingsUnavailable) return;
+    const retrySettings = () => queryClient.refetchQueries({
+      queryKey: queryKeys.user.settings(),
+      exact: true,
+    });
+    const id = toast.error(saveFailed ? tFitness("saveFailed") : tError("loadFailed"), {
+      action: { label: tError("retry"), onClick: saveFailed ? retrySave : retrySettings },
+      duration: Infinity,
+    });
+    return () => { toast.dismiss(id); };
+  }, [queryClient, retrySave, saveFailed, settingsUnavailable, tError, tFitness]);
   const activePlan = sourceData.activePlan;
   const {
     isLoading: isTodayAdviceLoading,
@@ -2075,6 +2091,7 @@ export default function V2HomePageClient({
   const refreshHome = useCallback(
     () =>
       Promise.all([
+        queryClient.invalidateQueries({ predicate: isHomeWidgetQuery }),
         queryClient.invalidateQueries({ queryKey: queryKeys.home.v2() }),
         queryClient.invalidateQueries({
           queryKey: queryKeys.home.recentActivities(),

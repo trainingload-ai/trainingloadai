@@ -453,7 +453,7 @@ describe('PlanTemplateService', () => {
     );
   });
 
-  it('returns an already-created official draft on retry', async () => {
+  it.each([false, true])('returns a consumed preview on retry even after expiry (template changed: %s)', async (changed) => {
     const { service, prisma, plans } = createService();
     prisma.planTemplatePreview.findFirst.mockResolvedValue({
       id: 'preview-1',
@@ -462,8 +462,8 @@ describe('PlanTemplateService', () => {
       userId: 'user-1',
       tokenHash: 'hash',
       templateKey: 'RUN_5K_FIRST',
-      templateVersion: '1.0.1',
-      templateContentHash: service.listPublic('en').templates[0].contentHash,
+      templateVersion: changed ? '1.0.0' : '1.0.1',
+      templateContentHash: changed ? 'previous-content' : service.listPublic('en').templates[0].contentHash,
       variantId: '9-week',
       locale: 'en',
       normalizedInput: {},
@@ -613,6 +613,18 @@ describe('PlanTemplateService', () => {
     await expect(
       service.instantiate('user-1', 'first-5k', 'a'.repeat(43)),
     ).rejects.toBeInstanceOf(GoneException);
+
+    // Deleting the destination sets createdPlanId to null, not consumedAt.
+    const deleted = { ...validRow, consumedAt: new Date(), expiresAt: new Date(Date.now() + 60_000) };
+    tx.planTemplatePreview.findFirst.mockResolvedValue(deleted);
+    tx.planTemplatePreview.findUnique.mockResolvedValue(deleted);
+    await expect(
+      service.instantiate('user-1', 'first-5k', 'a'.repeat(43)),
+    ).rejects.toBeInstanceOf(GoneException);
+    expect(tx.planTemplatePreview.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ consumedAt: null }) }),
+    );
+    expect(plans.appendWorkoutsToPrimaryPlan).not.toHaveBeenCalled();
     expect(plans.createPlan).not.toHaveBeenCalled();
   });
 

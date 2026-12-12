@@ -211,7 +211,7 @@ describe("useHomeWorkbenchConfig", () => {
 
     expect(result.current.config.presetId).toBe("swimming");
     expect(setItemSpy).not.toHaveBeenCalled();
-    expect(mockUpdateUserSetting).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockUpdateUserSetting).toHaveBeenCalledTimes(1));
     expect(mockUpdateUserSetting).toHaveBeenCalledWith(
       "HOME_WORKBENCH_LAYOUT",
       expect.stringContaining('"presetId":"swimming"'),
@@ -223,6 +223,53 @@ describe("useHomeWorkbenchConfig", () => {
     expect(cachedSettings?.HOME_WORKBENCH_LAYOUT).toContain(
       '"presetId":"swimming"',
     );
+  });
+
+  it("never overwrites a saved layout while settings are loading or unavailable", async () => {
+    const request = Promise.withResolvers<Record<string, string>>();
+    mockGetUserSettings.mockReturnValueOnce(request.promise);
+    mockGetUserProfile.mockResolvedValue({ preferredSports: ["RUN"] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => useHomeWorkbenchConfig(), { wrapper: createWrapper(client) });
+    expect(result.current.isHydrated).toBe(false);
+    act(() => result.current.startEditing());
+    expect(result.current.isEditing).toBe(false);
+    act(() => result.current.selectPreset("cycling"));
+    request.reject(new Error("offline"));
+    await waitFor(() => expect(result.current.settingsUnavailable).toBe(true));
+    act(() => result.current.resetCurrentPreset());
+    expect(mockUpdateUserSetting).not.toHaveBeenCalled();
+    const saved = JSON.stringify(buildHomeWorkbenchPreset("swimming", "zh"));
+    mockGetUserSettings.mockResolvedValueOnce({ HOME_WORKBENCH_LAYOUT: saved });
+    await client.refetchQueries({ queryKey: queryKeys.user.settings() });
+    await waitFor(() => expect(result.current.isHydrated).toBe(true));
+    expect(result.current.config.presetId).toBe("swimming");
+  });
+
+  it("queues rapid preset changes, preserves confirmed cache on failure and can retry", async () => {
+    mockGetUserSettings.mockResolvedValue({ THEME: "dark" });
+    mockGetUserProfile.mockResolvedValue({ preferredSports: ["RUN"] });
+    const first = Promise.withResolvers<void>();
+    mockUpdateUserSetting.mockReturnValueOnce(first.promise).mockRejectedValueOnce(new Error("offline"));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => useHomeWorkbenchConfig(), { wrapper: createWrapper(client) });
+    const key = queryKeys.user.settings();
+    await waitFor(() => expect(client.getQueryData(key)).toEqual({ THEME: "dark" }));
+    act(() => result.current.selectPreset("cycling"));
+    await waitFor(() => expect(mockUpdateUserSetting).toHaveBeenCalledTimes(1));
+    act(() => result.current.selectPreset("swimming"));
+    expect(result.current.config.presetId).toBe("swimming");
+    expect(mockUpdateUserSetting).toHaveBeenCalledTimes(1);
+    first.resolve();
+    await waitFor(() => expect(result.current.saveFailed).toBe(true));
+    expect(result.current.config.presetId).toBe("swimming");
+    expect(client.getQueryData(key)).toMatchObject({
+      THEME: "dark", HOME_WORKBENCH_LAYOUT: expect.stringContaining('"presetId":"cycling"'),
+    });
+    act(() => result.current.retrySave());
+    await waitFor(() => expect(client.getQueryData(key)).toMatchObject({
+      THEME: "dark", HOME_WORKBENCH_LAYOUT: expect.stringContaining('"presetId":"swimming"'),
+    }));
   });
 
   it("isolates accounts cleanly after queryClient.clear() with zero cross-account contamination", async () => {

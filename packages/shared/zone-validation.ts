@@ -445,3 +445,148 @@ export function createDefaultZoneTemplate(args: {
     { name: 'Z5', min: 210, max: 260 },
   ];
 }
+
+/**
+ * Converts or resets zones when switching benchmarks (especially CUSTOM <-> percentage)
+ * so absolute seconds/watts/bpm are never submitted directly as percentages.
+ */
+export function convertZonesOnBenchmarkSwitch<
+  T extends { name: string; min: number; max: number; id?: string; color?: string },
+>(args: {
+  zones: T[];
+  fromBenchmark: string;
+  toBenchmark: string;
+  fromBenchmarkVal?: number;
+  toBenchmarkVal?: number;
+  restingHeartRate?: number;
+  zoneType: string;
+  sportType: string;
+}): { zones: T[]; mode: "kept" | "converted" | "template" } {
+  const fromIsCustom = args.fromBenchmark === "CUSTOM";
+  const toIsCustom = args.toBenchmark === "CUSTOM";
+
+  const buildTemplate = (): T[] =>
+    createDefaultZoneTemplate({
+      zoneType: args.zoneType,
+      benchmark: args.toBenchmark,
+      sportType: args.sportType,
+      benchmarkVal: args.toBenchmarkVal,
+      restingHeartRate: args.restingHeartRate,
+    }).map((row, index) => ({
+      ...(args.zones[index] ?? ({} as T)),
+      name: row.name,
+      min: row.min,
+      max: row.max,
+      id: args.zones[index]?.id ?? String(index + 1),
+    })) as T[];
+
+  // Switching between two percentage benchmarks: keep if valid, otherwise reset to template.
+  if (!fromIsCustom && !toIsCustom) {
+    const check = validateZoneSettingInput({
+      sportType: args.sportType,
+      zoneType: args.zoneType,
+      benchmark: args.toBenchmark,
+      zones: args.zones,
+    });
+    if (check.valid && args.zones.length > 0) {
+      return { zones: args.zones, mode: "kept" };
+    }
+    return { zones: buildTemplate(), mode: "template" };
+  }
+
+  // CUSTOM -> percentage benchmark
+  if (fromIsCustom && !toIsCustom) {
+    const targetVal = args.toBenchmarkVal ?? 0;
+    if (targetVal > 0 && args.zones.length > 0) {
+      const converted = args.zones.map((z) => {
+        if (args.zoneType === "PACE") {
+          if (args.sportType === "CYCLING") {
+            const pMin = Math.round(((z.min / 3.6) / targetVal) * 100);
+            const pMax = Math.round(((z.max / 3.6) / targetVal) * 100);
+            return { ...z, min: Math.min(pMin, pMax), max: Math.max(pMin, pMax) };
+          }
+          const scale = args.sportType === "SWIM" ? 100 : 1000;
+          const pA = z.max > 0 ? Math.round(((scale / z.max) / targetVal) * 100) : 0;
+          const pB = z.min > 0 ? Math.round(((scale / z.min) / targetVal) * 100) : 0;
+          return { ...z, min: Math.min(pA, pB), max: Math.max(pA, pB) };
+        }
+        if (
+          args.zoneType === "HEART_RATE" &&
+          args.toBenchmark === "HRR" &&
+          args.restingHeartRate
+        ) {
+          const pMin = Math.round(((z.min - args.restingHeartRate) / targetVal) * 100);
+          const pMax = Math.round(((z.max - args.restingHeartRate) / targetVal) * 100);
+          return { ...z, min: Math.min(pMin, pMax), max: Math.max(pMin, pMax) };
+        }
+        const pMin = Math.round((z.min / targetVal) * 100);
+        const pMax = Math.round((z.max / targetVal) * 100);
+        return { ...z, min: Math.min(pMin, pMax), max: Math.max(pMin, pMax) };
+      });
+      const check = validateZoneSettingInput({
+        sportType: args.sportType,
+        zoneType: args.zoneType,
+        benchmark: args.toBenchmark,
+        zones: converted,
+      });
+      if (check.valid) {
+        return { zones: converted, mode: "converted" };
+      }
+    }
+    return { zones: buildTemplate(), mode: "template" };
+  }
+
+  // Percentage benchmark -> CUSTOM
+  if (!fromIsCustom && toIsCustom) {
+    const sourceVal = args.fromBenchmarkVal ?? 0;
+    const sourceCheck = validateZoneSettingInput({
+      sportType: args.sportType,
+      zoneType: args.zoneType,
+      benchmark: args.fromBenchmark,
+      zones: args.zones,
+    });
+    if (sourceVal > 0 && sourceCheck.valid && args.zones.length > 0) {
+      const converted = args.zones.map((z) => {
+        if (args.zoneType === "PACE") {
+          if (args.sportType === "CYCLING") {
+            const vMin = Math.round(sourceVal * (z.min / 100) * 3.6);
+            const vMax = Math.round(sourceVal * (z.max / 100) * 3.6);
+            return { ...z, min: Math.min(vMin, vMax), max: Math.max(vMin, vMax) };
+          }
+          const scale = args.sportType === "SWIM" ? 100 : 1000;
+          const fast = z.max > 0 ? Math.round(scale / (sourceVal * (z.max / 100))) : 0;
+          const slow = z.min > 0 ? Math.round(scale / (sourceVal * (z.min / 100))) : 0;
+          return { ...z, min: Math.min(fast, slow), max: Math.max(fast, slow) };
+        }
+        if (
+          args.zoneType === "HEART_RATE" &&
+          args.fromBenchmark === "HRR" &&
+          args.restingHeartRate
+        ) {
+          return {
+            ...z,
+            min: Math.round(args.restingHeartRate + (sourceVal * z.min) / 100),
+            max: Math.round(args.restingHeartRate + (sourceVal * z.max) / 100),
+          };
+        }
+        return {
+          ...z,
+          min: Math.round((sourceVal * z.min) / 100),
+          max: Math.round((sourceVal * z.max) / 100),
+        };
+      });
+      const check = validateZoneSettingInput({
+        sportType: args.sportType,
+        zoneType: args.zoneType,
+        benchmark: "CUSTOM",
+        zones: converted,
+      });
+      if (check.valid) {
+        return { zones: converted, mode: "converted" };
+      }
+    }
+    return { zones: buildTemplate(), mode: "template" };
+  }
+
+  return { zones: args.zones, mode: "kept" };
+}
