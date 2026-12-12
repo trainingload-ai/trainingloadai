@@ -126,6 +126,25 @@ describe("locale proxy", () => {
     }
   });
 
+  it("serves the English 1:45 half marathon pace chart directly with HTTP 200 despite a non-EN NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/pace-charts/half-marathon/1-45",
+      );
+    }
+  });
+
   it("serves the English 2-hour half marathon pace chart despite a saved language preference", () => {
     const response = proxy(
       new NextRequest(

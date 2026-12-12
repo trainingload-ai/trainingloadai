@@ -46,6 +46,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/pace-charts/15k",
   "/pace-charts/10-miles",
   "/pace-charts/half-marathon",
+  "/pace-charts/half-marathon/1-45",
   "/pace-charts/half-marathon/2-00",
   "/pace-charts/marathon",
   "/pace-charts/marathon/3-00",

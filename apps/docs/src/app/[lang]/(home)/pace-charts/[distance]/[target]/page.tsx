@@ -396,6 +396,14 @@ export default async function RaceTargetPacePage({
 
     const relatedLinks: Array<readonly [string, string]> = [
       ["/pace-charts/marathon", t("ui.relatedSection.links.marathonChart")],
+      ...(cfg.slug === "3-45"
+        ? ([
+            [
+              "/pace-charts/half-marathon/1-45",
+              t("ui.relatedSection.links.halfMarathon145"),
+            ],
+          ] as const)
+        : []),
       ...(cfg.slug === "4-00"
         ? ([
             [

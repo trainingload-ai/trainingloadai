@@ -360,13 +360,14 @@ export default async function RunningTimesHalfMarathonPage({
                 <tbody>
                   {milestoneRows.map((row) => {
                     const copy = milestoneRowsCopy[row.id];
-                    const isSub200 = row.id === "sub200";
-                    const splitsHref = isSub200
-                      ? "/pace-charts/half-marathon/2-00"
-                      : "/pace-charts/half-marathon";
-                    const linkLabel = isSub200
-                      ? tDistance("milestonesSection.sub200SplitsLinkLabel")
-                      : tDistance("milestonesSection.splitsLinkLabel");
+                    const splitsHref =
+                      row.splitsHref ?? "/pace-charts/half-marathon";
+                    const linkLabel =
+                      row.id === "sub200"
+                        ? tDistance("milestonesSection.sub200SplitsLinkLabel")
+                        : row.id === "sub145"
+                          ? tDistance("milestonesSection.sub145SplitsLinkLabel")
+                          : tDistance("milestonesSection.splitsLinkLabel");
                     return (
                       <tr key={row.id} data-milestone-row={row.id}>
                         <th scope="row">{copy.label}</th>

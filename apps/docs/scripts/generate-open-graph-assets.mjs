@@ -425,6 +425,17 @@ const assets = {
     preview: "pace",
     tabs: ["EVEN", "NEG SPLIT", "BAND"],
   },
+  "1-45-half-marathon-pace-chart": {
+    kicker: "HALF MARATHON GOAL",
+    title: ["1:45 Half", "Marathon Pace"],
+    description: "8:00.6/mi & 4:58.6/km splits, VDOT ~42.5 & wristband",
+    screenTitle: "1:45 half marathon splits",
+    metric: "8:00.6",
+    unit: "/MILE",
+    detail: "4:58.6 /km · 10K 49:46 · VDOT ~42.5",
+    preview: "pace",
+    tabs: ["EVEN", "NEG SPLIT", "BAND"],
+  },
   "2-hour-half-marathon-pace-chart": {
     kicker: "HALF MARATHON GOAL",
     title: ["2-Hour Half", "Marathon Pace"],

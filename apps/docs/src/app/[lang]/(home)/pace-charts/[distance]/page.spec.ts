@@ -27,6 +27,22 @@ describe("pace chart route validation", () => {
     expect(html).toContain(">2:00:00</a>");
   });
 
+  it("links the 1:45:00 half marathon row to /pace-charts/half-marathon/1-45 on English only and never emits non-EN /pace-charts/half-marathon/1-45 links", async () => {
+    const enElement = await Page({
+      params: Promise.resolve({ lang: "en", distance: "half-marathon" }),
+    });
+    const enHtml = renderToStaticMarkup(enElement);
+    expect(enHtml).toContain('href="/pace-charts/half-marathon/1-45"');
+    expect(enHtml).toContain(">1:45:00</a>");
+
+    const zhElement = await Page({
+      params: Promise.resolve({ lang: "zh", distance: "half-marathon" }),
+    });
+    const zhHtml = renderToStaticMarkup(zhElement);
+    expect(zhHtml).not.toContain("/zh/pace-charts/half-marathon/1-45");
+    expect(zhHtml).not.toContain('href="/pace-charts/half-marathon/1-45"');
+  });
+
   it("renders a reciprocal link to /running-times/5k on English /pace-charts/5k and never emits non-EN prefixed /running-times/5k links", async () => {
     const enElement = await Page({
       params: Promise.resolve({ lang: "en", distance: "5k" }),

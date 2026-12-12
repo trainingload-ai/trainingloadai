@@ -178,6 +178,9 @@ describe("sitemap", () => {
     }
 
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(
+      "/pace-charts/half-marathon/1-45",
+    );
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(
       "/pace-charts/half-marathon/2-00",
     );
 
@@ -189,6 +192,23 @@ describe("sitemap", () => {
         );
       }
     }
+
+    const halfMarathon145 = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+    );
+    expect(halfMarathon145).toBeDefined();
+    expect(halfMarathon145?.priority).toBe(0.8);
+    expect(halfMarathon145?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+      "x-default": "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/pace-charts/half-marathon/1-45"),
+      ),
+    ).toBe(false);
 
     const marathon345 = entries.find(
       (entry) =>
