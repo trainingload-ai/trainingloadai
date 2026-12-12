@@ -29,7 +29,6 @@ const TITLES: Record<string, string> = {
   pace: "pace",
   notifications: "notifications",
   usage: "usage",
-  analysis: "analysis",
   account: "account",
   settings: "settings",
   competitions: "competitions",

@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { TodayAdviceCardSkeleton } from "@/components/charts/ChartSkeleton";
 import { AiDataConsentDialog } from "@/components/ai-consent/AiDataConsentDialog";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { HomeAccessExtension } from "@deployment/managed-ui";
 import { ApiFetchError } from "@/lib/api-error";
@@ -38,6 +39,50 @@ const EPHEMERAL_FALLBACK_REASONS = new Set([
   "GENERATION_IN_PROGRESS",
   "RETRY_COOLDOWN",
 ]);
+
+export const TODAY_SUGGESTION_PRESENTED_STORAGE_PREFIX =
+  "tl:today-suggestion-presented:";
+
+export function buildTodaySuggestionPresentedKey(args: {
+  userId?: string | null;
+  suggestionId: string;
+  generationToken?: string | null;
+}): string {
+  const userPart = args.userId?.trim() || "anonymous";
+  const suggestionPart = args.suggestionId.trim();
+  const tokenPart = args.generationToken?.trim();
+  const suffix = tokenPart
+    ? `${userPart}:${suggestionPart}:${tokenPart}`
+    : `${userPart}:${suggestionPart}`;
+  return `${TODAY_SUGGESTION_PRESENTED_STORAGE_PREFIX}${suffix}`;
+}
+
+function hasRecordedPresentedInSession(storageKey: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(storageKey) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markRecordedPresentedInSession(storageKey: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(storageKey, "1");
+  } catch {
+    // Ignore storage quota/privacy-mode errors and rely on in-memory dedup.
+  }
+}
+
+function unmarkRecordedPresentedInSession(storageKey: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(storageKey);
+  } catch {
+    // Ignore storage errors when sessionStorage is unavailable.
+  }
+}
 
 function canRecordSuggestionInteraction(
   details: AiTodaySuggestionResponse | null,
@@ -94,6 +139,9 @@ export function HomeSuggestionCardStack({
   const tShared = useTranslations("SharedUI");
   const format = useFormatter();
   const publicDemo = usePublicDemo();
+  const viewerSession = useViewerSession();
+  const viewerSessionPending = Boolean(viewerSession.isPending);
+  const viewerUserId = viewerSession.data?.user?.id ?? null;
   const coachPanel = useCoachPanel();
   const queryClient = useQueryClient();
   const presented = useRef(new Set<string>());
@@ -136,12 +184,25 @@ export function HomeSuggestionCardStack({
       !canRecordInteractions ||
       !details ||
       publicDemo.active ||
-      presented.current.has(details.suggestionId) ||
+      viewerSessionPending ||
       !canRecordSuggestionInteraction(details)
     ) {
       return;
     }
-    presented.current.add(details.suggestionId);
+    const dedupKey = buildTodaySuggestionPresentedKey({
+      userId: viewerUserId,
+      suggestionId: details.suggestionId,
+      generationToken: details.generationToken,
+    });
+    if (
+      presented.current.has(dedupKey) ||
+      hasRecordedPresentedInSession(dedupKey)
+    ) {
+      presented.current.add(dedupKey);
+      return;
+    }
+    presented.current.add(dedupKey);
+    markRecordedPresentedInSession(dedupKey);
     void recordTodaySuggestionInteraction(details.suggestionId, {
       kind: "PRESENTED",
     }).catch((error) => {
@@ -151,9 +212,17 @@ export function HomeSuggestionCardStack({
         });
         return;
       }
-      presented.current.delete(details.suggestionId);
+      presented.current.delete(dedupKey);
+      unmarkRecordedPresentedInSession(dedupKey);
     });
-  }, [canRecordInteractions, details, publicDemo.active, queryClient]);
+  }, [
+    canRecordInteractions,
+    details,
+    publicDemo.active,
+    queryClient,
+    viewerSessionPending,
+    viewerUserId,
+  ]);
 
   useEffect(() => {
     recordPresented();

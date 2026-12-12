@@ -1326,48 +1326,6 @@
       }
     }
   },
-  "AnalysisHubPage": {
-    "eyebrow": "ツール",
-    "title": "トレーニングツール",
-    "description": "累積進捗、負荷トレンド、パフォーマンス確認のための分析ツールをまとめたワークスペースです。",
-    "soon": "近日公開",
-    "searchPlaceholder": "ツールを検索",
-    "noResults": "一致するツールがありません",
-    "groups": {
-      "training": "トレーニング量と負荷",
-      "performance": "パフォーマンスと指標"
-    },
-    "tools": {
-      "progression": {
-        "title": "進捗",
-        "description": "月別または年別に距離、時間、活動数、負荷の累積曲線を比較します。"
-      },
-      "activityStats": {
-        "title": "アクティビティ統計",
-        "description": "トレーニング量、頻度、長期的な活動分布を確認します。"
-      },
-      "pmc": {
-        "title": "PMC 負荷",
-        "description": "Fitness、Fatigue、Form、日別トレーニング負荷の推移を確認します。"
-      },
-      "bestDistance": {
-        "title": "ベスト距離",
-        "description": "距離別のベスト記録と最近の変化を確認します。"
-      },
-      "heartRate": {
-        "title": "心拍数",
-        "description": "トレンド、ゾーン、負荷関連指標"
-      },
-      "power": {
-        "title": "パワー",
-        "description": "パワーカーブ、ゾーン、主要パワー指標"
-      },
-      "pace": {
-        "title": "ペース",
-        "description": "トレンド、スプリット、ゾーン分布"
-      }
-    }
-  },
   "ActivitiesPage": {
     "title": "Trainingload.ai · アクティビティ"
   },

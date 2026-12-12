@@ -71,6 +71,10 @@ import { UserService } from '../user/user.service';
 import { UserTimezoneInitializerService } from '@/timezone/user-timezone-initializer.service';
 import { resolveEffectiveActivityVo2Max } from '@/analyze/vo2max/vo2max-source';
 import { LoadReadoutService } from './load-readout.service';
+import {
+  computePolylineBoundsAndCenter,
+  MAX_OVERVIEW_POLYLINE_POINTS,
+} from '@/utils/activity-polyline.util';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { createActivityInputReplayJob } from '@/analyze/activity-recompute-job.writer';
 import { StorageObjectGarbageCollectorService } from '@/sensor/parquet-garbage-collector.service';
@@ -1148,8 +1152,28 @@ export class ActivityService {
     center?: [number, number];
   }> {
     try {
-      // 构建查询条件
-      const where: Prisma.ActivityWhereInput = readyActivityWhere({ userId });
+      // Only select activities that can actually produce a GPS route so indoor
+      // or strength workouts never consume `take` slots or trigger cold Parquet
+      // scans on every request.
+      const baseWhere = readyActivityWhere({ userId });
+      const existingAnd = Array.isArray(baseWhere.AND)
+        ? baseWhere.AND
+        : baseWhere.AND
+          ? [baseWhere.AND]
+          : [];
+      const where: Prisma.ActivityWhereInput = {
+        ...baseWhere,
+        AND: [
+          ...existingAnd,
+          {
+            OR: [
+              { startLat: { not: null }, startLng: { not: null } },
+              { polylineSegments: { some: {} } },
+              { polyline: { isNot: null } },
+            ],
+          },
+        ],
+      };
 
       if (filters?.sportType && isSportType(filters.sportType)) {
         where.sportType = filters.sportType;
@@ -1167,12 +1191,13 @@ export class ActivityService {
         }
       }
 
-      // 查询活动数据
+      // Project only the minimal columns needed for batched polyline lookup.
       const activities = await this.prisma.activity.findMany({
         where,
         orderBy: { startTime: 'desc' },
         ...(filters?.take ? { take: filters.take } : {}),
         select: {
+          id: true,
           hashId: true,
           elapsedTime: true,
           startTime: true,
@@ -1182,29 +1207,36 @@ export class ActivityService {
       if (activities.length === 0) {
         return { maps: [] };
       }
-      // 依赖单活动层生成逻辑，聚合所有活动的图层
-      const results = await Promise.all(
-        activities.map((a) => {
-          const sampling = this.computeSamplingPercentage(a.elapsedTime ?? 0);
-          return this.mapDerivation.getActivityLayerByHash(a.hashId, sampling, {
-            userId,
-            readOnly: filters?.readOnly,
-          });
-        }),
+
+      const maxElapsedTime = activities.reduce(
+        (max, activity) => Math.max(max, activity.elapsedTime ?? 0),
+        0,
       );
-      // 取出
+      const batchSampling = this.computeSamplingPercentage(maxElapsedTime);
+      const batchMaps = await this.mapDerivation.getActivitiesLayersBatch(
+        activities.map((activity) => ({
+          id: activity.id,
+          hashId: activity.hashId,
+          userId,
+          elapsedTime: activity.elapsedTime,
+        })),
+        {
+          readOnly: filters?.readOnly,
+          maxPointsPerPolyline: MAX_OVERVIEW_POLYLINE_POINTS,
+          samplingPercentage: batchSampling,
+        },
+      );
+
       const startTimeByHashId = new Map<string, string | undefined>(
         activities.map((a) => [
           a.hashId,
           a.startTime ? a.startTime.toISOString() : undefined,
         ]),
       );
-      const maps = results
-        .flatMap((r) => r.maps)
-        .map((m) => ({
-          ...m,
-          startTime: startTimeByHashId.get(m.hashId),
-        }));
+      const maps = batchMaps.map((m) => ({
+        ...m,
+        startTime: startTimeByHashId.get(m.hashId),
+      }));
       const { bounds, center } = await this.computeBoundsAndCenter(maps);
 
       return { maps, bounds, center };
@@ -1231,37 +1263,8 @@ export class ActivityService {
     bounds?: [[number, number], [number, number]];
     center?: [number, number];
   }> {
-    // Mapbox polyline 解码为 [lat,lng]，但前端地图 center 需要 [lng,lat]。
     try {
-      if (!maps || maps.length === 0) {
-        return {};
-      }
-
-      const polyline = await import('@mapbox/polyline');
-      const { getBounds } = await import('geolib');
-
-      const coordsAll: Array<{ latitude: number; longitude: number }> = [];
-      for (const m of maps) {
-        const coords = polyline.decode(m.polyline); // [lat, lng][]
-        for (const c of coords) {
-          coordsAll.push({ latitude: c[0], longitude: c[1] });
-        }
-      }
-
-      const b = getBounds(coordsAll);
-      if (!b) {
-        return {};
-      }
-
-      const bounds: [[number, number], [number, number]] = [
-        [b.minLat, b.minLng],
-        [b.maxLat, b.maxLng],
-      ];
-      const centerLng = (b.minLng + b.maxLng) / 2;
-      const centerLat = (b.minLat + b.maxLat) / 2;
-      const center: [number, number] = [centerLng, centerLat]; // [lng, lat]
-
-      return { bounds, center };
+      return computePolylineBoundsAndCenter(maps);
     } catch (e) {
       this.logger.error(
         `[计算边界与中心点] 失败：${

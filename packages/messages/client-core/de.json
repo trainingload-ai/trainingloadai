@@ -1327,48 +1327,6 @@
       }
     }
   },
-  "AnalysisHubPage": {
-    "eyebrow": "Werkzeuge",
-    "title": "Trainingstools",
-    "description": "Ein fokussierter Arbeitsbereich für Trainingsanalysetools, vom kumulativen Fortschritt und Belastungstrends bis hin zur Leistungsüberprüfung.",
-    "soon": "Bald",
-    "searchPlaceholder": "Suchwerkzeuge",
-    "noResults": "Keine Werkzeuge gefunden",
-    "groups": {
-      "training": "Trainingsvolumen und Belastung",
-      "performance": "Leistung und Kennzahlen"
-    },
-    "tools": {
-      "progression": {
-        "title": "Progression",
-        "description": "Vergleichen Sie die kumulative Distanz, Dauer, Aktivitäten und Belastung pro Monat oder Jahr."
-      },
-      "activityStats": {
-        "title": "Aktivitätsstatistiken",
-        "description": "Überprüfen Sie Trainingsvolumen, Häufigkeit und langfristige Aktivitätsverteilung."
-      },
-      "pmc": {
-        "title": "PMC-Last",
-        "description": "Verfolgen Sie Trends zu Fitness, Müdigkeit, Form und täglicher Trainingsbelastung."
-      },
-      "bestDistance": {
-        "title": "Beste Distanz",
-        "description": "Überprüfen Sie die besten Bemühungen über Entfernungen hinweg und die jüngsten Änderungen."
-      },
-      "heartRate": {
-        "title": "Herzfrequenz",
-        "description": "Trends, Zonen und lastbezogene Metriken"
-      },
-      "power": {
-        "title": "Leistung",
-        "description": "Leistungskurve, Zonen und wichtige Leistungsmetriken"
-      },
-      "pace": {
-        "title": "Tempo",
-        "description": "Trends, Aufteilungen und Zonenverteilung"
-      }
-    }
-  },
   "ActivitiesPage": {
     "title": "Trainingload.ai · Aktivitäten"
   },

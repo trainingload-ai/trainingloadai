@@ -167,6 +167,7 @@ function mockViewport(mobile: boolean) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.sessionStorage.clear();
   mocks.useRealCoachPanel = false;
   mocks.publicDemo.active = false;
   mockViewport(false);
@@ -724,5 +725,137 @@ describe("HomeSuggestionCardStack", () => {
 
     expect(await screen.findByTestId("home-ai-consent-dialog")).toBeVisible();
     expect(mocks.openPanel).not.toHaveBeenCalled();
+  });
+
+  it("deduplicates PRESENTED across remounts in sessionStorage while still recording active interactions and new generationTokens", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+
+    const first = render(
+      <QueryClientProvider client={queryClient}>
+        <HomeSuggestionCardStack
+          suggestion={{
+            ...suggestion,
+            details: adviceDetails({
+              suggestionId: "suggestion-dedup-1",
+              generationToken: "gen-token-a",
+            }),
+          }}
+        />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(1);
+    });
+    expect(mocks.recordSuggestionInteraction).toHaveBeenLastCalledWith(
+      "suggestion-dedup-1",
+      { kind: "PRESENTED" },
+    );
+
+    // Unmount and remount (simulating navigating away and back to Home in the same session)
+    first.unmount();
+    const second = render(
+      <QueryClientProvider client={queryClient}>
+        <HomeSuggestionCardStack
+          suggestion={{
+            ...suggestion,
+            details: adviceDetails({
+              suggestionId: "suggestion-dedup-1",
+              generationToken: "gen-token-a",
+            }),
+          }}
+        />
+      </QueryClientProvider>,
+    );
+
+    // Must not re-send PRESENTED for the same user + suggestion + generationToken
+    expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(1);
+
+    // Active click interactions must never be suppressed by PRESENTED deduplication
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "todaySuggestionActions.askTrainingloadAi",
+      }),
+    );
+    await waitFor(() => {
+      expect(mocks.recordSuggestionInteraction).toHaveBeenCalledWith(
+        "suggestion-dedup-1",
+        { kind: "INTENT_SELECTED", intentType: "ASK_COACH" },
+      );
+    });
+
+    // A new generationToken for the same suggestionId must record PRESENTED again
+    second.rerender(
+      <QueryClientProvider client={queryClient}>
+        <HomeSuggestionCardStack
+          suggestion={{
+            ...suggestion,
+            details: adviceDetails({
+              suggestionId: "suggestion-dedup-1",
+              generationToken: "gen-token-b",
+            }),
+          }}
+        />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(3);
+    });
+    expect(mocks.recordSuggestionInteraction).toHaveBeenLastCalledWith(
+      "suggestion-dedup-1",
+      { kind: "PRESENTED" },
+    );
+  });
+
+  it("falls back gracefully when sessionStorage throws in privacy mode", async () => {
+    const getItemSpy = vi
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementation(() => {
+        throw new Error("SecurityError: sessionStorage unavailable");
+      });
+    const setItemSpy = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("SecurityError: sessionStorage unavailable");
+      });
+
+    try {
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+      });
+
+      const { rerender } = render(
+        <QueryClientProvider client={queryClient}>
+          <HomeSuggestionCardStack
+            suggestion={{
+              ...suggestion,
+              details: adviceDetails({ suggestionId: "privacy-mode-1" }),
+            }}
+          />
+        </QueryClientProvider>,
+      );
+
+      await waitFor(() => {
+        expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(1);
+      });
+
+      rerender(
+        <QueryClientProvider client={queryClient}>
+          <HomeSuggestionCardStack
+            suggestion={{
+              ...suggestion,
+              details: adviceDetails({ suggestionId: "privacy-mode-1" }),
+            }}
+          />
+        </QueryClientProvider>,
+      );
+      expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(1);
+    } finally {
+      getItemSpy.mockRestore();
+      setItemSpy.mockRestore();
+    }
   });
 });

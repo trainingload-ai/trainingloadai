@@ -1327,48 +1327,6 @@
       }
     }
   },
-  "AnalysisHubPage": {
-    "eyebrow": "Ferramentas",
-    "title": "Ferramentas de treinamento",
-    "description": "Um espaço de trabalho focado em ferramentas de análise de treinamento, desde progresso cumulativo e tendências de carga até análise de desempenho.",
-    "soon": "Breve",
-    "searchPlaceholder": "Ferramentas de pesquisa",
-    "noResults": "Nenhuma ferramenta encontrada",
-    "groups": {
-      "training": "Volume e carga de treinamento",
-      "performance": "Desempenho e métricas"
-    },
-    "tools": {
-      "progression": {
-        "title": "Progressão",
-        "description": "Compare distância acumulada, duração, atividades e carga por mês ou ano."
-      },
-      "activityStats": {
-        "title": "Estatísticas de atividades",
-        "description": "Revise o volume de treinamento, a frequência e a distribuição das atividades de longo prazo."
-      },
-      "pmc": {
-        "title": "Carga PMC",
-        "description": "Acompanhe as tendências de condicionamento físico, fadiga, forma e carga de treinamento diário."
-      },
-      "bestDistance": {
-        "title": "Melhor Distância",
-        "description": "Revise os melhores esforços em distâncias e mudanças recentes."
-      },
-      "heartRate": {
-        "title": "Frequência cardíaca",
-        "description": "Tendências, zonas e métricas relacionadas à carga"
-      },
-      "power": {
-        "title": "Poder",
-        "description": "Curva de potência, zonas e principais métricas de potência"
-      },
-      "pace": {
-        "title": "Ritmo",
-        "description": "Tendências, divisões e distribuição de zonas"
-      }
-    }
-  },
   "ActivitiesPage": {
     "title": "Trainingload.ai · Atividades"
   },

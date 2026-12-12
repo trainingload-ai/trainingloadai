@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import { CoachV2AssistantCards } from "./coach-assistant-cards";
 import { CoachThreadReceiptsProvider } from "./coach-thread-receipts";
@@ -57,16 +58,21 @@ const tool = {
   input: prompt,
 };
 function renderCards() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   return render(
-    <NextIntlClientProvider
-      locale="zh"
-      messages={zhMessages}
-      timeZone="Asia/Shanghai"
-    >
-      <CoachThreadReceiptsProvider>
-        <CoachV2AssistantCards toolsOverride={[tool]} />
-      </CoachThreadReceiptsProvider>
-    </NextIntlClientProvider>,
+    <QueryClientProvider client={queryClient}>
+      <NextIntlClientProvider
+        locale="zh"
+        messages={zhMessages}
+        timeZone="Asia/Shanghai"
+      >
+        <CoachThreadReceiptsProvider>
+          <CoachV2AssistantCards toolsOverride={[tool]} />
+        </CoachThreadReceiptsProvider>
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
   );
 }
 

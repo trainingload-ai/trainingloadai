@@ -65,6 +65,7 @@ export type AiTodaySuggestionContext = {
 };
 
 export type AiTodaySuggestionResponse = TodaySuggestionV2 & {
+  generationToken?: string | null;
   summary: string;
   tags: string[];
   source: "fallback" | "cache" | "generated";

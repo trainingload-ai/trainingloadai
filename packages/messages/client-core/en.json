@@ -1584,48 +1584,6 @@
       }
     }
   },
-  "AnalysisHubPage": {
-    "eyebrow": "Tools",
-    "title": "Training Tools",
-    "description": "A focused workspace for training analysis tools, from cumulative progress and load trends to performance review.",
-    "soon": "Soon",
-    "searchPlaceholder": "Search tools",
-    "noResults": "No tools found",
-    "groups": {
-      "training": "Training volume and load",
-      "performance": "Performance and metrics"
-    },
-    "tools": {
-      "progression": {
-        "title": "Progression",
-        "description": "Compare cumulative distance, duration, activities, and load by month or year."
-      },
-      "activityStats": {
-        "title": "Activity Stats",
-        "description": "Review training volume, frequency, and long-term activity distribution."
-      },
-      "pmc": {
-        "title": "PMC Load",
-        "description": "Track fitness, fatigue, form, and daily training load trends."
-      },
-      "bestDistance": {
-        "title": "Best Distance",
-        "description": "Review best efforts across distances and recent changes."
-      },
-      "heartRate": {
-        "title": "Heart Rate",
-        "description": "Trends, zones, and load-related metrics"
-      },
-      "power": {
-        "title": "Power",
-        "description": "Power curve, zones, and key power metrics"
-      },
-      "pace": {
-        "title": "Pace",
-        "description": "Trends, splits, and zone distribution"
-      }
-    }
-  },
   "ActivitiesPage": {
     "title": "Trainingload.ai · Activities"
   },

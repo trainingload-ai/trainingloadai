@@ -45,24 +45,7 @@ import {
   injectDevelopmentActivityFixture,
   isDevActivityFeedFixture,
 } from "./dev-activity-feed-fixture";
-
-function ActivitiesMiniMapFallback() {
-  return (
-    <div
-      aria-hidden="true"
-      className="h-full w-full animate-pulse rounded-control bg-muted/70"
-    />
-  );
-}
-
-const ActivitiesMiniMap = dynamic(
-  () =>
-    import("./ActivitiesMiniMap").then((module) => module.ActivitiesMiniMap),
-  {
-    ssr: false,
-    loading: ActivitiesMiniMapFallback,
-  },
-);
+import { DeferredActivitiesMiniMap } from "./DeferredActivitiesMiniMap";
 
 const LogStrengthActivityDialog = dynamic(
   () =>
@@ -609,9 +592,7 @@ export function ActivitiesPageClient({
                   </p>
                   <HugeIcon icon={ArrowRight02Icon} className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                 </div>
-                <div className="relative h-[200px] overflow-hidden rounded-control bg-surface pc:h-[144px]">
-                  <ActivitiesMiniMap />
-                </div>
+                <DeferredActivitiesMiniMap ready={!isRefreshing} />
               </Link>
             </div>
           </Panel>

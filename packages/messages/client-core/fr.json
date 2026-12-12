@@ -1327,48 +1327,6 @@
       }
     }
   },
-  "AnalysisHubPage": {
-    "eyebrow": "Outils",
-    "title": "Outils de formation",
-    "description": "Un espace de travail ciblé pour les outils d'analyse de la formation, depuis la progression cumulée et les tendances de charge jusqu'à l'évaluation des performances.",
-    "soon": "Bientôt",
-    "searchPlaceholder": "Outils de recherche",
-    "noResults": "Aucun outil trouvé",
-    "groups": {
-      "training": "Volume et charge d'entraînement",
-      "performance": "Performances et mesures"
-    },
-    "tools": {
-      "progression": {
-        "title": "Progression",
-        "description": "Comparez la distance cumulée, la durée, les activités et la charge par mois ou par année."
-      },
-      "activityStats": {
-        "title": "Statistiques d'activité",
-        "description": "Examinez le volume, la fréquence et la répartition des activités à long terme."
-      },
-      "pmc": {
-        "title": "Charge PMC",
-        "description": "Suivez les tendances de la condition physique, de la fatigue, de la forme et de la charge d'entraînement quotidienne."
-      },
-      "bestDistance": {
-        "title": "Meilleure distance",
-        "description": "Passez en revue les meilleurs efforts sur les distances et les changements récents."
-      },
-      "heartRate": {
-        "title": "Fréquence cardiaque",
-        "description": "Tendances, zones et mesures liées à la charge"
-      },
-      "power": {
-        "title": "Pouvoir",
-        "description": "Courbe de puissance, zones et mesures de puissance clés"
-      },
-      "pace": {
-        "title": "Rythme",
-        "description": "Tendances, divisions et répartition des zones"
-      }
-    }
-  },
   "ActivitiesPage": {
     "title": "Trainingload.ai · Activités"
   },

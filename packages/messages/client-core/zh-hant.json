@@ -1416,48 +1416,6 @@
       }
     }
   },
-  "AnalysisHubPage": {
-    "eyebrow": "工具",
-    "title": "訓練工具",
-    "description": "將常用訓練分析能力集中在一處，從累計進度、負荷趨勢到表現回顧，按問題進入對應工具。",
-    "soon": "即將推出",
-    "searchPlaceholder": "搜尋工具",
-    "noResults": "沒有匹配的工具",
-    "groups": {
-      "training": "訓練量與負荷",
-      "performance": "表現與指標"
-    },
-    "tools": {
-      "progression": {
-        "title": "累計進度",
-        "description": "按月或按年對比距離、時長、活動數和訓練負荷的累計曲線。"
-      },
-      "activityStats": {
-        "title": "活動統計",
-        "description": "查看訓練量、頻率和長期活動分佈。"
-      },
-      "pmc": {
-        "title": "PMC 負荷",
-        "description": "查看體能、疲勞、狀態和每日訓練負荷趨勢。"
-      },
-      "bestDistance": {
-        "title": "最佳距離",
-        "description": "回顧不同距離上的最佳表現和近期變化。"
-      },
-      "heartRate": {
-        "title": "心率",
-        "description": "趨勢、區間同負荷相關指標"
-      },
-      "power": {
-        "title": "功率",
-        "description": "功率曲線、區間同關鍵功率指標"
-      },
-      "pace": {
-        "title": "配速",
-        "description": "趨勢、分段同區間分佈"
-      }
-    }
-  },
   "ActivitiesPage": {
     "title": "Trainingload.ai · 活動"
   },

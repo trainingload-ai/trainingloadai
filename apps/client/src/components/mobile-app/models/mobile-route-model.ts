@@ -12,7 +12,6 @@ const ME_ROUTES = new Set([
   "pace",
   "notifications",
   "usage",
-  "analysis",
   "account",
   "settings",
   "competitions",

@@ -1779,6 +1779,7 @@ export default function V2HomePageClient({
     initialDataUpdatedAt: shouldVerifyEmptyInitialData
       ? undefined
       : initialDataUpdatedAt,
+    staleTime: 2 * 60_000,
     refetchOnMount: shouldVerifyEmptyInitialData ? "always" : true,
     refetchOnWindowFocus: true,
   });

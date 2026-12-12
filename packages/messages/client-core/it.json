@@ -1327,48 +1327,6 @@
       }
     }
   },
-  "AnalysisHubPage": {
-    "eyebrow": "Utensili",
-    "title": "Strumenti di formazione",
-    "description": "Uno spazio di lavoro mirato per gli strumenti di analisi della formazione, dai progressi cumulativi e dalle tendenze del carico alla revisione delle prestazioni.",
-    "soon": "Presto",
-    "searchPlaceholder": "Strumenti di ricerca",
-    "noResults": "Nessuno strumento trovato",
-    "groups": {
-      "training": "Volume e carico dell'allenamento",
-      "performance": "Prestazioni e metriche"
-    },
-    "tools": {
-      "progression": {
-        "title": "Progressione",
-        "description": "Confronta la distanza cumulativa, la durata, le attività e il carico per mese o anno."
-      },
-      "activityStats": {
-        "title": "Statistiche attività",
-        "description": "Esaminare il volume dell'allenamento, la frequenza e la distribuzione delle attività a lungo termine."
-      },
-      "pmc": {
-        "title": "Carico PMC",
-        "description": "Tieni traccia delle tendenze di fitness, affaticamento, forma e carico di allenamento giornaliero."
-      },
-      "bestDistance": {
-        "title": "Miglior distanza",
-        "description": "Esaminare i migliori sforzi nonostante le distanze e i cambiamenti recenti."
-      },
-      "heartRate": {
-        "title": "Frequenza cardiaca",
-        "description": "Tendenze, zone e metriche relative al carico"
-      },
-      "power": {
-        "title": "Energia",
-        "description": "Curva di potenza, zone e parametri di potenza chiave"
-      },
-      "pace": {
-        "title": "Ritmo",
-        "description": "Tendenze, suddivisioni e distribuzione delle zone"
-      }
-    }
-  },
   "ActivitiesPage": {
     "title": "Trainingload.ai · Attività"
   },

@@ -1326,48 +1326,6 @@
       }
     }
   },
-  "AnalysisHubPage": {
-    "eyebrow": "도구",
-    "title": "훈련 도구",
-    "description": "누적 진행 상황 및 부하 추세부터 성과 검토까지 교육 분석 도구를 위한 집중 작업 공간입니다.",
-    "soon": "곧",
-    "searchPlaceholder": "검색 도구",
-    "noResults": "도구를 찾을 수 없습니다.",
-    "groups": {
-      "training": "훈련량 및 부하",
-      "performance": "성능 및 지표"
-    },
-    "tools": {
-      "progression": {
-        "title": "진행",
-        "description": "누적 거리, 기간, 활동, 부하를 월별 또는 연도별로 비교하세요."
-      },
-      "activityStats": {
-        "title": "활동 통계",
-        "description": "훈련량, 빈도, 장기 활동 분포를 검토합니다."
-      },
-      "pmc": {
-        "title": "PMC 로드",
-        "description": "체력, 피로, 자세, 일일 훈련 부하 추세를 추적하세요."
-      },
-      "bestDistance": {
-        "title": "최적의 거리",
-        "description": "거리에 따른 최선의 노력과 최근 변경 사항을 검토합니다."
-      },
-      "heartRate": {
-        "title": "심박수",
-        "description": "추세, 영역 및 로드 관련 지표"
-      },
-      "power": {
-        "title": "힘",
-        "description": "전력 곡선, 영역 및 주요 전력 지표"
-      },
-      "pace": {
-        "title": "속도",
-        "description": "추세, 분할 및 영역 분포"
-      }
-    }
-  },
   "ActivitiesPage": {
     "title": "Trainingload.ai · 활동"
   },

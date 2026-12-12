@@ -21,15 +21,21 @@ export interface ActivitiesLayerResponse {
  * @param filters Filters
  * @returns
  */
-export function useActivitiesLayer(filters?: {
-  sportType?: string;
-  startDate?: string;
-  endDate?: string;
-  take?: number;
-}) {
+export function useActivitiesLayer(
+  filters?: {
+    sportType?: string;
+    startDate?: string;
+    endDate?: string;
+    take?: number;
+  },
+  options?: {
+    enabled?: boolean;
+  },
+) {
   // 首页/活动地图按筛选条件加载轻量轨迹层，不拉完整活动详情。
   return useQuery<ActivitiesLayerResponse>({
     queryKey: queryKeys.activitiesLayer.all(filters),
+    enabled: options?.enabled ?? true,
     queryFn: async () => {
       // 只把有值的筛选项拼进查询参数，避免后端收到空字符串条件。
       const params = new URLSearchParams();

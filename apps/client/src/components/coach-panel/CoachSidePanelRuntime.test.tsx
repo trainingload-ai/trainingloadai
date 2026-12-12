@@ -284,7 +284,14 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
     expect(
       resolveSidePanelChartHref({ source: "HEALTH", date: "2026-12-09" }),
     ).toBe("/health?date=2026-12-09");
-    expect(resolveSidePanelChartHref({})).toBe("/analysis");
+    expect(resolveSidePanelChartHref({})).toBe("/dashboard");
+    expect(
+      resolveSidePanelLocalHref({
+        kind: "metric_card",
+        deepLink: { target: "analysis" },
+      }),
+    ).toEqual({ href: "/dashboard" });
+    expect(resolveSidePanelLocalHref()).toEqual({ href: "/dashboard" });
 
     expect(resolveSidePanelLocalHref({ kind: "fitness_metrics" })).toEqual({
       href: "/dashboard/fitness-metric",

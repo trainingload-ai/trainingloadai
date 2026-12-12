@@ -105,7 +105,7 @@ export function resolveSidePanelChartHref(view: {
   ) {
     return "/metrics/hr";
   }
-  return "/analysis";
+  return "/dashboard";
 }
 
 export function resolveSidePanelMetricCardHref(
@@ -145,7 +145,7 @@ export function resolveSidePanelMetricCardHref(
       return { href: `/dashboard/fitness-metric${suffix}` };
     }
     case "analysis":
-      return { href: `/analysis${suffix}` };
+      return { href: `/dashboard${suffix}` };
     case "competitions":
       return { href: `/competitions${suffix}` };
     case "activity": {
@@ -172,7 +172,7 @@ export function resolveSidePanelLocalHref(
   target?: CoachLocalPreviewTarget,
 ): { href: string; focusDate?: string } {
   if (!target) {
-    return { href: "/analysis" };
+    return { href: "/dashboard" };
   }
   switch (target.kind) {
     case "metric_card":

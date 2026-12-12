@@ -1541,48 +1541,6 @@
       }
     }
   },
-  "AnalysisHubPage": {
-    "eyebrow": "工具",
-    "title": "训练工具",
-    "description": "把常用训练分析能力收在一起，从累计进度、负荷趋势到表现复盘，按问题进入对应工具。",
-    "soon": "即将推出",
-    "searchPlaceholder": "搜索工具",
-    "noResults": "没有匹配的工具",
-    "groups": {
-      "training": "训练量与负荷",
-      "performance": "表现与指标"
-    },
-    "tools": {
-      "progression": {
-        "title": "累计进度",
-        "description": "按月或按年对比距离、时长、活动数和训练负荷的累计曲线。"
-      },
-      "activityStats": {
-        "title": "活动统计",
-        "description": "查看训练量、频率和长期活动分布。"
-      },
-      "pmc": {
-        "title": "PMC 负荷",
-        "description": "查看体能、疲劳、状态和每日训练负荷趋势。"
-      },
-      "bestDistance": {
-        "title": "最佳距离",
-        "description": "回顾不同距离上的最佳表现和近期变化。"
-      },
-      "heartRate": {
-        "title": "心率",
-        "description": "心率趋势、区间与负荷相关指标"
-      },
-      "power": {
-        "title": "功率",
-        "description": "功率曲线、区间与关键功率指标"
-      },
-      "pace": {
-        "title": "配速",
-        "description": "配速趋势、分段与区间分布"
-      }
-    }
-  },
   "ActivitiesPage": {
     "title": "Trainingload.ai · 活动"
   },

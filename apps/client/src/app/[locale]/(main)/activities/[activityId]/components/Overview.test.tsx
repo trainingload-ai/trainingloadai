@@ -1,6 +1,7 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Overview from "./Overview";
 
 const activityState = vi.hoisted(() => ({
@@ -39,7 +40,30 @@ vi.mock("@/hooks/useFormatterBySettings", () => ({
   getUnit: (metric: string) => `unit:${metric}`,
 }));
 
+vi.mock("@/api/sports", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/sports")>();
+  return {
+    ...actual,
+    useSportCatalog: () => ({ data: [] }),
+  };
+});
+
+function renderOverview() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <Overview />
+    </QueryClientProvider>,
+  );
+}
+
 describe("activity detail Overview", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   beforeEach(() => {
     activityState.value = {
       sportType: "RUN",
@@ -53,7 +77,7 @@ describe("activity detail Overview", () => {
   });
 
   it("renders the six fixed mobile summary metrics without chart controls", () => {
-    render(<Overview />);
+    renderOverview();
 
     expect(screen.getAllByTestId("activity-summary-metric")).toHaveLength(6);
     expect(screen.getByText("activities.distance")).toBeVisible();
@@ -82,7 +106,7 @@ describe("activity detail Overview", () => {
       load: 18,
     } as typeof activityState.value;
 
-    render(<Overview />);
+    renderOverview();
 
     expect(screen.getAllByTestId("activity-summary-metric")).toHaveLength(6);
     expect(screen.getByText("activities.duration")).toBeVisible();
