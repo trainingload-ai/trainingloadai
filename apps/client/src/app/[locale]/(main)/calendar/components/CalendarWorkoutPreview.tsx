@@ -26,6 +26,7 @@ import type {
   CalendarCardDensity,
   PendingCalendarChangeAction,
 } from "@/components/coach-panel/coach-workspace-bridge";
+import { formatLoadWithUnit } from "@/lib/metric-display";
 import { cn } from "@/lib/utils";
 
 export { calendarWorkoutStatusClassName } from "./calendar-colors";
@@ -123,7 +124,7 @@ export function CalendarWorkoutPreview({
     typeof workout.estimatedLoad === "number" &&
     Number.isFinite(workout.estimatedLoad) &&
     workout.estimatedLoad > 0
-      ? `${Math.round(workout.estimatedLoad)} TSS`
+      ? formatLoadWithUnit(workout.estimatedLoad, locale)
       : null;
 
   const isStrength =

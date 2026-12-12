@@ -51,6 +51,7 @@ import {
 } from "@/lib/workout-display-utils";
 import { useUserZones } from "@/hooks/useUserZones";
 import { workoutZoneColorsFromSettings } from "@/components/workout/workout-zone-colors";
+import { formatLoadWithUnit } from "@/lib/metric-display";
 import { cn } from "@/lib/utils";
 
 type WorkoutRow = CoachPlanDraft["workouts"][number];
@@ -133,7 +134,7 @@ function formatCalendarSubtitleDate(ymd: string | undefined, locale: string) {
   }).format(parsed.toDate());
 }
 
-function resolveItemMetrics(item: ParsedWorkoutState) {
+function resolveItemMetrics(item: ParsedWorkoutState, locale: string) {
   const structure = item.definition?.structure ?? item.workout.structure;
   const summary = item.definition?.summary ?? item.workout.summary;
   const preview =
@@ -160,7 +161,7 @@ function resolveItemMetrics(item: ParsedWorkoutState) {
       durationSeconds && durationSeconds > 0
         ? formatWorkoutDuration(durationSeconds)
         : "—",
-    loadLabel: load != null ? `${Math.round(load)} TSS` : "—",
+    loadLabel: load != null ? formatLoadWithUnit(load, locale) : "—",
   };
 }
 
@@ -550,7 +551,7 @@ export function CoachPlanDraftWorkoutDialog({
                 globalOrdinalMap.get(draftWorkoutOrdinalKey(item.workout)) ??
                 item.workout.sessionIndex ??
                 1;
-              const metrics = resolveItemMetrics(item);
+              const metrics = resolveItemMetrics(item, locale);
               const notes = item.workout.notes?.trim();
 
               return (

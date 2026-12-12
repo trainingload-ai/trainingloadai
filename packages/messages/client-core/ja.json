@@ -181,7 +181,10 @@
         "preview": "{sourceLabel} → {provider} ·「{activityName}」",
         "body": "このアクティビティを **{sourceLabel}** から **{provider}** へ同期できませんでした。\n\nアクティビティ：「{activityName}」\n\n外部接続を確認して、もう一度お試しください。"
       }
-    }
+    },
+    "markAllRead": "すべて既読にする",
+    "markingAllRead": "処理中…",
+    "viewAll": "すべての通知を見る"
   },
   "AiCoachPage": {
     "workspace": {
@@ -4977,7 +4980,9 @@
       "activityCount": "{count} 件のアクティビティ",
       "noPlanTarget": "プラン目標なし",
       "chartAria": "今週の実績負荷と計画負荷",
-      "noData": "今週の負荷データはありません"
+      "noData": "今週の負荷データはありません",
+      "loadUnitHintLabel": "トレーニング負荷について",
+      "loadUnitHint": "トレーニング負荷は時間と強度からセッションおよび週間のストレスを数値化します（TSS：トレーニングストレススコア相当）。"
     },
     "summary": {
       "title": "サマリー",
@@ -7029,7 +7034,21 @@
     "back": "戻る",
     "forward": "進む",
     "navigation": "ウィンドウナビゲーション",
-    "appName": "Trainingload.ai Personal"
+    "appName": "Trainingload.ai Personal",
+    "breadcrumbLabel": "パンくずリスト",
+    "breadcrumbs": {
+      "health": "ヘルス",
+      "notifications": "通知",
+      "stats": "統計",
+      "search": "検索",
+      "activityDetail": "アクティビティ詳細",
+      "fitnessMetric": "フィットネス指標",
+      "templates": "テンプレート",
+      "planDetail": "トレーニングプラン",
+      "createPlan": "新規プラン",
+      "exerciseLibrary": "エクササイズライブラリ",
+      "day": "日別トレーニング"
+    }
   },
   "VdotForecast": {
     "expected": "4週間後の推定 最大酸素摂取量 {value}",

@@ -30,11 +30,18 @@ import {
   ArrowRight02Icon,
   FlashIcon,
   HealthIcon,
+  HelpCircleIcon,
   Link02Icon,
   Route02Icon,
   TradeUpIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -479,7 +486,31 @@ function LoadComparisonChart({
         <SectionHeader
           inset
           className="min-h-8 pb-2 @min-[480px]/weekly-load:pb-3"
-          title={t("load.chartTitle")}
+          title={
+            <span className="inline-flex items-center gap-1">
+              <span>{t("load.chartTitle")}</span>
+              <TooltipProvider delayDuration={150}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={t("load.loadUnitHintLabel")}
+                      className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <HugeIcon
+                        icon={HelpCircleIcon}
+                        className="size-3.5"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs text-caption">
+                    {t("load.loadUnitHint")}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </span>
+          }
         />
       }
     >

@@ -181,7 +181,10 @@
         "preview": "{sourceLabel} → {provider} · „{activityName}“",
         "body": "Die Aktivität konnte nicht von **{sourceLabel}** zu **{provider}** synchronisiert werden.\n\nAktivität: „{activityName}“\n\nPrüfe die externe Verbindung und versuche es erneut."
       }
-    }
+    },
+    "markAllRead": "Alle als gelesen markieren",
+    "markingAllRead": "Wird markiert…",
+    "viewAll": "Alle Benachrichtigungen"
   },
   "AiCoachPage": {
     "workspace": {
@@ -4978,7 +4981,9 @@
       "activityCount": "{count} Aktivitäten",
       "noPlanTarget": "Kein Planziel",
       "chartAria": "Tatsächliche und geplante Belastung der aktuellen Woche",
-      "noData": "Keine Belastungsdaten für diese Woche"
+      "noData": "Keine Belastungsdaten für diese Woche",
+      "loadUnitHintLabel": "Über die Trainingsbelastung",
+      "loadUnitHint": "Die Trainingsbelastung quantifiziert die Belastung nach Dauer und Intensität (entspricht TSS, Training Stress Score)."
     },
     "summary": {
       "title": "Zusammenfassung",
@@ -7030,7 +7035,21 @@
     "back": "Zurück",
     "forward": "Vorwärts",
     "navigation": "Fensternavigation",
-    "appName": "Trainingload.ai Personal"
+    "appName": "Trainingload.ai Personal",
+    "breadcrumbLabel": "Brotkrümelnavigation",
+    "breadcrumbs": {
+      "health": "Gesundheit",
+      "notifications": "Benachrichtigungen",
+      "stats": "Statistiken",
+      "search": "Suche",
+      "activityDetail": "Aktivität",
+      "fitnessMetric": "Fitnessmetriken",
+      "templates": "Vorlagen",
+      "planDetail": "Trainingsplan",
+      "createPlan": "Neuer Plan",
+      "exerciseLibrary": "Übungsbibliothek",
+      "day": "Tag"
+    }
   },
   "VdotForecast": {
     "expected": "Geschätzter VO2max in vier Wochen: {value}",

@@ -548,3 +548,22 @@
     opacity: 1;
   }
 }
+
+.workspace-breadcrumb > ol > li + li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.workspace-breadcrumb > ol > li + li::before {
+  content: "/" / "";
+  color: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+  flex-shrink: 0;
+}
+
+@media (forced-colors: active) {
+  .workspace-breadcrumb [aria-current="page"] {
+    text-decoration: underline;
+  }
+}

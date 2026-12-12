@@ -69,7 +69,7 @@ describe("maximum oxygen uptake after activity processing", () => {
   });
 });
 
-it("refreshes every execution-advice variant after a committed plan mutation without wiping unrelated plans or third-party connection caches", async () => {
+it("refreshes execution-advice and Garmin training delivery caches after a committed plan mutation without wiping unrelated plans or third-party connection status caches", async () => {
   const client = new QueryClient();
   const keys = [
     ["ai-plan-execution-advice", { planId: "a", surface: "HOME_TODAY" }],
@@ -79,13 +79,17 @@ it("refreshes every execution-advice variant after a committed plan mutation wit
     ["activity-plan-link", "activity-a"],
     ["plan-detail", "a"],
     ["plan-workout-detail", "a", "w-1"],
+    ["account-external-provider", "garmin", "training", "candidates"],
+    ["account-external-provider", "garmin", "training", "deliveries"],
   ];
   const preservedKeys = [
     ["unrelated"],
     ["account-intervals-icu"],
     ["personal-connection", "garmin"],
-    ["account-external-provider", "garmin", "training"],
+    ["account-external-provider", "garmin", "status"],
+    ["account-external-provider", "garmin", "history"],
     ["account-external-provider", "intervals_icu", "status"],
+    ["account-external-provider", "strava", "status"],
     ["plan-detail", "b"],
     ["plan-workout-detail", "b", "w-2"],
     ["plans", "calendar-markers", "2026-12-01", "2026-12-31"],

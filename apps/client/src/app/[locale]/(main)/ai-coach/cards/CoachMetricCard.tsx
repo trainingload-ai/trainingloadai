@@ -1,7 +1,11 @@
 "use client";
 
 import { useContext, useMemo } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  getMetricDisplayUnit,
+  normalizeLoadUnitLabel,
+} from "@/lib/metric-display";
 import {
   isCoachMetricCardPayload,
   type CoachMetricCardPayload,
@@ -73,6 +77,7 @@ function CoachMetricCardBody({
   heightOverride?: number;
 }) {
   const t = useTranslations("AiCoachPage.metricCard");
+  const locale = useLocale();
 
   switch (card.archetype) {
     case "dual_panel_pmc":
@@ -87,6 +92,7 @@ function CoachMetricCardBody({
             atl: t("pmc.atl"),
             tsb: t("pmc.tsb"),
             load: t("pmc.load"),
+            loadUnit: getMetricDisplayUnit("load", locale),
             tsbPanelTitle: t("pmc.tsbPanelTitle"),
             optimalBandLabel: t("pmc.optimalBand"),
           }}
@@ -165,6 +171,7 @@ export function CoachMetricCard({
   densityOverride?: "page" | "embedded";
 }) {
   const t = useTranslations("AiCoachPage.metricCard");
+  const locale = useLocale();
   const variant = useContext(CoachConversationVariantContext);
   const palette = useChartPalette();
 
@@ -185,7 +192,7 @@ export function CoachMetricCard({
       key: k.key,
       label: k.label,
       value: k.displayValue,
-      unit: k.unit,
+      unit: normalizeLoadUnitLabel(k.unit, locale),
       dotColor: k.colorToken
         ? resolveMetricColorToken(k.colorToken, palette)
         : undefined,
@@ -193,7 +200,7 @@ export function CoachMetricCard({
       deltaTone: k.deltaTone,
       priority: k.priority,
     }));
-  }, [card.kpis, palette]);
+  }, [card.kpis, locale, palette]);
 
   const metaLabel = buildMetaLabel(card, density, t);
   const isWideChart = card.archetype !== "kpi_snapshot";

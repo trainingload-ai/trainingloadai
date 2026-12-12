@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatLoadWithUnit } from "@/lib/metric-display";
 import type { Activity } from "@/api/activities";
 import type { PlanWorkout } from "@/api/plans";
 import type { CalendarCardDensity } from "@/components/coach-panel/coach-workspace-bridge";
@@ -52,6 +53,7 @@ export function CalendarWorkoutComparison({
   compact?: boolean;
   density?: CalendarCardDensity;
 }) {
+  const locale = useLocale();
   const t = useTranslations("CalendarWorkoutSession");
   const metrics = workoutSessionMetrics(workout, activity);
   const rows = [
@@ -72,7 +74,7 @@ export function CalendarWorkoutComparison({
     {
       key: "load",
       ...metrics.load,
-      format: (value: number) => `${Math.round(value)} TSS`,
+      format: (value: number) => formatLoadWithUnit(value, locale),
       formatCompact: (value: number) => `${t("load")} ${Math.round(value)}`,
     },
   ].filter(

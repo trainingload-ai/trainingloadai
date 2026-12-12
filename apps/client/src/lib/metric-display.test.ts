@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   EMPTY_METRIC_VALUE,
+  formatLoadWithUnit,
   formatMetricValue,
   formatPositivePaceSeconds,
   formatSignedMetricValue,
   getMetricDisplayName,
   getMetricDisplayUnit,
+  normalizeLoadUnitLabel,
 } from "./metric-display";
 
 describe("unified metric display formatting", () => {
@@ -40,6 +42,14 @@ describe("unified metric display formatting", () => {
     expect(getMetricDisplayName("acRatio", "zh")).toBe("急慢性负荷比 ACWR");
     expect(getMetricDisplayName("ctl", "en")).toBe("Fitness CTL");
     expect(getMetricDisplayUnit("tss")).toBe("TSS");
+    expect(getMetricDisplayUnit("tss", "en")).toBe("TSS");
+    expect(getMetricDisplayUnit("tss", "zh")).toBe("负荷");
+    expect(getMetricDisplayUnit("load", "zh-hant")).toBe("负荷");
     expect(getMetricDisplayUnit("wkg")).toBe("W/kg");
+    expect(formatLoadWithUnit(335.4, "zh")).toBe("335 负荷");
+    expect(formatLoadWithUnit(335.4, "en")).toBe("335 TSS");
+    expect(formatLoadWithUnit(null, "zh")).toBe(EMPTY_METRIC_VALUE);
+    expect(normalizeLoadUnitLabel("TSS", "zh")).toBe("负荷");
+    expect(normalizeLoadUnitLabel("TSS", "en")).toBe("TSS");
   });
 });

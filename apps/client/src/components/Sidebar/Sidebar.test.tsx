@@ -413,6 +413,29 @@ describe("workspace sidebar", () => {
     );
   });
 
+  it.each([
+    ["/competitions", "Calendar"],
+    ["/health", "Overview"],
+    ["/notifications", "Overview"],
+    ["/activities/stats", "Activities"],
+    ["/activities/act-99", "Activities"],
+    ["/dashboard/fitness-metric", "Overview"],
+    ["/metrics/pmc", "Overview"],
+  ])(
+    "highlights parent primary navigation %s -> %s on standalone secondary routes",
+    (pathname, expectedParentLabel) => {
+      mocks.pathname = pathname;
+      render(<Sidebar />);
+
+      const nav = screen.getByRole("navigation", {
+        name: "Primary navigation",
+      });
+      const activeLinks = [...nav.querySelectorAll('a[aria-current="page"]')];
+      expect(activeLinks).toHaveLength(1);
+      expect(activeLinks[0]).toHaveAccessibleName(expectedParentLabel);
+    },
+  );
+
   it("resizes the training sidebar with the keyboard and persists it", () => {
     render(<Sidebar />);
 

@@ -180,6 +180,10 @@ export async function invalidateAfterPlanMutation(
     qc.invalidateQueries({ queryKey: queryKeys.plans.list() }),
     qc.invalidateQueries({ queryKey: queryKeys.plans.active() }),
     qc.invalidateQueries({ queryKey: queryKeys.pmc.projections() }),
+    // Refresh Garmin workout delivery candidates/status without refetching unrelated OAuth connection cards.
+    qc.invalidateQueries({
+      queryKey: queryKeys.account.externalProvider("garmin", "training"),
+    }),
   ];
 
   if (includeTrees) {

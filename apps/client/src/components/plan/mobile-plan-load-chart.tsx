@@ -7,6 +7,7 @@ import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { TrainingPlanDetail } from "@/api/plans";
+import { getMetricDisplayUnit } from "@/lib/metric-display";
 import {
   buildPlanLoadPoints,
   localDateKey,
@@ -391,7 +392,7 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
               );
             })}
             <span className="absolute bottom-0 right-0 text-caption font-medium text-muted-foreground">
-              TSS
+              {getMetricDisplayUnit("load", locale)}
             </span>
           </div>
         </div>

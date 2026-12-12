@@ -12,7 +12,11 @@ import { createPortal } from "react-dom";
 import { ArrowLeft02Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { SidebarToggleIcon } from "@/components/layout/SidebarToggleIcon";
-import { getTrainingSection } from "@/components/Sidebar/training-navigation";
+import {
+  getTrainingSection,
+  getWorkspaceBreadcrumb,
+} from "@/components/Sidebar/training-navigation";
+import { WorkspaceBreadcrumb } from "@/components/layout/WorkspaceBreadcrumb";
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 import { useRuntimeEnvironment } from "@/hooks/use-runtime-environment";
@@ -109,7 +113,8 @@ function DesktopTitleBar({
       ? "coach"
       : route === "settings"
         ? "settings"
-        : getTrainingSection(route);
+        : getTrainingSection(pathname);
+  const hasBreadcrumb = workspace && getWorkspaceBreadcrumb(pathname) !== null;
   const title = section
     ? sidebarT(section)
     : navigation.title.replace(/^Trainingload\.ai(?: Personal)?/, t("appName"));
@@ -181,9 +186,13 @@ function DesktopTitleBar({
           <HugeIcon icon={ArrowRight02Icon} aria-hidden="true" />
         </Button>
       </nav>
-      <span className="pointer-events-none min-w-0 truncate text-sm font-medium text-foreground">
-        {title}
-      </span>
+      {hasBreadcrumb ? (
+        <WorkspaceBreadcrumb style={interactive} />
+      ) : (
+        <span className="pointer-events-none min-w-0 truncate text-sm font-medium text-foreground">
+          {title}
+        </span>
+      )}
       {workspace ? (
         <div
           id="workspace-toolbar-slot"

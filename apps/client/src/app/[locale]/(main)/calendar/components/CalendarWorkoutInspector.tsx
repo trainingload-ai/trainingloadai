@@ -44,6 +44,7 @@ import {
   CoachInlineAskContext,
   useCoachDetailHost,
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
+import { formatLoadWithUnit } from "@/lib/metric-display";
 import { cn } from "@/lib/utils";
 import { usePcViewport } from "@/hooks/use-mobile";
 import { calendarToday } from "./calendar-move-model";
@@ -267,7 +268,7 @@ export function CalendarWorkoutInspector({
     : "—";
   const loadLabel =
     typeof workout.estimatedLoad === "number" && workout.estimatedLoad > 0
-      ? `${Math.round(workout.estimatedLoad)} TSS`
+      ? formatLoadWithUnit(workout.estimatedLoad, locale)
       : "—";
 
   const isStrength =

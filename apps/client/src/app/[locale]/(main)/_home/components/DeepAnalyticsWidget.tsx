@@ -26,6 +26,7 @@ import { PureCurveProfileChart } from "@/components/metric-cards/PureCurveProfil
 import {
   formatMetricValue,
   getMetricDisplayName,
+  getMetricDisplayUnit,
 } from "@/lib/metric-display";
 import type { PmcDualPanelPoint } from "./pmc-dual-panel-model";
 import {
@@ -377,7 +378,7 @@ function PmcCombinedWidget({
         },
         {
           label: zh ? "日负荷" : "Daily TSS",
-          value: `${formatMetricValue("tss", latest.tss)} TSS`,
+          value: `${formatMetricValue("tss", latest.tss)} ${getMetricDisplayUnit("tss", localeKey)}`,
           dotColor: colors.actual,
         },
       ]
@@ -420,6 +421,7 @@ function PmcCombinedWidget({
           atl: getMetricDisplayName("atl", localeKey),
           tsb: getMetricDisplayName("tsb", localeKey),
           load: zh ? "当日负荷" : "Daily load",
+          loadUnit: getMetricDisplayUnit("load", localeKey),
           tsbPanelTitle: zh ? "状态 TSB" : "Form TSB",
           optimalBandLabel: zh ? "-30 ~ -10 最佳训练" : "-30 to -10 optimal",
         }}

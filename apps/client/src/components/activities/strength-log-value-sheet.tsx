@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { WheelColumn } from "@/components/ui/wheel-column";
 import { useLocale, useTranslations } from "next-intl";
 import { Drawer as DrawerPrimitive } from "vaul";
@@ -28,6 +28,10 @@ export type StrengthLogValueDraft = {
 const range = (max: number) => Array.from({ length: max + 1 }, (_, i) => i);
 const MINUTES = range(59);
 const HOURS = range(23);
+const DURATION_HOURS = range(24);
+const ENDURANCE_HOURS = range(168);
+const PACE_MINUTES = range(180);
+const METERS = range(999);
 const NUMBERS = range(1000);
 const FRACTIONS = range(99).map((n) => n / 100);
 const retainValue = (values: number[], value: number) =>
@@ -72,12 +76,41 @@ function OpenStrengthLogValueSheet({
   const value = draft.value;
   const whole = Math.floor(value);
   const fraction = Number((value - whole).toFixed(6));
-  const unit = (n: number, unit: "hour" | "minute" | "second") =>
-    new Intl.NumberFormat(locale, {
-      style: "unit",
-      unit,
-      unitDisplay: "short",
-    }).format(n);
+  const unitFormatters = useMemo(
+    () => ({
+      hour: new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit: "hour",
+        unitDisplay: "short",
+      }),
+      minute: new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit: "minute",
+        unitDisplay: "short",
+      }),
+      second: new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit: "second",
+        unitDisplay: "short",
+      }),
+    }),
+    [locale],
+  );
+  const periodLabels = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat(locale, {
+      hour: "numeric",
+      hour12: true,
+    });
+    return [0, 1].map(
+      (period) =>
+        formatter
+          .formatToParts(new Date(2026, 0, 1, period * 12))
+          .find((part) => part.type === "dayPeriod")?.value ??
+        (period === 0 ? "AM" : "PM"),
+    );
+  }, [locale]);
+  const unit = (n: number, unitName: "hour" | "minute" | "second") =>
+    unitFormatters[unitName].format(n);
   const padded = (n: number) => String(n).padStart(2, "0");
   const title =
     customTitle ??
@@ -97,11 +130,7 @@ function OpenStrengthLogValueSheet({
   const Title = mobile ? DrawerTitle : DialogTitle;
   const hour = Math.floor(value / 60);
   const twelveHour = timeFormat === "12h";
-  const periodLabel = (period: number) =>
-    new Intl.DateTimeFormat(locale, { hour: "numeric", hour12: true })
-      .formatToParts(new Date(2026, 0, 1, period * 12))
-      .find((part) => part.type === "dayPeriod")?.value ??
-    (period === 0 ? "AM" : "PM");
+  const periodLabel = (period: number) => periodLabels[period] ?? (period === 0 ? "AM" : "PM");
   const setValue = (next: number) =>
     onChange(draft.kind === "duration" ? Math.min(1440, next) : next);
   const body = (
@@ -165,7 +194,7 @@ function OpenStrengthLogValueSheet({
             <WheelColumn
               value={Number((fraction * 1000).toFixed(6))}
               options={retainValue(
-                range(999),
+                METERS,
                 Number((openingFraction * 1000).toFixed(6)),
               )}
               label="m"
@@ -177,7 +206,7 @@ function OpenStrengthLogValueSheet({
           <>
             <WheelColumn
               value={Math.floor(value / 3600)}
-              options={retainValue(range(168), Math.floor(openingValue / 3600))}
+              options={retainValue(ENDURANCE_HOURS, Math.floor(openingValue / 3600))}
               label={unit(1, "hour")}
               format={(n) => unit(n, "hour")}
               onChange={(n) => setValue(n * 3600 + (value % 3600))}
@@ -206,7 +235,7 @@ function OpenStrengthLogValueSheet({
             <WheelColumn
               value={Math.floor(value / 60)}
               options={retainValue(
-                range(draft.kind === "duration" ? 24 : 180),
+                draft.kind === "duration" ? DURATION_HOURS : PACE_MINUTES,
                 Math.floor(openingValue / 60),
               )}
               label={title}

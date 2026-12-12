@@ -181,7 +181,10 @@
         "preview": "{sourceLabel} → {provider} ·「{activityName}」",
         "body": "我們嘗試將此活動從 **{sourceLabel}** 同步到 **{provider}**，但未成功。\n\n活動：「{activityName}」\n\n請檢查外部連線後重試。"
       }
-    }
+    },
+    "markAllRead": "全部標為已讀",
+    "markingAllRead": "標記中…",
+    "viewAll": "查看全部通知"
   },
   "AiCoachPage": {
     "workspace": {
@@ -5071,7 +5074,9 @@
       "activityCount": "{count} 項活動",
       "noPlanTarget": "暫無計劃目標",
       "chartAria": "本週實際負荷與計劃負荷",
-      "noData": "本週暫無負荷資料"
+      "noData": "本週暫無負荷資料",
+      "loadUnitHintLabel": "關於訓練負荷",
+      "loadUnitHint": "訓練負荷綜合時長與強度量化單次及週累計壓力，數值等效 TSS（訓練壓力分數）。"
     },
     "summary": {
       "title": "摘要",
@@ -7127,7 +7132,21 @@
     "back": "返回",
     "forward": "前進",
     "navigation": "視窗導覽",
-    "appName": "Trainingload.ai 個人版"
+    "appName": "Trainingload.ai 個人版",
+    "breadcrumbLabel": "麵包屑導覽",
+    "breadcrumbs": {
+      "health": "健康",
+      "notifications": "通知",
+      "stats": "統計",
+      "search": "搜尋",
+      "activityDetail": "活動詳情",
+      "fitnessMetric": "體能指標",
+      "templates": "計畫範本",
+      "planDetail": "訓練計畫",
+      "createPlan": "建立計畫",
+      "exerciseLibrary": "動作庫",
+      "day": "當日訓練"
+    }
   },
   "VdotForecast": {
     "expected": "四週後預計最大攝氧量 {value}",

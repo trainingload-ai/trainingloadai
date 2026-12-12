@@ -181,7 +181,10 @@
         "preview": "{sourceLabel} → {provider} · “{activityName}”",
         "body": "이 활동을 **{sourceLabel}**에서 **{provider}**로 동기화하지 못했습니다.\n\n활동: “{activityName}”\n\n외부 연결을 확인한 뒤 다시 시도하세요."
       }
-    }
+    },
+    "markAllRead": "모두 읽음으로 표시",
+    "markingAllRead": "처리 중…",
+    "viewAll": "모든 알림 보기"
   },
   "AiCoachPage": {
     "workspace": {
@@ -4977,7 +4980,9 @@
       "activityCount": "활동 {count}개",
       "noPlanTarget": "계획 목표 없음",
       "chartAria": "이번 주 실제 및 계획 부하",
-      "noData": "이번 주 부하 데이터가 없습니다"
+      "noData": "이번 주 부하 데이터가 없습니다",
+      "loadUnitHintLabel": "훈련 부하 안내",
+      "loadUnitHint": "훈련 부하는 시간과 강도를 종합해 세션 및 주간 스트레스를 수치화합니다(TSS, Training Stress Score와 동등)."
     },
     "summary": {
       "title": "요약",
@@ -7029,7 +7034,21 @@
     "back": "뒤로",
     "forward": "앞으로",
     "navigation": "창 탐색",
-    "appName": "Trainingload.ai Personal"
+    "appName": "Trainingload.ai Personal",
+    "breadcrumbLabel": "이동 경로",
+    "breadcrumbs": {
+      "health": "건강",
+      "notifications": "알림",
+      "stats": "통계",
+      "search": "검색",
+      "activityDetail": "활동 상세",
+      "fitnessMetric": "체력 지표",
+      "templates": "템플릿",
+      "planDetail": "훈련 계획",
+      "createPlan": "새 계획",
+      "exerciseLibrary": "운동 라이브러리",
+      "day": "일일 훈련"
+    }
   },
   "VdotForecast": {
     "expected": "4주 후 예상 최대산소섭취량 {value}",

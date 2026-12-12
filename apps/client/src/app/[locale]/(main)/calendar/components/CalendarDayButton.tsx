@@ -50,6 +50,7 @@ import type {
   CalendarCardDensity,
   PendingCalendarChange,
 } from "@/components/coach-panel/coach-workspace-bridge";
+import { formatLoadWithUnit } from "@/lib/metric-display";
 import { cn } from "@/lib/utils";
 import {
   TodayDot,
@@ -958,7 +959,8 @@ export function CalendarDayButton({
                   : null;
             const loadVal =
               Number(actRecord.tss ?? actRecord.trainingLoad ?? 0) || 0;
-            const loadText = loadVal > 0 ? `${Math.round(loadVal)} TSS` : null;
+            const loadText =
+              loadVal > 0 ? formatLoadWithUnit(loadVal, locale) : null;
             const displayTitle = act.activityName?.trim() || sportStyle.label;
 
             return (

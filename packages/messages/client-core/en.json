@@ -284,7 +284,10 @@
         "preview": "{sourceLabel} → {provider} · “{activityName}”",
         "body": "We tried to sync this activity from **{sourceLabel}** to **{provider}**, but it did not go through.\n\nActivity: “{activityName}”\n\nCheck the external connection and try again."
       }
-    }
+    },
+    "markAllRead": "Mark all as read",
+    "markingAllRead": "Marking…",
+    "viewAll": "View all notifications"
   },
   "AiCoachPage": {
     "workspace": {
@@ -5392,7 +5395,9 @@
       "activityCount": "{count} activities",
       "noPlanTarget": "No plan target",
       "chartAria": "Actual and planned load for the current week",
-      "noData": "No load data for this week"
+      "noData": "No load data for this week",
+      "loadUnitHintLabel": "About training load",
+      "loadUnitHint": "Training load quantifies session and weekly stress by duration and intensity (equivalent to TSS, Training Stress Score)."
     },
     "summary": {
       "title": "Summary",
@@ -7648,7 +7653,21 @@
     "back": "Back",
     "forward": "Forward",
     "navigation": "Window navigation",
-    "appName": "Trainingload.ai Personal"
+    "appName": "Trainingload.ai Personal",
+    "breadcrumbLabel": "Breadcrumb",
+    "breadcrumbs": {
+      "health": "Health",
+      "notifications": "Notifications",
+      "stats": "Stats",
+      "search": "Search",
+      "activityDetail": "Activity",
+      "fitnessMetric": "Fitness metrics",
+      "templates": "Templates",
+      "planDetail": "Training plan",
+      "createPlan": "New plan",
+      "exerciseLibrary": "Exercise library",
+      "day": "Day"
+    }
   },
   "VdotForecast": {
     "expected": "In four weeks, estimated VO2max {value}",

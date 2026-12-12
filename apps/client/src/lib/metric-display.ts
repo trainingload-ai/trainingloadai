@@ -21,6 +21,7 @@ export interface MetricDisplaySpec {
   enLabel: string;
   abbr?: string;
   unit: string;
+  zhUnit?: string;
   decimals: number;
   signed?: boolean;
   useGrouping?: boolean;
@@ -33,6 +34,7 @@ export const METRIC_DISPLAY_SPECS: Record<UnifiedMetricKey, MetricDisplaySpec> =
       enLabel: "Training Load",
       abbr: "TSS",
       unit: "TSS",
+      zhUnit: "负荷",
       decimals: 0,
       useGrouping: true,
     },
@@ -41,6 +43,7 @@ export const METRIC_DISPLAY_SPECS: Record<UnifiedMetricKey, MetricDisplaySpec> =
       enLabel: "Training Load",
       abbr: "TSS",
       unit: "TSS",
+      zhUnit: "负荷",
       decimals: 0,
       useGrouping: true,
     },
@@ -138,8 +141,34 @@ export function getMetricDisplayName(
   return locale.startsWith("zh") ? spec.zhLabel : spec.enLabel;
 }
 
-export function getMetricDisplayUnit(metric: UnifiedMetricKey): string {
-  return METRIC_DISPLAY_SPECS[metric].unit;
+export function getMetricDisplayUnit(
+  metric: UnifiedMetricKey,
+  locale?: string,
+): string {
+  const spec = METRIC_DISPLAY_SPECS[metric];
+  if (locale?.startsWith("zh") && spec.zhUnit) {
+    return spec.zhUnit;
+  }
+  return spec.unit;
+}
+
+export function formatLoadWithUnit(
+  value: number | null | undefined,
+  locale: string = "en",
+): string {
+  if (value == null || !Number.isFinite(value)) return EMPTY_METRIC_VALUE;
+  return `${Math.round(value)} ${getMetricDisplayUnit("load", locale)}`;
+}
+
+export function normalizeLoadUnitLabel(
+  unit: string | undefined,
+  locale: string,
+): string | undefined {
+  if (!unit) return unit;
+  if (locale.startsWith("zh") && unit.trim().toUpperCase() === "TSS") {
+    return getMetricDisplayUnit("load", locale);
+  }
+  return unit;
 }
 
 export function formatSignedMetricValue(

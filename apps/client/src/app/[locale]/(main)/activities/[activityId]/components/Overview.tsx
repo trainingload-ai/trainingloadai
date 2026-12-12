@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useStore } from "@/lib/store";
 import { useActivityId } from "@/hooks/useActivityId";
 import { useGetActivity } from "@/hooks/useActivities";
@@ -27,6 +27,7 @@ function valueOrDash(
 
 /** 与 Mobile 活动详情保持同一组固定摘要指标，不参与图表切换。 */
 const Overview = React.memo(function Overview() {
+  const locale = useLocale();
   const t = useTranslations();
   const tOverview = useTranslations("Overview.stats");
   const activityId = useActivityId();
@@ -107,7 +108,7 @@ const Overview = React.memo(function Overview() {
           value: valueOrDash(activity.load, "count", systemUnit),
           unit:
             typeof activity.load === "number" && Number.isFinite(activity.load)
-              ? getMetricDisplayUnit("load")
+              ? getMetricDisplayUnit("load", locale)
               : undefined,
         },
       ]

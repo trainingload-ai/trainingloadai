@@ -17,7 +17,15 @@ export function getPlannedWorkoutLoad(workouts: readonly PlanWorkout[]) {
   );
 }
 
-function LoadValue({ label, value }: { label: string; value: number }) {
+function LoadValue({
+  label,
+  value,
+  unit,
+}: {
+  label: string;
+  value: number;
+  unit: string;
+}) {
   return (
     <span className="flex items-baseline justify-end gap-1 whitespace-nowrap">
       <span className="text-caption font-medium text-muted-foreground">
@@ -25,6 +33,9 @@ function LoadValue({ label, value }: { label: string; value: number }) {
       </span>
       <span className="text-sm font-semibold tabular-nums text-load">
         {Math.round(value)}
+      </span>
+      <span className="text-caption font-medium text-muted-foreground">
+        {unit}
       </span>
     </span>
   );
@@ -40,6 +51,7 @@ export const MobileCalendarDayLoad = memo(function MobileCalendarDayLoad({
   const t = useTranslations("MobileCalendarTimeline");
   const actual = finiteLoad(actualLoad);
   const planned = finiteLoad(plannedLoad);
+  const unit = t("load");
 
   if (actual <= 0 && planned <= 0) {
     return (
@@ -51,9 +63,11 @@ export const MobileCalendarDayLoad = memo(function MobileCalendarDayLoad({
 
   return (
     <span className="flex shrink-0 self-center flex-col items-end gap-1">
-      {actual > 0 ? <LoadValue label={t("actualLoad")} value={actual} /> : null}
+      {actual > 0 ? (
+        <LoadValue label={t("actualLoad")} value={actual} unit={unit} />
+      ) : null}
       {planned > 0 ? (
-        <LoadValue label={t("plannedLoad")} value={planned} />
+        <LoadValue label={t("plannedLoad")} value={planned} unit={unit} />
       ) : null}
     </span>
   );

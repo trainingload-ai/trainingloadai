@@ -83,7 +83,7 @@ function DesktopSidebar() {
   const searchParams = useSearchParams();
   const { sid, applySid, openNewCoachChat } = useCoachSid();
   const route = pathname.split("/")[1] ?? "";
-  const trainingSection = getTrainingSection(route);
+  const trainingSection = getTrainingSection(pathname);
   const isCoachSpace = route === "ai-coach";
   const activeSid = isCoachSpace
     ? resolveActiveCoachSid({
@@ -290,7 +290,7 @@ function DesktopSidebar() {
                   Trainingload.ai
                 </TooltipContent>
               </Tooltip>
-              <NotificationDrawer />
+              <NotificationDrawer placement="sidebar" />
             </div>
           ) : (
             <div className="flex h-9 shrink-0 items-center px-2 pb-1">
@@ -299,7 +299,7 @@ function DesktopSidebar() {
                   <ThemeLogo width={106} height={20} />
                 </div>
               </div>
-              <NotificationDrawer />
+              <NotificationDrawer placement="sidebar" />
             </div>
           )}
           <nav

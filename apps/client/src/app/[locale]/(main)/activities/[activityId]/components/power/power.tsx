@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { useActivityId } from "@/hooks/useActivityId";
 import CardLoader from "@/components/ui/CardLoader";
@@ -35,6 +35,7 @@ import {
 // import EfficiencyIndexChartWrapper from "./efficiency-index-chart-wrapper";
 
 const ActivityPowerPage = React.memo(() => {
+  const locale = useLocale();
   const t = useTranslations("ActivityPowerPage");
   const tActivity = useTranslations("ActivityDetail");
   const activityId = useActivityId();
@@ -135,7 +136,7 @@ const ActivityPowerPage = React.memo(() => {
                 value={formatMetricValue("tss", powerBasic?.coggan?.TSS)}
                 unit={
                   powerBasic?.coggan?.TSS != null
-                    ? getMetricDisplayUnit("tss")
+                    ? getMetricDisplayUnit("tss", locale)
                     : ""
                 }
                 extraRight={<TSSInfo />}

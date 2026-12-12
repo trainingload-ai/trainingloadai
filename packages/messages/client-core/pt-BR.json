@@ -176,7 +176,10 @@
         "preview": "{sourceLabel} → {provider} · “{activityName}”",
         "body": "Não foi possível sincronizar esta atividade de **{sourceLabel}** com **{provider}**.\n\nAtividade: “{activityName}”\n\nVerifique a conexão externa e tente novamente."
       }
-    }
+    },
+    "markAllRead": "Marcar tudo como lido",
+    "markingAllRead": "Marcando…",
+    "viewAll": "Ver todas as notificações"
   },
   "AiCoachPage": {
     "workspace": {
@@ -4978,7 +4981,9 @@
       "activityCount": "{count} atividades",
       "noPlanTarget": "Sem meta de plano",
       "chartAria": "Carga real e planejada da semana atual",
-      "noData": "Sem dados de carga para esta semana"
+      "noData": "Sem dados de carga para esta semana",
+      "loadUnitHintLabel": "Sobre a carga de treino",
+      "loadUnitHint": "A carga de treino quantifica o estresse por duração e intensidade (equivalente ao TSS, Training Stress Score)."
     },
     "summary": {
       "title": "Resumo",
@@ -7030,7 +7035,21 @@
     "back": "Voltar",
     "forward": "Avançar",
     "navigation": "Navegação da janela",
-    "appName": "Trainingload.ai Personal"
+    "appName": "Trainingload.ai Personal",
+    "breadcrumbLabel": "Trilha de navegação",
+    "breadcrumbs": {
+      "health": "Saúde",
+      "notifications": "Notificações",
+      "stats": "Estatísticas",
+      "search": "Pesquisar",
+      "activityDetail": "Atividade",
+      "fitnessMetric": "Métricas de condicionamento",
+      "templates": "Modelos",
+      "planDetail": "Plano de treino",
+      "createPlan": "Novo plano",
+      "exerciseLibrary": "Biblioteca de exercícios",
+      "day": "Dia"
+    }
   },
   "VdotForecast": {
     "expected": "VO2max estimado em quatro semanas: {value}",

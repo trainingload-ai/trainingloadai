@@ -18,9 +18,11 @@ import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   listNotifications,
+  markAllNotificationsRead,
   markNotificationRead,
   type NotificationItem,
 } from "@/api/notifications";
+import { Button } from "@/components/ui/button";
 import { NotificationListRow } from "@/components/notifications/NotificationListRow";
 import { NotificationDetailModal } from "@/components/notifications/NotificationDetailModal";
 import { MobileNotificationsPanel } from "@/components/mobile-app/components/MobileMeNotificationsPanel";
@@ -118,6 +120,15 @@ function DesktopNotificationsPage() {
     },
   });
 
+  const markAllRead = useMutation({
+    mutationFn: () => markAllNotificationsRead(),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.root.notifications,
+      });
+    },
+  });
+
   const onRowClick = (it: NotificationItem) => {
     if (!publicDemo.active && !it.readAt) markRead.mutate(it.id);
     setDetailItem(it);
@@ -136,7 +147,24 @@ function DesktopNotificationsPage() {
 
   return (
     <div className={cn("flex min-h-0 flex-col gap-3", sectionStackClassName)}>
-      <h1 className={cn("text-lg font-semibold tracking-tight", sectionTitleSpacingClassName)}>{t("title")}</h1>
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-2",
+          sectionTitleSpacingClassName,
+        )}
+      >
+        <h1 className="text-lg font-semibold tracking-tight">{t("title")}</h1>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={publicDemo.active || unreadCount === 0 || markAllRead.isPending}
+          onClick={() => markAllRead.mutate()}
+          className="text-caption text-muted-foreground hover:text-foreground disabled:opacity-45"
+        >
+          {markAllRead.isPending ? t("markingAllRead") : t("markAllRead")}
+        </Button>
+      </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as "unread" | "all")}>
         <TabsList className="w-full max-w-md">

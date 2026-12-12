@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PlanWorkout } from "@/api/plans";
 import { CalendarWorkoutPreview } from "./CalendarWorkoutPreview";
 
+const localeState = vi.hoisted(() => ({ locale: "en" }));
+
 vi.mock("next-intl", () => ({
-  useLocale: () => "en",
+  useLocale: () => localeState.locale,
   useTranslations: () => (key: string, values?: { count: number }) =>
     key === "moreExercises" ? `+ ${values?.count} more exercises` : key,
 }));
@@ -113,5 +115,22 @@ describe("calendar card density", () => {
     expect(
       screen.queryByText(/Keep your effort conversational/),
     ).not.toBeInTheDocument();
+  });
+
+  it("displays localized load unit in Chinese instead of TSS", () => {
+    localeState.locale = "zh";
+    try {
+      render(
+        <CalendarWorkoutPreview
+          workout={workout}
+          title="轻松跑"
+          density="expanded"
+        />,
+      );
+      expect(screen.getByText("44 负荷")).toBeVisible();
+      expect(screen.queryByText("44 TSS")).not.toBeInTheDocument();
+    } finally {
+      localeState.locale = "en";
+    }
   });
 });

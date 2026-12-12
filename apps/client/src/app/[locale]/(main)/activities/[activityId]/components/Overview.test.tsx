@@ -16,7 +16,10 @@ const activityState = vi.hoisted(() => ({
   },
 }));
 
+const localeState = vi.hoisted(() => ({ locale: "en" }));
+
 vi.mock("next-intl", () => ({
+  useLocale: () => localeState.locale,
   useTranslations: (namespace?: string) => (key: string) =>
     namespace ? `${namespace}.${key}` : key,
 }));
@@ -65,6 +68,7 @@ describe("activity detail Overview", () => {
   });
 
   beforeEach(() => {
+    localeState.locale = "en";
     activityState.value = {
       sportType: "RUN",
       distance: 8560,
@@ -116,6 +120,7 @@ describe("activity detail Overview", () => {
     ).toBeVisible();
     expect(screen.getByText("dashboard.calories")).toBeVisible();
     expect(screen.getByText("V2ActivitiesPage.common.load")).toBeVisible();
+    expect(screen.getByText("TSS")).toBeVisible();
     expect(screen.queryByText("activities.distance")).not.toBeInTheDocument();
     expect(
       screen.queryByText("Overview.stats.avgPace"),
@@ -123,5 +128,11 @@ describe("activity detail Overview", () => {
     expect(
       screen.queryByText("Overview.stats.avgPower"),
     ).not.toBeInTheDocument();
+
+    cleanup();
+    localeState.locale = "zh";
+    renderOverview();
+    expect(screen.getByText("负荷")).toBeVisible();
+    expect(screen.queryByText("TSS")).not.toBeInTheDocument();
   });
 });

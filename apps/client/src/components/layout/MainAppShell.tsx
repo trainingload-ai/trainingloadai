@@ -22,6 +22,7 @@ import { MainContentContainer } from "@/components/layout/MainContentContainer";
 import { DesktopWorkspaceTitleBar } from "@/components/layout/DesktopWindowFrame";
 import { MainScrollRecovery } from "@/components/layout/MainScrollRecovery";
 import { SidebarToggleIcon } from "@/components/layout/SidebarToggleIcon";
+import { WorkspaceBreadcrumb } from "@/components/layout/WorkspaceBreadcrumb";
 import { MobileNavigationHeader } from "@/components/mobile-app/components/MobileNavigationHeader";
 import { MobileNavigationProvider } from "@/components/mobile-app/components/MobileNavigationProvider";
 import { MobileRouteTransition } from "@/components/mobile-app/components/MobileRouteTransition";
@@ -95,7 +96,7 @@ function WorkspaceToolbar({
   toolbarRef,
   disableCoachSidePanel = false,
 }: {
-  toolbarRef: React.RefObject<HTMLElement | null>;
+  toolbarRef: React.RefObject<HTMLDivElement | null>;
   disableCoachSidePanel?: boolean;
 }) {
   const { collapsed, toggleCollapsed } = useWorkspaceSidebarCollapsed();
@@ -114,45 +115,50 @@ function WorkspaceToolbar({
   const label = collapsed ? t("expand") : t("collapse");
 
   return (
-    <nav
+    <div
       ref={toolbarRef}
-      aria-label={desktopT("navigation")}
       data-scrolled="false"
       className="@container/toolbar relative z-20 hidden h-10 shrink-0 items-center gap-1 bg-background/95 px-2 backdrop-blur-sm transition-[box-shadow,background-color] duration-150 motion-reduce:transition-none data-[scrolled=true]:shadow-card dark:data-[scrolled=true]:bg-surface/95 dark:data-[scrolled=true]:shadow-sm tablet:flex"
     >
-      <Button
-        variant="ghost"
-        size="icon-compact"
-        aria-label={label}
-        title={label}
-        aria-controls="workspace-sidebar"
-        aria-expanded={!collapsed}
-        onClick={toggleCollapsed}
+      <nav
+        aria-label={desktopT("navigation")}
+        className="flex shrink-0 items-center gap-1"
       >
-        <SidebarToggleIcon collapsed={collapsed} />
-      </Button>
-      <div className="ms-1 hidden items-center gap-1 @min-[440px]/toolbar:flex">
         <Button
           variant="ghost"
           size="icon-compact"
-          aria-label={desktopT("back")}
-          title={desktopT("back")}
-          disabled={!canGoBack}
-          onClick={() => window.history.back()}
+          aria-label={label}
+          title={label}
+          aria-controls="workspace-sidebar"
+          aria-expanded={!collapsed}
+          onClick={toggleCollapsed}
         >
-          <HugeIcon icon={ArrowLeft02Icon} aria-hidden="true" />
+          <SidebarToggleIcon collapsed={collapsed} />
         </Button>
-        <Button
-          variant="ghost"
-          size="icon-compact"
-          aria-label={desktopT("forward")}
-          title={desktopT("forward")}
-          disabled={!canGoForward}
-          onClick={() => window.history.forward()}
-        >
-          <HugeIcon icon={ArrowRight02Icon} aria-hidden="true" />
-        </Button>
-      </div>
+        <div className="ms-1 hidden items-center gap-1 @min-[440px]/toolbar:flex">
+          <Button
+            variant="ghost"
+            size="icon-compact"
+            aria-label={desktopT("back")}
+            title={desktopT("back")}
+            disabled={!canGoBack}
+            onClick={() => window.history.back()}
+          >
+            <HugeIcon icon={ArrowLeft02Icon} aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-compact"
+            aria-label={desktopT("forward")}
+            title={desktopT("forward")}
+            disabled={!canGoForward}
+            onClick={() => window.history.forward()}
+          >
+            <HugeIcon icon={ArrowRight02Icon} aria-hidden="true" />
+          </Button>
+        </div>
+      </nav>
+      <WorkspaceBreadcrumb className="ms-1" />
       <div
         id="workspace-toolbar-slot"
         className="ms-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-clip px-1"
@@ -162,7 +168,7 @@ function WorkspaceToolbar({
           <CoachSidePanelToggleButton />
         </div>
       ) : null}
-    </nav>
+    </div>
   );
 }
 
@@ -179,7 +185,7 @@ export function MainAppShell({
   const usesDesktopWorkspaceTitleBar = usesDesktopTitleBar && isMobileViewport === false;
   const [mobileSidePageOpen, setMobileSidePageOpen] = useState(false);
   const mainContentRef = useRef<HTMLElement | null>(null);
-  const toolbarRef = useRef<HTMLElement | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
   const pathname = usePathname();
   const isCalendar =
     pathname === "/calendar" || pathname?.startsWith("/calendar/");

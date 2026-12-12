@@ -2577,7 +2577,7 @@
       "maxPct": "最大心率 %",
       "energy": "能量",
       "trimp": "TRIMP",
-      "tss": "TSS(hr)",
+      "tss": "心率负荷",
       "powerDecoupling": "Pw:Hr",
       "paceDecoupling": "Pa:Hr",
       "peakEpoc": "峰值 EPOC",
@@ -2877,7 +2877,7 @@
       "avgPower": "平均功率",
       "maxPower": "最大功率",
       "normalizedPower": "标准化功率(NP)",
-      "trainingStressScore": "训练负荷(TSS)",
+      "trainingStressScore": "训练负荷",
       "intensityFactor": "强度因子(IF)",
       "variabilityIndex": "变异性(VI)",
       "relativeIntensity": "相对强度(RI)",
@@ -2901,8 +2901,8 @@
       "sourceLink": "Skiba / PhysFarm"
     },
     "tssInfo": {
-      "title": "TSS (训练压力分数)",
-      "description": "TSS (Training Stress Score) 是衡量一次训练对身体产生的总压力的指标，它综合考虑了持续时间和强度。",
+      "title": "训练负荷（等效 TSS）",
+      "description": "训练负荷用于衡量一次训练对身体产生的总压力，等效 TSS（Training Stress Score，训练压力分数），综合考虑了持续时间和强度。",
       "details": "TSS 让你能量化不同持续时间和强度的训练负荷。<br></br><br></br><b>核心算法：</b><br></br>TSS = (秒数 × NP × IF) / (FTP × 3600) × 100<br></br>简化公式：<b>TSS = 小时数 × IF² × 100</b><br></br><br></br><b>意义：</b><br></br>100 分大约相当于 1 小时全力以赴（即 FTP 强度）的压力。通过累积 TSS，你可以计算长期训练负荷 (CTL) 和疲劳度 (ATL)。",
       "source": "来源",
       "sourceLink": "TrainingPeaks",
@@ -3498,8 +3498,8 @@
       "weekPressure": {
         "title": "周压力",
         "description": "训练压力",
-        "details": "本周累计训练压力（通常为 TSS/TRIMP 等综合负荷）。",
-        "unit": "TSS"
+        "details": "本周累计训练负荷（等效 TSS，训练压力分数，综合功率、心率、配速或 RPE 计算）。",
+        "unit": "负荷"
       },
       "weekCount": {
         "title": "周次数",
@@ -3742,7 +3742,10 @@
         "preview": "{sourceLabel} → {provider} ·「{activityName}」",
         "body": "我们尝试将此活动从 **{sourceLabel}** 同步到 **{provider}**，但未成功。\n\n活动：“{activityName}”\n\n请检查外部连接后重试。"
       }
-    }
+    },
+    "markAllRead": "全部标为已读",
+    "markingAllRead": "标记中…",
+    "viewAll": "查看全部通知"
   },
   "settings": {
     "settings": "设置",
@@ -5373,7 +5376,9 @@
       "activityCount": "{count} 项活动",
       "noPlanTarget": "暂无计划目标",
       "chartAria": "本周实际负荷与计划负荷",
-      "noData": "本周暂无负荷数据"
+      "noData": "本周暂无负荷数据",
+      "loadUnitHintLabel": "关于训练负荷",
+      "loadUnitHint": "训练负荷综合时长与强度量化单次及周累计压力，数值等效 TSS（训练压力分数）。"
     },
     "summary": {
       "title": "摘要",
@@ -7647,7 +7652,21 @@
     "back": "后退",
     "forward": "前进",
     "navigation": "窗口导航",
-    "appName": "Trainingload.ai 个人版"
+    "appName": "Trainingload.ai 个人版",
+    "breadcrumbLabel": "面包屑导航",
+    "breadcrumbs": {
+      "health": "健康",
+      "notifications": "通知",
+      "stats": "统计",
+      "search": "搜索",
+      "activityDetail": "活动详情",
+      "fitnessMetric": "体能指标",
+      "templates": "计划模板",
+      "planDetail": "训练计划",
+      "createPlan": "创建计划",
+      "exerciseLibrary": "动作库",
+      "day": "当日训练"
+    }
   },
   "VdotForecast": {
     "expected": "四周后预计最大摄氧量 {value}",

@@ -42,6 +42,7 @@ export function PurePmcDualPanelChart({
     atl: string;
     tsb: string;
     load: string;
+    loadUnit?: string;
     tsbPanelTitle: string;
     optimalBandLabel: string;
   };
@@ -284,7 +285,10 @@ export function PurePmcDualPanelChart({
             { label: labels.tsb, value: fmt(pt.tsb), color: colors.form },
             {
               label: labels.load,
-              value: pt.load != null ? `${Math.round(pt.load)} TSS` : "—",
+              value:
+                pt.load != null
+                  ? `${Math.round(pt.load)} ${labels.loadUnit ?? "TSS"}`
+                  : "—",
               color: colors.actual,
             },
           ]}
@@ -301,6 +305,7 @@ export function PurePmcDualPanelChart({
       labels.atl,
       labels.ctl,
       labels.load,
+      labels.loadUnit,
       labels.tsb,
     ],
   );
