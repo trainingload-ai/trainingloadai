@@ -882,7 +882,7 @@ export function CoachPendingChangesBar({
                 : undefined
             }
             className={cn(
-              "absolute inset-x-0 z-30 flex flex-col overflow-hidden rounded-popover bg-popover text-popover-foreground shadow-popover ring-1 ring-divider",
+              "absolute inset-x-0 z-30 flex flex-col overflow-hidden rounded-popover bg-popover py-2 text-popover-foreground shadow-popover ring-1 ring-divider",
               popoverPlacement === "top" ? "bottom-full mb-2" : "top-full mt-2",
               popoverMaxHeight === null &&
                 (placementVariant === "start"
@@ -893,9 +893,12 @@ export function CoachPendingChangesBar({
             <div
               ref={scrollRef}
               data-coach-change-scroll=""
-              className={styles.scroll}
+              className={cn(
+                "min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-1",
+                styles.scroll,
+              )}
             >
-              <div className="space-y-3">
+              <div className="space-y-3 pb-1">
                 {groups.map((group) => (
                   <section
                     key={group.id}

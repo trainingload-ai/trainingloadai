@@ -142,6 +142,7 @@
 }
 [data-desktop-self-host="true"] .desktop-coach-message-viewport {
   /* Ease both ends of the fade so text does not meet a visible horizontal edge. */
+  padding-bottom: 0;
   --desktop-coach-message-mask: linear-gradient(
     to bottom,
     transparent,

@@ -13,7 +13,12 @@ import { HelpCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { safeParseAskUserQuestionData } from "@shared/ai-coach-schema";
+import {
+  COACH_QUESTION_REPLY_KIND,
+  COACH_QUESTION_SKIP_KIND,
+  safeParseAskUserQuestionData,
+} from "@shared/ai-coach-schema";
+import { isRecord } from "@shared/ai-coach-run-contract";
 import { useCoachThread } from "./coach-chat-provider";
 import { coachInteractionIndex, runSnapshot } from "./coach-run-view-model";
 import { useCoachThreadReceipts } from "./coach-thread-receipts";
@@ -22,6 +27,7 @@ type QuestionFlow = {
   activeId?: string;
   eligibleIds: ReadonlySet<string>;
   dismissed: boolean;
+  submitting: boolean;
   target: HTMLDivElement | null;
   setTarget: (target: HTMLDivElement | null) => void;
   open: (id: string) => void;
@@ -41,11 +47,12 @@ export function CoachQuestionFlowProvider({
   children: ReactNode;
 }) {
   const views = useCoachThread((state) => state.messages);
+  const isRunning = useCoachThread((state) => Boolean(state.isRunning));
   const receipts = useCoachThreadReceipts();
   const [preferredId, setPreferredId] = useState<string>();
   const [dismissedId, setDismissedId] = useState<string>();
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
-  const eligibleIds = useMemo(() => {
+  const { eligibleIds, submittingIds } = useMemo(() => {
     const messages = views.map((view) => view.ui);
     const interactions = coachInteractionIndex(messages);
     const latestRuns = new Map(
@@ -54,6 +61,30 @@ export function CoachQuestionFlowProvider({
         return run ? [[run.runId, run] as const] : [];
       }),
     );
+    const localSubmittedIds = new Set<string>();
+    if (isRunning) {
+      for (const message of messages) {
+        if (message.role !== "user") continue;
+        for (const part of message.parts) {
+          if (
+            part.type !== "data-coach-user-tool-result" ||
+            !isRecord(part.data.content)
+          )
+            continue;
+          const kind = part.data.content.kind;
+          if (
+            kind !== COACH_QUESTION_REPLY_KIND &&
+            kind !== COACH_QUESTION_SKIP_KIND
+          )
+            continue;
+          const repliesTo = part.data.content.repliesToAssistantMessageId;
+          const toolUseId = part.data.content.questionToolUseId;
+          if (typeof repliesTo === "string" && typeof toolUseId === "string") {
+            localSubmittedIds.add(coachQuestionIdentity(repliesTo, toolUseId));
+          }
+        }
+      }
+    }
     const ids = new Set<string>();
     for (const message of messages) {
       if (message.role !== "assistant") continue;
@@ -88,18 +119,20 @@ export function CoachQuestionFlowProvider({
         ids.add(id);
       }
     }
-    return ids;
-  }, [views, receipts.questionReplies]);
+    return { eligibleIds: ids, submittingIds: localSubmittedIds };
+  }, [isRunning, views, receipts.questionReplies]);
   const activeId =
     preferredId && eligibleIds.has(preferredId)
       ? preferredId
       : [...eligibleIds].at(-1);
+  const submitting = Boolean(activeId && submittingIds.has(activeId));
   return (
     <Context.Provider
       value={{
         activeId,
         eligibleIds,
         dismissed: activeId === dismissedId,
+        submitting,
         target,
         setTarget,
         open: (id) => {
@@ -146,7 +179,7 @@ export function CoachQuestionDock({
   containerSurface?: "background" | "sidebar";
 }) {
   const flow = useContext(Context);
-  const open = Boolean(flow?.activeId && !flow.dismissed);
+  const open = Boolean(flow?.activeId && !flow.dismissed && !flow.submitting);
   const surfaceBgClass =
     containerSurface === "sidebar"
       ? "bg-background tablet:bg-sidebar"
@@ -191,7 +224,11 @@ export function CoachQuestionDock({
               {header}
             </div>
           ) : null}
-          <div hidden={!open} data-coach-question-dock="">
+          <div
+            hidden={!open}
+            data-coach-question-dock=""
+            className={cn(!open && "hidden")}
+          >
             <div
               ref={flow?.setTarget}
               data-coach-question-surface=""
@@ -229,10 +266,10 @@ export function CoachQuestionSurface({
   const active = flow.activeId === id;
   return (
     <>
-      {active && flow.target
+      {active && !flow.submitting && flow.target
         ? createPortal(children(flow.dismiss), flow.target, id)
         : null}
-      {!active || flow.dismissed ? (
+      {(!active || flow.dismissed) && !flow.submitting ? (
         <Button
           type="button"
           variant="outline"

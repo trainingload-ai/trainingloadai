@@ -11,6 +11,7 @@ import messages from "../../../../../../../packages/messages/client-core/zh.json
 
 const runtime = vi.hoisted(() => ({
   messages: [] as { ui: CoachUiMessage }[],
+  isRunning: false,
 }));
 vi.mock("./coach-chat-provider", () => ({
   useCoachThread: (select: (state: unknown) => unknown) => select(runtime),
@@ -141,6 +142,7 @@ describe("bottom question flow", () => {
     expect(screen.getByRole("textbox", { name: "answer-m1" })).toBeVisible();
   });
   it("never enables a stale attempt's question after the same run advances", () => {
+    runtime.isRunning = false;
     runtime.messages = [
       { ui: pending("m1", "r", "attempt1") },
       { ui: pending("m2", "r", "attempt2") },
@@ -148,5 +150,50 @@ describe("bottom question flow", () => {
     render(<Fixture />);
     expect(screen.getByLabelText("answer-m1")).toBeDisabled();
     expect(screen.getByLabelText("answer-m2")).not.toBeDisabled();
+  });
+  it("hides the question dock immediately while a skip submission is in flight without leaving residual dock controls", () => {
+    runtime.isRunning = false;
+    runtime.messages = [{ ui: pending("m1") }];
+    const view = render(<Fixture />);
+    expect(screen.getByLabelText("answer-m1")).toBeVisible();
+
+    runtime.isRunning = true;
+    runtime.messages = [
+      { ui: pending("m1") },
+      {
+        ui: {
+          id: "u-skip",
+          role: "user",
+          parts: [
+            { type: "text", text: "跳过" },
+            {
+              type: "data-coach-user-tool-result",
+              data: {
+                toolUseId: "m1",
+                content: {
+                  kind: "coach_question_skip",
+                  repliesToAssistantMessageId: "m1",
+                  questionToolUseId: "q",
+                },
+              },
+            },
+          ],
+        },
+      },
+    ];
+    view.rerender(<Fixture />);
+
+    const dock = view.container.querySelector("[data-coach-question-dock]");
+    expect(dock).toHaveAttribute("hidden");
+    expect(dock?.className).toContain("hidden");
+    expect(screen.queryByLabelText("answer-m1")).toBeNull();
+    expect(screen.queryByRole("button", { name: "继续回答" })).toBeNull();
+
+    const composer = screen.getByRole("textbox", { name: "composer" });
+    expect(composer).toBeVisible();
+    expect(composer.closest("[data-coach-composer-layer]")).not.toHaveAttribute(
+      "inert",
+    );
+    runtime.isRunning = false;
   });
 });

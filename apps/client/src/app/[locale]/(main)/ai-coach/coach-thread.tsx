@@ -386,26 +386,24 @@ export function CoachThread({
             <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
               <Conversation
                 className={cn(
-                  "min-h-0 flex-1 overflow-x-hidden overscroll-y-contain bg-transparent [-webkit-overflow-scrolling:touch]",
-                  embedded
-                    ? isEmpty
-                      ? "overflow-y-auto px-3 pb-1 pt-3 sm:px-4 sm:pb-1 sm:pt-4"
-                      : "overflow-y-auto px-3 py-3 sm:px-4 sm:py-4"
-                    : cn(
-                        "px-3 py-4 pb-safe-or-2 sm:px-5 sm:py-6",
-                        isEmpty
-                          ? "overflow-y-auto pc:overflow-y-hidden"
-                          : "overflow-y-auto",
-                      ),
+                  "min-h-0 flex-1 overflow-clip bg-transparent",
                   !embedded && !isEmpty && "desktop-coach-conversation",
                 )}
               >
                 <ConversationContent
-                  scrollClassName={
-                    !embedded && !isEmpty
-                      ? "desktop-coach-message-viewport tablet:[scrollbar-width:thin]"
-                      : undefined
-                  }
+                  scrollClassName={cn(
+                    "overflow-x-hidden overscroll-y-contain [-webkit-overflow-scrolling:touch] tablet:[scrollbar-width:thin]",
+                    embedded
+                      ? isEmpty
+                        ? "overflow-y-auto px-3 pb-1 pt-3 sm:px-4 sm:pb-1 sm:pt-4"
+                        : "overflow-y-auto px-3 py-3 sm:px-4 sm:py-4"
+                      : cn(
+                          "px-3 pb-safe-or-2 sm:px-5",
+                          isEmpty
+                            ? "overflow-y-auto py-4 sm:py-6 pc:overflow-y-hidden"
+                            : "desktop-coach-message-viewport overflow-y-auto pb-4 pt-0 sm:pb-6",
+                        ),
+                  )}
                   className={cn(
                     "mx-auto flex w-full min-w-0 flex-col p-0",
                     !isEmpty && "pb-5",

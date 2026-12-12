@@ -228,6 +228,50 @@ describe("CoachThread container surface alignment", () => {
     expect(pageQuestionSurface?.className).toContain("bg-background");
     expect(pageQuestionSurface?.className).not.toContain("tablet:bg-sidebar");
   });
+
+  it("keeps a single vertical scroll container inside Conversation so outer role=log never creates a second scrollbar", () => {
+    threadState.messages = [
+      {
+        id: "m-scroll",
+        role: "user",
+        content: [{ type: "text", text: "回顾训练" }],
+        ui: { id: "m-scroll", role: "user", parts: [] },
+      },
+    ];
+
+    for (const variant of ["embedded", "page"] as const) {
+      const view = renderWithProviders(
+        <CoachThread
+          sessionId={`sid-scroll-${variant}`}
+          isLoading={false}
+          turnError={null}
+          thinkingEnabled={false}
+          onThinkingEnabledChange={vi.fn()}
+          variant={variant}
+          containerSurface={variant === "embedded" ? "sidebar" : "background"}
+        />,
+      );
+
+      const log = view.container.querySelector('[role="log"]');
+      expect(log).not.toBeNull();
+      expect(log?.className).toContain("overflow-clip");
+      expect(log?.className).not.toContain("overflow-y-auto");
+
+      const innerViewport = log?.firstElementChild as HTMLElement | null;
+      expect(innerViewport).not.toBeNull();
+      expect(innerViewport?.className).toContain("overflow-y-auto");
+      expect(innerViewport?.className).toContain("overflow-x-hidden");
+      expect(innerViewport?.className).toContain("overscroll-y-contain");
+      expect(innerViewport?.className).toContain("px-3");
+
+      const dock = view.container.querySelector("[data-coach-question-dock]");
+      expect(dock).not.toBeNull();
+      expect(dock).toHaveAttribute("hidden");
+      expect(dock?.className).toContain("hidden");
+
+      view.unmount();
+    }
+  });
 });
 
 describe("CoachHistoryFullPage container surface alignment", () => {

@@ -760,4 +760,38 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     })) as HTMLButtonElement;
     expect(confirmBtn.disabled).toBe(true);
   });
+
+  it("applies consistent inset padding and scroll utilities directly on the expanded popover in embedded and footer variants", async () => {
+    for (const placementVariant of ["embedded", "footer", "start"] as const) {
+      cleanup();
+      vi.clearAllMocks();
+      mocks.fetchPendingEntityProposals.mockResolvedValue(SAMPLE_PROPOSALS);
+      mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+
+      const { container } = renderBar(
+        undefined,
+        placementVariant === "embedded" ? "embedded" : "page",
+        placementVariant,
+      );
+
+      const summaryBtn = await screen.findByRole("button", {
+        name: /Pending changes \(3\)/i,
+      });
+      fireEvent.click(summaryBtn);
+
+      const popover = container.querySelector("[data-coach-pending-popover]");
+      expect(popover).not.toBeNull();
+      expect(popover?.className).toContain("py-2");
+      expect(popover?.className).toContain("mb-2");
+
+      const scrollViewport = container.querySelector("[data-coach-change-scroll]");
+      expect(scrollViewport).not.toBeNull();
+      expect(scrollViewport?.className).toContain("min-h-0");
+      expect(scrollViewport?.className).toContain("flex-1");
+      expect(scrollViewport?.className).toContain("overflow-y-auto");
+      expect(scrollViewport?.className).toContain("overscroll-contain");
+      expect(scrollViewport?.className).toContain("px-3");
+      expect(scrollViewport?.className).toContain("py-1");
+    }
+  });
 });
