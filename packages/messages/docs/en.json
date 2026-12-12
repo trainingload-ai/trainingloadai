@@ -12687,6 +12687,10 @@
     "h1Short": "Alternatives",
     "eyebrow": "Garmin Connect · Strava · TrainingPeaks · Intervals.icu · Runalyze · FormBeat",
     "definition": "Trainingload.ai is a training load app with an AI coach that keeps the plan, completed workouts, and load signals in one adjustment loop. TrainingPeaks, Intervals.icu, Runalyze, and FormBeat are strong at different parts of that loop. Use this page to pick the workflow that matches how you actually train, then open the named comparison if you are switching from one of them.",
+    "trainingPeaksCallout": {
+      "prompt": "Looking for a TrainingPeaks alternative?",
+      "linkLabel": "Read our full TrainingPeaks vs. TrainingLoad.ai guide"
+    },
     "primary": "Open the training load app",
     "secondary": "Review training load management",
     "tertiary": "See the AI endurance coach",
@@ -17249,7 +17253,8 @@
           "marathonTrainingPlan": "Marathon Training Plan",
           "marathonStandards": "Average Marathon Time by Age & Gender (BQ & VDOT)",
           "runningPaceCalculator": "Running Pace Calculator",
-          "preRunFueling": "What to Eat Before a Run"
+          "preRunFueling": "What to Eat Before a Run",
+          "runningElectrolytes": "Running Electrolytes & Sweat Sodium Calculator"
         }
       }
     },
@@ -18068,6 +18073,7 @@
       "relatedTitle": "Related GPX, FIT & Route Tools",
       "related": {
         "combineFitFiles": "Combine FIT Files Online — Merge native Garmin, Wahoo & Zwift .FIT binaries",
+        "fitFileRepair": "FIT File Repair — Fix corrupted Garmin, Wahoo & Zwift .FIT files in your browser",
         "gpxToFit": "GPX to FIT Converter — Convert your merged GPX track into Garmin .FIT format",
         "fitToGpx": "FIT to GPX Converter — Extract GPS routes and elevation from .FIT files",
         "fitCourseConverter": "FIT Course Converter — Turn GPX routes into navigable Garmin Course .FIT files",
@@ -19891,6 +19897,14 @@
               "label": "Average 10K Time by Age & Gender (6.21 Miles)"
             },
             {
+              "href": "/running-times/half-marathon",
+              "label": "Average Half Marathon Time by Age & Gender (13.1 Miles)"
+            },
+            {
+              "href": "/running-times/marathon",
+              "label": "Average Marathon Time by Age & Gender (26.2 Standards & BQ)"
+            },
+            {
               "href": "/blog/how-many-steps-in-a-mile",
               "label": "How Many Steps in a Mile? Walking & Running Charts"
             }
@@ -20110,6 +20124,10 @@
             {
               "href": "/running-times/10k",
               "label": "Average 10K Time by Age & Gender — 10K Standards"
+            },
+            {
+              "href": "/running-times/half-marathon",
+              "label": "Average Half Marathon Time by Age & Gender (13.1 Miles)"
             },
             {
               "href": "/running-times/marathon",
@@ -20637,6 +20655,10 @@
               "label": "Average Marathon Time by Age & Gender (26.2 Standards & BQ)"
             },
             {
+              "href": "/age-grading-calculator",
+              "label": "Age Grading Calculator — WMA Age-Graded Score & Equivalent Time"
+            },
+            {
               "href": "/vdot-calculator",
               "label": "VDOT Calculator — Convert Half Marathon Time to Paces"
             }
@@ -20873,6 +20895,10 @@
             {
               "href": "/running-times/1-mile",
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/age-grading-calculator",
+              "label": "Age Grading Calculator — WMA Age-Graded Score & Equivalent Time"
             },
             {
               "href": "/vdot-calculator",
@@ -21409,6 +21435,14 @@
           {
             "href": "/running-times/10k",
             "label": "Average 10K Time by Age & Gender — 10K Standards"
+          },
+          {
+            "href": "/running-times/half-marathon",
+            "label": "Average Half Marathon Time by Age & Gender — 13.1-Mile Standards"
+          },
+          {
+            "href": "/running-times/marathon",
+            "label": "Average Marathon Time by Age & Gender — 26.2-Mile & BQ Standards"
           },
           {
             "href": "/vdot-calculator",
@@ -22734,6 +22768,7 @@
       "relatedTitle": "Related FIT & Activity File Tools",
       "related": {
         "combineFitFiles": "Combine FIT Files Online — Merge two or more split Garmin, Wahoo, or Zwift .FIT recordings",
+        "combineGpxFiles": "Combine GPX Files Online — Merge multi-part GPS tracks & trim overlaps locally",
         "fitToCsv": "FIT to CSV Converter — Export Garmin .FIT records, laps & session data to Excel CSV",
         "fitFileViewer": "FIT File Viewer — Inspect raw decoded FIT messages, developer fields & CRC integrity",
         "tcxToFit": "TCX to FIT Converter — Convert Garmin TCX activity files into binary .FIT format",
@@ -23181,6 +23216,10 @@
           {
             "href": "/pace-charts/marathon",
             "label": "Marathon Pace Chart (26.2 Run Splits)"
+          },
+          {
+            "href": "/blog/running-electrolytes",
+            "label": "Running Electrolytes & Sweat Sodium Calculator (Race Fueling)"
           }
         ]
       }
@@ -23567,7 +23606,8 @@
           "tss": "TSS Calculator (Training Stress Score)",
           "pmc": "PMC Fitness Chart (CTL / ATL / TSB)",
           "wattsPerKg": "Cycling Watts per Kg (W/kg) Calculator",
-          "css": "Critical Swim Speed (CSS) Calculator"
+          "css": "Critical Swim Speed (CSS) Calculator",
+          "electrolytes": "Running Electrolytes Guide & Sweat Sodium Calculator"
         }
       },
       "promo": {

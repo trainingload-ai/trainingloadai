@@ -107,7 +107,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
     metadata: {
       title: "5K Pace Chart (Miles & KM) — Finish Times 14 to 45 Min",
       description:
-        "Complete 5K pace chart from 14:00 to 45:00 in min/mile and min/km. Click any goal time for full 1K/mile splits, negative-split plans, and printable pace bands.",
+        "5K pace chart for 20:00 (6:26/mi), 25:00 (8:03/mi), 30:00 (9:39/mi) & every finish from 14:00–45:00. Instant min/mi & min/km splits + printable pace band.",
       keywords: [
         "5k pace chart",
         "5k pace chart miles",
@@ -182,7 +182,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
     metadata: {
       title: "10K Pace Chart (Miles & KM) — Goal Splits 30 to 80 Min",
       description:
-        "Complete 10K pace chart from 30:00 to 1:20:00 in min/mile and min/km. Expand any finish time for full kilometer or mile splits and a printable race pace band.",
+        "10K pace chart for 40:00 (6:26/mi), 50:00 (8:03/mi), 60:00 (9:39/mi) & every goal from 30:00–1:20:00. Instant min/mi & min/km splits + printable pace band.",
       keywords: [
         "10k pace chart",
         "10k pace chart miles",
@@ -411,7 +411,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
     metadata: {
       title: "Half Marathon Pace Chart (Miles & KM) — Goal Splits",
       description:
-        "Complete half marathon pace chart from 1:10 to 3:15 in min/mile and min/km. Click any finish time for full mile/km splits and a printable race pace band.",
+        "Half marathon pace chart for 1:45 (8:01/mi), 2:00 (9:09/mi), 2:15 (10:18/mi) & every goal from 1:10–3:15. Instant min/mi & min/km splits + printable band.",
       keywords: [
         "half marathon pace chart",
         "pace chart for half marathon",

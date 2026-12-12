@@ -32,6 +32,13 @@ describe("/alternatives English-only competitor link guard", () => {
     expect(html).toContain(
       "https://www.trainingload.ai/docs/guide/chatgpt-and-claude-alternative-for-training-load",
     );
+    expect(html).toContain("Looking for a TrainingPeaks alternative?");
+    expect(html).toContain(
+      "Read our full TrainingPeaks vs. TrainingLoad.ai guide",
+    );
+    expect(html).toContain(
+      'href="/docs/guide/trainingpeaks-alternative-for-training-load"',
+    );
   });
 
   it.each(["zh", "ja", "zh-hant", "de", "es", "fr", "it", "ko", "pt-BR"])(
@@ -57,6 +64,13 @@ describe("/alternatives English-only competitor link guard", () => {
       );
       expect(html).not.toContain(
         `/${lang}/docs/guide/chatgpt-and-claude-alternative-for-training-load`,
+      );
+      expect(html).not.toContain("Looking for a TrainingPeaks alternative?");
+      expect(html).not.toContain(
+        "Read our full TrainingPeaks vs. TrainingLoad.ai guide",
+      );
+      expect(html).not.toContain(
+        'href="/docs/guide/trainingpeaks-alternative-for-training-load"',
       );
     },
   );

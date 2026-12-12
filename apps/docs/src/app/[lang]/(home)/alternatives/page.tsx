@@ -94,6 +94,7 @@ export default async function AlternativesPage({
   const pageUrl = `${siteUrl}${prefix}/alternatives`;
   const appUrl = `https://app.trainingload.ai/${lang}/training-load?from=docs-alt`;
   const siteName = "Trainingload.ai";
+  const isEnglish = lang === i18n.defaultLanguage;
 
   const dimensions = t.raw("dimensions") as Array<{
     label: string;
@@ -195,6 +196,18 @@ export default async function AlternativesPage({
           <p className="mt-5 max-w-3xl text-base leading-relaxed text-neutral-700 dark:text-neutral-300 md:text-lg">
             {t("definition")}
           </p>
+          {isEnglish ? (
+            <div className="mt-6 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-compact border border-emerald-500/25 bg-emerald-50/70 px-4 py-2.5 text-sm text-neutral-800 dark:border-emerald-500/30 dark:bg-emerald-400/10 dark:text-neutral-200">
+              <span>{t("trainingPeaksCallout.prompt")}</span>
+              <Link
+                href="/docs/guide/trainingpeaks-alternative-for-training-load"
+                className="inline-flex items-center font-bold text-emerald-700 underline decoration-emerald-500/40 underline-offset-4 hover:text-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200"
+              >
+                {t("trainingPeaksCallout.linkLabel")}
+                <ArrowRight className="ml-1.5 size-4" aria-hidden="true" />
+              </Link>
+            </div>
+          ) : null}
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href={appUrl}

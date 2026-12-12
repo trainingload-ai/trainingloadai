@@ -1,6 +1,12 @@
 import "@/i18n/mock-server-translations";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { PACE_CHART_CONFIGS } from "@/lib/pace-charts";
+import {
+  SEO_METADATA_LIMITS,
+  optimizeSeoText,
+  seoDisplayUnits,
+} from "@/lib/seo-metadata";
 
 vi.mock("@/components/calculators/app-promo", () => ({
   CalculatorPromo: () => null,
@@ -106,4 +112,40 @@ describe("pace chart route validation", () => {
     expect(zhHtml).not.toContain("/zh/pace-charts/marathon/3-45");
     expect(zhHtml).not.toContain('href="/pace-charts/marathon/3-45"');
   });
+
+  it.each([
+    [
+      "half-marathon",
+      "1:45 (8:01/mi)",
+      "2:00 (9:09/mi)",
+      "2:15 (10:18/mi)",
+    ],
+    ["5k", "20:00 (6:26/mi)", "25:00 (8:03/mi)", "30:00 (9:39/mi)"],
+    ["10k", "40:00 (6:26/mi)", "50:00 (8:03/mi)", "60:00 (9:39/mi)"],
+  ] as const)(
+    "serves upgraded CTR EN meta description for /pace-charts/%s within SEO_METADATA_LIMITS with zero optimizeSeoText mutation",
+    async (distance, paceA, paceB, paceC) => {
+      const cfg = PACE_CHART_CONFIGS[distance];
+      const meta = await generateMetadata({
+        params: Promise.resolve({ lang: "en", distance }),
+      });
+
+      expect(meta.description).toBe(cfg.metadata.description);
+      expect(meta.description).toContain(paceA);
+      expect(meta.description).toContain(paceB);
+      expect(meta.description).toContain(paceC);
+
+      const units = seoDisplayUnits(cfg.metadata.description);
+      expect(units).toBeGreaterThanOrEqual(SEO_METADATA_LIMITS.description.min);
+      expect(units).toBeLessThanOrEqual(SEO_METADATA_LIMITS.description.max);
+
+      const optimized = optimizeSeoText({
+        locale: "en",
+        context: "calculator",
+        title: cfg.metadata.title,
+        description: cfg.metadata.description,
+      });
+      expect(optimized.description).toBe(cfg.metadata.description);
+    },
+  );
 });

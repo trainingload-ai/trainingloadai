@@ -243,6 +243,9 @@ describe("/running-times/marathon page & SEO contract", () => {
         (item) => item.href === "/running-times/half-marathon",
       ),
     ).toBe(true);
+    expect(
+      copy.related.items.some((item) => item.href === "/age-grading-calculator"),
+    ).toBe(true);
 
     for (const item of copy.related.items) {
       expect(routeExistsOnDisk(item.href)).toBe(true);

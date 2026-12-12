@@ -193,11 +193,17 @@ describe("/running-times/5k page & SEO contract", () => {
     ]);
   });
 
-  it("verifies zero broken internal links, zero deferred sibling links, and zero hardcoded prose in TS/TSX", () => {
-    for (const deferred of ["/running-times/half-marathon"]) {
-      expect(pageSource).not.toContain(deferred);
-      expect(componentSource).not.toContain(deferred);
-      expect(JSON.stringify(copy)).not.toContain(deferred);
+  it("verifies complete 5-way sibling links, zero broken internal links, and zero hardcoded prose in TS/TSX", () => {
+    for (const sibling of [
+      "/running-times/1-mile",
+      "/running-times/10k",
+      "/running-times/half-marathon",
+      "/running-times/marathon",
+      "/age-grading-calculator",
+    ]) {
+      expect(copy.related.items.some((item) => item.href === sibling)).toBe(
+        true,
+      );
     }
 
     for (const item of copy.related.items) {

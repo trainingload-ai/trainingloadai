@@ -46,6 +46,10 @@ const homeRoot = path.resolve(here, "..");
 function routeExistsOnDisk(href: string): boolean {
   const cleanHref = href.split("?")[0];
   if (cleanHref === "/") return true;
+  if (cleanHref.startsWith("/blog/")) {
+    const slug = cleanHref.slice("/blog/".length);
+    return existsSync(path.join(docsRoot, "content/blog/en", `${slug}.mdx`));
+  }
   if (cleanHref.startsWith("/pace-charts/")) {
     const slug = cleanHref.slice("/pace-charts/".length);
     if (isPaceChartSlug(slug)) {
@@ -238,9 +242,9 @@ describe("/ironman-training-plan page, SEO, i18n, style, and ecosystem guardrail
       hrefs.add(match[1]);
     }
 
-    // Verified reciprocal hub link & deferred routes guard
+    // Verified reciprocal hub & hydration blog links
     expect(hrefs.has("/triathlon-training-plan")).toBe(true);
-    expect(hrefs.has("/blog/running-electrolytes")).toBe(false);
+    expect(hrefs.has("/blog/running-electrolytes")).toBe(true);
 
     // Verified required outbound targets
     expect(hrefs.has("/ironman-70-3-training-plan")).toBe(true);

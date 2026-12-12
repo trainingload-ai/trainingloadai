@@ -126,13 +126,7 @@ describe("/fit-file-repair SEO, i18n messages, schema, and link contract", () =>
     expect(libSource).not.toMatch(/new Error\(["'][A-Z][a-z]+ /);
   });
 
-  it("links only to verified existing routes and avoids non-existent /combine-gpx-files", () => {
-    const pageSource = readFileSync(
-      new URL("./page.tsx", import.meta.url),
-      "utf8",
-    );
-    const serializedMessages = JSON.stringify(repairCopy);
-
+  it("links only to verified existing routes including bidirectional /combine-gpx-files", () => {
     for (const [href, labelKey] of FIT_REPAIR_RELATED_ROUTES) {
       const slug = href.replace(/^\//, "");
       const routePage = path.join(HOME_APP_DIR, slug, "page.tsx");
@@ -144,6 +138,7 @@ describe("/fit-file-repair SEO, i18n messages, schema, and link contract", () =>
 
     for (const required of [
       "/combine-fit-files",
+      "/combine-gpx-files",
       "/fit-to-csv",
       "/fit-file-viewer",
       "/tcx-to-fit",
@@ -154,9 +149,6 @@ describe("/fit-file-repair SEO, i18n messages, schema, and link contract", () =>
         FIT_REPAIR_RELATED_ROUTES.some(([href]) => href === required),
       ).toBe(true);
     }
-
-    expect(pageSource).not.toContain("/combine-gpx-files");
-    expect(serializedMessages).not.toContain("/combine-gpx-files");
   });
 
   it("guards all non-EN reciprocal links in multilingual pages so /zh/fit-file-repair is never emitted", () => {
