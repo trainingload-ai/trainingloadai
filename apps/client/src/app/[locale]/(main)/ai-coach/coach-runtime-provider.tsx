@@ -27,6 +27,7 @@ import {
   isCoachTextSegment,
 } from "@shared/ai-coach-run-contract";
 import { CoachChatProvider } from "./coach-chat-provider";
+import { CoachConsentGateContext } from "./coach-consent-gate-context";
 import { coachRunRequest } from "./coach-run-request";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -34,7 +35,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { getLoginHrefWithCallback } from "@/lib/auth-callback";
 import { useRouter } from "@/i18n/navigation";
-import { notifyAiDataConsentRequiredFromResponse } from "@/lib/ai-data-consent-events";
+import {
+  isAiDataConsentRequiredCode,
+  notifyAiDataConsentRequired,
+  notifyAiDataConsentRequiredFromResponse,
+  subscribeToAiDataConsentRequired,
+} from "@/lib/ai-data-consent-events";
+import type { AiDataConsentStatus } from "@/api/ai-data-consent";
+import { AiDataConsentDialog } from "@/components/ai-consent/AiDataConsentDialog";
 import { apiFetchErrorFromResponse } from "@/lib/api";
 import { resolveCoachVisibleErrorMessage } from "./coach-visible-error";
 import type { CoachUiMessage, CoachUiDataParts } from "@/lib/ai-coach-ui-parts";
@@ -105,6 +113,7 @@ export type CoachConversationRuntimeProps = {
   variant?: "page" | "embedded";
   containerSurface?: CoachContainerSurface;
   pendingChangesEnabled?: boolean;
+  aiConsentGranted?: boolean;
   persistSid?: (sid: string) => void;
   enableUrlSeed?: boolean;
   entry?: CoachRuntimeEntry;
@@ -126,6 +135,7 @@ export function CoachRuntimeProvider({
   variant = "page",
   containerSurface = "background",
   pendingChangesEnabled = true,
+  aiConsentGranted,
   persistSid,
   enableUrlSeed = true,
   entry,
@@ -150,6 +160,18 @@ export function CoachRuntimeProvider({
   const [creatingSession, setCreatingSession] = useState(false);
   const [thinkingEnabled, setThinkingEnabled] = useState(false);
   const [turnError, setTurnError] = useState<string | null>(null);
+  const [consentDialogOpen, setConsentDialogOpen] = useState(false);
+  const [consentOverride, setConsentOverride] = useState<boolean | null>(null);
+  const consentOverrideRef = useRef<boolean | null>(null);
+  const aiConsentGrantedRef = useRef<boolean | undefined>(aiConsentGranted);
+  aiConsentGrantedRef.current = aiConsentGranted;
+  const pendingConsentActionRef = useRef<(() => void) | null>(null);
+  const pendingConsentCancelRef = useRef<(() => void) | null>(null);
+  const consentPromptedEntryKeyRef = useRef<string | null>(null);
+  const consentErrorTurnRef = useRef(false);
+  const consentFallbackHandledRef = useRef(false);
+  const lastOutgoingUserMessageRef = useRef<CoachUiMessage | null>(null);
+  const turnSessionListRefreshedRef = useRef(false);
   const sidRef = useRef(sid);
   const sidOverrideRef = useRef<string | null>(null);
   const pendingApplySidRef = useRef<string | null>(null);
@@ -186,6 +208,112 @@ export function CoachRuntimeProvider({
 
   persistSidRef.current = persistSid;
   prepareOutgoingUserMessageRef.current = prepareOutgoingUserMessage;
+
+  useEffect(() => {
+    consentOverrideRef.current = null;
+    setConsentOverride(null);
+  }, [aiConsentGranted]);
+
+  useEffect(
+    () =>
+      subscribeToAiDataConsentRequired(() => {
+        consentOverrideRef.current = true;
+        setConsentOverride(true);
+      }),
+    [],
+  );
+
+  const isConsentBlockedNow = useCallback(() => {
+    if (consentOverrideRef.current !== null) {
+      return consentOverrideRef.current;
+    }
+    if (aiConsentGrantedRef.current === false) return true;
+    if (aiConsentGrantedRef.current === true) return false;
+    const cached = queryClient.getQueryData<AiDataConsentStatus>(
+      queryKeys.ai.dataConsent(),
+    );
+    return cached !== undefined && cached.granted === false;
+  }, [queryClient]);
+
+  const aiConsentBlocked =
+    consentOverride !== null ? consentOverride : aiConsentGranted === false;
+
+  const requestAiDataConsent = useCallback(
+    (resume?: () => void, onCancel?: () => void) => {
+      pendingConsentActionRef.current = resume ?? null;
+      pendingConsentCancelRef.current = onCancel ?? null;
+      setConsentDialogOpen(true);
+    },
+    [],
+  );
+
+  const requestConsentIfNeeded = useCallback(
+    (resume?: () => void) => {
+      if (!isConsentBlockedNow()) return false;
+      requestAiDataConsent(resume);
+      return true;
+    },
+    [isConsentBlockedNow, requestAiDataConsent],
+  );
+
+  const handleBeforeChatSend = useCallback(
+    (resume: () => void) => !requestConsentIfNeeded(resume),
+    [requestConsentIfNeeded],
+  );
+
+  const stripFailedConsentTurn = useCallback(() => {
+    const failedUserId = lastOutgoingUserMessageRef.current?.id;
+    chatRef.current?.setMessages((current) => {
+      if (failedUserId) {
+        const index = current.findIndex((msg) => msg.id === failedUserId);
+        if (index !== -1) {
+          return current.slice(0, index);
+        }
+      }
+      if (
+        current.length >= 2 &&
+        current[current.length - 1]?.role === "assistant" &&
+        current[current.length - 2]?.role === "user"
+      ) {
+        return current.slice(0, -2);
+      }
+      if (
+        current.length >= 1 &&
+        current[current.length - 1]?.role === "assistant" &&
+        current[current.length - 1]?.parts.some(
+          (part) =>
+            part.type === COACH_TURN_ERROR_PART_TYPE &&
+            (isAiDataConsentRequiredCode(part.data.code) ||
+              isAiDataConsentRequiredCode(part.data.message)),
+        )
+      ) {
+        return current.slice(0, -1);
+      }
+      if (current.length >= 1 && current[current.length - 1]?.role === "user") {
+        return current.slice(0, -1);
+      }
+      return current;
+    });
+  }, []);
+
+  const handleConsentErrorFallback = useCallback(() => {
+    consentOverrideRef.current = true;
+    setConsentOverride(true);
+    setTurnError(null);
+    stripFailedConsentTurn();
+    if (consentFallbackHandledRef.current) return;
+    consentFallbackHandledRef.current = true;
+    const failedUserMessage = lastOutgoingUserMessageRef.current;
+    const resumeSend = failedUserMessage
+      ? () => {
+          void chatRef.current?.sendMessage({
+            role: "user",
+            parts: failedUserMessage.parts,
+          });
+        }
+      : undefined;
+    requestAiDataConsent(resumeSend);
+  }, [requestAiDataConsent, stripFailedConsentTurn]);
 
   useEffect(() => {
     sidRef.current = sid;
@@ -465,6 +593,9 @@ export function CoachRuntimeProvider({
       fetch: async (input, init) => {
         cancelHistorySync();
         staleQuestionRef.current = false;
+        consentErrorTurnRef.current = false;
+        consentFallbackHandledRef.current = false;
+        turnSessionListRefreshedRef.current = false;
         setTurnError(null);
         inlineTurnErrorRef.current = false;
         const activeSid = await ensureSessionForSend();
@@ -496,6 +627,19 @@ export function CoachRuntimeProvider({
           | { id?: string }
           | undefined;
         const outgoingMessageId = outgoingMessage?.id;
+        const currentMessages = chatRef.current?.messages ?? [];
+        const matchedOutgoingUser =
+          (outgoingMessageId
+            ? currentMessages.find(
+                (msg) => msg.id === outgoingMessageId && msg.role === "user",
+              )
+            : undefined) ??
+          currentMessages.findLast((msg) => msg.role === "user") ??
+          null;
+        lastOutgoingUserMessageRef.current =
+          matchedOutgoingUser && matchedOutgoingUser.parts.length > 0
+            ? matchedOutgoingUser
+            : null;
         const matchedEntry =
           (outgoingMessageId
             ? dispatchedEntriesRef.current.get(outgoingMessageId)
@@ -591,12 +735,29 @@ export function CoachRuntimeProvider({
         try {
           const response = await fetch(url, init);
           if (!response.ok) {
-            await notifyAiDataConsentRequiredFromResponse(response);
+            const consentRequired =
+              await notifyAiDataConsentRequiredFromResponse(response);
+            if (consentRequired) {
+              consentErrorTurnRef.current = true;
+              return new Response("AI_DATA_CONSENT_REQUIRED", {
+                status: 403,
+                statusText: response.statusText,
+                headers: { "content-type": "text/plain; charset=utf-8" },
+              });
+            }
             try {
               const apiError = await apiFetchErrorFromResponse(
                 response.clone(),
                 true,
               );
+              if (isAiDataConsentRequiredCode(apiError.errorCode)) {
+                consentErrorTurnRef.current = true;
+                return new Response("AI_DATA_CONSENT_REQUIRED", {
+                  status: response.status,
+                  statusText: response.statusText,
+                  headers: { "content-type": "text/plain; charset=utf-8" },
+                });
+              }
               if (apiError.errorCode) {
                 return new Response(apiError.errorCode, {
                   status: response.status,
@@ -648,7 +809,34 @@ export function CoachRuntimeProvider({
       "coach-operation": z.custom<CoachUiDataParts["coach-operation"]>(),
     },
     onData: (part) => {
-      if (mountedRef.current) courseChangeRefresh.receive(part);
+      if (part.type === COACH_TURN_ERROR_PART_TYPE) {
+        if (
+          isAiDataConsentRequiredCode(part.data.code) ||
+          isAiDataConsentRequiredCode(part.data.message)
+        ) {
+          consentErrorTurnRef.current = true;
+          notifyAiDataConsentRequired("AI_DATA_CONSENT_REQUIRED");
+          if (mountedRef.current) {
+            handleConsentErrorFallback();
+          }
+          return;
+        }
+        inlineTurnErrorRef.current = true;
+        if (part.data.code === COACH_QUESTION_STALE_ERROR_CODE) {
+          staleQuestionRef.current = true;
+          setTurnError(turnErrorT("questionStale"));
+        }
+        const currentSid = sidRef.current;
+        if (currentSid) clearPendingAiOperation("COACH_SESSION", currentSid);
+        return;
+      }
+      if (mountedRef.current) {
+        courseChangeRefresh.receive(part);
+        if (!turnSessionListRefreshedRef.current) {
+          turnSessionListRefreshedRef.current = true;
+          invalidateCoachSessionLists(queryClient);
+        }
+      }
       if (part.type === "data-coach-operation") {
         const operation = readAiOperationFromPartData(part.data);
         if (!operation) return;
@@ -659,19 +847,20 @@ export function CoachRuntimeProvider({
           turnOp?.operationId ?? "",
           turnOp?.sessionSid || sidRef.current,
         );
-        return;
       }
-      if (part.type !== COACH_TURN_ERROR_PART_TYPE) return;
-      inlineTurnErrorRef.current = true;
-      if (part.data.code === COACH_QUESTION_STALE_ERROR_CODE) {
-        staleQuestionRef.current = true;
-        setTurnError(turnErrorT("questionStale"));
-      }
-      const currentSid = sidRef.current;
-      if (currentSid) clearPendingAiOperation("COACH_SESSION", currentSid);
     },
     onError: (err) => {
       if (!mountedRef.current) return;
+      if (
+        consentErrorTurnRef.current ||
+        isAiDataConsentRequiredCode(err.message)
+      ) {
+        consentErrorTurnRef.current = true;
+        notifyAiDataConsentRequired("AI_DATA_CONSENT_REQUIRED");
+        pendingApplySidRef.current = null;
+        handleConsentErrorFallback();
+        return;
+      }
       pollPendingStreamOperation();
       const pendingSid = pendingApplySidRef.current;
       pendingApplySidRef.current = null;
@@ -681,6 +870,12 @@ export function CoachRuntimeProvider({
         void queryClient.invalidateQueries({
           queryKey: aiCoachMessagesQueryKey(pendingSid),
         });
+        invalidateCoachSessionLists(queryClient);
+      } else if (
+        sidRef.current &&
+        err.name !== "AbortError" &&
+        err.message !== "Unauthorized"
+      ) {
         invalidateCoachSessionLists(queryClient);
       }
       if (err.name === "AbortError") return;
@@ -705,8 +900,16 @@ export function CoachRuntimeProvider({
       staleQuestionRef.current = false;
       if (!mountedRef.current) {
         pendingApplySidRef.current = null;
+        consentErrorTurnRef.current = false;
         return;
       }
+      if (consentErrorTurnRef.current) {
+        consentErrorTurnRef.current = false;
+        pendingApplySidRef.current = null;
+        handleConsentErrorFallback();
+        return;
+      }
+      lastOutgoingUserMessageRef.current = null;
       pollPendingStreamOperation();
       if (!staleQuestion && (isAbort || isDisconnect || isError)) {
         // This is a local presentation of a lost connection, not a fabricated
@@ -796,6 +999,40 @@ export function CoachRuntimeProvider({
   });
 
   chatRef.current = runtime;
+
+  useEffect(() => {
+    if (
+      runtime.status === "streaming" &&
+      !consentErrorTurnRef.current &&
+      !turnSessionListRefreshedRef.current
+    ) {
+      turnSessionListRefreshedRef.current = true;
+      invalidateCoachSessionLists(queryClient);
+    }
+  }, [queryClient, runtime.status]);
+
+  useEffect(() => {
+    if (
+      !entry ||
+      entry.resumeExisting ||
+      !session?.user?.id ||
+      !isConsentBlockedNow()
+    ) {
+      return;
+    }
+    if (consentPromptedEntryKeyRef.current === entry.key) return;
+    consentPromptedEntryKeyRef.current = entry.key;
+    requestAiDataConsent(undefined, () => {
+      onConsumeEntryRef.current?.(entry.key);
+    });
+  }, [
+    aiConsentBlocked,
+    entry,
+    isConsentBlockedNow,
+    requestAiDataConsent,
+    session?.user?.id,
+  ]);
+
   const appliedDecisionsSeen = useRef(new Set<string>());
   const appliedDecisionIds = useMemo(
     () =>
@@ -921,9 +1158,16 @@ export function CoachRuntimeProvider({
     },
     [runtime, courseChangeT],
   );
-  const handleAskCoach = useCallback((text: string) => {
-    void chatRef.current?.sendMessage({ text });
-  }, []);
+  const handleAskCoach = useCallback(
+    (text: string) => {
+      const sendNow = () => {
+        void chatRef.current?.sendMessage({ text });
+      };
+      if (requestConsentIfNeeded(sendNow)) return;
+      sendNow();
+    },
+    [requestConsentIfNeeded],
+  );
   const handleStopError = useCallback((error: Error) => {
     toast.error(error.message);
   }, []);
@@ -962,12 +1206,16 @@ export function CoachRuntimeProvider({
   );
   const usePageWorkspace =
     threadContainer === undefined && variant === "page";
+  const consentGateValue = useMemo(
+    () => ({ requestConsentIfNeeded }),
+    [requestConsentIfNeeded],
+  );
   const body = (
     <CoachCourseReviewContext.Provider value={courseReviewValue}>
       <CoachRuntimeEntryStarter
         entry={entry}
         chat={runtime}
-        ready={Boolean(session?.user?.id)}
+        ready={Boolean(session?.user?.id) && !aiConsentBlocked}
         onDispatchEntry={handleDispatchEntry}
         onConsumeEntry={handleConsumeEntry}
       />
@@ -990,11 +1238,44 @@ export function CoachRuntimeProvider({
         createPortal(thread, threadContainer)
       ) : null}
       {children}
+      {consentDialogOpen ? (
+        <AiDataConsentDialog
+          open={consentDialogOpen}
+          source="COACH"
+          onOpenChange={(next) => {
+            setConsentDialogOpen(next);
+            if (!next) {
+              const onCancel = pendingConsentCancelRef.current;
+              pendingConsentActionRef.current = null;
+              pendingConsentCancelRef.current = null;
+              onCancel?.();
+            }
+          }}
+          onDecision={(granted) => {
+            const resume = pendingConsentActionRef.current;
+            const onCancel = pendingConsentCancelRef.current;
+            pendingConsentActionRef.current = null;
+            pendingConsentCancelRef.current = null;
+            if (granted) {
+              consentOverrideRef.current = false;
+              setConsentOverride(false);
+              resume?.();
+            } else {
+              onCancel?.();
+            }
+          }}
+        />
+      ) : null}
     </CoachCourseReviewContext.Provider>
   );
   return (
     <CoachMarkdownSessionIdContext.Provider value={sid || null}>
-    <CoachChatProvider chat={runtime} onStopError={handleStopError}>
+    <CoachConsentGateContext.Provider value={consentGateValue}>
+    <CoachChatProvider
+      chat={runtime}
+      onStopError={handleStopError}
+      onBeforeSend={handleBeforeChatSend}
+    >
       <CoachConversationVariantContext.Provider value={variant}>
         <CoachPendingChangesEnabledContext.Provider
           value={pendingChangesEnabled}
@@ -1015,6 +1296,7 @@ export function CoachRuntimeProvider({
         </CoachPendingChangesEnabledContext.Provider>
     </CoachConversationVariantContext.Provider>
   </CoachChatProvider>
+  </CoachConsentGateContext.Provider>
   </CoachMarkdownSessionIdContext.Provider>
   );
 }

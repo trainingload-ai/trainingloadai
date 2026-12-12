@@ -67,4 +67,19 @@ describe("AiDataConsentReminder", () => {
     expect(mocks.track).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: /title/ })).toBeNull();
   });
+
+  it("applies caller spacing className only when visible", () => {
+    mocks.state = "DECLINED";
+    const { rerender } = render(
+      <AiDataConsentReminder className="mb-3 sm:mb-4" />,
+    );
+
+    const reminder = screen.getByRole("button", { name: /title/ });
+    expect(reminder.className).toContain("mb-3");
+    expect(reminder.className).toContain("sm:mb-4");
+
+    mocks.state = "GRANTED";
+    rerender(<AiDataConsentReminder className="mb-3 sm:mb-4" />);
+    expect(screen.queryByRole("button", { name: /title/ })).toBeNull();
+  });
 });

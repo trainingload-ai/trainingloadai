@@ -223,6 +223,7 @@ export function AiCoachClient() {
           key={`${coachRuntimeInstanceKey(mountedRuntimeSidRef.current, coach.initialMessages)}:${runtimeGenerationRef.current}`}
           sid={mountedRuntimeSidRef.current || ""}
           initialMessages={coach.initialMessages}
+          aiConsentGranted={hasAiDataConsent}
           persistSid={persistActiveRuntimeSid}
           entry={canAutoSendEntry ? effectiveRouteHandoff?.entry : undefined}
           onConsumeEntry={handleConsumeRouteHandoff}

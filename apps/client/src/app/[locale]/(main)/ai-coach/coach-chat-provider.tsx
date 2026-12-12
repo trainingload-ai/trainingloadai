@@ -77,10 +77,12 @@ export function CoachChatProvider({
   chat,
   children,
   onStopError,
+  onBeforeSend,
 }: {
   chat: UseChatHelpers<CoachUiMessage>;
   children: ReactNode;
   onStopError: (error: Error) => void;
+  onBeforeSend?: (resume: () => void) => boolean;
 }) {
   const isRunning = chat.status === "submitted" || chat.status === "streaming";
   const snapshot = useMemo<Snapshot>(
@@ -116,8 +118,8 @@ export function CoachChatProvider({
     store.snapshot = snapshot;
     store.listeners.forEach((listener) => listener());
   }, [snapshot, store]);
-  const latest = useRef({ chat, onStopError });
-  latest.current = { chat, onStopError };
+  const latest = useRef({ chat, onStopError, onBeforeSend });
+  latest.current = { chat, onStopError, onBeforeSend };
   const sendingLockRef = useRef(false);
   const actions = useMemo<Actions>(
     () => ({
@@ -140,12 +142,31 @@ export function CoachChatProvider({
                       data: part.data,
                     } as CoachUiPart),
               );
-        sendingLockRef.current = true;
-        try {
-          await current.sendMessage({ role: "user", parts });
-        } finally {
-          sendingLockRef.current = false;
+        const executeSend = async () => {
+          const activeChat = latest.current.chat;
+          if (
+            sendingLockRef.current ||
+            activeChat.status === "submitted" ||
+            activeChat.status === "streaming"
+          ) {
+            return;
+          }
+          sendingLockRef.current = true;
+          try {
+            await activeChat.sendMessage({ role: "user", parts });
+          } finally {
+            sendingLockRef.current = false;
+          }
+        };
+        if (
+          latest.current.onBeforeSend &&
+          !latest.current.onBeforeSend(() => {
+            void executeSend();
+          })
+        ) {
+          return;
         }
+        await executeSend();
       },
       retry: async (messageId) => {
         const current = latest.current.chat;
@@ -159,36 +180,59 @@ export function CoachChatProvider({
           (message) => message.id === messageId,
         );
         if (!source) return;
-        const requestId = crypto.randomUUID();
-        sendingLockRef.current = true;
-        try {
-          if (isCoachRunMetadata(source.metadata)) {
-            const runCommand: CoachRunCommand = {
-              kind: "retry",
-              requestId,
-              runId: source.metadata.runId,
-              attemptId: source.metadata.attemptId,
-            };
-            // SDK 6 seeds a continuation from the last assistant. An empty, hidden
-            // control message starts a FRESH response; it is not sent/persisted as input.
-            await current.sendMessage(
-              { id: `retry:${requestId}`, role: "user", parts: [] },
-              { body: { runCommand } },
-            );
-            current.setMessages((messages) =>
-              messages.filter((message) => message.id !== `retry:${requestId}`),
-            );
-          } else {
-            const index = current.messages.indexOf(source);
-            const input = current.messages
-              .slice(0, index)
-              .findLast((message) => message.role === "user");
-            if (input)
-              await current.sendMessage({ role: "user", parts: input.parts });
+        const executeRetry = async () => {
+          const activeChat = latest.current.chat;
+          if (
+            sendingLockRef.current ||
+            activeChat.status === "submitted" ||
+            activeChat.status === "streaming"
+          ) {
+            return;
           }
-        } finally {
-          sendingLockRef.current = false;
+          const activeSource = activeChat.messages.find(
+            (message) => message.id === messageId,
+          );
+          if (!activeSource) return;
+          const requestId = crypto.randomUUID();
+          sendingLockRef.current = true;
+          try {
+            if (isCoachRunMetadata(activeSource.metadata)) {
+              const runCommand: CoachRunCommand = {
+                kind: "retry",
+                requestId,
+                runId: activeSource.metadata.runId,
+                attemptId: activeSource.metadata.attemptId,
+              };
+              // SDK 6 seeds a continuation from the last assistant. An empty, hidden
+              // control message starts a FRESH response; it is not sent/persisted as input.
+              await activeChat.sendMessage(
+                { id: `retry:${requestId}`, role: "user", parts: [] },
+                { body: { runCommand } },
+              );
+              activeChat.setMessages((messages) =>
+                messages.filter((message) => message.id !== `retry:${requestId}`),
+              );
+            } else {
+              const index = activeChat.messages.indexOf(activeSource);
+              const input = activeChat.messages
+                .slice(0, index)
+                .findLast((message) => message.role === "user");
+              if (input)
+                await activeChat.sendMessage({ role: "user", parts: input.parts });
+            }
+          } finally {
+            sendingLockRef.current = false;
+          }
+        };
+        if (
+          latest.current.onBeforeSend &&
+          !latest.current.onBeforeSend(() => {
+            void executeRetry();
+          })
+        ) {
+          return;
         }
+        await executeRetry();
       },
       stop: async () => {
         const current = latest.current.chat;

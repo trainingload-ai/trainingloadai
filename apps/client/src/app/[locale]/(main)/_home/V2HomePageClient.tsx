@@ -176,6 +176,7 @@ function buildHomeData(t: TranslateFn) {
   return {
     aiTodaySuggestion: {
       title: t("aiTodaySuggestion.title"),
+      headline: undefined as string | undefined,
       summary: t("aiTodaySuggestion.loading"),
       tags: [] as string[],
       weatherAttribution: null as
@@ -1446,6 +1447,7 @@ function EmptyHomePage({
   timeFormat,
   workbench,
   isTodayAdviceLoading = false,
+  isTodayAdviceConsentRequired = false,
   canRecordTodayAdviceInteractions = true,
 }: {
   t: TranslateFn;
@@ -1453,6 +1455,7 @@ function EmptyHomePage({
   timeFormat: TimeFormat;
   workbench: ReturnType<typeof useHomeWorkbenchConfig>;
   isTodayAdviceLoading?: boolean;
+  isTodayAdviceConsentRequired?: boolean;
   canRecordTodayAdviceInteractions?: boolean;
 }) {
   return (
@@ -1463,9 +1466,11 @@ function EmptyHomePage({
           <HomeEditModeContentGuard isEditing={workbench.isEditing}>
             <HomeSuggestionCardStack
               isLoading={isTodayAdviceLoading}
+              isConsentRequired={isTodayAdviceConsentRequired}
               canRecordInteractions={canRecordTodayAdviceInteractions}
               suggestion={{
                 title: homeData.aiTodaySuggestion.title,
+                headline: homeData.aiTodaySuggestion.headline,
                 date: homeData.today.date,
                 weekday: homeData.today.weekday,
                 summary: homeData.aiTodaySuggestion.summary,
@@ -1973,7 +1978,8 @@ export default function V2HomePageClient({
         ...homeData,
         aiTodaySuggestion: {
           ...homeData.aiTodaySuggestion,
-          title: tAiConsent("title"),
+          title: baseHomeData.aiTodaySuggestion.title,
+          headline: tAiConsent("title"),
           summary: tAiConsent("summary"),
           tags: [tAiConsent("reviewAction")],
           details: null,
@@ -2004,6 +2010,7 @@ export default function V2HomePageClient({
     }
     return homeData;
   }, [
+    baseHomeData.aiTodaySuggestion.title,
     homeData,
     isTodayAdviceConsentRequired,
     isTodayAdviceLoading,
@@ -2039,8 +2046,8 @@ export default function V2HomePageClient({
     return (
       <MobilePullToRefresh onRefresh={refreshHome}>
         <V2HomeDialogs workbench={workbench} />
-        <div className="mx-auto w-full max-w-6xl px-1 pb-2">
-          <AiDataConsentReminder />
+        <div className="mx-auto w-full max-w-6xl empty:hidden">
+          <AiDataConsentReminder className="mb-3 sm:mb-4" />
         </div>
         <EmptyHomePage
           t={t}
@@ -2048,6 +2055,7 @@ export default function V2HomePageClient({
           timeFormat={timeFormat}
           workbench={workbench}
           isTodayAdviceLoading={isTodayAdviceLoading}
+          isTodayAdviceConsentRequired={isTodayAdviceConsentRequired}
           canRecordTodayAdviceInteractions={isTodayAdviceVerified}
         />
       </MobilePullToRefresh>
@@ -2060,9 +2068,7 @@ export default function V2HomePageClient({
     <MobilePullToRefresh onRefresh={refreshHome}>
       <V2HomeDialogs workbench={workbench} />
       <div className="mx-auto flex w-full max-w-6xl flex-col pb-2">
-        <div className="flex flex-col gap-2">
-        <AiDataConsentReminder />
-        </div>
+        <AiDataConsentReminder className="mb-3 sm:mb-4" />
         <HomeTwoColumnSection
           homeData={displayedHomeData}
           t={t}
@@ -2072,9 +2078,11 @@ export default function V2HomePageClient({
           suggestionNode={
             <HomeSuggestionCardStack
               isLoading={isTodayAdviceLoading}
+              isConsentRequired={isTodayAdviceConsentRequired}
               canRecordInteractions={isTodayAdviceVerified}
               suggestion={{
                 title: displayedHomeData.aiTodaySuggestion.title,
+                headline: displayedHomeData.aiTodaySuggestion.headline,
                 date: displayedHomeData.today.date,
                 weekday: displayedHomeData.today.weekday,
                 summary: displayedHomeData.aiTodaySuggestion.summary,

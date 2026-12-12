@@ -62,8 +62,13 @@ vi.mock("next-intl", () => ({
   useFormatter: () => ({
     dateTime: () => "08:00",
   }),
+  useLocale: () => "zh",
   useTranslations: () => (key: string, args?: Record<string, string>) =>
     [key, ...Object.values(args ?? {})].join(" "),
+}));
+vi.mock("@/components/ai-consent/AiDataConsentDialog", () => ({
+  AiDataConsentDialog: ({ open }: { open: boolean }) =>
+    open ? <div role="dialog" data-testid="home-ai-consent-dialog">AI Consent</div> : null,
 }));
 vi.mock("@deployment/managed-ui", () => ({
   HomeAccessExtension: () => <button>Open access options</button>,
@@ -683,5 +688,41 @@ describe("HomeSuggestionCardStack", () => {
       </QueryClientProvider>,
     );
     expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the outer section heading as Today's Advice while rendering consent copy inside the card and opening AiDataConsentDialog on Ask AI", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <HomeSuggestionCardStack
+          isConsentRequired
+          suggestion={{
+            ...suggestion,
+            title: "智能教练 今日建议",
+            headline: "让 AI 教练使用你的训练数据",
+            summary: "AI 功能是可选的。请先了解会共享什么，再决定是否启用。",
+            details: null,
+          }}
+        />
+      </QueryClientProvider>,
+    );
+
+    const header = screen.getByTestId("today-advice-header");
+    expect(header).toHaveTextContent("智能教练 今日建议");
+    expect(header).not.toHaveTextContent("让 AI 教练使用你的训练数据");
+
+    const cardHeading = screen.getByTestId("today-advice").querySelector("h3");
+    expect(cardHeading).toHaveTextContent("让 AI 教练使用你的训练数据");
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "todaySuggestionActions.askTrainingloadAi",
+      }),
+    );
+
+    expect(await screen.findByTestId("home-ai-consent-dialog")).toBeVisible();
+    expect(mocks.openPanel).not.toHaveBeenCalled();
   });
 });

@@ -219,6 +219,7 @@ export default defineConfig({
       "src/app/[locale]/(main)/activities/[activityId]/components/BestIntervals.test.ts",
       "src/app/api/ai-coach-v2/route.test.ts",
       "src/app/[locale]/(main)/ai-coach/coach-runtime-p1.test.tsx",
+      "src/app/[locale]/(main)/ai-coach/coach-consent-and-history-sync.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-seed-auto-starter.test.ts",
       "src/app/[locale]/(main)/ai-coach/ai-coach-client-loader.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-turn-error-model.test.ts",

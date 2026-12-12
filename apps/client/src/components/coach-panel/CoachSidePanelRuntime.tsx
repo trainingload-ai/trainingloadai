@@ -7,6 +7,8 @@ import {
   aiCoachMessagesQueryKey,
   fetchCoachSessionMessages,
 } from "@/api/ai-coach";
+import { useAiDataConsent } from "@/api/ai-data-consent";
+import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { markCoachMessagesStale } from "@/app/[locale]/(main)/ai-coach/coach-message-cache";
 import { coachRowsToUiMessages } from "@/app/[locale]/(main)/ai-coach/coach-rows-to-ui-messages";
 import { CoachRuntimeProvider } from "@/app/[locale]/(main)/ai-coach/coach-runtime-provider";
@@ -236,6 +238,8 @@ export default function CoachSidePanelRuntime({
   const queryClient = useQueryClient();
   const panel = useCoachPanel();
   const desktop = usePcViewport();
+  const publicDemo = usePublicDemo();
+  const aiConsent = useAiDataConsent({ enabled: visible && !publicDemo.active });
   const sessionReady = panel.sessionReady !== false;
   const messagesQuery = useQuery({
     queryKey: aiCoachMessagesQueryKey(sid),
@@ -434,6 +438,9 @@ export default function CoachSidePanelRuntime({
                         containerSurface="sidebar"
                         enableUrlSeed={false}
                         pendingChangesEnabled={visible}
+                        aiConsentGranted={
+                          publicDemo.active ? true : aiConsent.data?.granted
+                        }
                         persistSid={onPersistSid}
                         entry={entry}
                         onConsumeEntry={panel.clearEntry}

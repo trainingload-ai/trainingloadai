@@ -11,6 +11,7 @@ import { useGuestAccessText } from "@deployment/managed-ui";
 
 import { useContext, useEffect, useMemo, useState, useRef } from "react";
 import { useCoachThread, useCoachActions } from "./coach-chat-provider";
+import { useCoachConsentGate } from "./coach-consent-gate-context";
 import {
   PromptInput,
   PromptInputTextarea,
@@ -60,6 +61,7 @@ export function CoachComposer({
   const demoReadOnly = publicDemo.active;
   const isRunning = useCoachThread((state) => state.isRunning);
   const actions = useCoachActions();
+  const consentGate = useCoachConsentGate();
   const [draft, setDraft] = useState("");
   const searchParams = useSearchParams();
   const forecastText = useTranslations("VdotForecast");
@@ -198,26 +200,31 @@ export function CoachComposer({
         <PromptInput
           onSubmit={({ text }) => {
             if (!demoReadOnly && !isRunning && text.trim()) {
-              setDraft("");
-              void actions.append(
-                pmcSelection
-                  ? {
-                      role: "user",
-                      content: [
-                        { type: "text", text },
-                        {
-                          type: "data",
-                          name: "coach-user-tool-result",
-                          data: {
-                            toolUseId: "client:pmc_projection_context",
-                            content: pmcSelection,
-                          },
+              const payload = pmcSelection
+                ? {
+                    role: "user" as const,
+                    content: [
+                      { type: "text" as const, text },
+                      {
+                        type: "data" as const,
+                        name: "coach-user-tool-result",
+                        data: {
+                          toolUseId: "client:pmc_projection_context",
+                          content: pmcSelection,
                         },
-                      ],
-                    }
-                  : text,
-              );
-              setPmcSelection(null);
+                      },
+                    ],
+                  }
+                : text;
+              const submitMessage = () => {
+                setDraft("");
+                void actions.append(payload);
+                setPmcSelection(null);
+              };
+              if (consentGate?.requestConsentIfNeeded(submitMessage)) {
+                return;
+              }
+              submitMessage();
             }
           }}
           className={cn(

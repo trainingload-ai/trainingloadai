@@ -1512,7 +1512,7 @@
         },
         {
           "file": "apps/client/src/components/coach-panel/CoachSidePanelRuntime.tsx",
-          "line": 351
+          "line": 355
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",

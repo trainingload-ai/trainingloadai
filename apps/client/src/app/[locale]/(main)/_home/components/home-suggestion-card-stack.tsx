@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TodayAdviceCardSkeleton } from "@/components/charts/ChartSkeleton";
+import { AiDataConsentDialog } from "@/components/ai-consent/AiDataConsentDialog";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { HomeAccessExtension } from "@deployment/managed-ui";
@@ -64,6 +65,7 @@ function canRecordSuggestionInteraction(
 
 type SuggestionCard = {
   title: string;
+  headline?: string;
   date: string;
   weekday: string;
   summary: string;
@@ -77,12 +79,14 @@ export function HomeSuggestionCardStack({
   suggestionLeadingActions,
   suggestionPreviewLeading,
   isLoading = false,
+  isConsentRequired = false,
   canRecordInteractions = true,
 }: {
   suggestion: SuggestionCard;
   suggestionLeadingActions?: ReactNode;
   suggestionPreviewLeading?: ReactNode;
   isLoading?: boolean;
+  isConsentRequired?: boolean;
   canRecordInteractions?: boolean;
 }) {
   const t = useTranslations("V2HomePage");
@@ -95,9 +99,10 @@ export function HomeSuggestionCardStack({
   const headlineId = useId();
   const [openingCoach, setOpeningCoach] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [consentDialogOpen, setConsentDialogOpen] = useState(false);
 
   const details = suggestion.details ?? null;
-  const headline = details?.headline || suggestion.title;
+  const headline = details?.headline || suggestion.headline || suggestion.title;
   const fullSummary = details?.summary || suggestion.summary;
   const allEvidenceLabels =
     details?.evidence
@@ -155,6 +160,10 @@ export function HomeSuggestionCardStack({
 
   const handleAskTrainingloadAi = async () => {
     if (openingCoach || publicDemo.active) return;
+    if (isConsentRequired) {
+      setConsentDialogOpen(true);
+      return;
+    }
     const basePrompt = t("todaySuggestionActions.coachPrompt");
     const prompt = fullSummary
       ? `${basePrompt}\n\n${headline}\n${fullSummary}`
@@ -448,6 +457,14 @@ export function HomeSuggestionCardStack({
           </AdaptiveDialogFooter>
         </AdaptiveDialogContent>
       </AdaptiveDialog>
+
+      {consentDialogOpen ? (
+        <AiDataConsentDialog
+          open={consentDialogOpen}
+          source="HOME_REMINDER"
+          onOpenChange={setConsentDialogOpen}
+        />
+      ) : null}
     </div>
   );
 }

@@ -7,11 +7,16 @@ import { useTranslations } from "next-intl";
 
 import { useAiDataConsent } from "@/api/ai-data-consent";
 import { track } from "@/lib/analytics";
+import { cn } from "@/lib/utils";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 
 import { AiDataConsentDialog } from "./AiDataConsentDialog";
 
-export function AiDataConsentReminder() {
+export function AiDataConsentReminder({
+  className,
+}: {
+  className?: string;
+} = {}) {
   const t = useTranslations("AiDataConsent");
   const publicDemo = usePublicDemo();
   const consent = useAiDataConsent({ enabled: !publicDemo.active });
@@ -39,7 +44,10 @@ export function AiDataConsentReminder() {
     <>
       <button
         type="button"
-        className="flex min-h-9 w-full items-center gap-2 rounded-card bg-info-soft px-4 py-2 text-left transition-colors hover:bg-info-soft/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className={cn(
+          "flex min-h-9 w-full items-center gap-2 rounded-card bg-info-soft px-4 py-2 text-left transition-colors hover:bg-info-soft/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          className,
+        )}
         onClick={() => {
           track("ai_consent_reminder_opened", { state });
           setDialogOpen(true);
