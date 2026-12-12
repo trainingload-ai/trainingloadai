@@ -15393,6 +15393,11 @@
         "relatedTitle": "Pages that support a 70.3 training plan",
         "relatedLinks": [
           [
+            "Ready for Full Distance? 24-Week Ironman 140.6 Training Plan",
+            "/ironman-training-plan",
+            "Step up from 70.3 to the full 2.4 mi swim, 112 mi bike, and 26.2 mi run with a 24-week countdown scheduler, 3 weekly volume tiers, and CTL targets."
+          ],
+          [
             "Start from the cycling training plan hub",
             "/cycling-training-plan",
             "The bike leg still needs FTP, TSS, and load-based ride decisions."
@@ -15608,6 +15613,11 @@
             "Plan IRONMAN 70.3 load across three sports",
             "/ironman-70-3-training-plan",
             "Move up to 1.9 km / 90 km / 21.1 km with the same honesty: framework, not a fake template."
+          ],
+          [
+            "Step up to the 24-Week Ironman 140.6 Training Plan",
+            "/ironman-training-plan",
+            "Map out a 6-month full-distance schedule across Time-Crunched (8–12h), Finisher (12–16h), and Competitive (16–20h) volume tiers."
           ],
           [
             "Learn brick workout and brick training formats",
@@ -21783,6 +21793,10 @@
           {
             "href": "/cycling-training-plan",
             "label": "Cycling Training Plan Hub"
+          },
+          {
+            "href": "/ironman-training-plan",
+            "label": "24-Week Ironman (140.6) Training Plan & Bike IF Targets"
           }
         ]
       }
@@ -22254,6 +22268,462 @@
         "copyLink": "Copy Share Link",
         "copied": "Link Copied",
         "copyError": "Copy failed"
+      }
+    }
+  },
+  "ironmanTrainingPlan": {
+    "metadata": {
+      "title": "Free 24-Week Ironman Training Plan (140.6 Schedule & CTL)",
+      "description": "Follow a structured 24-week Ironman (140.6) training plan for beginners to advanced athletes. Compare 8–20 weekly hours, brick workouts, CTL targets & taper.",
+      "keywords": [
+        "ironman training plan",
+        "24 week ironman training plan",
+        "6 month ironman training plan",
+        "beginner ironman training plan",
+        "ironman 140.6 training schedule",
+        "how many hours a week for ironman",
+        "ironman ctl targets",
+        "ironman brick workouts"
+      ],
+      "openGraph": {
+        "title": "Free 24-Week Ironman Training Plan (140.6 Schedule & CTL)",
+        "description": "Build a personalized 24-week Ironman 140.6 countdown schedule across 8–12h, 12–16h, and 16–20h tiers with phase TSS, CTL targets, peak week workouts, and race pacing.",
+        "imageAlt": "24-week Ironman 140.6 training plan roadmap showing Base, Build, Peak, and Taper weekly hours, TSS, and CTL targets"
+      }
+    },
+    "jsonLd": {
+      "description": "Interactive 24-week Ironman 140.6 training plan and race-day countdown scheduler comparing Time-Crunched (8–12 hrs/wk), Finisher (12–16 hrs/wk), and Competitive (16–20 hrs/wk) weekly volume tiers, four-phase TSS and CTL progression, peak week swim-bike-run bricks, and race-day pacing and nutrition anchors.",
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "24-week backward Ironman 140.6 race-day countdown scheduler",
+        "Three weekly volume tiers: Time-Crunched (8–12h), Finisher (12–16h), and Competitive (16–20h)",
+        "Four-phase Base, Build, Peak, and Taper calendar dates with weekly hours, TSS, and CTL targets",
+        "Day-by-day Peak Week swim, bike, run, and brick workout schedule",
+        "Ironman bike Intensity Factor (IF), FTP percentage, and hourly carbohydrate and sodium targets",
+        "Printable 24-week periodization roadmap chart PNG"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "plans": "Training Plans",
+        "current": "Ironman Training Plan"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "h1": "24-Week Ironman Training Plan (Full 140.6 Schedule & Weekly Hours)",
+      "subtitleBefore": "Map your full-distance ",
+      "subtitleHighlight": "2.4 mi Swim · 112 mi Bike · 26.2 mi Run",
+      "subtitleAfter": " build over 24 structured weeks (6 months). Pick your race date and weekly volume tier to generate exact Base, Build, Peak, and Taper dates, weekly TSS and CTL targets, and key long-session benchmarks.",
+      "overviewAria": "Full Ironman 140.6 race distances and plan length",
+      "overview": {
+        "swimLabel": "Swim",
+        "swimValue": "2.4 mi / 3.8 km",
+        "bikeLabel": "Bike",
+        "bikeValue": "112 mi / 180 km",
+        "runLabel": "Run",
+        "runValue": "26.2 mi / 42.2 km",
+        "planLabel": "Structure",
+        "planValue": "24 Weeks · 4 Phases"
+      },
+      "jumpLinksAria": "On this page",
+      "jumpLinks": {
+        "scheduler": "24-Week Scheduler",
+        "tiers": "Volume Tiers",
+        "roadmap": "Periodization Roadmap",
+        "peakWeek": "Sample Peak Week",
+        "pacing": "Pacing & Nutrition",
+        "faq": "FAQ",
+        "related": "Related Tools"
+      },
+      "tiers": {
+        "title": "Choose Your Weekly Volume Tier (8–12h vs. 12–16h vs. 16–20h)",
+        "intro": "Full-distance Ironman preparation scales around your sustainable weekly hours and recovery bandwidth. Pick the tier you can execute consistently across 24 weeks rather than chasing an unsustainable single peak week.",
+        "caption": "Comparison of Time-Crunched, Finisher, and Competitive 24-week Ironman weekly volume tiers",
+        "columns": {
+          "tier": "Volume Tier",
+          "weeklyHours": "Avg. Weekly Hours",
+          "peakCtl": "Peak CTL Target",
+          "sessions": "Sessions / Wk",
+          "split": "Swim / Bike / Run",
+          "bestFor": "Best Fit & Goal"
+        },
+        "rows": {
+          "time_crunched": {
+            "name": "Time-Crunched",
+            "sub": "Beginner / Busy Schedule",
+            "hours": "8–12 hrs/wk",
+            "peakCtl": "CTL 55–70",
+            "sessions": "6–8 / wk",
+            "split": "18% / 54% / 28%",
+            "bestFor": "First-time 140.6 finishers balancing full-time work and family; prioritizes weekend aerobic durability and injury prevention."
+          },
+          "finisher": {
+            "name": "Finisher (Default)",
+            "sub": "Balanced Age-Group Build",
+            "hours": "12–16 hrs/wk",
+            "peakCtl": "CTL 80–95",
+            "sessions": "8–10 / wk",
+            "split": "17% / 55% / 28%",
+            "bestFor": "Most age-group athletes aiming for a strong, well-paced 140.6 finish with steady run legs off the 112-mile bike."
+          },
+          "competitive": {
+            "name": "Competitive",
+            "sub": "PR / KQ Aspirant",
+            "hours": "16–20 hrs/wk",
+            "peakCtl": "CTL 95–120",
+            "sessions": "10–12 / wk",
+            "split": "16% / 56% / 28%",
+            "bestFor": "Experienced long-course triathletes with a solid multi-year aerobic base targeting top age-group splits or Kona/Nice qualification."
+          }
+        },
+        "note": "Across all three tiers, cycling accounts for roughly 54%–56% of total training time because the 112-mile bike leg determines how much glycogen and muscular durability remain for the marathon."
+      },
+      "roadmap": {
+        "title": "24-Week Periodization Roadmap (Base, Build, Peak & Taper)",
+        "intro": "A 6-month Ironman training schedule works best in four progressive blocks: 8 weeks of aerobic Base, 8 weeks of threshold and endurance Build, 6 weeks of race-specific Peak simulation, and a disciplined 2-week Taper. Use the Finisher (12–16 hrs/wk) reference roadmap below or switch tiers in the scheduler above.",
+        "downloadPng": "Download Roadmap PNG",
+        "caption": "24-week Finisher Ironman periodization roadmap across Base, Build, Peak, and Taper phases",
+        "columns": {
+          "phase": "Phase",
+          "weeks": "Weeks",
+          "hours": "Weekly Hours (Finisher)",
+          "tss": "Target Weekly TSS",
+          "ctl": "Phase-End CTL / TSB",
+          "benchmarks": "Key Long-Session Benchmarks"
+        },
+        "phases": {
+          "base": {
+            "name": "Base",
+            "sub": "Aerobic Foundation",
+            "weeks": "W1–W8",
+            "hours": "8–11 hrs",
+            "tss": "450–600",
+            "ctl": "CTL 55–65",
+            "benchmarks": "Swim 2.5 km / Bike 3.5 hrs / Run 1:30"
+          },
+          "build": {
+            "name": "Build",
+            "sub": "Threshold & Durability",
+            "weeks": "W9–W16",
+            "hours": "11–14 hrs",
+            "tss": "600–750",
+            "ctl": "CTL 70–80",
+            "benchmarks": "Swim 3.2 km / Bike 5 hrs / Run 2:15 + 45m Brick"
+          },
+          "peak": {
+            "name": "Peak",
+            "sub": "140.6 Race Simulation",
+            "weeks": "W17–W22",
+            "hours": "14–17 hrs",
+            "tss": "750–900",
+            "ctl": "CTL 80–95",
+            "benchmarks": "Swim 3.8 km / Bike 5.5–6 hrs (100 mi) / Run 2:45–3:00"
+          },
+          "taper": {
+            "name": "Taper",
+            "sub": "Volume Cut & Freshness",
+            "weeks": "W23–W24",
+            "hours": "10 → 5 hrs",
+            "tss": "450 → 220",
+            "ctl": "TSB +5 to +15",
+            "benchmarks": "Keep 2–3 short race-pace touches; cut total volume 40%–60%"
+          }
+        },
+        "note": "Insert a recovery down-week every 4th week (W4, W8, W12, W16, W20) by reducing total volume 25%–30% while keeping brief aerobic touches so Chronic Training Load (CTL) climbs without persistent fatigue.",
+        "chartAlt": "24-week Ironman 140.6 training plan periodization chart showing Base, Build, Peak, and Taper weekly hours, TSS, and CTL targets",
+        "chartCaption": "Static 24-week Ironman 140.6 periodization roadmap comparing Time-Crunched, Finisher, and Competitive volume tiers and four-phase CTL targets."
+      },
+      "peakWeek": {
+        "title": "Sample Peak Training Week (Day-by-Day Swim, Bike, Run & Brick)",
+        "intro": "Here is what a representative Finisher Peak week (Weeks 18–21, ~15.5 hours, ~830 TSS) looks like. Long aerobic sessions anchor the weekend while mid-week quality stays controlled enough to absorb without compromising Saturday’s 100-mile brick.",
+        "caption": "Day-by-day Finisher Peak Week Ironman training schedule from Monday to Sunday",
+        "columns": {
+          "day": "Day",
+          "discipline": "Discipline",
+          "workout": "Key Session Structure",
+          "duration": "Duration / Volume",
+          "intensity": "Target Intensity",
+          "purpose": "Training Focus"
+        },
+        "days": {
+          "mon": {
+            "day": "Monday",
+            "discipline": "Recovery / Mobility",
+            "workout": "Full rest or 30m easy flush swim + 20m core & hip mobility",
+            "duration": "0:30–0:50",
+            "intensity": "Zone 1 (Easy)",
+            "purpose": "Clear weekend fatigue and reset glycogen before Tuesday quality."
+          },
+          "tue": {
+            "day": "Tuesday",
+            "discipline": "Swim + Bike",
+            "workout": "AM: 3,200 m aerobic pull & 4 × 400 m CSS pace · PM: 75m trainer with 3 × 15m sweet spot",
+            "duration": "2:25",
+            "intensity": "CSS / 85–90% FTP",
+            "purpose": "Raise sustainable threshold power and open-water stroke economy."
+          },
+          "wed": {
+            "day": "Wednesday",
+            "discipline": "Mid-Long Run",
+            "workout": "90m aerobic endurance run with final 25m steady at Ironman marathon effort",
+            "duration": "1:30",
+            "intensity": "Zone 2 → Low Z3",
+            "purpose": "Build mid-week running durability without spiking musculoskeletal impact."
+          },
+          "thu": {
+            "day": "Thursday",
+            "discipline": "Swim + Bike",
+            "workout": "AM: 3,400 m endurance swim (3 × 800 m steady) · PM: 90m aero-position tempo ride",
+            "duration": "2:40",
+            "intensity": "Zone 2 / IF 0.75–0.80",
+            "purpose": "Condition neck, hip, and aero-bar comfort at steady race cadence."
+          },
+          "fri": {
+            "day": "Friday",
+            "discipline": "Easy Run + Shakeout",
+            "workout": "45m relaxed Zone 2 run + 6 × 20s relaxed strides; prepare weekend race fuel",
+            "duration": "0:45",
+            "intensity": "Zone 1–2",
+            "purpose": "Keep neuromuscular snap while arriving fresh for Saturday’s big brick."
+          },
+          "sat": {
+            "day": "Saturday",
+            "discipline": "Long Bike + Brick Run",
+            "workout": "5:15–5:45 endurance ride (95–100 mi) with 3 × 45m at Ironman IF + 30–45m immediate transition run",
+            "duration": "6:00–6:30",
+            "intensity": "Bike IF 0.68–0.74 · Run Z2",
+            "purpose": "Full 140.6 race-day fueling rehearsal (60–90 g/h carbs) and bike-to-run transition adaptation."
+          },
+          "sun": {
+            "day": "Sunday",
+            "discipline": "Long Run + Easy Swim",
+            "workout": "AM: 2:30–2:45 steady aerobic long run on tired legs · PM optional: 2,000 m relaxed recovery swim",
+            "duration": "2:45–3:15",
+            "intensity": "Zone 2 (Conversational)",
+            "purpose": "Simulate late-marathon fatigue on Saturday-loaded legs while capping pace below threshold."
+          }
+        },
+        "note": "Keep Saturday’s brick run strictly controlled (Zone 2, 30–45 minutes) rather than racing it hard—the goal is teaching neuromuscular transition and gut tolerance without adding marathon injury risk."
+      },
+      "pacing": {
+        "title": "Ironman Pacing & Nutrition Targets (FTP %, Run Pace & Carbs/Sodium)",
+        "intro": "More full-distance Ironman races are lost from over-biking the first 56 miles or under-fueling than from lack of fitness. Anchor every Peak simulation ride and race-day plan to objective intensity and hourly intake numbers.",
+        "cards": {
+          "bike": {
+            "title": "Bike Power & Intensity Factor (IF)",
+            "body": "Hold steady aerobic power on flats and cap surges on climbs so you step into T2 with glycogen intact for the marathon.",
+            "eq1": "Beginner / First 140.6: IF 0.65–0.72 (~65%–72% FTP)",
+            "eq2": "Experienced / Competitive: IF 0.72–0.76 (~72%–76% FTP)",
+            "eq3": "Target Bike TSS: 260–310 (Variability Index VI ≤ 1.05)"
+          },
+          "run": {
+            "title": "Marathon Pacing Off the Bike",
+            "body": "Start the first 5 miles 15–25 sec/mile slower than open marathon pace. Heart rate drift and heat compound quickly after 5+ hours on the saddle.",
+            "eq1": "Early Miles (1–10): Controlled Zone 2 / low-RPE rhythm",
+            "eq2": "Mid Miles (11–20): Hold steady cadence; walk aid stations if needed",
+            "eq3": "Late Miles (21–26.2): Maintain form & steady fuel intake to finish"
+          },
+          "nutrition": {
+            "title": "Hourly Carbs, Sodium & Hydration",
+            "body": "Train your gut during every Peak brick ride using the exact drink mix, gels, and electrolytes you plan to use on race day.",
+            "eq1": "Bike Carbohydrates: 60–90 g/hr (multi-transport glucose + fructose)",
+            "eq2": "Run Carbohydrates: 45–70 g/hr (gels, chews, or aid-station cola/mix)",
+            "eq3": "Sodium & Fluid: 600–1,000 mg/hr sodium · 600–900 mL/hr fluid"
+          }
+        },
+        "footnoteBefore": "Dial in your exact power and pace anchors with our ",
+        "footnoteFtpLink": "FTP Calculator",
+        "footnoteMid1": ", check climbing efficiency on the ",
+        "footnoteWkgLink": "Watts per Kg Calculator",
+        "footnoteMid2": ", and verify marathon split targets with the ",
+        "footnotePaceLink": "Marathon Pace Chart",
+        "footnoteAfter": "."
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "How many hours a week do you need to train for an Ironman?",
+            "answer": "Most age-group athletes finish a full Ironman (140.6) comfortably on 12–16 hours per week (Finisher tier) over 24 weeks, peaking around 14–17 hours during Weeks 17–22. Time-crunched beginners with an existing endurance base can complete the race on 8–12 hours per week, while competitive age-groupers targeting podiums or Kona/Nice slots typically train 16–20 hours per week."
+          },
+          {
+            "question": "Is 24 weeks (6 months) enough for a beginner Ironman training plan?",
+            "answer": "Yes—24 weeks is the standard timeline for a beginner Ironman training plan provided you can already swim 1,000–1,500 meters continuously, ride 2 hours comfortably, and run 60 minutes without injury. Six months gives you 8 weeks of aerobic Base, 8 weeks of progressive Build, 6 weeks of race-specific Peak training, and a full 2-week Taper."
+          },
+          {
+            "question": "What CTL (Chronic Training Load) do you need to finish an Ironman 140.6?",
+            "answer": "As a practical Performance Management Chart (PMC) guideline, Time-Crunched finishers typically peak around CTL 55–70, Finisher-tier athletes target CTL 80–95, and Competitive athletes reach CTL 95–120 before tapering. CTL only matters when your swim, bike, and run thresholds are calibrated accurately and ramp rates stay sustainable (roughly +3 to +6 CTL per week during Build)."
+          },
+          {
+            "question": "How long should your longest bike ride and run be before an Ironman?",
+            "answer": "In the Finisher (12–16 hrs/wk) tier, your longest Peak bike rides reach 5.5–6 hours (roughly 95–105 miles / 155–170 km) paired with a 30–45 minute brick run, and your longest standalone run caps at 2:45–3:00 (about 18–20 miles). You do not need to run a full 26.2 miles in training—doing so adds disproportionate injury risk compared with stacking a long Saturday ride and a steady Sunday run."
+          },
+          {
+            "question": "How does the 2-week Ironman taper work for volume, TSS, and TSB?",
+            "answer": "During Weeks 23 and 24, cut total training volume by 40%–60% (for example, dropping from 14–17 peak hours to ~10 hours in Week 23 and ~5 hours in Race Week, or 450 → 220 TSS) while keeping 2–3 brief race-pace touches to preserve neuromuscular sharpness. This drop clears Acute Training Load (ATL) faster than CTL decays, bringing Form (TSB) into the optimal +5 to +15 race-ready window by Sunday morning."
+          }
+        ]
+      },
+      "related": {
+        "title": "Related Triathlon Plans & Training Load Tools",
+        "items": [
+          {
+            "href": "/ironman-70-3-training-plan",
+            "label": "Ironman 70.3 Training Plan (Half Distance)"
+          },
+          {
+            "href": "/olympic-triathlon-training-plan",
+            "label": "Olympic Triathlon Training Plan"
+          },
+          {
+            "href": "/brick-workout",
+            "label": "Triathlon Brick Workout Guide"
+          },
+          {
+            "href": "/ftp-calculator",
+            "label": "Cycling FTP Calculator (Bike Power Anchors)"
+          },
+          {
+            "href": "/watts-per-kg-calculator",
+            "label": "Watts per Kg (W/kg) Cycling Calculator"
+          },
+          {
+            "href": "/tss-calculator",
+            "label": "TSS & Intensity Factor (IF) Calculator"
+          },
+          {
+            "href": "/features/pmc-fitness-chart",
+            "label": "PMC Fitness Chart (CTL, ATL & TSB)"
+          },
+          {
+            "href": "/pace-charts/marathon",
+            "label": "Marathon Pace Chart (26.2 Run Splits)"
+          }
+        ]
+      }
+    },
+    "client": {
+      "lead": "24-Week Ironman 140.6 Race-Day Countdown Scheduler",
+      "actions": {
+        "copyLink": "Copy schedule link",
+        "copied": "Link copied",
+        "reset": "Reset defaults",
+        "printPdf": "Print / Save PDF"
+      },
+      "fields": {
+        "raceDate": {
+          "label": "Target Race Date",
+          "hint": "Pick your Ironman 140.6 race date to calculate Monday Week 1 and all 4 phase blocks.",
+          "errorPrefix": "Error:",
+          "errors": {
+            "empty": "Enter a target race date in YYYY-MM-DD format.",
+            "invalid_format": "Enter a valid calendar date (for example, 2027-05-30).",
+            "past": "Choose a future race date after today to build a 24-week countdown.",
+            "too_far": "Choose a race date on or before December 31, 2035."
+          }
+        },
+        "tier": {
+          "label": "Weekly Volume Tier",
+          "hint": "Switches phase weekly hours, target TSS, CTL ramp range, and long-session benchmarks."
+        }
+      },
+      "tiers": {
+        "time_crunched": {
+          "label": "Time-Crunched (8–12 hrs/wk)",
+          "shortLabel": "Time-Crunched · 8–12h",
+          "peakCtl": "Peak CTL 55–70"
+        },
+        "finisher": {
+          "label": "Finisher (12–16 hrs/wk)",
+          "shortLabel": "Finisher · 12–16h",
+          "peakCtl": "Peak CTL 80–95"
+        },
+        "competitive": {
+          "label": "Competitive (16–20 hrs/wk)",
+          "shortLabel": "Competitive · 16–20h",
+          "peakCtl": "Peak CTL 95–120"
+        }
+      },
+      "results": {
+        "heading": "Your 24-Week Ironman Countdown",
+        "context": "{tier} · {weeks} training weeks ending {raceDate}",
+        "badges": {
+          "weeks": "{weeks} Weeks",
+          "peakCtl": "Peak CTL {min}–{max}"
+        },
+        "metrics": {
+          "planStart": {
+            "label": "Plan Start Date (Week 1 Mon)",
+            "sub": "24 weeks backward from race week"
+          },
+          "raceDay": {
+            "label": "Target Race Day",
+            "sub": "{days} days ({weeks} weeks) from reference"
+          },
+          "weeklyVolume": {
+            "label": "Weekly Volume & Peak CTL",
+            "value": "{min}–{max} hrs/wk",
+            "sub": "Peak CTL {ctlMin}–{ctlMax} · {sessionsMin}–{sessionsMax} sessions/wk"
+          }
+        },
+        "compressedNotice": "Your race is {weeks} weeks away—fewer than 24 weeks from today. Start immediately in the current calendar block below, focus on aerobic durability and bike fueling, and do not cram missed Base volume.",
+        "tableCaption": "Personalized 24-week Ironman phase schedule with exact calendar dates, weekly hours, TSS, CTL targets, and key benchmarks",
+        "columns": {
+          "phase": "Phase & Weeks",
+          "dates": "Calendar Dates",
+          "hours": "Weekly Hours",
+          "tss": "Weekly TSS",
+          "ctl": "Phase-End CTL / TSB",
+          "benchmarks": "Key Long-Session Benchmarks"
+        },
+        "phaseNames": {
+          "base": {
+            "name": "Base",
+            "weeks": "W1–W8 (8 wks)"
+          },
+          "build": {
+            "name": "Build",
+            "weeks": "W9–W16 (8 wks)"
+          },
+          "peak": {
+            "name": "Peak",
+            "weeks": "W17–W22 (6 wks)"
+          },
+          "taper": {
+            "name": "Taper",
+            "weeks": "W23–W24 (2 wks)"
+          }
+        },
+        "hoursUnit": "{range} hrs",
+        "tssUnit": "{range} TSS",
+        "ctlValue": "CTL {min}–{max}",
+        "tsbValue": "TSB +{min} to +{max}",
+        "benchmarks": {
+          "time_crunched": {
+            "base": "Swim 2.0 km · Bike 2.5 hrs · Run 1:15",
+            "build": "Swim 2.8 km · Bike 3.5–4 hrs · Run 1:45 + 30m Brick",
+            "peak": "Swim 3.4–3.8 km · Bike 4.5–5 hrs (85–95 mi) · Run 2:15–2:30",
+            "taper": "Keep 2–3 short race-pace touches; cut volume 40%–60%"
+          },
+          "finisher": {
+            "base": "Swim 2.5 km · Bike 3.5 hrs · Run 1:30",
+            "build": "Swim 3.2 km · Bike 5 hrs · Run 2:15 + 45m Brick",
+            "peak": "Swim 3.8 km · Bike 5.5–6 hrs (100 mi) · Run 2:45–3:00",
+            "taper": "Keep 2–3 short race-pace touches; cut volume 40%–60%"
+          },
+          "competitive": {
+            "base": "Swim 3.2 km · Bike 4.5 hrs · Run 1:50",
+            "build": "Swim 4.0 km · Bike 5.5 hrs · Run 2:30 + 60m Brick",
+            "peak": "Swim 4.2 km · Bike 6–6.5 hrs (112 mi) · Run 2:45–3:00",
+            "taper": "Keep 2–3 short race-pace touches; cut volume 40%–60%"
+          }
+        },
+        "ctas": {
+          "primary": "Build Adaptive 140.6 Plan in Trainingload.ai",
+          "pmc": "Track Multi-Sport CTL on PMC Chart",
+          "ftp": "Set Bike FTP & IF Targets"
+        },
+        "invalidNotice": "Enter a valid future target race date above to calculate your 24-week Monday start date and Base/Build/Peak/Taper calendar blocks."
       }
     }
   }

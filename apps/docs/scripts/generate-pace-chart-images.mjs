@@ -1665,6 +1665,241 @@ if (process.argv.includes("--watts-per-kg")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--ironman-plan")) {
+  const {
+    IRONMAN_PHASE_IDS,
+    IRONMAN_TIER_CONFIGS,
+    IRONMAN_TIER_IDS,
+    formatPhaseHoursRange,
+    formatPhaseTssRange,
+  } = await import("../src/lib/ironman-plan.ts");
+
+  const width = 1200;
+  const height = 900;
+  const padX = 44;
+  const fullW = width - padX * 2;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const phaseMeta = {
+    base: {
+      label: "Base",
+      sub: "Aerobic Foundation",
+      weeks: "W1–W8",
+      fill: "#E4E4E7",
+      text: "#18181B",
+      benchmark: "Swim 2.5 km / Bike 3.5 hrs / Run 1:30",
+    },
+    build: {
+      label: "Build",
+      sub: "Threshold & Durability",
+      weeks: "W9–W16",
+      fill: "#A1A1AA",
+      text: "#09090B",
+      benchmark: "Swim 3.2 km / Bike 5 hrs / Run 2:15 + 45m Brick",
+    },
+    peak: {
+      label: "Peak",
+      sub: "140.6 Race Simulation",
+      weeks: "W17–W22",
+      fill: "#18181B",
+      text: "#FFFFFF",
+      benchmark: "Swim 3.8 km / Bike 5.5–6 hrs (100 mi) / Run 2:45–3:00",
+    },
+    taper: {
+      label: "Taper",
+      sub: "Volume Cut & Freshness",
+      weeks: "W23–W24",
+      fill: "#D4D4D8",
+      text: "#18181B",
+      benchmark: "2–3 short race-pace touches; cut volume 40%–60%",
+    },
+  };
+
+  const tierMeta = {
+    time_crunched: {
+      name: "Time-Crunched",
+      sub: "Beginner / Busy Schedule",
+      split: "18% Swim · 54% Bike · 28% Run",
+    },
+    finisher: {
+      name: "Finisher (Default)",
+      sub: "Balanced Age-Group Build",
+      split: "17% Swim · 55% Bike · 28% Run",
+    },
+    competitive: {
+      name: "Competitive",
+      sub: "PR / KQ Aspirant",
+      split: "16% Swim · 56% Bike · 28% Run",
+    },
+  };
+
+  const ganttY = 192;
+  const ganttH = 148;
+  const tableY = ganttY + ganttH + 22; // 362
+  const headH = 38;
+  const colH = 32;
+  const rowH = 62;
+  const tableH = headH + colH + 4 * rowH; // 318 -> ends 680
+  const tiersY = tableY + tableH + 22; // 702
+  const tiersH = 144;
+
+  const out = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="ganttClip"><rect x="${padX}" y="${ganttY}" width="${fullW}" height="${ganttH}" rx="12"/></clipPath>`,
+    `  <clipPath id="roadClip"><rect x="${padX}" y="${tableY}" width="${fullW}" height="${tableH}" rx="12"/></clipPath>`,
+    `  <clipPath id="tiersClip"><rect x="${padX}" y="${tiersY}" width="${fullW}" height="${tiersH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="48" font-family="${sans}" font-size="12.5" font-weight="700" letter-spacing="2" fill="#71717A">FULL DISTANCE IRONMAN 140.6 · 2.4 MI SWIM · 112 MI BIKE · 26.2 MI RUN</text>`,
+    `<text x="${padX}" y="92" font-family="${sans}" font-size="34" font-weight="800" letter-spacing="-0.8" fill="#09090B">24-Week Ironman Training Plan Roadmap (TSS &amp; CTL)</text>`,
+    `<text x="${padX}" y="124" font-family="${sans}" font-size="15.5" font-weight="500" fill="#52525B">Four-phase periodization timeline (Base, Build, Peak &amp; Taper), weekly volume tiers, and race-day anchors</text>`,
+    `<g transform="translate(${width - padX - 204} 34) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="58" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<rect x="${padX}" y="144" width="${fullW}" height="32" rx="8" fill="#F4F4F5"/>`,
+    `<text x="${padX + 16}" y="165" font-family="${sans}" font-size="13" font-weight="600" fill="#3F3F46">Bike Race Targets: IF 0.65–0.72 (Beginner) / 0.72–0.76 (Experienced) · 65%–75% FTP   |   Fueling: Bike 60–90 g/h · Run 45–70 g/h Carbs</text>`,
+  ];
+
+  // 24-week Gantt timeline strip
+  out.push(
+    `<g clip-path="url(#ganttClip)">`,
+    `  <rect x="${padX}" y="${ganttY}" width="${fullW}" height="${ganttH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${ganttY}" width="${fullW}" height="34" fill="#18181B"/>`,
+    `  <text x="${padX + 16}" y="${ganttY + 22}" font-family="${sans}" font-size="12.5" font-weight="800" letter-spacing="0.5" fill="#FFFFFF">24-WEEK PERIODIZATION TIMELINE (W1 → W24 · RECOVERY DOWN-WEEKS AT W4, W8, W12, W16, W20)</text>`,
+  );
+
+  const trackX = padX + 20;
+  const trackW = fullW - 40;
+  const weekW = trackW / 24;
+  const barY = ganttY + 52;
+  const barH = 52;
+  const finisherPhases = IRONMAN_TIER_CONFIGS.finisher.phases;
+
+  for (let w = 1; w <= 24; w += 1) {
+    const wx = trackX + (w - 1) * weekW;
+    out.push(
+      `  <line x1="${wx}" y1="${barY + barH + 8}" x2="${wx}" y2="${barY + barH + 14}" stroke="#D4D4D8" stroke-width="1"/>`,
+    );
+    if (w === 1 || w === 4 || w === 8 || w === 9 || w === 12 || w === 16 || w === 17 || w === 20 || w === 22 || w === 23 || w === 24) {
+      out.push(
+        `  <text x="${wx + weekW / 2}" y="${barY + barH + 29}" text-anchor="middle" font-family="${mono}" font-size="10.5" font-weight="600" fill="#52525B">W${w}</text>`,
+      );
+    }
+  }
+
+  for (const phaseId of IRONMAN_PHASE_IDS) {
+    const p = finisherPhases[phaseId];
+    const meta = phaseMeta[phaseId];
+    const bx = trackX + (p.startWeek - 1) * weekW + 2;
+    const bw = p.durationWeeks * weekW - 4;
+    const barTitle = phaseId === "taper" ? meta.label : `${meta.label} (${meta.weeks})`;
+    const barSub = phaseId === "taper" ? `${p.hoursFirst}→${p.hoursSecond}h` : `${formatPhaseHoursRange(p)} hrs`;
+    out.push(
+      `  <rect x="${bx}" y="${barY}" width="${bw}" height="${barH}" rx="8" fill="${meta.fill}"/>`,
+      `  <text x="${bx + bw / 2}" y="${barY + 23}" text-anchor="middle" font-family="${sans}" font-size="${phaseId === "taper" ? 13 : 14}" font-weight="800" fill="${meta.text}">${escapeXml(barTitle)}</text>`,
+      `  <text x="${bx + bw / 2}" y="${barY + 41}" text-anchor="middle" font-family="${mono}" font-size="11.5" font-weight="600" fill="${meta.text}" opacity="0.88">${escapeXml(barSub)}</text>`,
+    );
+  }
+
+  out.push(
+    `</g>`,
+    `<rect x="${padX}" y="${ganttY}" width="${fullW}" height="${ganttH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+  );
+
+  // Finisher 4-Phase Roadmap table
+  const cols = [18, 196, 376, 496, 640, 672];
+  out.push(
+    `<g clip-path="url(#roadClip)">`,
+    `  <rect x="${padX}" y="${tableY}" width="${fullW}" height="${tableH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${tableY}" width="${fullW}" height="${headH}" fill="#18181B"/>`,
+    `  <text x="${padX + 18}" y="${tableY + 24}" font-family="${sans}" font-size="13" font-weight="800" letter-spacing="0.5" fill="#FFFFFF">FINISHER TIER (12–16 HRS/WK) · 4-PHASE VOLUME, TSS, CTL &amp; LONG-SESSION BENCHMARKS</text>`,
+    `  <rect x="${padX}" y="${tableY + headH}" width="${fullW}" height="${colH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${tableY + headH + colH}" x2="${padX + fullW}" y2="${tableY + headH + colH}" stroke="#D4D4D8" stroke-width="1"/>`,
+    `  <text x="${padX + cols[0]}" y="${tableY + headH + 21}" font-family="${sans}" font-size="11" font-weight="700" fill="#3F3F46">PHASE</text>`,
+    `  <text x="${padX + cols[1]}" y="${tableY + headH + 21}" font-family="${sans}" font-size="11" font-weight="700" fill="#3F3F46">WEEKS</text>`,
+    `  <text x="${padX + cols[2]}" y="${tableY + headH + 21}" text-anchor="end" font-family="${sans}" font-size="11" font-weight="700" fill="#3F3F46">HOURS / WK</text>`,
+    `  <text x="${padX + cols[3]}" y="${tableY + headH + 21}" text-anchor="end" font-family="${sans}" font-size="11" font-weight="700" fill="#3F3F46">WEEKLY TSS</text>`,
+    `  <text x="${padX + cols[4]}" y="${tableY + headH + 21}" text-anchor="end" font-family="${sans}" font-size="11" font-weight="700" fill="#3F3F46">TARGET CTL / TSB</text>`,
+    `  <text x="${padX + cols[5]}" y="${tableY + headH + 21}" font-family="${sans}" font-size="11" font-weight="700" fill="#3F3F46">KEY LONG-SESSION BENCHMARKS</text>`,
+  );
+
+  IRONMAN_PHASE_IDS.forEach((phaseId, idx) => {
+    const p = finisherPhases[phaseId];
+    const meta = phaseMeta[phaseId];
+    const y = tableY + headH + colH + idx * rowH;
+    const isPeak = phaseId === "peak";
+    const bg = isPeak ? "#F4F4F5" : idx % 2 === 1 ? "#FAFAFA" : "#FFFFFF";
+    const ctlText =
+      p.ctlMin != null && p.ctlMax != null
+        ? `CTL ${p.ctlMin}–${p.ctlMax}`
+        : `TSB +${p.tsbMin} to +${p.tsbMax}`;
+
+    out.push(
+      `  <rect x="${padX}" y="${y}" width="${fullW}" height="${rowH}" fill="${bg}"/>`,
+      `  <line x1="${padX}" y1="${y + rowH}" x2="${padX + fullW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+    );
+    if (isPeak) {
+      out.push(`  <rect x="${padX}" y="${y}" width="4" height="${rowH}" fill="#18181B"/>`);
+    }
+    out.push(
+      `  <text x="${padX + cols[0]}" y="${y + 27}" font-family="${sans}" font-size="14" font-weight="800" fill="#09090B">${escapeXml(meta.label)}</text>`,
+      `  <text x="${padX + cols[0]}" y="${y + 46}" font-family="${sans}" font-size="11.5" font-weight="500" fill="#52525B">${escapeXml(meta.sub)}</text>`,
+      `  <text x="${padX + cols[1]}" y="${y + 36}" font-family="${mono}" font-size="12.5" font-weight="700" fill="#18181B">${escapeXml(meta.weeks)}</text>`,
+      `  <text x="${padX + cols[2]}" y="${y + 36}" text-anchor="end" font-family="${mono}" font-size="12.5" font-weight="700" fill="#09090B">${escapeXml(formatPhaseHoursRange(p))} hrs</text>`,
+      `  <text x="${padX + cols[3]}" y="${y + 36}" text-anchor="end" font-family="${mono}" font-size="12.5" font-weight="700" fill="#09090B">${escapeXml(formatPhaseTssRange(p))}</text>`,
+      `  <text x="${padX + cols[4]}" y="${y + 36}" text-anchor="end" font-family="${mono}" font-size="12.5" font-weight="700" fill="#09090B">${escapeXml(ctlText)}</text>`,
+      `  <text x="${padX + cols[5]}" y="${y + 36}" font-family="${sans}" font-size="12.5" font-weight="500" fill="#3F3F46">${escapeXml(meta.benchmark)}</text>`,
+    );
+  });
+
+  out.push(
+    `</g>`,
+    `<rect x="${padX}" y="${tableY}" width="${fullW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+  );
+
+  // 3 Volume Tiers strip
+  const cardGap = 18;
+  const cardW = (fullW - 32 - cardGap * 2) / 3;
+  out.push(
+    `<g clip-path="url(#tiersClip)">`,
+    `  <rect x="${padX}" y="${tiersY}" width="${fullW}" height="${tiersH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${tiersY}" width="${fullW}" height="34" fill="#18181B"/>`,
+    `  <text x="${padX + 16}" y="${tiersY + 22}" font-family="${sans}" font-size="12.5" font-weight="800" letter-spacing="0.5" fill="#FFFFFF">CHOOSE YOUR WEEKLY VOLUME TIER · SUSTAINABLE 24-WEEK HOURS &amp; PEAK CTL TARGETS</text>`,
+  );
+
+  IRONMAN_TIER_IDS.forEach((tierId, idx) => {
+    const cfg = IRONMAN_TIER_CONFIGS[tierId];
+    const meta = tierMeta[tierId];
+    const cx = padX + 16 + idx * (cardW + cardGap);
+    const cy = tiersY + 46;
+    const isDefault = tierId === "finisher";
+    out.push(
+      `  <rect x="${cx}" y="${cy}" width="${cardW}" height="84" rx="8" fill="${isDefault ? "#F4F4F5" : "#FAFAFA"}" stroke="${isDefault ? "#18181B" : "#E4E4E7"}" stroke-width="${isDefault ? 1.5 : 1}"/>`,
+      `  <text x="${cx + 14}" y="${cy + 25}" font-family="${sans}" font-size="14" font-weight="800" fill="#09090B">${escapeXml(meta.name)}</text>`,
+      `  <text x="${cx + cardW - 14}" y="${cy + 25}" text-anchor="end" font-family="${mono}" font-size="13" font-weight="700" fill="#09090B">${cfg.weeklyHoursMin}–${cfg.weeklyHoursMax} hrs/wk</text>`,
+      `  <text x="${cx + 14}" y="${cy + 48}" font-family="${mono}" font-size="12" font-weight="700" fill="#18181B">Peak CTL ${cfg.peakCtlMin}–${cfg.peakCtlMax}  ·  ${cfg.weeklySessionsMin}–${cfg.weeklySessionsMax} sessions/wk</text>`,
+      `  <text x="${cx + 14}" y="${cy + 69}" font-family="${sans}" font-size="11.5" font-weight="500" fill="#52525B">${escapeXml(meta.split)}</text>`,
+    );
+  });
+
+  out.push(
+    `</g>`,
+    `<rect x="${padX}" y="${tiersY}" width="${fullW}" height="${tiersH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<text x="${padX}" y="${height - 22}" font-family="${sans}" font-size="13.5" font-weight="700" fill="#18181B">trainingload.ai/ironman-training-plan</text>`,
+    `<text x="${width - padX}" y="${height - 22}" text-anchor="end" font-family="${sans}" font-size="13" font-weight="500" fill="#71717A">Free 24-Week Ironman (140.6) Training Plan · Interactive Countdown Scheduler &amp; CTL Roadmap</text>`,
+    `</svg>`,
+  );
+
+  await writePng("ironman-24-week-training-plan-chart.png", out.join("\n"));
+  process.exit(0);
+}
+
 if (process.argv.includes("--15k")) {
   const { buildRaceChartRows } = await import("../src/lib/pace-charts.ts");
   const rows = buildRaceChartRows("15k");

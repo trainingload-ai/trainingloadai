@@ -110,6 +110,7 @@ function getChangeFreqAndPriority(pathname: string) {
     return { changeFrequency: "weekly" as const, priority: 0.88 };
   if (
     pathname === "/cycling-training-plan" ||
+    pathname === "/ironman-training-plan" ||
     pathname === "/ironman-70-3-training-plan" ||
     pathname === "/olympic-triathlon-training-plan" ||
     pathname === "/brick-workout" ||
@@ -269,6 +270,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/docs/guide/chatgpt-and-claude-alternative-for-training-load": "2026-12-12",
   "/age-grading-calculator": "2026-12-10",
   "/watts-per-kg-calculator": "2026-12-10",
+  "/ironman-training-plan": "2026-12-12",
 };
 
 async function safeStatMtimeMs(filePath: string) {

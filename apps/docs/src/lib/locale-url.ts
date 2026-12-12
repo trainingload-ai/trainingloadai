@@ -60,6 +60,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/docs/guide/chatgpt-and-claude-alternative-for-training-load",
   "/age-grading-calculator",
   "/watts-per-kg-calculator",
+  "/ironman-training-plan",
 ] as const;
 
 const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);

@@ -3891,6 +3891,10 @@
           "line": 14
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/ironman-training-plan/page.tsx",
+          "line": 46
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-curve-calculator/page.tsx",
           "line": 56
         },
