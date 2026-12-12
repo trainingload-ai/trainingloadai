@@ -29,6 +29,7 @@ function normalizeSitePath(path: string) {
 export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/fit-to-csv",
   "/combine-fit-files",
+  "/fit-file-repair",
   "/cycling-calorie-calculator",
   "/altitude-pace-calculator",
   "/heat-adjusted-pace-calculator",

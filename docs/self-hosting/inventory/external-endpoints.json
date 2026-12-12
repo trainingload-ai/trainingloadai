@@ -717,8 +717,12 @@
           "line": 145
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
+          "line": 152
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 590
+          "line": 591
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -730,11 +734,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 571
+          "line": 579
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 589
+          "line": 597
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
+          "line": 615
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1156,8 +1164,12 @@
           "line": 144
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
+          "line": 151
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 577
+          "line": 578
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -3347,6 +3359,10 @@
           "line": 82
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
+          "line": 39
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
           "line": 24
         },
@@ -3560,11 +3576,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 75
+          "line": 76
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 129
+          "line": 130
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",

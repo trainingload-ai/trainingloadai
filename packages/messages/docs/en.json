@@ -16988,6 +16988,10 @@
           "label": "Combine FIT Files Online"
         },
         {
+          "href": "/fit-file-repair",
+          "label": "FIT File Repair Tool"
+        },
+        {
           "href": "/tcx-to-fit",
           "label": "TCX to FIT Converter"
         },
@@ -17693,6 +17697,7 @@
       "relatedTitle": "Related FIT & Activity File Tools",
       "related": {
         "fitFileViewer": "FIT File Viewer — Inspect decoded FIT records, laps & CRC integrity",
+        "fitFileRepair": "FIT File Repair Tool — Fix corrupt, truncated & bad-CRC Garmin .FIT files",
         "fitToCsv": "FIT to CSV Converter — Export Garmin .FIT records, laps & session data to CSV",
         "tcxToFit": "TCX to FIT Converter — Convert Garmin TCX files to binary FIT",
         "gpxToFit": "GPX to FIT Converter — Convert GPX GPS tracks into FIT format",
@@ -22006,6 +22011,263 @@
         "copyLink": "Copy Share Link",
         "copied": "Link Copied",
         "copyError": "Copy failed"
+      }
+    }
+  },
+  "fitFileRepair": {
+    "metadata": {
+      "title": "FIT File Repair Tool — Fix Corrupt Garmin & Strava .FIT",
+      "description": "Fix corrupt, truncated, or malformed Garmin, Wahoo, and Zwift .FIT files online for free. Rebuilds headers, CRC & missing session data locally in your browser.",
+      "keywords": [
+        "repair fit file",
+        "fit file repair",
+        "fit file repair tool",
+        "fit file fixer",
+        "repair corrupt fit file",
+        "garmin fit file repair tool",
+        "strava fit file repair",
+        "repair zwift fit file"
+      ],
+      "openGraph": {
+        "title": "FIT File Repair Tool — Fix Corrupt Garmin & Strava .FIT",
+        "description": "Fix corrupt, truncated, or malformed Garmin, Wahoo, and Zwift .FIT files online for free. Rebuilds headers, CRC & missing session data locally in your browser.",
+        "imageAlt": "Free Online FIT File Repair Tool preview showing header CRC rebuild, truncated tail recovery, and clean .FIT output"
+      }
+    },
+    "hub": {
+      "title": "FIT File Repair Tool",
+      "linkLabel": "FIT File Repair Tool — Fix corrupt, truncated & bad-CRC .FIT files",
+      "description": "Repair corrupt, truncated, or malformed Garmin, Wahoo, and Zwift .FIT files locally in your browser. Rescues intact records, strips GPS/HR/power spikes, and rebuilds valid headers, session summaries, and CRCs.",
+      "bestFor": "Strava 'malformed upload' errors, dead watch battery, or CRC corruption",
+      "question": "Strava or Garmin Connect rejecting a corrupt or truncated .FIT file?",
+      "output": "Repaired .FIT",
+      "signal": "FIT REPAIR",
+      "docsLabel": "FIT protocol"
+    },
+    "jsonLd": {
+      "name": "Free Online FIT File Repair Tool",
+      "description": "Browser-based FIT file repair tool that rescues intact records from corrupt, truncated, or malformed Garmin, Wahoo, COROS, and Zwift .FIT files, filters invalid timestamps, GPS teleport spikes, and extreme HR/power spikes, and rebuilds valid FIT headers, Session/Activity summaries, and CRC-16 checksums.",
+      "category": "SportsApplication",
+      "browserRequirements": "Requires a modern web browser with JavaScript enabled. Runs 100% locally in your browser with zero file upload.",
+      "features": [
+        "Tolerant Garmin FIT binary parsing for truncated tail and zeroed-dataSize battery-death files",
+        "Header CRC-16 and trailing File CRC-16 diagnostics and verified rebuild",
+        "Automatic synthesis of missing Session and Activity summary messages with recalculated totals",
+        "Configurable removal of pre-2000, future, and retrograde timestamps",
+        "GPS teleport spike filtering (> 500 m jump or > 100 m/s speed) and HR (> 240 bpm) / Power (> 2500 W) spike stripping",
+        "100% client-side private processing with verified @garmin/fitsdk integrity round-trip"
+      ]
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "home": "Home",
+      "tools": "Tools",
+      "title": "Free Online FIT File Repair Tool",
+      "privacyBadge": "100% Private · Processed Locally in Your Browser",
+      "subtitle": "Repair corrupt, truncated, or malformed Garmin, Wahoo, COROS, and Zwift .FIT files in seconds with a fast browser-based FIT file fixer. Rescue intact GPS, heart rate, and power records, clean impossible sensor spikes, and rebuild valid FIT headers, Session/Activity summaries, and CRC checksums for Strava and Garmin Connect.",
+      "jumpLinksAria": "Page sections",
+      "jumpLinks": {
+        "tool": "Repair Tool",
+        "howItWorks": "How It Works",
+        "commonErrors": "Common Errors",
+        "faq": "FAQ",
+        "related": "Related Tools"
+      },
+      "howItWorksTitle": "How FIT File Repair Works",
+      "howItWorksLead": "Standard activity platforms reject an entire .FIT file as soon as a single CRC byte or truncated tail fails validation. This tolerant Garmin FIT file repair tool rescues every intact message and writes a brand-new, spec-compliant binary.",
+      "howItWorksSteps": [
+        {
+          "title": "Inspect Header, CRC & Rescue Intact Records",
+          "body": "Drop your corrupt .FIT file to check the 12/14-byte FIT header, declared payload length, Header CRC, and trailing File CRC. Even when a watch battery died mid-write leaving zeroed dataSize or a truncated tail, the tolerant parser recovers every intact file_id, record, lap, and event message."
+        },
+        {
+          "title": "Strip Bad Timestamps, GPS Teleports & Sensor Spikes",
+          "body": "Review detected anomalies in the diagnostic report and toggle optional data-cleaning rules. Remove pre-2000 or future clock glitches, strip > 500 m GPS teleport coordinates, and remove extreme heart rate (> 240 bpm) or power (> 2500 W) spikes without deleting valid neighboring fields."
+        },
+        {
+          "title": "Rebuild Session Summary, CRCs & Download .FIT",
+          "body": "The rebuilder recalculates total elapsed time, moving timer time, cumulative distance, and average/max heart rate and power, synthesizes missing Session and Activity messages, and encodes a verified 14-byte header + CRC-16 .FIT file ready for Strava, Garmin Connect, Zwift, or Trainingload.ai."
+        }
+      ],
+      "commonErrorsTitle": "Common Garmin, Strava & Zwift .FIT Upload Errors & Fixes",
+      "commonErrorsLead": "Use this quick diagnostic reference to match the exact upload error you saw on Strava, Garmin Connect, or Zwift to the underlying FIT binary fault and how this tool repairs it automatically.",
+      "commonErrorsCaption": "Common Garmin, Strava, and Zwift FIT upload error messages, root causes, and automatic repair actions",
+      "commonErrorsColumns": {
+        "error": "Upload Error or Symptom",
+        "cause": "Root FIT Binary Cause",
+        "fix": "Automatic Repair Applied",
+        "platforms": "Affected Platforms"
+      },
+      "commonErrorsRows": [
+        {
+          "error": "\"The upload appears to be malformed\"",
+          "cause": "Trailing File CRC mismatch, corrupted Header CRC, or abrupt EOF mid-record after a crash.",
+          "fix": "Rescues all intact records before the corruption point and writes fresh 14-byte Header + File CRC-16 checksums.",
+          "platforms": "Strava · Garmin Connect"
+        },
+        {
+          "error": "Watch died or froze before saving (0-byte payload size)",
+          "cause": "Device left header dataSize = 0 and never appended final Lap, Session, Activity, or File CRC bytes.",
+          "fix": "Overrides header payload length to available stream bytes, rescues records, and synthesizes full summary messages.",
+          "platforms": "Garmin Forerunner / Edge · Wahoo"
+        },
+        {
+          "error": "Upload accepted with 0 km distance or 00:00 duration",
+          "cause": "Missing Session or Activity summary message, or broken summary totals after an interrupted Zwift ride.",
+          "fix": "Recalculates totalElapsedTime, totalTimerTime, totalDistance, Avg/Max HR & Power and emits valid Session + Activity messages.",
+          "platforms": "Zwift · Strava · TrainingPeaks"
+        },
+        {
+          "error": "Wild GPS jump across the map / impossible 400 km/h speed",
+          "cause": "Corrupted GPS packet or cold-start satellite lock wrote a coordinate > 500 m off track.",
+          "fix": "Detects consecutive jumps > 500 m or > 100 m/s and strips only the bad lat/lon coordinates while keeping HR, power & cadence.",
+          "platforms": "Garmin · COROS · Strava Segments"
+        },
+        {
+          "error": "Activity dated 1989 / future date or 250 bpm / 4,000 W spike",
+          "cause": "Uninitialized FIT epoch timestamp (1989-12-31), retrograde clock jump, or static/optical sensor glitch.",
+          "fix": "Filters pre-2000, future (> 24h), and retrograde timestamps and strips HR > 240 bpm or Power > 2500 W spikes.",
+          "platforms": "Strava · Garmin Connect · Intervals.icu"
+        }
+      ],
+      "faqTitle": "Frequently Asked Questions",
+      "faq": [
+        {
+          "question": "How do I fix \"The upload appears to be malformed\" on Strava?",
+          "answer": "Strava shows \"The upload appears to be malformed\" when a .FIT file has a broken CRC checksum, a truncated tail from a watch crash, or missing Session/Activity closing messages. Drop the corrupt file into this Strava FIT file repair tool, verify the rescued records and diagnostic badges, and download the rebuilt -repaired.fit file—then upload that repaired file directly to Strava."
+        },
+        {
+          "question": "Can this Garmin FIT file repair tool recover a workout when my watch battery died?",
+          "answer": "Yes. When a Garmin Forerunner, Fenix, or Edge runs out of battery mid-workout, the file often stops mid-record with dataSize still set to 0 and no Session or Activity footer. Our tolerant parser scans all available bytes in the file, recovers every complete GPS, heart rate, cadence, and power record written before shutdown, synthesizes valid Lap/Session/Activity summaries, and seals the file with verified CRCs."
+        },
+        {
+          "question": "How do I repair a Zwift FIT file that crashed before saving?",
+          "answer": "Locate the inProgressActivity.fit or dated .fit file in your Zwift Activities folder (Documents/Zwift/Activities on macOS/Windows), then drag it into this page. This tool helps you repair a Zwift FIT file by rescuing every completed indoor record, rebuilding the missing Session and Activity summary messages, and fixing CRC mismatches so it uploads cleanly to Strava or Garmin Connect."
+        },
+        {
+          "question": "What happens when I enable GPS spike and HR/Power spike cleaning?",
+          "answer": "Spike cleaning is non-destructive to your other sensors. If a record contains a GPS teleport jump greater than 500 meters (or implied speed above 100 m/s), only its corrupted latitude and longitude are removed while timestamp, distance, heart rate, cadence, and power remain intact. Likewise, heart rate readings above 240 bpm or power spikes above 2500 W are stripped from the affected field only, and your repaired session averages and maximums are recalculated automatically."
+        },
+        {
+          "question": "Are my .FIT files uploaded to a server during repair?",
+          "answer": "No. Every byte of inspection, tolerant decoding, spike filtering, summary recalculation, and binary FIT encoding runs 100% locally inside your web browser using JavaScript. Your GPS routes, home start/finish coordinates, and workout telemetry never leave your device."
+        }
+      ],
+      "relatedTitle": "Related FIT & Activity File Tools",
+      "related": {
+        "combineFitFiles": "Combine FIT Files Online — Merge two or more split Garmin, Wahoo, or Zwift .FIT recordings",
+        "fitToCsv": "FIT to CSV Converter — Export Garmin .FIT records, laps & session data to Excel CSV",
+        "fitFileViewer": "FIT File Viewer — Inspect raw decoded FIT messages, developer fields & CRC integrity",
+        "tcxToFit": "TCX to FIT Converter — Convert Garmin TCX activity files into binary .FIT format",
+        "freeAiWorkoutReview": "Free AI Workout Review — Upload a repaired .FIT file for instant AI coaching feedback",
+        "tools": "Browse All Free Endurance Training Tools"
+      }
+    },
+    "client": {
+      "upload": {
+        "sectionTitle": "1. Upload Corrupt .FIT File",
+        "sectionMeta": "Garmin, Wahoo, COROS, Zwift, Hammerhead · Up to 25 MB · Zero upload",
+        "dropzoneAria": "Choose or drop a corrupt .FIT activity file to diagnose and repair",
+        "pickButton": "Choose .FIT file",
+        "dropRest": "or drag and drop a corrupt .fit recording here",
+        "hint": "Runs 100% locally in your browser. Accepts truncated, bad-CRC, and malformed .FIT files.",
+        "loadSample": "Load Sample Corrupt .FIT",
+        "loadingSample": "Generating sample...",
+        "processing": "Inspecting & rebuilding .FIT...",
+        "replaceFile": "Upload Another .FIT",
+        "clear": "Clear",
+        "sampleNotice": "Sample corrupt Garmin .FIT loaded (bad Header & File CRC + truncated tail + 2 GPS teleports + 1 HR spike > 240 bpm + missing Session/Activity). Upload your own .FIT file anytime to replace it."
+      },
+      "options": {
+        "title": "2. Repair & Data Cleaning Options",
+        "alwaysOnBadge": "Always Applied",
+        "alwaysOnDesc": "Always rebuilds a compliant 14-byte FIT header, recomputes Header + File CRC-16 checksums, and synthesizes missing Lap, Session & Activity summary messages.",
+        "removeInvalidTimestampsTitle": "Remove invalid timestamps (pre-2000 or future dates)",
+        "removeInvalidTimestampsDesc": "Drops records dated before 2000-01-01, more than 24 hours in the future, or jumping backwards in time.",
+        "removeGpsSpikesTitle": "Remove GPS teleport spikes (> 500 m jump)",
+        "removeGpsSpikesDesc": "Strips corrupted GPS coordinates jumping > 500 m between points or > 100 m/s while preserving HR & power.",
+        "stripSensorSpikesTitle": "Strip extreme HR (> 240 bpm) & Power (> 2500 W) spikes",
+        "stripSensorSpikesDesc": "Removes impossible heart rate or power meter glitches from affected records and recalculates session averages."
+      },
+      "diagnostics": {
+        "title": "3. Diagnostic Report",
+        "healthyBadge": "No Corruption Detected",
+        "allFixedBadge": "{fixed} of {total} Issues Repaired",
+        "partialFixedBadge": "{fixed} of {total} Issues Repaired ({remaining} skipped)",
+        "statusFixed": "Repaired",
+        "statusSkipped": "Skipped",
+        "severityCritical": "Critical",
+        "severityWarning": "Data Quality",
+        "noIssuesBody": "This .FIT file already passed header, CRC, summary, timestamp, GPS, and sensor checks. You can still download a freshly encoded, spec-verified copy below.",
+        "issueCountSingular": "1 occurrence",
+        "issueCountPlural": "{count} occurrences",
+        "issues": {
+          "HEADER_CRC_MISMATCH": {
+            "label": "Header CRC Mismatch",
+            "explanation": "The 14-byte FIT header CRC-16 checksum did not match bytes 0–11. Rebuilt with a verified Header CRC."
+          },
+          "FILE_CRC_MISMATCH": {
+            "label": "File CRC Mismatch",
+            "explanation": "The trailing 2-byte File CRC-16 checksum was corrupt or missing. Recomputed across the entire rebuilt payload."
+          },
+          "TRUNCATED_TAIL": {
+            "label": "Truncated File Tail",
+            "explanation": "File ended early before its declared payload length ({actualBytes} of {declaredBytes} bytes present). Rescued all complete records prior to EOF."
+          },
+          "MISSING_SESSION_SUMMARY": {
+            "label": "Missing Session Summary",
+            "explanation": "No Session message was found at the end of the file. Synthesized a complete Session message with recalculated duration, distance, HR, and power."
+          },
+          "MISSING_ACTIVITY_SUMMARY": {
+            "label": "Missing Activity Summary",
+            "explanation": "No closing Activity message was present. Generated a valid Activity footer required by Strava and Garmin Connect."
+          },
+          "INVALID_TIMESTAMPS": {
+            "label": "Invalid Timestamps",
+            "explanation": "Detected {count} record(s) with pre-2000 dates, future timestamps (> 24h), or retrograde backwards jumps."
+          },
+          "GPS_SPIKES": {
+            "label": "GPS Teleport Spikes",
+            "explanation": "Detected {count} GPS point(s) jumping more than 500 m between consecutive samples or exceeding 100 m/s."
+          },
+          "SENSOR_SPIKES": {
+            "label": "Extreme HR / Power Spikes",
+            "explanation": "Detected {hrSpikes} heart rate spike(s) > 240 bpm and {powerSpikes} power spike(s) > 2500 W."
+          }
+        }
+      },
+      "summary": {
+        "title": "Repaired .FIT Summary",
+        "crcVerifiedBadge": "Header & File CRC Verified",
+        "recoveryRate": "Recovery Rate",
+        "rescuedRecords": "Rescued Records",
+        "sport": "Sport",
+        "distance": "Distance",
+        "duration": "Moving / Elapsed",
+        "avgMaxHr": "Avg / Max HR",
+        "avgMaxPower": "Avg / Max Power",
+        "laps": "Laps",
+        "outputSize": "Output File",
+        "cleanedSummary": "Cleaned {gps} GPS spike(s), {hr} HR spike(s), {power} power spike(s), and dropped {ts} invalid timestamp(s).",
+        "downloadButton": "Download Repaired .FIT",
+        "downloadMeta": "Saves as {fileName} ({size}) · Verified by Garmin FIT SDK checkIntegrity()",
+        "emptyTitle": "Ready to Diagnose & Repair",
+        "emptyBody": "Upload a corrupt .FIT file on the left—or click \"Load Sample Corrupt .FIT\"—to inspect binary faults, preview rescued records, and download a verified .FIT file."
+      },
+      "errors": {
+        "EMPTY_FILE": "The selected file is empty (0 bytes). Choose a valid .FIT recording to repair.",
+        "FILE_TOO_LARGE": "This file exceeds the 25 MB browser repair limit.",
+        "NOT_FIT_FILE": "Missing .FIT header signature. Make sure you selected an uncompressed .fit binary file (not .zip, .gpx, or .tcx).",
+        "NO_RECOVERABLE_DATA": "No intact activity records or session messages could be rescued from this file.",
+        "unknown": "Unable to parse this .FIT file. It may be severely damaged outside the FIT binary structure."
+      },
+      "announcements": {
+        "loadedSample": "Loaded sample corrupt Garmin FIT file and repaired {fixed} detected issues.",
+        "repairedFile": "Repaired {fileName}: rescued {records} records ({rate}% recovery rate).",
+        "replacedSample": "Replaced sample file with {fileName} and rescued {records} records.",
+        "downloaded": "Downloaded repaired FIT file {fileName}.",
+        "cleared": "Cleared loaded FIT file.",
+        "optionsUpdated": "Updated repair options: {fixed} of {total} issues repaired."
       }
     }
   }

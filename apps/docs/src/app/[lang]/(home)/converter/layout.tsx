@@ -9,5 +9,6 @@ export default createClientMessagesLayout([
   "conversionQuality",
   "fitFileViewer",
   "combineFitFiles.hub",
+  "fitFileRepair.hub",
   "tools.page",
 ]);

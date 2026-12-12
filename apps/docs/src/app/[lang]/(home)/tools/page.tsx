@@ -29,6 +29,7 @@ import {
   Waves,
   Wind,
   Workflow,
+  Wrench,
 } from "lucide-react";
 import {
   absoluteAlternatesForPath,
@@ -143,6 +144,13 @@ export default async function ToolsPage({
     locale: lang,
     namespace: "combineFitFiles",
   });
+  const tFitFileRepair =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "fitFileRepair.hub",
+        })
+      : null;
   const tAgeGrading =
     lang === "en"
       ? await getTranslations({
@@ -590,6 +598,26 @@ export default async function ToolsPage({
             docsLabel: tCombineFitFiles("hub.docsLabel"),
             featured: false,
           },
+          ...(tFitFileRepair
+            ? [
+                {
+                  key: "fitFileRepair",
+                  title: tFitFileRepair("title"),
+                  description: tFitFileRepair("description"),
+                  href: "/fit-file-repair",
+                  icon: Wrench,
+                  tone: toolTones.files,
+                  signal: tFitFileRepair("signal"),
+                  type: ui.utility,
+                  bestFor: tFitFileRepair("bestFor"),
+                  output: tFitFileRepair("output"),
+                  question: tFitFileRepair("question"),
+                  docsHref: "https://developer.garmin.com/fit/",
+                  docsLabel: tFitFileRepair("docsLabel"),
+                  featured: false,
+                },
+              ]
+            : []),
         ]
       : []),
     {
