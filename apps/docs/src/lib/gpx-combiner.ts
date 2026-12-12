@@ -3,6 +3,7 @@ export const COMBINE_GPX_OG_IMAGE = "/og/combine-gpx-files.png";
 
 export const COMBINE_GPX_RELATED_ROUTES = [
   ["/combine-fit-files", "combineFitFiles"],
+  ["/fit-file-repair", "fitFileRepair"],
   ["/gpx-to-fit", "gpxToFit"],
   ["/fit-to-gpx", "fitToGpx"],
   ["/fit-course-converter", "fitCourseConverter"],

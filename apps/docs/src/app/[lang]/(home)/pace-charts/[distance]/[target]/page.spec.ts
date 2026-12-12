@@ -252,7 +252,7 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
     expect(html).toContain("1:51:20");
     expect(html).toContain("3:44:20");
 
-    // Bidirectional & related links (zero deferred 404 links)
+    // Bidirectional & related links (including live /blog/running-electrolytes hydration guide)
     expect(html).toContain('href="/pace-charts/marathon"');
     expect(html).toContain('href="/pace-charts/marathon/3-30"');
     expect(html).toContain('href="/pace-charts/marathon/4-00"');
@@ -260,7 +260,7 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
     expect(html).toContain('href="/running-times/marathon"');
     expect(html).toContain('href="/vdot-calculator"');
     expect(html).toContain('href="/marathon-training-plan"');
-    expect(html).not.toContain("/blog/running-electrolytes");
+    expect(html).toContain('href="/blog/running-electrolytes"');
   });
 
   it("renders /pace-charts/marathon/4-00 with reciprocal cross-link to /pace-charts/half-marathon/2-00", async () => {

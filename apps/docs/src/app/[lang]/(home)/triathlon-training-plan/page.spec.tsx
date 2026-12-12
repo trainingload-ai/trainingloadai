@@ -226,9 +226,9 @@ describe("/triathlon-training-plan SEO, i18n, style, and non-EN guard contracts"
       expect(html).toContain(day);
     }
 
-    // Verify /ironman-training-plan (now live on main) IS linked and unmerged deferred blog route is NOT linked
+    // Verify /ironman-training-plan and /blog/running-electrolytes (both live on main) ARE linked
     expect(html).toContain('href="/ironman-training-plan"');
-    expect(html).not.toContain("/blog/running-electrolytes");
+    expect(html).toContain('href="/blog/running-electrolytes"');
 
     // Verify EVERY rendered internal href resolves to an existing route
     const hrefMatches = [...html.matchAll(/href="([^"]+)"/g)].map(

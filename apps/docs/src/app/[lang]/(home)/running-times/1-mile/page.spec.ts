@@ -66,17 +66,18 @@ describe("/running-times/1-mile page & SEO contract", () => {
     expect(pageSource).toContain("<RunningStandards");
     expect(copy.faq.items).toHaveLength(5);
 
-    // Ensure deferred non-existent sibling routes are never linked
-    for (const deferred of ["/running-times/half-marathon"]) {
-      expect(pageSource).not.toContain(deferred);
-      expect(componentSource).not.toContain(deferred);
-      expect(JSON.stringify(copy.related)).not.toContain(deferred);
+    // Reciprocal links to all four sibling /running-times/* pages and /age-grading-calculator
+    for (const sibling of [
+      "/running-times/5k",
+      "/running-times/10k",
+      "/running-times/half-marathon",
+      "/running-times/marathon",
+      "/age-grading-calculator",
+    ]) {
+      expect(copy.related.items.some((item) => item.href === sibling)).toBe(
+        true,
+      );
     }
-
-    // Reciprocal link to shipped /running-times/5k sibling page
-    expect(copy.related.items.some((item) => item.href === "/running-times/5k")).toBe(
-      true,
-    );
 
     // Ensure all related link targets exist on disk in apps/docs
     for (const item of copy.related.items) {

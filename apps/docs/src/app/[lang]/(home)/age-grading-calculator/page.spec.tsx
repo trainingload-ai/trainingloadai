@@ -221,6 +221,8 @@ describe("/age-grading-calculator page, SEO, i18n, and style contract", () => {
       "/running-times/1-mile",
       "/running-times/5k",
       "/running-times/10k",
+      "/running-times/half-marathon",
+      "/running-times/marathon",
       "/vdot-calculator",
       "/race-time-predictor",
       "/running-pace-calculator",
@@ -235,8 +237,14 @@ describe("/age-grading-calculator page, SEO, i18n, and style contract", () => {
       expect(routeExistsOnDisk(href), `Expected ${href} to exist`).toBe(true);
     }
 
-    // Bidirectional links from all three EN-only /running-times/* pages
-    for (const dist of ["1-mile", "5k", "10k"] as const) {
+    // Bidirectional links from all five EN-only /running-times/* pages
+    for (const dist of [
+      "1-mile",
+      "5k",
+      "10k",
+      "half-marathon",
+      "marathon",
+    ] as const) {
       const items = en.runningStandards.distances[dist].related.items;
       expect(items.some((i) => i.href === AGE_GRADING_PATH)).toBe(true);
     }

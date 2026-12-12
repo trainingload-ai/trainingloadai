@@ -438,6 +438,10 @@ export default async function RaceTargetPacePage({
         "/blog/what-to-eat-before-running",
         t("ui.relatedSection.links.preRunFueling"),
       ],
+      [
+        "/blog/running-electrolytes",
+        t("ui.relatedSection.links.runningElectrolytes"),
+      ],
     ];
 
     return (

@@ -19,6 +19,7 @@ export const FIT_REPAIR_OG_IMAGE = "/og/fit-file-repair.png";
 
 export const FIT_REPAIR_RELATED_ROUTES = [
   ["/combine-fit-files", "combineFitFiles"],
+  ["/combine-gpx-files", "combineGpxFiles"],
   ["/fit-to-csv", "fitToCsv"],
   ["/fit-file-viewer", "fitFileViewer"],
   ["/tcx-to-fit", "tcxToFit"],

@@ -379,6 +379,7 @@ export const TRIATHLON_PLAN_RELATED_HREFS = [
   { key: "pmc", href: "/features/pmc-fitness-chart" },
   { key: "wattsPerKg", href: "/watts-per-kg-calculator" },
   { key: "css", href: "/css-calculator" },
+  { key: "electrolytes", href: "/blog/running-electrolytes" },
 ] as const;
 
 export function parseTriathlonMatcherQuery(

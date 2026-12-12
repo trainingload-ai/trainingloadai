@@ -120,13 +120,7 @@ describe("/combine-gpx-files SEO, i18n messages, schema, OG asset, and link cont
     expect(existsSync(new URL("./copy.ts", import.meta.url))).toBe(false);
   });
 
-  it("links only to verified existing routes in apps/docs and avoids deferred non-existent pages", () => {
-    const pageSource = readFileSync(
-      new URL("./page.tsx", import.meta.url),
-      "utf8",
-    );
-    const serializedMessages = JSON.stringify(combineCopy);
-
+  it("links only to verified existing routes in apps/docs including bidirectional /fit-file-repair", () => {
     for (const [href, labelKey] of COMBINE_GPX_RELATED_ROUTES) {
       const slug = href.replace(/^\//, "");
       const routePage = path.join(HOME_APP_DIR, slug, "page.tsx");
@@ -136,6 +130,9 @@ describe("/combine-gpx-files SEO, i18n messages, schema, OG asset, and link cont
 
     expect(
       COMBINE_GPX_RELATED_ROUTES.some(([href]) => href === "/combine-fit-files"),
+    ).toBe(true);
+    expect(
+      COMBINE_GPX_RELATED_ROUTES.some(([href]) => href === "/fit-file-repair"),
     ).toBe(true);
     expect(
       COMBINE_GPX_RELATED_ROUTES.some(([href]) => href === "/gpx-to-fit"),
@@ -154,9 +151,5 @@ describe("/combine-gpx-files SEO, i18n messages, schema, OG asset, and link cont
     expect(
       COMBINE_GPX_RELATED_ROUTES.some(([href]) => href === "/tools"),
     ).toBe(true);
-
-    // /fit-file-repair does not exist on origin/main yet
-    expect(pageSource).not.toContain("/fit-file-repair");
-    expect(serializedMessages).not.toContain("/fit-file-repair");
   });
 });
