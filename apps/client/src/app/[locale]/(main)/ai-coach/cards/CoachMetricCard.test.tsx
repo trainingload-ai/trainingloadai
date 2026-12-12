@@ -11,16 +11,6 @@ import {
 import { CoachReadToolCard } from "../coach-read-tool-cards";
 import { resolveSidePanelMetricCardHref } from "@/components/coach-panel/CoachSidePanelRuntime";
 
-vi.mock("recharts", async () => {
-  const actual = await vi.importActual<typeof import("recharts")>("recharts");
-  return {
-    ...actual,
-    ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
-      <div data-testid="recharts-responsive-container">{children}</div>
-    ),
-  };
-});
-
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
     href,
@@ -106,7 +96,8 @@ describe("CoachMetricCard", () => {
     expect(screen.getByText("71.0")).toBeTruthy();
     expect(screen.getByText("-6.8")).toBeTruthy();
     expect(screen.getByText("9420")).toBeTruthy();
-    expect(screen.getAllByTestId("recharts-responsive-container").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByTestId("pmc-dual-top-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("pmc-dual-bottom-panel")).toBeInTheDocument();
 
     expect(screen.queryByRole("button", { name: "Expand" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Full analysis" })).toBeNull();
@@ -122,7 +113,8 @@ describe("CoachMetricCard", () => {
 
     const article = screen.getByRole("article");
     expect(article.getAttribute("data-density")).toBe("embedded");
-    expect(screen.getAllByTestId("recharts-responsive-container").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByTestId("pmc-dual-top-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("pmc-dual-bottom-panel")).toBeInTheDocument();
     // 4th KPI ("9420") is folded in embedded compact mode
     expect(screen.getByText("64.2")).toBeTruthy();
     expect(screen.getByText("71.0")).toBeTruthy();

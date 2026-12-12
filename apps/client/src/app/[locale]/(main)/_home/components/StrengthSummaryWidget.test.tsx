@@ -3,8 +3,6 @@ import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { StrengthSummaryWidget } from "./StrengthSummaryWidget";
 
-const capturedBarChartChildren: React.ReactNode[] = [];
-
 vi.mock("next-intl", () => ({
   useLocale: () => "zh",
 }));
@@ -54,44 +52,24 @@ vi.mock("@/api/charts", () => ({
   }),
 }));
 
-vi.mock("recharts", async () => {
-  const actual = await vi.importActual<typeof import("recharts")>("recharts");
-  return {
-    ...actual,
-    ResponsiveContainer: ({ children }: { children: React.ReactElement<{ width?: number; height?: number }> }) =>
-      React.cloneElement(children, { width: 320, height: 200 }),
-    BarChart: (props: React.ComponentProps<typeof actual.BarChart>) => {
-      capturedBarChartChildren.length = 0;
-      React.Children.forEach(props.children, (child) => {
-        if (child != null) capturedBarChartChildren.push(child);
-      });
-      return <actual.BarChart {...props} />;
-    },
-  };
-});
-
 describe("StrengthSummaryWidget", () => {
-  it("renders stacked totalSets Bar elements directly under BarChart so Recharts renders all three series", () => {
+  it("renders stacked totalSets SVG series for warmup, working, and failure sets", () => {
     const { container } = render(<StrengthSummaryWidget metricKey="totalSets" />);
 
-    const barChildren = capturedBarChartChildren.filter(
-      (child): child is React.ReactElement<{ dataKey?: string; fill?: string }> =>
-        React.isValidElement(child) &&
-        typeof child.props === "object" &&
-        child.props !== null &&
-        "dataKey" in child.props &&
-        "stackId" in child.props,
+    const stackedGroups = Array.from(
+      container.querySelectorAll('[data-chart-bar-series="stacked"]'),
     );
 
-    expect(barChildren.map((child) => child.props.dataKey)).toEqual([
-      "warmupSets",
-      "workingSets",
-      "failureSets",
-    ]);
-    for (const bar of barChildren) {
-      expect(bar.props.fill).toMatch(/^#[0-9a-fA-F]{6}$/);
+    expect(
+      stackedGroups.map((group) => group.getAttribute("data-series-key")),
+    ).toEqual(["warmupSets", "workingSets", "failureSets"]);
+
+    for (const group of stackedGroups) {
+      expect(group.getAttribute("data-series-fill")).toMatch(
+        /^#[0-9a-fA-F]{6}$/,
+      );
+      expect(group.querySelectorAll("path").length).toBeGreaterThan(0);
     }
-    expect(container.querySelectorAll(".recharts-bar").length).toBe(3);
   });
 
   it("renders TSB Plan A canvas layout without outer card border or duplicate title when appearance is canvas", () => {

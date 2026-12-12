@@ -7,23 +7,18 @@ import {
 } from "@trainingloadai/design-tokens/colors";
 
 import { useState } from "react";
-import {
-  Area,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  LineChart,
-  ReferenceArea,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import type { HealthIntradayResponse } from "@/api/health-data";
 import type { HealthRange } from "@/components/metrics/metric-chart-policy";
+import {
+  buildAreaPath,
+  buildBandAreaPath,
+  buildMonotonePath,
+  buildRoundedRectPath,
+  computeNiceTicks,
+  selectTickIndices,
+  SvgTooltipPortal,
+  useSvgChartSize,
+} from "@/components/charts/svg/SvgChartPrimitives";
 import {
   getMetricColor,
   getMetricComparisonColor,
@@ -69,6 +64,7 @@ type ComparisonPoint = HealthChartPoint & {
   comparisonMin?: number;
   comparisonMax?: number;
   timestamp?: number;
+  time?: string;
 };
 
 function formatTime(value: string | number, locale: string) {
@@ -112,7 +108,6 @@ function formatAxisValue(
 }
 
 function HealthTooltip({
-  active,
   card,
   locale,
   point,
@@ -120,16 +115,15 @@ function HealthTooltip({
   baseline,
   sleepStage,
 }: {
-  active?: boolean;
   sleepStage?: SleepHoverStage | null;
   card: HealthOverviewCard;
   locale: string;
-  point?: ComparisonPoint & { time?: string };
+  point?: ComparisonPoint;
   intraday?: boolean;
   baseline?: HealthBaseline | null;
 }) {
   const t = useTranslations("HealthOverview");
-  if (!active || !point) return null;
+  if (!point) return null;
   const labels = {
     current: t("chart.current"),
     previous: t("chart.previous"),
@@ -303,7 +297,7 @@ function alignDailyPoints(
   });
 }
 
-function alignIntradayPoints(intraday: HealthIntradayResponse) {
+function alignIntradayPoints(intraday: HealthIntradayResponse): ComparisonPoint[] {
   const length = Math.max(intraday.current.length, intraday.previous.length);
   if (length === 0) return [];
   return Array.from({ length }, (_, index) => {
@@ -387,7 +381,9 @@ function LatestValueSummary({
                   maximumFractionDigits: card.key === "hrv" ? 1 : 0,
                 }).format(hrvReference?.value ?? current)}
           </span>
-          <span className="text-sm text-muted-foreground">{card.latestUnit}</span>
+          <span className="text-sm text-muted-foreground">
+            {card.latestUnit}
+          </span>
         </div>
       ) : null}
       {hrvStatusLabel ? (
@@ -513,7 +509,9 @@ export function HealthMetricMiniChart({
   const t = useTranslations("HealthOverview");
   const [hoveredSleepStage, setHoveredSleepStage] =
     useState<SleepHoverStage | null>(null);
-  const [sleepChartWidth, setSleepChartWidth] = useState(0);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const { ref, size } = useSvgChartSize(420, 200);
+
   const hasIntraday = intraday != null && intraday.current.length > 0;
   if (rangeDays === "latest" && card.key === "sleep" && hasIntraday) {
     return (
@@ -543,15 +541,15 @@ export function HealthMetricMiniChart({
     (card.key === "hrv" || card.key === "restingHeartRate");
   const sleepTrend =
     card.chartKind === "sleep" && rangeDays !== "latest" && !sleepByDay;
-  const trendPoints = sleepTrend
+  const trendPoints: ComparisonPoint[] = sleepTrend
     ? buildSleepTrendPoints(currentPoints, card.points).map((point) => ({
         ...point,
         timestamp: Date.parse(`${point.date}T00:00:00Z`),
       }))
     : [];
-  const boundary = (point: (typeof trendPoints)[number], side: number) => ({
+  const boundary = (point: ComparisonPoint, side: number): ComparisonPoint => ({
     ...point,
-    timestamp: point.timestamp + side * 43_200_000,
+    timestamp: (point.timestamp ?? 0) + side * 43_200_000,
     trendBoundary: true,
     value: 0,
     core: 0,
@@ -560,7 +558,7 @@ export function HealthMetricMiniChart({
     awake: 0,
     unclassifiedSleep: 0,
   });
-  const data = sleepTrend
+  const data: ComparisonPoint[] = sleepTrend
     ? trendPoints.length
       ? [
           boundary(trendPoints[0], -1),
@@ -580,111 +578,305 @@ export function HealthMetricMiniChart({
         : isIntraday
           ? alignIntradayPoints(intraday!)
           : alignDailyPoints(currentPoints, previousPoints);
+
   const accentColor = getMetricColor(card.key);
   const comparisonColor = getMetricComparisonColor(card.key);
-  const yDomain: [number | "auto", number | "auto"] =
-    card.chartKind === "bar" || card.chartKind === "sleep"
-      ? [0, "auto"]
-      : ["auto", "auto"];
-  const common = {
-    data,
-    margin: { top: 14, right: 18, bottom: 4, left: 12 },
-  };
-  const xPadding =
-    card.chartKind === "bar" || card.chartKind === "sleep"
-      ? undefined
-      : { left: 16, right: 14 };
-  const axis = [
-    <CartesianGrid
-      key="grid"
-      vertical={false}
-      stroke="currentColor"
-      strokeOpacity={0.05}
-    />,
-    <XAxis
-      key="x-axis"
-      dataKey={
-        hrvIntraday || sleepTrend ? "timestamp" : isIntraday ? "time" : "date"
-      }
-      type={hrvIntraday || sleepTrend ? "number" : "category"}
-      domain={hrvIntraday || sleepTrend ? ["dataMin", "dataMax"] : undefined}
-      ticks={
-        sleepTrend ? trendPoints.map((point) => point.timestamp) : undefined
-      }
-      padding={xPadding}
-      axisLine={false}
-      tickLine={false}
-      tickMargin={7}
-      height={24}
-      minTickGap={28}
-      tickFormatter={(value: string | number) =>
-        isIntraday
-          ? formatTime(value, locale)
-          : formatDate(
-              sleepTrend
-                ? new Date(value).toISOString().slice(0, 10)
-                : String(value),
-              locale,
-            )
-      }
-      tick={{ fill: "currentColor", opacity: 0.45, fontSize: 10 }}
-    />,
-    <YAxis
-      key="y-axis"
-      mirror
-      width={1}
-      axisLine={false}
-      tickLine={false}
-      tickMargin={4}
-      domain={yDomain}
-      tickFormatter={(value: number) => formatAxisValue(card, value, locale)}
-      tick={{
-        fill: "currentColor",
-        opacity: 0.45,
-        fontSize: 10,
-        dy: -6,
-        textAnchor: "start",
-      }}
-    />,
-  ];
-  const tooltip = (
-    <Tooltip
-      cursor={{
-        stroke: "var(--muted-foreground)",
-        strokeDasharray: "3 3",
-        strokeOpacity: 0.45,
-      }}
-      content={({ active, payload }) => (
-        <HealthTooltip
-          active={active}
-          card={card}
-          locale={locale}
-          point={payload?.[0]?.payload as ComparisonPoint | undefined}
-          intraday={isIntraday}
-          baseline={usesPersonalBaseline ? baseline : undefined}
-          sleepStage={hoveredSleepStage}
-        />
-      )}
-    />
-  );
   const showDailyDots =
     card.chartKind === "sleep" || card.key === "hrv" || data.length === 1;
-  const comparisonLine = (
-    <Line
-      type="monotone"
-      dataKey="comparisonValue"
-      stroke={comparisonColor}
-      strokeWidth={1.5}
-      strokeDasharray="5 4"
-      dot={showDailyDots ? { r: 3, fill: comparisonColor } : false}
-      activeDot={{ r: 4, strokeWidth: 2 }}
-      connectNulls={false}
-      isAnimationActive={false}
-    />
+
+  const margin = { top: 14, right: 18, bottom: 26, left: 12 };
+  const plotW = Math.max(1, size.width - margin.left - margin.right);
+  const plotH = Math.max(1, size.height - margin.top - margin.bottom);
+
+  const isContinuousNumericX = hrvIntraday || sleepTrend;
+  const isBarLike = card.chartKind === "bar" || card.chartKind === "sleep" || card.chartKind === "range";
+
+  const xTimestamps = isContinuousNumericX
+    ? data.map((d) => d.timestamp ?? 0)
+    : [];
+  const minTs = xTimestamps.length ? Math.min(...xTimestamps) : 0;
+  const maxTs = xTimestamps.length ? Math.max(...xTimestamps) : 1;
+  const tsSpan = Math.max(1, maxTs - minTs);
+
+  const slotW = plotW / Math.max(1, data.length);
+  const xPos = (idx: number) => {
+    if (isContinuousNumericX) {
+      const ts = data[idx]?.timestamp ?? minTs;
+      return margin.left + ((ts - minTs) / tsSpan) * plotW;
+    }
+    if (isBarLike) {
+      return margin.left + idx * slotW + slotW / 2;
+    }
+    if (data.length <= 1) return margin.left + plotW / 2;
+    return margin.left + 16 + (idx / (data.length - 1)) * Math.max(1, plotW - 30);
+  };
+
+  // Compute Y domain
+  const yValues: number[] = [];
+  for (const pt of data) {
+    if (card.chartKind === "sleep") {
+      const unclassified =
+        pt.sleepValueKind === "timeInBed"
+          ? (pt.value ?? 0)
+          : (pt.unclassifiedSleep ?? 0);
+      const stackTotal =
+        unclassified +
+        (pt.core ?? 0) +
+        (pt.deep ?? 0) +
+        (pt.rem ?? 0) +
+        (pt.awake ?? 0);
+      if (stackTotal > 0) yValues.push(stackTotal);
+      if (pt.comparisonValue != null) yValues.push(pt.comparisonValue);
+      if (pt.rollingAverage != null) yValues.push(pt.rollingAverage);
+      if (sleepTrend && pt.rollingAverage != null) {
+        const avgStack =
+          Math.max(
+            0,
+            pt.rollingAverage -
+              (pt.averageCore ?? 0) -
+              (pt.averageDeep ?? 0) -
+              (pt.averageRem ?? 0),
+          ) +
+          (pt.averageCore ?? 0) +
+          (pt.averageDeep ?? 0) +
+          (pt.averageRem ?? 0) +
+          (pt.averageAwake ?? 0);
+        yValues.push(avgStack);
+      }
+    } else {
+      if (pt.value != null && Number.isFinite(pt.value)) yValues.push(pt.value);
+      if (pt.comparisonValue != null && Number.isFinite(pt.comparisonValue)) {
+        yValues.push(pt.comparisonValue);
+      }
+      if (card.chartKind === "range") {
+        if (pt.min != null && Number.isFinite(pt.min)) yValues.push(pt.min);
+        if (pt.max != null && Number.isFinite(pt.max)) yValues.push(pt.max);
+      }
+    }
+  }
+  if (usesPersonalBaseline && baseline) {
+    yValues.push(baseline.lower, baseline.upper, baseline.center);
+  }
+
+  const rawMin = yValues.length ? Math.min(...yValues) : 0;
+  const rawMax = yValues.length ? Math.max(...yValues) : 10;
+  const zeroBased = card.chartKind === "bar" || card.chartKind === "sleep";
+  const yPad = zeroBased ? 0 : Math.max(1, (rawMax - rawMin) * 0.12);
+  const { min: yMin, max: yMax, ticks: yTicks } = computeNiceTicks(
+    zeroBased ? 0 : rawMin - yPad,
+    zeroBased ? Math.max(1, rawMax) : rawMax + yPad,
+    4,
+  );
+  const ySpan = Math.max(1e-6, yMax - yMin);
+  const yPos = (val: number) =>
+    margin.top + plotH - ((val - yMin) / ySpan) * plotH;
+
+  const formatXTick = (pt: ComparisonPoint) =>
+    isIntraday && pt.time
+      ? formatTime(pt.time, locale)
+      : formatDate(
+          sleepTrend && pt.timestamp != null
+            ? new Date(pt.timestamp).toISOString().slice(0, 10)
+            : pt.date,
+          locale,
+        );
+
+  // Choose X tick indices (skip trendBoundary endpoints)
+  const tickCandidateIndices = sleepTrend
+    ? data
+        .map((pt, i) => (pt.trendBoundary ? -1 : i))
+        .filter((i) => i >= 0)
+    : data.map((_, i) => i);
+  const pickedOffsets = selectTickIndices(
+    tickCandidateIndices.length,
+    plotW,
+    48,
+    true,
+  );
+  const xTickIndices = pickedOffsets.map((offset) => tickCandidateIndices[offset]);
+
+  const hoveredPoint = hoverIdx != null ? data[hoverIdx] : undefined;
+  const hoverX = hoverIdx != null ? xPos(hoverIdx) : 0;
+
+  const renderSharedAxesAndGrid = () => (
+    <>
+      {yTicks.map((tick) => {
+        const y = yPos(tick);
+        return (
+          <g key={tick}>
+            <line
+              x1={margin.left}
+              x2={margin.left + plotW}
+              y1={y}
+              y2={y}
+              stroke="currentColor"
+              strokeOpacity={0.05}
+            />
+            <text
+              x={margin.left + 4}
+              y={y - 4}
+              textAnchor="start"
+              fontSize={10}
+              fill="currentColor"
+              fillOpacity={0.45}
+            >
+              {formatAxisValue(card, tick, locale)}
+            </text>
+          </g>
+        );
+      })}
+      {xTickIndices.map((idx) => {
+        const pt = data[idx];
+        if (!pt) return null;
+        return (
+          <text
+            key={`${pt.date}-${idx}`}
+            x={xPos(idx)}
+            y={margin.top + plotH + 17}
+            textAnchor="middle"
+            fontSize={10}
+            fill="currentColor"
+            fillOpacity={0.45}
+          >
+            {formatXTick(pt)}
+          </text>
+        );
+      })}
+      {hoverIdx != null ? (
+        <line
+          x1={hoverX}
+          x2={hoverX}
+          y1={margin.top}
+          y2={margin.top + plotH}
+          stroke="var(--muted-foreground)"
+          strokeDasharray="3 3"
+          strokeOpacity={0.45}
+        />
+      ) : null}
+    </>
   );
 
+  const renderComparisonLine = () => {
+    const pts = data.map((pt, idx) =>
+      pt.comparisonValue != null && Number.isFinite(pt.comparisonValue)
+        ? { x: xPos(idx), y: yPos(pt.comparisonValue), idx }
+        : null,
+    );
+    const d = buildMonotonePath(pts);
+    return (
+      <g>
+        {d ? (
+          <path
+            d={d}
+            fill="none"
+            stroke={comparisonColor}
+            strokeWidth={1.5}
+            strokeDasharray="5 4"
+            strokeLinecap="round"
+          />
+        ) : null}
+        {showDailyDots
+          ? pts.map((pt) =>
+              pt ? (
+                <circle
+                  key={`cmp-${pt.idx}`}
+                  cx={pt.x}
+                  cy={pt.y}
+                  r={hoverIdx === pt.idx ? 4 : 3}
+                  fill={comparisonColor}
+                />
+              ) : null,
+            )
+          : null}
+      </g>
+    );
+  };
+
+  const renderHitOverlays = (onEnterIdx?: (idx: number) => void) =>
+    data.map((pt, idx) => {
+      if (pt.trendBoundary) return null;
+      const cx = xPos(idx);
+      const halfW = isBarLike
+        ? slotW / 2
+        : data.length <= 1
+          ? plotW / 2
+          : plotW / Math.max(1, data.length - 1) / 2;
+      return (
+        <rect
+          key={`hit-${pt.date}-${idx}`}
+          x={Math.max(margin.left, cx - halfW)}
+          y={margin.top}
+          width={Math.min(plotW, halfW * 2)}
+          height={plotH}
+          fill="transparent"
+          onMouseEnter={() => {
+            setHoverIdx(idx);
+            onEnterIdx?.(idx);
+          }}
+        />
+      );
+    });
+
+  // 1. Sleep chart
   if (card.chartKind === "sleep") {
     const sleepTablePoints: ComparisonPoint[] = sleepTrend ? trendPoints : data;
+    const sleepBarW = sleepTrend
+      ? Math.max(
+          8,
+          Math.min(
+            52,
+            ((size.width - 62) / Math.max(1, trendPoints.length)) * 0.45,
+          ),
+        )
+      : Math.max(5, Math.min(20, slotW * 0.34));
+
+    const sleepAvgLayers = sleepTrend
+      ? (["unclassified", "core", "deep", "rem", "awake"] as const).map(
+          (layerKey, layerIdx) => {
+            const fill =
+              layerKey === "unclassified"
+                ? tokenPalette["slate-400"]
+                : SLEEP_STAGE_COLORS[layerKey];
+            const fillOpacity = layerKey === "unclassified" ? 0.14 : 0.16;
+            const bandPts = data.map((pt, idx) => {
+              if (pt.rollingAverage == null) return null;
+              const u = Math.max(
+                0,
+                pt.rollingAverage -
+                  (pt.averageCore ?? 0) -
+                  (pt.averageDeep ?? 0) -
+                  (pt.averageRem ?? 0),
+              );
+              const vals = [
+                u,
+                pt.averageCore ?? 0,
+                pt.averageDeep ?? 0,
+                pt.averageRem ?? 0,
+                pt.averageAwake ?? 0,
+              ];
+              let lo = 0;
+              for (let k = 0; k < layerIdx; k++) lo += vals[k];
+              const hi = lo + vals[layerIdx];
+              return { x: xPos(idx), yLow: yPos(lo), yHigh: yPos(hi) };
+            });
+            return {
+              key: layerKey,
+              fill,
+              fillOpacity,
+              d: buildBandAreaPath(bandPts, true),
+            };
+          },
+        )
+      : [];
+
+    const rollingAvgPts = sleepTrend
+      ? data.map((pt, idx) =>
+          pt.rollingAverage != null && Number.isFinite(pt.rollingAverage)
+            ? { x: xPos(idx), y: yPos(pt.rollingAverage), pt, idx }
+            : null,
+        )
+      : [];
+
     return (
       <div
         className="h-full"
@@ -772,170 +964,177 @@ export function HealthMetricMiniChart({
             ))}
           </tbody>
         </table>
-        <ResponsiveContainer
-          width="100%"
-          height="100%"
-          minWidth={0}
-          minHeight={0}
-          onResize={(width) => setSleepChartWidth(width)}
+
+        <div
+          ref={ref}
+          data-health-chart="sleep"
+          className="relative h-full w-full select-none tabular-nums"
+          onMouseLeave={() => {
+            setHoverIdx(null);
+            setHoveredSleepStage(null);
+          }}
         >
-          <ComposedChart
-            {...common}
-            barCategoryGap="24%"
-            barSize={
-              sleepTrend
-                ? Math.max(
-                    8,
-                    Math.min(
-                      52,
-                      ((sleepChartWidth - 62) /
-                        Math.max(1, trendPoints.length)) *
-                        0.45,
-                    ),
-                  )
-                : undefined
-            }
-            accessibilityLayer
+          <svg
+            aria-hidden="true"
+            width={size.width}
+            height={size.height}
+            viewBox={`0 0 ${size.width} ${size.height}`}
+            className="block h-full w-full overflow-visible"
           >
-            {axis}
-            {tooltip}
-            {sleepTrend ? (
-              <Area
-                dataKey={(
-                  point: ReturnType<typeof buildSleepTrendPoints>[number],
-                ) =>
-                  point.rollingAverage == null
-                    ? undefined
-                    : Math.max(
-                        0,
-                        point.rollingAverage -
-                          (point.averageCore ?? 0) -
-                          (point.averageDeep ?? 0) -
-                          (point.averageRem ?? 0),
-                      )
-                }
-                stackId="sleep-average"
-                type="monotone"
-                fill={tokenPalette["slate-400"]}
-                fillOpacity={0.14}
-                stroke="none"
-                connectNulls={false}
-                isAnimationActive={false}
-              />
-            ) : null}
-            {sleepTrend
-              ? (
-                  [
-                    "averageCore",
-                    "averageDeep",
-                    "averageRem",
-                    "averageAwake",
-                  ] as const
-                ).map((key, index) => (
-                  <Area
-                    key={key}
-                    dataKey={key}
-                    stackId="sleep-average"
-                    type="monotone"
-                    fill={
-                      [
-                        SLEEP_STAGE_COLORS.core,
-                        SLEEP_STAGE_COLORS.deep,
-                        SLEEP_STAGE_COLORS.rem,
-                        SLEEP_STAGE_COLORS.awake,
-                      ][index]
-                    }
-                    fillOpacity={0.16}
-                    stroke="none"
-                    connectNulls={false}
-                    isAnimationActive={false}
-                  />
-                ))
-              : null}
-            {!sleepTrend ? (
-              <Bar
-                dataKey="comparisonValue"
-                onMouseEnter={() => setHoveredSleepStage("previous")}
-                onMouseLeave={() => setHoveredSleepStage(null)}
-                fill={comparisonColor}
-                radius={[3, 3, 0, 0]}
-              />
-            ) : null}
-            <Bar
-              dataKey={(point: HealthChartPoint) =>
-                point.sleepValueKind === "timeInBed"
-                  ? point.value
-                  : point.unclassifiedSleep
-              }
-              stackId="sleep"
-              onMouseEnter={() => setHoveredSleepStage("unclassifiedSleep")}
-              onMouseLeave={() => setHoveredSleepStage(null)}
-              fill={tokenPalette["slate-400"]}
-            />
-            <Bar
-              dataKey="core"
-              onMouseEnter={() => setHoveredSleepStage("core")}
-              onMouseLeave={() => setHoveredSleepStage(null)}
-              stackId="sleep"
-              fill={SLEEP_STAGE_COLORS.core}
-            />
-            <Bar
-              dataKey="deep"
-              onMouseEnter={() => setHoveredSleepStage("deep")}
-              onMouseLeave={() => setHoveredSleepStage(null)}
-              stackId="sleep"
-              fill={SLEEP_STAGE_COLORS.deep}
-            />
-            <Bar
-              dataKey="rem"
-              onMouseEnter={() => setHoveredSleepStage("rem")}
-              onMouseLeave={() => setHoveredSleepStage(null)}
-              stackId="sleep"
-              fill={SLEEP_STAGE_COLORS.rem}
-            />
-            <Bar
-              dataKey="awake"
-              stroke="var(--chart-grid)"
-              strokeWidth={0.6}
-              onMouseEnter={() => setHoveredSleepStage("awake")}
-              onMouseLeave={() => setHoveredSleepStage(null)}
-              stackId="sleep"
-              fill={SLEEP_STAGE_COLORS.awake}
-              radius={[3, 3, 0, 0]}
-            />
-            {sleepTrend ? (
-              <Line
-                dataKey="rollingAverage"
-                onMouseEnter={() => setHoveredSleepStage("average")}
-                onMouseLeave={() => setHoveredSleepStage(null)}
-                name={t("chart.recentAverage")}
-                type="monotone"
-                stroke={tokenVisual.sleep.average}
-                strokeWidth={2}
-                dot={(props) =>
-                  props.payload?.trendBoundary ? (
-                    <g key={props.key} />
-                  ) : (
-                    <circle
-                      key={props.key}
-                      cx={props.cx}
-                      cy={props.cy}
-                      r={3}
-                      fill={tokenVisual.sleep.average}
+            {renderSharedAxesAndGrid()}
+
+            {/* Stacked rolling-average area bands for sleep trend */}
+            {sleepAvgLayers.map((layer) =>
+              layer.d ? (
+                <path
+                  key={layer.key}
+                  d={layer.d}
+                  fill={layer.fill}
+                  fillOpacity={layer.fillOpacity}
+                />
+              ) : null,
+            )}
+
+            {/* Sleep stacked bars (+ comparison bar when not in trend mode) */}
+            {data.map((pt, idx) => {
+              if (pt.trendBoundary) return null;
+              const cx = xPos(idx);
+              const pairGap = 2;
+              const stackX = sleepTrend
+                ? cx - sleepBarW / 2
+                : cx + pairGap / 2;
+              const prevX = cx - sleepBarW - pairGap / 2;
+
+              const stages: Array<{
+                key: SleepHoverStage;
+                val: number;
+                fill: string;
+                stroke?: string;
+                topRound?: boolean;
+              }> = [
+                {
+                  key: "unclassifiedSleep",
+                  val:
+                    pt.sleepValueKind === "timeInBed"
+                      ? (pt.value ?? 0)
+                      : (pt.unclassifiedSleep ?? 0),
+                  fill: tokenPalette["slate-400"],
+                },
+                { key: "core", val: pt.core ?? 0, fill: SLEEP_STAGE_COLORS.core },
+                { key: "deep", val: pt.deep ?? 0, fill: SLEEP_STAGE_COLORS.deep },
+                { key: "rem", val: pt.rem ?? 0, fill: SLEEP_STAGE_COLORS.rem },
+                {
+                  key: "awake",
+                  val: pt.awake ?? 0,
+                  fill: SLEEP_STAGE_COLORS.awake,
+                  stroke: "var(--chart-grid)",
+                  topRound: true,
+                },
+              ];
+
+              let acc = 0;
+              return (
+                <g key={`${pt.date}-${idx}`}>
+                  {!sleepTrend &&
+                  pt.comparisonValue != null &&
+                  pt.comparisonValue > 0 ? (
+                    <path
+                      d={buildRoundedRectPath(
+                        prevX,
+                        yPos(pt.comparisonValue),
+                        sleepBarW,
+                        Math.max(0, yPos(0) - yPos(pt.comparisonValue)),
+                        [3, 3, 0, 0],
+                      )}
+                      fill={comparisonColor}
+                      onMouseEnter={() => {
+                        setHoverIdx(idx);
+                        setHoveredSleepStage("previous");
+                      }}
                     />
-                  )
-                }
-                activeDot={{ r: 4 }}
-                connectNulls={false}
-                isAnimationActive={false}
-              />
+                  ) : null}
+                  {stages.map((st) => {
+                    if (st.val <= 0) return null;
+                    const yBot = yPos(acc);
+                    acc += st.val;
+                    const yTop = yPos(acc);
+                    const h = Math.max(0, yBot - yTop);
+                    if (h <= 0) return null;
+                    return (
+                      <path
+                        key={st.key}
+                        d={buildRoundedRectPath(
+                          stackX,
+                          yTop,
+                          sleepBarW,
+                          h,
+                          st.topRound ? [3, 3, 0, 0] : [0, 0, 0, 0],
+                        )}
+                        fill={st.fill}
+                        stroke={st.stroke}
+                        strokeWidth={st.stroke ? 0.6 : 0}
+                        onMouseEnter={() => {
+                          setHoverIdx(idx);
+                          setHoveredSleepStage(st.key);
+                        }}
+                      />
+                    );
+                  })}
+                </g>
+              );
+            })}
+
+            {/* Rolling average line */}
+            {sleepTrend ? (
+              <g>
+                <path
+                  d={buildMonotonePath(rollingAvgPts)}
+                  fill="none"
+                  stroke={tokenVisual.sleep.average}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                />
+                {rollingAvgPts.map((item) =>
+                  item && !item.pt.trendBoundary ? (
+                    <circle
+                      key={`avg-${item.idx}`}
+                      cx={item.x}
+                      cy={item.y}
+                      r={hoverIdx === item.idx ? 4 : 3}
+                      fill={tokenVisual.sleep.average}
+                      onMouseEnter={() => {
+                        setHoverIdx(item.idx);
+                        setHoveredSleepStage("average");
+                      }}
+                    />
+                  ) : null,
+                )}
+              </g>
             ) : null}
-          </ComposedChart>
-        </ResponsiveContainer>
+          </svg>
+
+          {hoveredPoint && hoveredSleepStage ? (
+            <SvgTooltipPortal
+              x={hoverX}
+              y={margin.top + 4}
+              containerWidth={size.width}
+              containerHeight={size.height}
+            >
+              <HealthTooltip
+                card={card}
+                locale={locale}
+                point={hoveredPoint}
+                intraday={isIntraday}
+                sleepStage={hoveredSleepStage}
+              />
+            </SvgTooltipPortal>
+          ) : null}
+        </div>
       </div>
     );
   }
 
+  // 2. Personal baseline scatter (HRV & resting heart rate)
   if (usesPersonalBaseline) {
     const latestValue =
       card.key === "hrv"
@@ -955,6 +1154,7 @@ export function HealthMetricMiniChart({
           : status === "above"
             ? t("chart.aboveBaseline")
             : t("chart.belowBaseline");
+
     return (
       <div className="h-full">
         {card.key === "hrv" ? (
@@ -997,139 +1197,327 @@ export function HealthMetricMiniChart({
             </tbody>
           </table>
         ) : null}
-        <div className="h-full" role="img" aria-label={statusLabel}>
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-            <ComposedChart {...common}>
-              {axis}
-              {tooltip}
-              {baseline ? (
-                <ReferenceArea
-                  y1={baseline.lower}
-                  y2={baseline.upper}
+        <div
+          ref={ref}
+          data-health-chart="baseline"
+          className="relative h-full w-full select-none tabular-nums"
+          role="img"
+          aria-label={statusLabel}
+          onMouseLeave={() => setHoverIdx(null)}
+        >
+          <svg
+            aria-hidden="true"
+            width={size.width}
+            height={size.height}
+            viewBox={`0 0 ${size.width} ${size.height}`}
+            className="block h-full w-full overflow-visible"
+          >
+            {renderSharedAxesAndGrid()}
+            {baseline ? (
+              <>
+                <rect
+                  x={margin.left}
+                  y={Math.min(yPos(baseline.lower), yPos(baseline.upper))}
+                  width={plotW}
+                  height={Math.abs(yPos(baseline.upper) - yPos(baseline.lower))}
                   fill={accentColor}
                   fillOpacity={0.1}
-                  strokeOpacity={0}
-                  ifOverflow="extendDomain"
                 />
-              ) : null}
-              {baseline ? (
-                <ReferenceLine
-                  y={baseline.center}
+                <line
+                  x1={margin.left}
+                  x2={margin.left + plotW}
+                  y1={yPos(baseline.center)}
+                  y2={yPos(baseline.center)}
                   stroke={accentColor}
                   strokeDasharray="4 4"
                   strokeOpacity={0.55}
-                  ifOverflow="extendDomain"
                 />
-              ) : null}
-              <Line
-                type="linear"
-                dataKey="value"
-                stroke="transparent"
-                strokeWidth={0}
-                dot={(props) => (
-                  <BaselineDot
-                    key={props.key}
-                    cx={props.cx}
-                    cy={props.cy}
-                    value={props.payload?.value}
-                    baseline={baseline}
-                    accentColor={accentColor}
-                    metricKey={card.key}
-                    date={props.payload?.date}
-                  />
-                )}
-                activeDot={(input: unknown) => {
-                  const props = input as {
-                    key?: string | number;
-                    cx?: number;
-                    cy?: number;
-                    payload?: HealthChartPoint;
-                  };
-                  return (
-                    <BaselineDot
-                      key={props.key}
-                      cx={props.cx}
-                      cy={props.cy}
-                      value={props.payload?.value}
-                      baseline={baseline}
-                      accentColor={accentColor}
-                      metricKey={card.key}
-                      date={props.payload?.date}
-                      radius={5}
-                    />
-                  );
-                }}
-                connectNulls={false}
-                isAnimationActive={false}
+              </>
+            ) : null}
+            {data.map((pt, idx) =>
+              pt.value != null ? (
+                <BaselineDot
+                  key={`${pt.date}-${idx}`}
+                  cx={xPos(idx)}
+                  cy={yPos(pt.value)}
+                  value={pt.value}
+                  baseline={baseline}
+                  accentColor={accentColor}
+                  metricKey={card.key}
+                  date={pt.date}
+                  radius={hoverIdx === idx ? 5 : 3.75}
+                />
+              ) : null,
+            )}
+            {renderHitOverlays()}
+          </svg>
+
+          {hoveredPoint ? (
+            <SvgTooltipPortal
+              x={hoverX}
+              y={margin.top + 4}
+              containerWidth={size.width}
+              containerHeight={size.height}
+            >
+              <HealthTooltip
+                card={card}
+                locale={locale}
+                point={hoveredPoint}
+                intraday={isIntraday}
+                baseline={baseline}
               />
-            </ComposedChart>
-          </ResponsiveContainer>
+            </SvgTooltipPortal>
+          ) : null}
         </div>
       </div>
     );
   }
 
+  // 3. Range chart (floating [min, max] bars + value line + comparison line)
   if (card.chartKind === "range") {
+    const rangeBarW = Math.max(4, Math.min(16, slotW * 0.42));
+    const valuePts = data.map((pt, idx) =>
+      pt.value != null && Number.isFinite(pt.value)
+        ? { x: xPos(idx), y: yPos(pt.value), idx }
+        : null,
+    );
     return (
-      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-        <ComposedChart {...common} barCategoryGap="45%">
-          {axis}
-          {tooltip}
-          <Bar
-            dataKey="range"
-            fill={`${accentColor}35`}
-            radius={[4, 4, 4, 4]}
-          />
-          <Line
-            type="monotone"
-            dataKey="value"
+      <div
+        ref={ref}
+        data-health-chart="range"
+        className="relative h-full w-full select-none tabular-nums"
+        onMouseLeave={() => setHoverIdx(null)}
+      >
+        <svg
+          aria-hidden="true"
+          width={size.width}
+          height={size.height}
+          viewBox={`0 0 ${size.width} ${size.height}`}
+          className="block h-full w-full overflow-visible"
+        >
+          {renderSharedAxesAndGrid()}
+          {data.map((pt, idx) => {
+            if (pt.min == null || pt.max == null) return null;
+            const yTop = yPos(pt.max);
+            const yBot = yPos(pt.min);
+            const h = Math.max(2, yBot - yTop);
+            return (
+              <rect
+                key={`rng-${pt.date}-${idx}`}
+                x={xPos(idx) - rangeBarW / 2}
+                y={yTop}
+                width={rangeBarW}
+                height={h}
+                rx={4}
+                ry={4}
+                fill={accentColor}
+                fillOpacity={0.21}
+              />
+            );
+          })}
+          <path
+            d={buildMonotonePath(valuePts)}
+            fill="none"
             stroke={accentColor}
             strokeWidth={2}
-            dot={data.length === 1 ? { r: 3, fill: accentColor } : false}
-            activeDot={{ r: 4, strokeWidth: 2 }}
-            connectNulls={false}
-            isAnimationActive={false}
+            strokeLinecap="round"
           />
-          {comparisonLine}
-        </ComposedChart>
-      </ResponsiveContainer>
+          {data.length === 1 && valuePts[0] ? (
+            <circle
+              cx={valuePts[0].x}
+              cy={valuePts[0].y}
+              r={3}
+              fill={accentColor}
+            />
+          ) : null}
+          {hoverIdx != null && valuePts[hoverIdx] ? (
+            <circle
+              cx={valuePts[hoverIdx]!.x}
+              cy={valuePts[hoverIdx]!.y}
+              r={4}
+              fill={accentColor}
+              stroke="var(--card)"
+              strokeWidth={2}
+            />
+          ) : null}
+          {renderComparisonLine()}
+          {renderHitOverlays()}
+        </svg>
+
+        {hoveredPoint ? (
+          <SvgTooltipPortal
+            x={hoverX}
+            y={margin.top + 4}
+            containerWidth={size.width}
+            containerHeight={size.height}
+          >
+            <HealthTooltip
+              card={card}
+              locale={locale}
+              point={hoveredPoint}
+              intraday={isIntraday}
+            />
+          </SvgTooltipPortal>
+        ) : null}
+      </div>
     );
   }
 
+  // 4. Grouped bar chart (comparison + current)
   if (card.chartKind === "bar") {
+    const pairGap = 2;
+    const barW = Math.max(3, Math.min(16, (slotW * 0.72 - pairGap) / 2));
+    const groupW = barW * 2 + pairGap;
     return (
-      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-        <BarChart {...common} barCategoryGap="25%">
-          {axis}
-          {tooltip}
-          <Bar
-            dataKey="comparisonValue"
-            fill={comparisonColor}
-            radius={[3, 3, 0, 0]}
-          />
-          <Bar dataKey="value" fill={accentColor} radius={[3, 3, 0, 0]} />
-        </BarChart>
-      </ResponsiveContainer>
+      <div
+        ref={ref}
+        data-health-chart="bar"
+        className="relative h-full w-full select-none tabular-nums"
+        onMouseLeave={() => setHoverIdx(null)}
+      >
+        <svg
+          aria-hidden="true"
+          width={size.width}
+          height={size.height}
+          viewBox={`0 0 ${size.width} ${size.height}`}
+          className="block h-full w-full overflow-visible"
+        >
+          {renderSharedAxesAndGrid()}
+          {data.map((pt, idx) => {
+            const left = xPos(idx) - groupW / 2;
+            const cmpH =
+              pt.comparisonValue != null && pt.comparisonValue > 0
+                ? Math.max(0, yPos(0) - yPos(pt.comparisonValue))
+                : 0;
+            const curH =
+              pt.value != null && pt.value > 0
+                ? Math.max(0, yPos(0) - yPos(pt.value))
+                : 0;
+            return (
+              <g key={`bar-${pt.date}-${idx}`}>
+                {cmpH > 0 ? (
+                  <path
+                    d={buildRoundedRectPath(
+                      left,
+                      yPos(pt.comparisonValue!),
+                      barW,
+                      cmpH,
+                      [3, 3, 0, 0],
+                    )}
+                    fill={comparisonColor}
+                  />
+                ) : null}
+                {curH > 0 ? (
+                  <path
+                    d={buildRoundedRectPath(
+                      left + barW + pairGap,
+                      yPos(pt.value!),
+                      barW,
+                      curH,
+                      [3, 3, 0, 0],
+                    )}
+                    fill={accentColor}
+                  />
+                ) : null}
+              </g>
+            );
+          })}
+          {renderHitOverlays()}
+        </svg>
+
+        {hoveredPoint ? (
+          <SvgTooltipPortal
+            x={hoverX}
+            y={margin.top + 4}
+            containerWidth={size.width}
+            containerHeight={size.height}
+          >
+            <HealthTooltip
+              card={card}
+              locale={locale}
+              point={hoveredPoint}
+              intraday={isIntraday}
+            />
+          </SvgTooltipPortal>
+        ) : null}
+      </div>
     );
   }
+
+  // 5. Default line chart (+ HRV intraday scatter)
+  const linePts = data.map((pt, idx) =>
+    pt.value != null && Number.isFinite(pt.value)
+      ? { x: xPos(idx), y: yPos(pt.value), idx }
+      : null,
+  );
+  const mainPath = hrvIntraday ? "" : buildMonotonePath(linePts);
 
   return (
-    <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-      <LineChart {...common}>
-        {axis}
-        {tooltip}
-        <Line
-          type="monotone"
-          dataKey="value"
-          stroke={hrvIntraday ? "transparent" : accentColor}
-          strokeWidth={2}
-          dot={showDailyDots ? { r: 3, fill: accentColor } : false}
-          activeDot={{ r: 4, strokeWidth: 2 }}
-          connectNulls={false}
-          isAnimationActive={false}
-        />
-        {comparisonLine}
-      </LineChart>
-    </ResponsiveContainer>
+    <div
+      ref={ref}
+      data-health-chart="line"
+      className="relative h-full w-full select-none tabular-nums"
+      onMouseLeave={() => setHoverIdx(null)}
+    >
+      <svg
+        aria-hidden="true"
+        width={size.width}
+        height={size.height}
+        viewBox={`0 0 ${size.width} ${size.height}`}
+        className="block h-full w-full overflow-visible"
+      >
+        {renderSharedAxesAndGrid()}
+        {mainPath ? (
+          <path
+            d={mainPath}
+            fill="none"
+            stroke={accentColor}
+            strokeWidth={2}
+            strokeLinecap="round"
+          />
+        ) : null}
+        {showDailyDots
+          ? linePts.map((pt) =>
+              pt ? (
+                <circle
+                  key={`pt-${pt.idx}`}
+                  cx={pt.x}
+                  cy={pt.y}
+                  r={hoverIdx === pt.idx ? 4 : 3}
+                  fill={accentColor}
+                />
+              ) : null,
+            )
+          : null}
+        {!showDailyDots && hoverIdx != null && linePts[hoverIdx] ? (
+          <circle
+            cx={linePts[hoverIdx]!.x}
+            cy={linePts[hoverIdx]!.y}
+            r={4}
+            fill={accentColor}
+            stroke="var(--card)"
+            strokeWidth={2}
+          />
+        ) : null}
+        {renderComparisonLine()}
+        {renderHitOverlays()}
+      </svg>
+
+      {hoveredPoint ? (
+        <SvgTooltipPortal
+          x={hoverX}
+          y={margin.top + 4}
+          containerWidth={size.width}
+          containerHeight={size.height}
+        >
+          <HealthTooltip
+            card={card}
+            locale={locale}
+            point={hoveredPoint}
+            intraday={isIntraday}
+          />
+        </SvgTooltipPortal>
+      ) : null}
+    </div>
   );
 }

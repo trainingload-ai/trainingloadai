@@ -1,23 +1,18 @@
 "use client";
 import { sectionHeaderClassName } from "@/components/ui/section-header";
-import { palette as tokenPalette, visualColors as tokenVisual } from '@trainingloadai/design-tokens/colors';
+import {
+  palette as tokenPalette,
+  visualColors as tokenVisual,
+} from "@trainingloadai/design-tokens/colors";
 
-
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Rectangle,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
-  ChartContainer,
-  ChartTooltip,
-  type ChartConfig,
-} from "@/components/ui/chart";
+  buildRoundedRectPath,
+  SvgTooltipPortal,
+  useSvgChartSize,
+} from "@/components/charts/svg/SvgChartPrimitives";
 import { cn } from "@/lib/utils";
 
 export type PlanCycleProgressChartPoint = {
@@ -135,6 +130,9 @@ export function PlanCycleProgressChart({
   const patternId = `cycle-missed-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const viewportRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<HTMLButtonElement>(null);
+  const { ref: chartRef, size } = useSvgChartSize(420, 128);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
   const totals = Object.fromEntries(
     STATUSES.map((status) => [
       status,
@@ -198,12 +196,33 @@ export function PlanCycleProgressChart({
     return () => observer.disconnect();
   }, [selectedKey, data.length]);
 
+  const chartHeight = 128;
+  const margin = { top: 12, right: 44, bottom: 2, left: 12 };
+  const plotW = Math.max(1, size.width - margin.left - margin.right);
+  const plotH = Math.max(1, chartHeight - margin.top - margin.bottom);
+  const slotW = plotW / Math.max(1, data.length);
+  const barW = Math.max(6, Math.min(22, slotW * 0.45));
+  const yToPx = (val: number) =>
+    margin.top + plotH - (Math.max(0, val) / Math.max(1, axisMax)) * plotH;
+
+  const hoveredPoint = hoverIdx != null ? data[hoverIdx] : null;
+  const hoverX =
+    hoverIdx != null ? margin.left + hoverIdx * slotW + slotW / 2 : 0;
+
   return (
-    <div role="group" aria-label={ariaLabel} className={cn("flex flex-col tabular-nums", className)}>
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className={cn("flex flex-col tabular-nums", className)}
+    >
       <div className={cn(sectionHeaderClassName, "flex-wrap gap-x-4 gap-y-2")}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
-          <h2 className="text-body font-semibold text-foreground">{ariaLabel}</h2>
-          <span>{tSummary("completionHint", { done: totals.completed, total })}</span>
+          <h2 className="text-body font-semibold text-foreground">
+            {ariaLabel}
+          </h2>
+          <span>
+            {tSummary("completionHint", { done: totals.completed, total })}
+          </span>
           {currentPoint && (
             <button
               type="button"
@@ -240,116 +259,169 @@ export function PlanCycleProgressChart({
           <div style={{ minWidth: Math.max(280, data.length * weekWidth + 56) }}>
             <ChartContainer
               config={config}
-              className="aspect-auto h-[128px] w-full rounded-none bg-transparent dark:bg-transparent [&_.recharts-wrapper]:cursor-pointer"
+              className="aspect-auto h-[128px] w-full cursor-pointer rounded-none bg-transparent dark:bg-transparent"
             >
-              <BarChart
-                data={data.map((point) => ({
-                  ...point,
-                  ...Object.fromEntries(STATUSES.map((status) => [status, point[status] ?? 0])),
-                }))}
-                margin={{ top: 12, right: 8, bottom: 1, left: 12 }}
-                maxBarSize={22}
-                onClick={(state) => {
-                  const point = state.activePayload?.[0]?.payload as
-                    | PlanCycleProgressChartPoint
-                    | undefined;
-                  if (point) onPointSelect(point.selectionKey);
-                }}
+              <div
+                ref={chartRef}
+                className="relative h-full w-full select-none"
+                onMouseLeave={() => setHoverIdx(null)}
               >
-                <defs>
-                  <pattern id={patternId} width="6" height="6" patternUnits="userSpaceOnUse">
-                    <rect width="6" height="6" fill="var(--color-missed)" fillOpacity={0.1} />
-                    <path
-                      d="M-1 1L1-1 M0 6L6 0 M5 7L7 5"
-                      stroke="var(--color-missed)"
-                      strokeWidth={1.5}
-                      strokeOpacity={0.42}
-                    />
-                  </pattern>
-                </defs>
-                <CartesianGrid vertical={false} strokeOpacity={0.45} />
-                <XAxis dataKey="selectionKey" hide />
-                <YAxis
-                  orientation="right"
-                  width={36}
-                  axisLine={false}
-                  tickLine={false}
-                  tickMargin={8}
-                  allowDecimals={false}
-                  domain={[0, axisMax]}
-                  ticks={ticks}
-                  tick={{ fontSize: 11 }}
-                />
-                <ChartTooltip
-                  cursor={{
-                    fill: "var(--muted-foreground)",
-                    fillOpacity: 0.04,
-                  }}
-                  content={({ active, payload }) => {
-                    const point = payload?.[0]?.payload as PlanCycleProgressChartPoint | undefined;
-                    if (!active || !point) return null;
+                <svg
+                  aria-hidden="true"
+                  width={size.width}
+                  height={chartHeight}
+                  viewBox={`0 0 ${size.width} ${chartHeight}`}
+                  className="block h-full w-full overflow-visible"
+                >
+                  <defs>
+                    <pattern
+                      id={patternId}
+                      width="6"
+                      height="6"
+                      patternUnits="userSpaceOnUse"
+                    >
+                      <rect
+                        width="6"
+                        height="6"
+                        fill="var(--color-missed)"
+                        fillOpacity={0.1}
+                      />
+                      <path
+                        d="M-1 1L1-1 M0 6L6 0 M5 7L7 5"
+                        stroke="var(--color-missed)"
+                        strokeWidth={1.5}
+                        strokeOpacity={0.42}
+                      />
+                    </pattern>
+                  </defs>
+
+                  {/* Horizontal grid lines + right Y ticks */}
+                  {ticks.map((tickVal) => {
+                    const y = yToPx(tickVal);
                     return (
-                      <div className="min-w-36 rounded-popover bg-popover px-3 py-2 text-caption text-popover-foreground shadow-popover">
-                        <div className="mb-2 flex items-center justify-between gap-4 font-medium">
-                          {point.label}
-                          {point.selectionKey === currentKey && (
-                            <span className="font-normal text-muted-foreground">
-                              {t("state.current")}
-                            </span>
-                          )}
-                        </div>
-                        <div className="space-y-2">
-                          {STATUSES.filter((status) => (point[status] ?? 0) > 0).map((status) => (
-                            <div key={status} className="flex items-center justify-between gap-6">
-                              <span className="inline-flex items-center gap-2 text-muted-foreground">
-                                <StatusSwatch status={status} />
-                                {labels[status]}
-                              </span>
-                              <span className="font-medium">{point[status]}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  }}
-                />
-                {STATUSES.map((status) => (
-                  <Bar
-                    key={status}
-                    dataKey={status}
-                    stackId="status"
-                    fill={`var(--color-${status})`}
-                    isAnimationActive={false}
-                    shape={(props: unknown) => {
-                      const { x, y, width, height, payload } = props as {
-                        x: number;
-                        y: number;
-                        width: number;
-                        height: number;
-                        payload: PlanCycleProgressChartPoint;
-                      };
-                      if (!height || !width) return <g />;
-                      const topStatus = [...STATUSES]
-                        .reverse()
-                        .find((key) => (payload[key] ?? 0) > 0);
-                      return (
-                        <Rectangle
-                          x={x}
-                          y={y}
-                          width={width}
-                          height={height}
-                          fill={status === "missed" ? `url(#${patternId})` : `var(--color-${status})`}
-                          fillOpacity={STATUS_STYLE[status].opacity}
-                          stroke={`var(--color-${status})`}
-                          strokeOpacity={0.25}
-                          strokeWidth={0.75}
-                          radius={status === topStatus ? [2, 2, 0, 0] : 0}
+                      <g key={tickVal}>
+                        <line
+                          x1={margin.left}
+                          x2={margin.left + plotW}
+                          y1={y}
+                          y2={y}
+                          stroke="var(--chart-grid)"
+                          strokeOpacity={0.45}
                         />
-                      );
-                    }}
-                  />
-                ))}
-              </BarChart>
+                        <text
+                          x={margin.left + plotW + 10}
+                          y={y + 3}
+                          textAnchor="start"
+                          fontSize={11}
+                          fill="var(--muted-foreground)"
+                        >
+                          {tickVal}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Stacked status bars */}
+                  {data.map((point, idx) => {
+                    const slotLeft = margin.left + idx * slotW;
+                    const cx = slotLeft + slotW / 2;
+                    const topStatus = [...STATUSES]
+                      .reverse()
+                      .find((key) => (point[key] ?? 0) > 0);
+                    let cumulative = 0;
+
+                    return (
+                      <g
+                        key={point.selectionKey}
+                        onMouseEnter={() => setHoverIdx(idx)}
+                        onClick={() => onPointSelect(point.selectionKey)}
+                      >
+                        <rect
+                          x={slotLeft}
+                          y={margin.top}
+                          width={slotW}
+                          height={plotH}
+                          fill={
+                            hoverIdx === idx
+                              ? "var(--muted-foreground)"
+                              : "transparent"
+                          }
+                          fillOpacity={hoverIdx === idx ? 0.04 : 0}
+                        />
+                        {STATUSES.map((status) => {
+                          const count = point[status] ?? 0;
+                          if (count <= 0) return null;
+                          const bottomY = yToPx(cumulative);
+                          cumulative += count;
+                          const topY = yToPx(cumulative);
+                          const segH = Math.max(0, bottomY - topY);
+                          if (segH <= 0) return null;
+                          const isTop = status === topStatus;
+                          return (
+                            <path
+                              key={status}
+                              d={buildRoundedRectPath(
+                                cx - barW / 2,
+                                topY,
+                                barW,
+                                segH,
+                                isTop ? [2, 2, 0, 0] : [0, 0, 0, 0],
+                              )}
+                              fill={
+                                status === "missed"
+                                  ? `url(#${patternId})`
+                                  : `var(--color-${status})`
+                              }
+                              fillOpacity={STATUS_STYLE[status].opacity}
+                              stroke={`var(--color-${status})`}
+                              strokeOpacity={0.25}
+                              strokeWidth={0.75}
+                            />
+                          );
+                        })}
+                      </g>
+                    );
+                  })}
+                </svg>
+
+                {hoveredPoint && hoverIdx != null ? (
+                  <SvgTooltipPortal
+                    x={hoverX}
+                    y={margin.top}
+                    containerWidth={size.width}
+                    containerHeight={chartHeight}
+                  >
+                    <div className="min-w-36 rounded-popover bg-popover px-3 py-2 text-caption text-popover-foreground shadow-popover">
+                      <div className="mb-2 flex items-center justify-between gap-4 font-medium">
+                        {hoveredPoint.label}
+                        {hoveredPoint.selectionKey === currentKey && (
+                          <span className="font-normal text-muted-foreground">
+                            {t("state.current")}
+                          </span>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        {STATUSES.filter(
+                          (status) => (hoveredPoint[status] ?? 0) > 0,
+                        ).map((status) => (
+                          <div
+                            key={status}
+                            className="flex items-center justify-between gap-6"
+                          >
+                            <span className="inline-flex items-center gap-2 text-muted-foreground">
+                              <StatusSwatch status={status} />
+                              {labels[status]}
+                            </span>
+                            <span className="font-medium">
+                              {hoveredPoint[status]}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </SvgTooltipPortal>
+                ) : null}
+              </div>
             </ChartContainer>
             <div
               className="grid pb-1 pl-3 pr-11"
@@ -377,7 +449,8 @@ export function PlanCycleProgressChart({
                         isSelected
                           ? "bg-muted font-medium text-foreground"
                           : "text-muted-foreground hover:bg-surface hover:text-foreground",
-                        isCurrent && "text-palette-violet-600 dark:text-palette-violet-400",
+                        isCurrent &&
+                          "text-palette-violet-600 dark:text-palette-violet-400",
                       )}
                     >
                       {point.label}

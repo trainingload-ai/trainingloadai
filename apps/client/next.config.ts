@@ -141,7 +141,6 @@ const nextConfig: NextConfig = {
       "@phosphor-icons/react",
       "date-fns",
       "lodash",
-      "recharts",
       "framer-motion",
       "@radix-ui/react-icons",
     ],

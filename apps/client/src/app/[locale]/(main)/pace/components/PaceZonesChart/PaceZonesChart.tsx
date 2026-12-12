@@ -1,17 +1,19 @@
 "use client";
-import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
+import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 
-
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 
 import ChartContainer from "@/components/ChartContainer";
 import {
-  ChartConfig,
-  ChartContainer as RechartsChartContainer,
-  ChartTooltip,
+  ChartContainer as StyledChartContainer,
+  type ChartConfig,
 } from "@/components/ui/chart";
+import {
+  buildRoundedRectPath,
+  SvgTooltipPortal,
+  useSvgChartSize,
+} from "@/components/charts/svg/SvgChartPrimitives";
 import { SportType } from "@/lib/store";
 import { Time } from "@/components/DateSelector/types";
 import { getTimeLabel } from "@/components/DateSelector/DateSelector";
@@ -29,6 +31,8 @@ const SERIES_COLORS = [
   "var(--chart-5)",
 ];
 
+const Y_TICKS = [0, 25, 50, 75, 100];
+
 export function PaceZonesChart({
   times,
   sportType,
@@ -40,6 +44,8 @@ export function PaceZonesChart({
   const tPaceChart = useTranslations("PaceChart");
   const tDate = useTranslations("dateSelector");
   const locale = useLocale();
+  const { ref, size } = useSvgChartSize(480, 260);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   const zoneSportType = sportType === "all" ? "RUN" : sportType;
   const { data: zoneSetting } = useUserZone(zoneSportType, ZONE_TYPES.PACE);
@@ -154,105 +160,165 @@ export function PaceZonesChart({
     );
   }
 
+  const margin = { top: 12, right: 12, bottom: 26, left: 42 };
+  const plotW = Math.max(1, size.width - margin.left - margin.right);
+  const plotH = Math.max(1, size.height - margin.top - margin.bottom);
+  const slotW = plotW / Math.max(1, chartData.length);
+  const seriesCount = Math.max(1, seriesMeta.length);
+  const groupPad = Math.max(6, slotW * 0.16);
+  const barGap = seriesCount > 1 ? 3 : 0;
+  const rawBarW =
+    (slotW - groupPad * 2 - barGap * (seriesCount - 1)) / seriesCount;
+  const barW = Math.max(4, Math.min(48, rawBarW));
+  const groupW = barW * seriesCount + barGap * (seriesCount - 1);
+
+  const yToPx = (val: number) =>
+    margin.top + plotH - (Math.max(0, Math.min(100, val)) / 100) * plotH;
+
+  const hoveredRow = hoverIdx != null ? chartData[hoverIdx] : null;
+  const hoverX =
+    hoverIdx != null ? margin.left + hoverIdx * slotW + slotW / 2 : 0;
+
   return (
     <ChartContainer
       appearance="soft"
       title={tPage("charts.zoneDistribution.title")}
       isLoading={isLoading}
     >
-      <RechartsChartContainer
-        config={chartConfig}
-        className="aspect-auto h-full"
-      >
-        <BarChart data={chartData} margin={{ left: 10, right: 10, top: 10 }}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="zone" tickLine={false} axisLine={false} />
-          <YAxis
-            tickLine={false}
-            axisLine={false}
-            tickFormatter={(v) => `${Number(v).toFixed(0)}%`}
-            domain={[0, 100]}
-          />
-          <ChartTooltip
-            cursor={false}
-            content={({ active, payload, label }) => {
-              if (!active || !payload || payload.length === 0) return null;
-              const items = payload
-                .filter(
-                  (p) =>
-                    typeof p.value === "number" && Number.isFinite(p.value),
-                )
-                .map((p) => {
-                  const configLabel = chartConfig[String(p.dataKey)]?.label;
-                  const labelText =
-                    typeof configLabel === "string"
-                      ? configLabel
-                      : String(p.dataKey);
-                  return {
-                    key: String(p.dataKey),
-                    label: labelText,
-                    value: Number(p.value),
-                    color: String(p.color || ""),
-                  };
-                });
+      <StyledChartContainer config={chartConfig} className="aspect-auto h-full">
+        <div
+          ref={ref}
+          className="relative h-full w-full select-none tabular-nums"
+          onMouseLeave={() => setHoverIdx(null)}
+        >
+          <svg
+            role="img"
+            aria-label={tPage("charts.zoneDistribution.title")}
+            width={size.width}
+            height={size.height}
+            viewBox={`0 0 ${size.width} ${size.height}`}
+            className="block h-full w-full overflow-visible"
+          >
+            {/* Horizontal grid lines & Y axis labels */}
+            {Y_TICKS.map((tick) => {
+              const y = yToPx(tick);
               return (
-                <div className="rounded-popover bg-popover p-3 shadow-popover">
-                  <div className="mb-2 text-sm font-medium">
-                    {String(label)}
-                  </div>
-                  <div className="space-y-1 text-mobile-caption pc:text-xs">
-                    {items.map((it) => (
+                <g key={tick}>
+                  <line
+                    x1={margin.left}
+                    x2={margin.left + plotW}
+                    y1={y}
+                    y2={y}
+                    stroke="var(--chart-grid)"
+                    strokeDasharray="3 3"
+                    strokeOpacity={0.7}
+                  />
+                  <text
+                    x={margin.left - 8}
+                    y={y + 3}
+                    textAnchor="end"
+                    fontSize={11}
+                    fill="var(--muted-foreground)"
+                  >
+                    {tick}%
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Zone bar groups */}
+            {chartData.map((row, zoneIdx) => {
+              const slotLeft = margin.left + zoneIdx * slotW;
+              const groupLeft = slotLeft + (slotW - groupW) / 2;
+              const maxVal = Number(maxByZoneIdx[zoneIdx] ?? 0);
+              const fill = zoneColors[zoneIdx] ?? tokenPalette["slate-400"];
+              return (
+                <g
+                  key={`${String(row.zone)}-${zoneIdx}`}
+                  onMouseEnter={() => setHoverIdx(zoneIdx)}
+                >
+                  <rect
+                    x={slotLeft}
+                    y={margin.top}
+                    width={slotW}
+                    height={plotH}
+                    fill="transparent"
+                  />
+                  {seriesMeta.map((s, sIdx) => {
+                    const v = Number(row[s.key] ?? 0);
+                    const safeV = Number.isFinite(v) ? Math.max(0, v) : 0;
+                    const y = yToPx(safeV);
+                    const h = Math.max(0, margin.top + plotH - y);
+                    const x = groupLeft + sIdx * (barW + barGap);
+                    const opacity =
+                      maxVal > 0 && Number.isFinite(v)
+                        ? v >= maxVal - 1e-9
+                          ? 1
+                          : 0.6
+                        : 1;
+                    if (h <= 0) return null;
+                    return (
+                      <path
+                        key={s.key}
+                        d={buildRoundedRectPath(x, y, barW, h, [4, 4, 0, 0])}
+                        fill={fill}
+                        fillOpacity={opacity}
+                      />
+                    );
+                  })}
+                  <text
+                    x={slotLeft + slotW / 2}
+                    y={margin.top + plotH + 16}
+                    textAnchor="middle"
+                    fontSize={11}
+                    fill="var(--muted-foreground)"
+                  >
+                    {String(row.zone)}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+
+          {hoveredRow && hoverIdx != null ? (
+            <SvgTooltipPortal
+              x={hoverX}
+              y={margin.top + 8}
+              containerWidth={size.width}
+              containerHeight={size.height}
+            >
+              <div className="rounded-popover bg-popover p-3 shadow-popover">
+                <div className="mb-2 text-sm font-medium text-popover-foreground">
+                  {String(hoveredRow.zone)}
+                </div>
+                <div className="space-y-1 text-mobile-caption pc:text-xs">
+                  {seriesMeta.map((s) => {
+                    const val = Number(hoveredRow[s.key]);
+                    if (!Number.isFinite(val)) return null;
+                    return (
                       <div
-                        key={it.key}
+                        key={s.key}
                         className="flex items-center justify-between gap-6"
                       >
                         <span className="flex items-center gap-2 text-muted-foreground">
                           <span
                             className="inline-block h-2.5 w-2.5 rounded-sm"
-                            style={{ backgroundColor: it.color }}
+                            style={{ backgroundColor: s.color }}
                           />
-                          {it.label}
+                          {s.label}
                         </span>
-                        <span className="font-mono font-medium tabular-nums">
-                          {it.value.toFixed(1)}%
+                        <span className="font-mono font-medium tabular-nums text-foreground">
+                          {val.toFixed(1)}%
                         </span>
                       </div>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
-              );
-            }}
-          />
-          {seriesMeta.map((s) => (
-            <Bar
-              key={s.key}
-              dataKey={s.key}
-              fill="transparent"
-              name={s.label}
-              radius={[4, 4, 0, 0]}
-              maxBarSize={48}
-            >
-              {chartData.map((row, idx) => {
-                const max = Number(maxByZoneIdx[idx] ?? 0);
-                const v = Number(row[s.key]);
-                const opacity =
-                  max > 0 && Number.isFinite(v)
-                    ? v >= max - 1e-9
-                      ? 1
-                      : 0.6
-                    : 1;
-                return (
-                  <Cell
-                    key={`${s.key}-${idx}`}
-                    fill={zoneColors[idx] ?? tokenPalette["slate-400"]}
-                    opacity={opacity}
-                  />
-                );
-              })}
-            </Bar>
-          ))}
-        </BarChart>
-      </RechartsChartContainer>
+              </div>
+            </SvgTooltipPortal>
+          ) : null}
+        </div>
+      </StyledChartContainer>
     </ChartContainer>
   );
 }

@@ -4,7 +4,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { TrainingVisualizationV1 } from "@shared/training-visualization";
 import zhMessages from "../../../../../../../packages/messages/client-core/zh.json";
@@ -30,21 +30,6 @@ function render(ui: ReactElement) {
     </QueryClientProvider>,
   );
 }
-
-vi.mock("recharts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("recharts")>();
-  const react = await import("react");
-  return {
-    ...actual,
-    ResponsiveContainer: ({ children }: { children: ReactNode }) =>
-      react.isValidElement(children)
-        ? react.cloneElement(
-            children as ReactElement<{ height?: number; width?: number }>,
-            { height: 220, width: 640 },
-          )
-        : null,
-  };
-});
 
 const fixture = (): TrainingVisualizationV1 => ({
   kind: "training_visualization",
@@ -203,7 +188,7 @@ describe("TrainingVisualizationCard", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("mounts axes and grid as direct Recharts children for trend charts", () => {
+  it("renders axes, grid, series lines, and hover tooltip for trend charts", () => {
     const value: TrainingVisualizationV1 = {
       ...fixture(),
       intent: "TREND",
@@ -229,11 +214,31 @@ describe("TrainingVisualizationCard", () => {
       </NextIntlClientProvider>,
     );
 
-    expect(container.querySelector(".recharts-xAxis")).toBeInTheDocument();
-    expect(container.querySelector(".recharts-yAxis")).toBeInTheDocument();
+    expect(container.querySelector('[data-chart-axis="x"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-chart-axis="y"]')).toBeInTheDocument();
+    expect(container.querySelector("[data-chart-grid]")).toBeInTheDocument();
     expect(
-      container.querySelector(".recharts-cartesian-grid"),
-    ).toBeInTheDocument();
+      container.querySelectorAll("[data-chart-series-line]").length,
+    ).toBe(2);
+
+    const svg = container.querySelector("[data-chart] svg");
+    expect(svg).not.toBeNull();
+    vi.spyOn(svg!, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 620,
+      bottom: 220,
+      width: 620,
+      height: 220,
+      toJSON: () => ({}),
+    });
+    fireEvent.mouseMove(svg!, { clientX: 600, clientY: 100 });
+    const tooltip = container.querySelector("[data-chart-tooltip]");
+    expect(tooltip).toBeInTheDocument();
+    expect(tooltip?.textContent).toContain("9/14");
+    expect(tooltip?.textContent).toContain("48");
   });
 
   it("paginates large data tables instead of mounting every row", () => {

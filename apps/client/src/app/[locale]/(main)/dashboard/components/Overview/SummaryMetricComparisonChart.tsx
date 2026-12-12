@@ -1,23 +1,20 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  Area,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ComposedChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import {
   palette as tokenPalette,
   withAlpha as tokenAlpha,
 } from "@trainingloadai/design-tokens/colors";
+import {
+  buildAreaPath,
+  buildMonotonePath,
+  buildRoundedRectPath,
+  computeNiceTicks,
+  selectTickIndices,
+  SvgTooltipPortal,
+  useSvgChartSize,
+} from "@/components/charts/svg/SvgChartPrimitives";
 import { formatValue, getUnit } from "@/hooks/useFormatterBySettings";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -232,7 +229,6 @@ export function formatDeltaBadge(
     const secs = absSec % 60;
     const timeStr =
       mins > 0 ? `${mins}:${secs < 10 ? "0" : ""}${secs}` : `${secs}s`;
-    // Faster pace = fewer seconds per km/100m
     return {
       text: `${diffSec < 0 ? "-" : "+"}${timeStr}`,
       tone: diffSec < 0 ? "positive" : "negative",
@@ -267,8 +263,7 @@ export function formatDeltaBadge(
 }
 
 function SummaryTooltip({
-  active,
-  payload,
+  point,
   metricKey,
   sportType,
   locale,
@@ -277,8 +272,7 @@ function SummaryTooltip({
   currentLabel,
   comparisonLabel,
 }: {
-  active?: boolean;
-  payload?: Array<{ payload?: SummaryComparisonPoint }>;
+  point: SummaryComparisonPoint;
   metricKey: OverviewSummaryKey;
   sportType?: ChartSportType;
   locale: string;
@@ -287,9 +281,6 @@ function SummaryTooltip({
   currentLabel: string;
   comparisonLabel: string;
 }) {
-  const point = payload?.[0]?.payload;
-  if (!active || !point) return null;
-
   const rows = [
     {
       color: primaryColor,
@@ -365,6 +356,9 @@ export function SummaryMetricComparisonChart({
   const locale = useLocale();
   const t = useTranslations("dashboard");
   const { systemUnit } = useStore();
+  const { ref, size } = useSvgChartSize(420, 180);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
   const additive = isAdditiveSummaryMetric(metricKey);
   const chartData = additive ? bucketAdditiveComparisonPoints(data) : data;
   const currentSummary = summarizeComparisonSeries(
@@ -402,6 +396,66 @@ export function SummaryMetricComparisonChart({
   const areaGradId = `tlSumArea-${uid}`;
   const isPaceMetric =
     metricKey === "speed" && (sportType === "RUN" || sportType === "SWIM");
+
+  const margin = additive
+    ? { top: 14, right: 14, bottom: 22, left: 10 }
+    : { top: 14, right: 18, bottom: 22, left: 16 };
+  const plotW = Math.max(1, size.width - margin.left - margin.right);
+  const plotH = Math.max(1, size.height - margin.top - margin.bottom);
+
+  const vals = chartData.flatMap((pt) => [
+    ...(pt.current != null && Number.isFinite(pt.current) ? [pt.current] : []),
+    ...(additive && pt.previous != null && Number.isFinite(pt.previous)
+      ? [pt.previous]
+      : []),
+  ]);
+  if (!additive && previousSummary != null && Number.isFinite(previousSummary)) {
+    vals.push(previousSummary);
+  }
+  const rawMin = vals.length ? Math.min(...vals) : 0;
+  const rawMax = vals.length ? Math.max(...vals) : 10;
+  const domainLo = additive
+    ? 0
+    : isPaceMetric
+      ? rawMin * 0.92
+      : rawMin - 10;
+  const domainHi = additive
+    ? Math.max(1, rawMax)
+    : isPaceMetric
+      ? rawMax * 1.08
+      : rawMax + 10;
+
+  const { min: yMin, max: yMax, ticks: yTicks } = computeNiceTicks(
+    domainLo,
+    domainHi,
+    4,
+  );
+  const ySpan = Math.max(1e-6, yMax - yMin);
+  const yPos = (val: number) =>
+    margin.top + plotH - ((val - yMin) / ySpan) * plotH;
+
+  const slotW = plotW / Math.max(1, chartData.length);
+  const xPos = (idx: number) => {
+    if (additive) {
+      return margin.left + idx * slotW + slotW / 2;
+    }
+    if (chartData.length <= 1) return margin.left + plotW / 2;
+    return margin.left + 16 + (idx / (chartData.length - 1)) * Math.max(1, plotW - 32);
+  };
+
+  const xTickIndices = selectTickIndices(chartData.length, plotW, 48, true);
+  const hoveredPoint = hoverIdx != null ? chartData[hoverIdx] : null;
+
+  // Non-additive connected points (connectNulls behavior)
+  const areaPoints = !additive
+    ? chartData
+        .map((pt, idx) =>
+          pt.current != null && Number.isFinite(pt.current)
+            ? { x: xPos(idx), y: yPos(pt.current), idx }
+            : null,
+        )
+        .filter((p): p is { x: number; y: number; idx: number } => p !== null)
+    : [];
 
   return (
     <div className="flex h-full flex-col">
@@ -459,204 +513,237 @@ export function SummaryMetricComparisonChart({
 
       {/* Chart canvas */}
       <div
-        className="relative min-h-0 flex-1"
+        ref={ref}
+        data-testid={
+          additive ? "summary-metric-bar-chart" : "summary-metric-area-chart"
+        }
+        className="relative min-h-0 flex-1 select-none tabular-nums"
         role="img"
         aria-label={ariaLabel}
+        onMouseLeave={() => setHoverIdx(null)}
       >
-        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+        <svg
+          aria-hidden="true"
+          width={size.width}
+          height={size.height}
+          viewBox={`0 0 ${size.width} ${size.height}`}
+          className="block h-full w-full overflow-visible"
+        >
+          <defs>
+            <linearGradient id={barGradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={primaryColor} stopOpacity={0.95} />
+              <stop offset="100%" stopColor={primaryColor} stopOpacity={0.5} />
+            </linearGradient>
+            <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={primaryColor} stopOpacity={0.2} />
+              <stop offset="100%" stopColor={primaryColor} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+
+          {/* Horizontal grid & inner Y ticks */}
+          {yTicks.map((tick) => {
+            const y = yPos(tick);
+            return (
+              <g key={tick}>
+                <line
+                  x1={margin.left}
+                  x2={margin.left + plotW}
+                  y1={y}
+                  y2={y}
+                  stroke="currentColor"
+                  strokeOpacity={0.05}
+                />
+                <text
+                  x={margin.left + 4}
+                  y={y - 4}
+                  textAnchor="start"
+                  fontSize={10}
+                  fill="currentColor"
+                  fillOpacity={0.45}
+                >
+                  {formatAxisTick(metricKey, tick, systemUnit, sportType)}
+                </text>
+              </g>
+            );
+          })}
+
           {additive ? (
-            <BarChart
-              accessibilityLayer
-              data={chartData}
-              barCategoryGap="28%"
-              barGap={2}
-              margin={{ top: 14, right: 14, bottom: 0, left: 10 }}
-            >
-              <defs>
-                <linearGradient id={barGradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={primaryColor} stopOpacity={0.95} />
-                  <stop offset="100%" stopColor={primaryColor} stopOpacity={0.5} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid
-                vertical={false}
-                stroke="currentColor"
-                strokeOpacity={0.05}
-              />
-              <XAxis
-                dataKey="time"
-                axisLine={false}
-                tickLine={false}
-                tickMargin={6}
-                height={22}
-                interval="preserveStartEnd"
-                minTickGap={18}
-                tickFormatter={(value: string) => formatDate(value, locale)}
-                tick={{ fill: "currentColor", opacity: 0.45, fontSize: 10 }}
-              />
-              <YAxis
-                mirror
-                width={1}
-                axisLine={false}
-                tickLine={false}
-                tickMargin={4}
-                tickCount={4}
-                domain={[0, "auto"]}
-                tickFormatter={(value: number) =>
-                  formatAxisTick(metricKey, value, systemUnit, sportType)
-                }
-                tick={{
-                  fill: "currentColor",
-                  opacity: 0.45,
-                  fontSize: 10,
-                  dy: -6,
-                  textAnchor: "start",
-                }}
-              />
-              <Tooltip
-                cursor={{ fill: "currentColor", fillOpacity: 0.04 }}
-                content={({ active, payload }) => (
-                  <SummaryTooltip
-                    active={active}
-                    payload={
-                      payload as Array<{ payload?: SummaryComparisonPoint }>
-                    }
-                    metricKey={metricKey}
-                    sportType={sportType}
-                    locale={locale}
-                    systemUnit={systemUnit}
-                    primaryColor={primaryColor}
-                    currentLabel={t("current")}
-                    comparisonLabel={t("comparison")}
-                  />
-                )}
-              />
-              <Bar
-                dataKey="previous"
-                fill="currentColor"
-                fillOpacity={0.12}
-                maxBarSize={12}
-                radius={[3, 3, 1, 1]}
-                animationDuration={300}
-                animationEasing="ease-out"
-              />
-              <Bar
-                dataKey="current"
-                fill={`url(#${barGradId})`}
-                maxBarSize={14}
-                radius={[4, 4, 1, 1]}
-                animationDuration={300}
-                animationEasing="ease-out"
-              />
-            </BarChart>
+            <>
+              {/* Hover bar band */}
+              {hoverIdx != null ? (
+                <rect
+                  x={margin.left + hoverIdx * slotW + 1}
+                  y={margin.top}
+                  width={Math.max(0, slotW - 2)}
+                  height={plotH}
+                  fill="currentColor"
+                  fillOpacity={0.04}
+                />
+              ) : null}
+
+              {/* Paired comparison bars */}
+              {chartData.map((pt, idx) => {
+                const cx = xPos(idx);
+                const prevW = Math.max(3, Math.min(12, slotW * 0.3));
+                const currW = Math.max(4, Math.min(14, slotW * 0.34));
+                const gap = 2;
+                const totalW = prevW + gap + currW;
+                const startX = cx - totalW / 2;
+                const prevVal = pt.previous ?? 0;
+                const currVal = pt.current ?? 0;
+                const prevY = yPos(Math.max(0, prevVal));
+                const prevH = Math.max(0, margin.top + plotH - prevY);
+                const currY = yPos(Math.max(0, currVal));
+                const currH = Math.max(0, margin.top + plotH - currY);
+
+                return (
+                  <g key={`${pt.time}-${idx}`}>
+                    {prevH > 0 ? (
+                      <path
+                        d={buildRoundedRectPath(
+                          startX,
+                          prevY,
+                          prevW,
+                          prevH,
+                          [3, 3, 1, 1],
+                        )}
+                        fill="currentColor"
+                        fillOpacity={0.12}
+                      />
+                    ) : null}
+                    {currH > 0 ? (
+                      <path
+                        d={buildRoundedRectPath(
+                          startX + prevW + gap,
+                          currY,
+                          currW,
+                          currH,
+                          [4, 4, 1, 1],
+                        )}
+                        fill={`url(#${barGradId})`}
+                      />
+                    ) : null}
+                  </g>
+                );
+              })}
+            </>
           ) : (
-            <ComposedChart
-              accessibilityLayer
-              data={chartData}
-              margin={{ top: 14, right: 18, bottom: 0, left: 16 }}
-            >
-              <defs>
-                <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={primaryColor} stopOpacity={0.2} />
-                  <stop offset="100%" stopColor={primaryColor} stopOpacity={0.0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid
-                vertical={false}
-                stroke="currentColor"
-                strokeOpacity={0.05}
-              />
-              <XAxis
-                dataKey="time"
-                axisLine={false}
-                tickLine={false}
-                tickMargin={6}
-                height={22}
-                padding={{ left: 20, right: 16 }}
-                interval="preserveStartEnd"
-                minTickGap={18}
-                tickFormatter={(value: string) => formatDate(value, locale)}
-                tick={{ fill: "currentColor", opacity: 0.45, fontSize: 10 }}
-              />
-              <YAxis
-                mirror
-                width={1}
-                axisLine={false}
-                tickLine={false}
-                tickMargin={4}
-                tickCount={4}
-                domain={
-                  isPaceMetric
-                    ? ["dataMin * 0.92", "dataMax * 1.08"]
-                    : ["dataMin - 10", "dataMax + 10"]
-                }
-                tickFormatter={(value: number) =>
-                  formatAxisTick(metricKey, value, systemUnit, sportType)
-                }
-                tick={{
-                  fill: "currentColor",
-                  opacity: 0.45,
-                  fontSize: 10,
-                  dy: -6,
-                  textAnchor: "start",
-                }}
-              />
-              <Tooltip
-                cursor={{
-                  stroke: "currentColor",
-                  strokeOpacity: 0.14,
-                  strokeWidth: 1,
-                }}
-                content={({ active, payload }) => (
-                  <SummaryTooltip
-                    active={active}
-                    payload={
-                      payload as Array<{ payload?: SummaryComparisonPoint }>
-                    }
-                    metricKey={metricKey}
-                    sportType={sportType}
-                    locale={locale}
-                    systemUnit={systemUnit}
-                    primaryColor={primaryColor}
-                    currentLabel={t("current")}
-                    comparisonLabel={t("comparison")}
-                  />
-                )}
-              />
-              {previousSummary == null ? null : (
-                <ReferenceLine
-                  y={previousSummary}
+            <>
+              {/* Previous period average reference line */}
+              {previousSummary != null ? (
+                <line
+                  x1={margin.left}
+                  x2={margin.left + plotW}
+                  y1={yPos(previousSummary)}
+                  y2={yPos(previousSummary)}
                   stroke={comparisonColor}
                   strokeDasharray="3 4"
                   strokeOpacity={0.42}
-                  ifOverflow="extendDomain"
                 />
-              )}
-              <Area
-                type="monotone"
-                dataKey="current"
-                stroke={primaryColor}
-                strokeWidth={2}
-                fill={`url(#${areaGradId})`}
-                connectNulls
-                dot={{
-                  r: 2.5,
-                  fill: primaryColor,
-                  stroke: "var(--card)",
-                  strokeWidth: 1.5,
-                }}
-                activeDot={{
-                  r: 4,
-                  fill: primaryColor,
-                  stroke: "var(--card)",
-                  strokeWidth: 2,
-                }}
-                animationDuration={300}
-                animationEasing="ease-out"
-              />
-            </ComposedChart>
+              ) : null}
+
+              {/* Hover vertical cursor */}
+              {hoverIdx != null ? (
+                <line
+                  x1={xPos(hoverIdx)}
+                  x2={xPos(hoverIdx)}
+                  y1={margin.top}
+                  y2={margin.top + plotH}
+                  stroke="currentColor"
+                  strokeOpacity={0.14}
+                  strokeWidth={1}
+                />
+              ) : null}
+
+              {/* Area & line */}
+              {areaPoints.length >= 2 ? (
+                <path
+                  d={buildAreaPath(areaPoints, margin.top + plotH, true)}
+                  fill={`url(#${areaGradId})`}
+                />
+              ) : null}
+              {areaPoints.length >= 2 ? (
+                <path
+                  d={buildMonotonePath(areaPoints)}
+                  fill="none"
+                  stroke={primaryColor}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                />
+              ) : null}
+              {areaPoints.map((pt) => {
+                const isActive = hoverIdx === pt.idx;
+                return (
+                  <circle
+                    key={pt.idx}
+                    cx={pt.x}
+                    cy={pt.y}
+                    r={isActive ? 4 : 2.5}
+                    fill={primaryColor}
+                    stroke="var(--card)"
+                    strokeWidth={isActive ? 2 : 1.5}
+                  />
+                );
+              })}
+            </>
           )}
-        </ResponsiveContainer>
+
+          {/* X axis labels */}
+          {xTickIndices.map((idx) => (
+            <text
+              key={`${chartData[idx]?.time ?? idx}-${idx}`}
+              x={xPos(idx)}
+              y={margin.top + plotH + 15}
+              textAnchor="middle"
+              fontSize={10}
+              fill="currentColor"
+              fillOpacity={0.45}
+            >
+              {chartData[idx] ? formatDate(chartData[idx].time, locale) : ""}
+            </text>
+          ))}
+
+          {/* Hover targets */}
+          {chartData.map((pt, idx) => {
+            const cx = xPos(idx);
+            const halfW = additive
+              ? slotW / 2
+              : chartData.length <= 1
+                ? plotW / 2
+                : plotW / (chartData.length - 1) / 2;
+            return (
+              <rect
+                key={`hit-${pt.time}-${idx}`}
+                x={Math.max(margin.left, cx - halfW)}
+                y={margin.top}
+                width={Math.min(plotW, halfW * 2)}
+                height={plotH}
+                fill="transparent"
+                onMouseEnter={() => setHoverIdx(idx)}
+              />
+            );
+          })}
+        </svg>
+
+        {hoveredPoint && hoverIdx != null ? (
+          <SvgTooltipPortal
+            x={xPos(hoverIdx)}
+            y={margin.top + 4}
+            containerWidth={size.width}
+            containerHeight={size.height}
+          >
+            <SummaryTooltip
+              point={hoveredPoint}
+              metricKey={metricKey}
+              sportType={sportType}
+              locale={locale}
+              systemUnit={systemUnit}
+              primaryColor={primaryColor}
+              currentLabel={t("current")}
+              comparisonLabel={t("comparison")}
+            />
+          </SvgTooltipPortal>
+        ) : null}
       </div>
     </div>
   );

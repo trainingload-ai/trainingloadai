@@ -13,25 +13,6 @@ vi.mock("@/lib/store", () => ({
   useStore: () => ({ systemUnit: "metric" }),
 }));
 
-vi.mock("recharts", () => ({
-  ResponsiveContainer: ({ children }: { children?: React.ReactNode }) => (
-    <div data-testid="recharts-container">{children}</div>
-  ),
-  BarChart: ({ children }: { children?: React.ReactNode }) => (
-    <div data-testid="recharts-bar-chart">{children}</div>
-  ),
-  ComposedChart: ({ children }: { children?: React.ReactNode }) => (
-    <div data-testid="recharts-composed-chart">{children}</div>
-  ),
-  Area: () => null,
-  Bar: () => null,
-  CartesianGrid: () => null,
-  ReferenceLine: () => null,
-  Tooltip: () => null,
-  XAxis: () => null,
-  YAxis: () => null,
-}));
-
 describe("SummaryMetricComparisonChart KPI header", () => {
   it("never truncates the primary value and allows secondary comparison text to wrap", () => {
     render(
@@ -68,6 +49,7 @@ describe("SummaryMetricComparisonChart KPI header", () => {
     expect(primary.className).toContain("whitespace-nowrap");
     expect(comparison.textContent).toContain("历史");
     expect(comparison.textContent).toContain("5h 42m");
+    expect(screen.getByTestId("summary-metric-bar-chart")).toBeInTheDocument();
   });
 
   it("hides the inner KPI header when hideHeader is enabled for TSB Plan A canvas dialogs", () => {
@@ -90,6 +72,35 @@ describe("SummaryMetricComparisonChart KPI header", () => {
     );
 
     expect(screen.queryByTestId("summary-metric-kpi-header")).toBeNull();
-    expect(screen.getByTestId("recharts-bar-chart")).toBeInTheDocument();
+    expect(screen.getByTestId("summary-metric-bar-chart")).toBeInTheDocument();
+  });
+
+  it("renders an area comparison chart for non-additive metrics such as heartRate", () => {
+    const { container } = render(
+      <SummaryMetricComparisonChart
+        metricKey="heartRate"
+        sportType="RUN"
+        primaryColor="#ef4444"
+        comparisonColor="#94a3b8"
+        data={[
+          {
+            time: "2026-12-03T00:00:00.000Z",
+            previousTime: "2026-11-26T00:00:00.000Z",
+            current: 148,
+            previous: 144,
+          },
+          {
+            time: "2026-12-04T00:00:00.000Z",
+            previousTime: "2026-11-27T00:00:00.000Z",
+            current: 152,
+            previous: 146,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByTestId("summary-metric-area-chart")).toBeInTheDocument();
+    expect(container.querySelectorAll("svg path").length).toBeGreaterThanOrEqual(2);
+    expect(container.querySelectorAll("svg circle").length).toBe(2);
   });
 });

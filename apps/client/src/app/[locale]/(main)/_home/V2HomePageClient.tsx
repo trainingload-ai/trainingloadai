@@ -688,7 +688,7 @@ function LoadComparisonChart({
               <HomeWeeklyLoadChart
                 compact={isMobileViewport}
                 data={isMobileViewport ? mobileChartPoints : chartPoints}
-                className="h-[130px] max-md:[&_.recharts-cartesian-axis-tick_text]:text-xs md:h-44"
+                className="h-[130px] md:h-44"
                 xAxisHeight={isMobileViewport ? 24 : 30}
                 selectedKey={isMobileViewport ? selectedPoint?.key : undefined}
                 onPointSelect={isMobileViewport ? setSelectedDate : undefined}

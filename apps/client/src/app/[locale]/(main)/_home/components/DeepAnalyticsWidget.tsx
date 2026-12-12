@@ -1,21 +1,13 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { useLocale } from "next-intl";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { isCalendarDate } from "@shared/plan-calendar";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { SimpleUplotChart } from "@/components/charts/uplot/SimpleUplotChart";
 import type { SportType } from "@/lib/store";
 import type { Time } from "@/components/DateSelector/types";
 import type { HomeWidgetSportFilter } from "@shared/home-workbench";
@@ -55,26 +47,6 @@ const RANGE_OPTIONS: ReadonlyArray<{
   { id: "90d", zh: "90天", en: "90d" },
   { id: "ytd", zh: "今年", en: "YTD" },
 ];
-
-const AXIS_TICK_STYLE = {
-  fontSize: 10,
-  fill: "currentColor",
-  opacity: 0.45,
-};
-
-const INNER_Y_TICK_STYLE = {
-  ...AXIS_TICK_STYLE,
-  dy: -6,
-  textAnchor: "start" as const,
-};
-
-const CHART_MARGIN = { top: 14, right: 6, left: 2, bottom: 0 };
-
-const CURSOR_STYLE = {
-  stroke: "currentColor",
-  strokeOpacity: 0.14,
-  strokeWidth: 1,
-};
 
 function buildTimeForRange(
   range: AnalyticsRange,
@@ -561,8 +533,6 @@ function MaxPowerHistoryWidget({
   zh: boolean;
 }) {
   const [range, setRange] = useState<AnalyticsRange>("90d");
-  const uid = useId().replace(/:/g, "");
-  const barGradId = `tlMaxPowerBar-${uid}`;
   const time = useMemo(() => buildTimeForRange(range), [range]);
   const { data, isLoading } = usePowerMmpHistory(time, sportType, "week", "5m");
   const { getMetricColor } = useChartPalette();
@@ -588,6 +558,24 @@ function MaxPowerHistoryWidget({
   const chartData = useRetainedData(rawChartData, rawChartData.length === 0);
 
   const peak = chartData.reduce((m, d) => Math.max(m, d.watts), 0);
+  const xValues = useMemo(() => chartData.map((_, i) => i), [chartData]);
+  const xLabels = useMemo(() => chartData.map((d) => d.label), [chartData]);
+  const series = useMemo(
+    () => [
+      {
+        key: "watts",
+        label: zh ? "周峰值 5m" : "Weekly 5m",
+        values: chartData.map((d) => d.watts),
+        type: "bars" as const,
+        color: barColor,
+        fillOpacity: 0.9,
+        gradientBottomOpacity: 0.35,
+        barMaxWidth: 16,
+        barRadius: 4,
+      },
+    ],
+    [barColor, chartData, zh],
+  );
 
   return (
     <AnalyticsCardShell
@@ -612,65 +600,34 @@ function MaxPowerHistoryWidget({
       skeletonVariant="bar"
       skeletonSummaryCount={1}
     >
-      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-        <BarChart data={chartData} margin={CHART_MARGIN}>
-          <defs>
-            <linearGradient id={barGradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={barColor} stopOpacity={0.9} />
-              <stop offset="100%" stopColor={barColor} stopOpacity={0.35} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid
-            vertical={false}
-            stroke="currentColor"
-            strokeOpacity={0.05}
-          />
-          <XAxis
-            dataKey="label"
-            tick={AXIS_TICK_STYLE}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={8}
-          />
-          <YAxis
-            mirror
-            width={1}
-            tick={INNER_Y_TICK_STYLE}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={4}
-            tickCount={4}
-          />
-          <Tooltip
-            cursor={{ fill: "currentColor", opacity: 0.04 }}
-            content={({ active, payload }) => {
-              if (!active || !payload?.length) return null;
-              const pt = payload[0]?.payload as
-                | { label: string; watts: number }
-                | undefined;
-              if (!pt) return null;
-              return (
-                <MinimalTooltipCard
-                  header={pt.label}
-                  rows={[
-                    {
-                      label: zh ? "周峰值 5m" : "Weekly 5m",
-                      value: `${pt.watts} W`,
-                      color: barColor,
-                    },
-                  ]}
-                />
-              );
-            }}
-          />
-          <Bar
-            dataKey="watts"
-            fill={`url(#${barGradId})`}
-            maxBarSize={16}
-            radius={[4, 4, 2, 2]}
-          />
-        </BarChart>
-      </ResponsiveContainer>
+      <SimpleUplotChart
+        xValues={xValues}
+        xLabels={xLabels}
+        series={series}
+        yAxis={{
+          side: "inner",
+          domain: [0, "auto"],
+          tickCount: 4,
+          formatTick: (v) => String(Math.round(v)),
+        }}
+        padding={[14, 6, 4, 2]}
+        renderTooltip={(idx) => {
+          const pt = chartData[idx];
+          if (!pt) return null;
+          return (
+            <MinimalTooltipCard
+              header={pt.label}
+              rows={[
+                {
+                  label: zh ? "周峰值 5m" : "Weekly 5m",
+                  value: `${pt.watts} W`,
+                  color: barColor,
+                },
+              ]}
+            />
+          );
+        }}
+      />
     </AnalyticsCardShell>
   );
 }

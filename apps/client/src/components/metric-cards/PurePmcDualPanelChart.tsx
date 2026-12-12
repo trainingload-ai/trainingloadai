@@ -1,32 +1,20 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
-import {
-  Area,
-  Bar,
-  CartesianGrid,
-  Cell,
-  ComposedChart,
-  Line,
-  ReferenceArea,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { useCallback, useId, useMemo, useState } from "react";
 import { useChartPalette } from "@/hooks/useChartPalette";
 import {
   computePmcLoadBarAxisMax,
   computeTsbPanelDomain,
   resolveTsbBarColor,
 } from "@/app/[locale]/(main)/_home/components/pmc-dual-panel-model";
-import { MinimalTooltipCard } from "./MetricCardShell";
 import {
-  METRIC_AXIS_TICK_STYLE,
-  METRIC_CURSOR_STYLE,
-  METRIC_INNER_Y_TICK_STYLE,
-} from "./metric-card-color";
+  SimpleUplotChart,
+  type SimpleUplotRefLine,
+  type SimpleUplotSeries,
+  type SimpleUplotXBand,
+  type SimpleUplotYBand,
+} from "@/components/charts/uplot/SimpleUplotChart";
+import { MinimalTooltipCard } from "./MetricCardShell";
 
 export interface PurePmcDualPanelPoint {
   key: string;
@@ -63,8 +51,7 @@ export function PurePmcDualPanelChart({
   );
   const { colors } = useChartPalette();
   const uid = useId().replace(/:/g, "");
-  const syncId = `pure-pmc-dual-${uid}`;
-  const ctlGradientId = `purePmcCtl-${uid}`;
+  const syncKey = `pure-pmc-dual-${uid}`;
 
   const chartData = useMemo(
     () =>
@@ -78,7 +65,7 @@ export function PurePmcDualPanelChart({
     [points],
   );
 
-  // Connect projection line smoothly from the last historical point
+  // Bridge projection lines smoothly from the last historical point
   const bridgedData = useMemo(() => {
     const firstProjIdx = chartData.findIndex((p) => p.projected);
     if (firstProjIdx <= 0) return chartData;
@@ -89,14 +76,18 @@ export function PurePmcDualPanelChart({
     );
   }, [chartData]);
 
-  const firstProjectedLabel = useMemo(
-    () => points.find((p) => p.projected)?.label,
-    [points],
-  );
-  const lastProjectedLabel = useMemo(
-    () => [...points].reverse().find((p) => p.projected)?.label,
-    [points],
-  );
+  const projectedIndices = useMemo(() => {
+    const first = points.findIndex((p) => p.projected);
+    if (first < 0) return null;
+    let last = first;
+    for (let i = points.length - 1; i >= first; i--) {
+      if (points[i].projected) {
+        last = i;
+        break;
+      }
+    }
+    return { first, last };
+  }, [points]);
 
   const tsbDomain = useMemo(
     () =>
@@ -117,35 +108,202 @@ export function PurePmcDualPanelChart({
   const resolvedHeight = heightPx ?? (isCompact ? 210 : 260);
   const [bandLow, bandHigh] = optimalTsbBand;
 
-  const renderUnifiedTooltip = ({
-    active,
-    payload,
-  }: {
-    active?: boolean;
-    payload?: ReadonlyArray<{ payload?: PurePmcDualPanelPoint }>;
-  }) => {
-    if (!active || !payload?.length) return null;
-    const pt = payload[0]?.payload;
-    if (!pt) return null;
-    const fmt = (v: number | null) =>
-      v == null ? "—" : Number.isInteger(v) ? String(v) : v.toFixed(1);
-    return (
-      <MinimalTooltipCard
-        compact={isCompact}
-        header={pt.key}
-        rows={[
-          { label: labels.ctl, value: fmt(pt.ctl), color: colors.fitness },
-          { label: labels.atl, value: fmt(pt.atl), color: colors.fatigue },
-          { label: labels.tsb, value: fmt(pt.tsb), color: colors.form },
-          {
-            label: labels.load,
-            value: pt.load != null ? `${Math.round(pt.load)} TSS` : "—",
-            color: colors.actual,
-          },
-        ]}
-      />
-    );
-  };
+  const xValues = useMemo(
+    () => bridgedData.map((_, idx) => idx),
+    [bridgedData],
+  );
+  const xLabels = useMemo(
+    () => bridgedData.map((pt) => pt.label),
+    [bridgedData],
+  );
+
+  const topSeries = useMemo<SimpleUplotSeries[]>(() => {
+    const list: SimpleUplotSeries[] = [
+      {
+        key: "load",
+        label: labels.load,
+        values: bridgedData.map((pt) => pt.load),
+        type: "bars",
+        scale: "y2",
+        color: colors.actual,
+        fillOpacity: 0.18,
+        barMaxWidth: 10,
+        barRadius: 2,
+      },
+      {
+        key: "ctlSolid",
+        label: labels.ctl,
+        values: bridgedData.map((pt) => pt.ctlSolid),
+        type: "area",
+        scale: "y",
+        color: colors.fitness,
+        width: 2,
+        fillOpacity: 0.18,
+        gradientBottomOpacity: 0,
+        spline: true,
+      },
+      {
+        key: "atlSolid",
+        label: labels.atl,
+        values: bridgedData.map((pt) => pt.atlSolid),
+        type: "line",
+        scale: "y",
+        color: colors.fatigue,
+        width: 1.75,
+        spline: true,
+      },
+    ];
+    if (projectedIndices) {
+      list.push(
+        {
+          key: "ctlProjected",
+          label: labels.ctl,
+          values: bridgedData.map((pt) => pt.ctlProjected),
+          type: "line",
+          scale: "y",
+          color: colors.fitness,
+          width: 2,
+          dash: [4, 3],
+          spline: true,
+        },
+        {
+          key: "atlProjected",
+          label: labels.atl,
+          values: bridgedData.map((pt) => pt.atlProjected),
+          type: "line",
+          scale: "y",
+          color: colors.fatigue,
+          width: 1.5,
+          dash: [4, 3],
+          spline: true,
+        },
+      );
+    }
+    return list;
+  }, [
+    bridgedData,
+    colors.actual,
+    colors.fatigue,
+    colors.fitness,
+    labels.atl,
+    labels.ctl,
+    labels.load,
+    projectedIndices,
+  ]);
+
+  const topXBands = useMemo<SimpleUplotXBand[] | undefined>(
+    () =>
+      projectedIndices
+        ? [
+            {
+              x1: projectedIndices.first,
+              x2: projectedIndices.last,
+              fill: colors.fitness,
+              opacity: 0.06,
+            },
+          ]
+        : undefined,
+    [colors.fitness, projectedIndices],
+  );
+
+  const bottomSeries = useMemo<SimpleUplotSeries[]>(
+    () => [
+      {
+        key: "tsbBar",
+        label: labels.tsb,
+        values: bridgedData.map((pt) => pt.tsb),
+        type: "bars",
+        color: colors.form,
+        barColors: bridgedData.map((entry) =>
+          entry.tsb != null ? resolveTsbBarColor(entry.tsb, colors) : colors.form,
+        ),
+        barOpacities: bridgedData.map((entry) =>
+          entry.projected ? 0.25 : 0.45,
+        ),
+        barMaxWidth: 8,
+        barRadius: 2,
+      },
+      {
+        key: "tsbLine",
+        label: labels.tsb,
+        values: bridgedData.map((pt) => pt.tsb),
+        type: "line",
+        color: colors.form,
+        width: 1.5,
+        spline: true,
+      },
+    ],
+    [bridgedData, colors, labels.tsb],
+  );
+
+  const bottomYBands = useMemo<SimpleUplotYBand[]>(() => {
+    const bands: SimpleUplotYBand[] = [
+      {
+        y1: bandLow,
+        y2: bandHigh,
+        fill: colors.recovery,
+        opacity: 0.12,
+      },
+    ];
+    if (tsbDomain[0] < bandLow) {
+      bands.push({
+        y1: tsbDomain[0],
+        y2: bandLow,
+        fill: colors.danger,
+        opacity: 0.08,
+      });
+    }
+    return bands;
+  }, [bandHigh, bandLow, colors.danger, colors.recovery, tsbDomain]);
+
+  const bottomRefLines = useMemo<SimpleUplotRefLine[]>(
+    () => [
+      {
+        y: 0,
+        stroke: "var(--muted-foreground)",
+        dash: [3, 3],
+        opacity: 0.35,
+      },
+    ],
+    [],
+  );
+
+  const renderUnifiedTooltip = useCallback(
+    (idx: number) => {
+      const pt = bridgedData[idx];
+      if (!pt) return null;
+      const fmt = (v: number | null) =>
+        v == null ? "—" : Number.isInteger(v) ? String(v) : v.toFixed(1);
+      return (
+        <MinimalTooltipCard
+          compact={isCompact}
+          header={pt.key}
+          rows={[
+            { label: labels.ctl, value: fmt(pt.ctl), color: colors.fitness },
+            { label: labels.atl, value: fmt(pt.atl), color: colors.fatigue },
+            { label: labels.tsb, value: fmt(pt.tsb), color: colors.form },
+            {
+              label: labels.load,
+              value: pt.load != null ? `${Math.round(pt.load)} TSS` : "—",
+              color: colors.actual,
+            },
+          ]}
+        />
+      );
+    },
+    [
+      bridgedData,
+      colors.actual,
+      colors.fatigue,
+      colors.fitness,
+      colors.form,
+      isCompact,
+      labels.atl,
+      labels.ctl,
+      labels.load,
+      labels.tsb,
+    ],
+  );
 
   return (
     <div
@@ -158,138 +316,27 @@ export function PurePmcDualPanelChart({
         className="min-h-0 flex-[3]"
         onMouseEnter={() => setHoveredPanel("top")}
       >
-        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-          <ComposedChart
-            data={bridgedData}
-            syncId={syncId}
-            margin={{ top: 6, right: 4, bottom: 0, left: 4 }}
-          >
-            <defs>
-              <linearGradient id={ctlGradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="0%"
-                  stopColor={colors.fitness}
-                  stopOpacity={0.18}
-                />
-                <stop
-                  offset="100%"
-                  stopColor={colors.fitness}
-                  stopOpacity={0.0}
-                />
-              </linearGradient>
-            </defs>
-            <CartesianGrid
-              vertical={false}
-              stroke="currentColor"
-              strokeOpacity={0.05}
-            />
-            <XAxis dataKey="label" hide />
-            <YAxis
-              yAxisId="fitness"
-              mirror
-              width={1}
-              tick={METRIC_INNER_Y_TICK_STYLE}
-              tickLine={false}
-              axisLine={false}
-              tickMargin={4}
-              tickCount={isCompact ? 3 : 4}
-            />
-            <YAxis
-              yAxisId="load"
-              orientation="right"
-              hide
-              domain={[0, loadAxisMax]}
-            />
-            {firstProjectedLabel && lastProjectedLabel ? (
-              <ReferenceArea
-                yAxisId="fitness"
-                x1={firstProjectedLabel}
-                x2={lastProjectedLabel}
-                fill={colors.fitness}
-                fillOpacity={0.06}
-              />
-            ) : null}
-            <Tooltip
-              cursor={METRIC_CURSOR_STYLE}
-              wrapperStyle={
-                hoveredPanel === "bottom"
-                  ? { visibility: "hidden", pointerEvents: "none" }
-                  : undefined
-              }
-              content={(props) =>
-                hoveredPanel === "bottom" ? null : renderUnifiedTooltip(props)
-              }
-            />
-            <Bar
-              yAxisId="load"
-              dataKey="load"
-              fill={colors.actual}
-              fillOpacity={0.18}
-              radius={[2, 2, 0, 0]}
-              maxBarSize={10}
-              isAnimationActive={false}
-            />
-            <Area
-              yAxisId="fitness"
-              type="monotone"
-              dataKey="ctlSolid"
-              stroke={colors.fitness}
-              strokeWidth={2}
-              fill={`url(#${ctlGradientId})`}
-              dot={false}
-              connectNulls={false}
-              isAnimationActive={false}
-              activeDot={{
-                r: 3.5,
-                fill: colors.fitness,
-                strokeWidth: 2,
-                stroke: "var(--card)",
-              }}
-            />
-            <Line
-              yAxisId="fitness"
-              type="monotone"
-              dataKey="atlSolid"
-              stroke={colors.fatigue}
-              strokeWidth={1.75}
-              dot={false}
-              connectNulls={false}
-              isAnimationActive={false}
-              activeDot={{
-                r: 3.5,
-                fill: colors.fatigue,
-                strokeWidth: 2,
-                stroke: "var(--card)",
-              }}
-            />
-            {firstProjectedLabel ? (
-              <Line
-                yAxisId="fitness"
-                type="monotone"
-                dataKey="ctlProjected"
-                stroke={colors.fitness}
-                strokeWidth={2}
-                strokeDasharray="4 3"
-                dot={false}
-                connectNulls={false}
-                isAnimationActive={false}
-              />
-            ) : null}
-            {firstProjectedLabel ? (
-              <Line
-                yAxisId="fitness"
-                type="monotone"
-                dataKey="atlProjected"
-                stroke={colors.fatigue}
-                strokeWidth={1.5}
-                strokeDasharray="4 3"
-                dot={false}
-                connectNulls={false}
-                isAnimationActive={false}
-              />
-            ) : null}
-          </ComposedChart>
-        </ResponsiveContainer>
+        <SimpleUplotChart
+          testId="pmc-dual-top-panel"
+          xValues={xValues}
+          xLabels={xLabels}
+          hideXAxis
+          series={topSeries}
+          xBands={topXBands}
+          syncKey={syncKey}
+          yAxis={{
+            side: "inner",
+            tickCount: isCompact ? 3 : 4,
+            formatTick: (v) => String(Math.round(v)),
+          }}
+          y2Axis={{
+            side: "none",
+            domain: [0, loadAxisMax],
+          }}
+          padding={[6, 4, 2, 4]}
+          showTooltip={hoveredPanel !== "bottom"}
+          renderTooltip={renderUnifiedTooltip}
+        />
       </div>
 
       {/* Bottom panel: independent TSB axis with optimal & danger bands */}
@@ -302,106 +349,26 @@ export function PurePmcDualPanelChart({
           <span>{labels.optimalBandLabel}</span>
         </div>
         <div className="min-h-0 flex-1">
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-            <ComposedChart
-              data={bridgedData}
-              syncId={syncId}
-              margin={{ top: 4, right: 4, bottom: 0, left: 4 }}
-            >
-              <CartesianGrid
-                vertical={false}
-                stroke="currentColor"
-                strokeOpacity={0.05}
-              />
-              <XAxis
-                dataKey="label"
-                tick={METRIC_AXIS_TICK_STYLE}
-                tickLine={false}
-                axisLine={false}
-                tickMargin={6}
-                interval={isCompact ? "preserveStartEnd" : "preserveEnd"}
-                minTickGap={isCompact ? 44 : 28}
-              />
-              <YAxis
-                mirror
-                width={1}
-                domain={tsbDomain}
-                ticks={isCompact ? [-30, 0, 10] : [-30, -10, 0, 10]}
-                tick={METRIC_INNER_Y_TICK_STYLE}
-                tickLine={false}
-                axisLine={false}
-                tickMargin={4}
-              />
-              <ReferenceArea
-                y1={bandLow}
-                y2={bandHigh}
-                fill={colors.recovery}
-                fillOpacity={0.12}
-                ifOverflow="extendDomain"
-              />
-              {tsbDomain[0] < bandLow ? (
-                <ReferenceArea
-                  y1={tsbDomain[0]}
-                  y2={bandLow}
-                  fill={colors.danger}
-                  fillOpacity={0.08}
-                  ifOverflow="extendDomain"
-                />
-              ) : null}
-              <ReferenceLine
-                y={0}
-                stroke="currentColor"
-                strokeOpacity={0.3}
-                strokeDasharray="3 3"
-              />
-              <Tooltip
-                cursor={METRIC_CURSOR_STYLE}
-                wrapperStyle={
-                  hoveredPanel !== "bottom"
-                    ? { visibility: "hidden", pointerEvents: "none" }
-                    : undefined
-                }
-                content={(props) =>
-                  hoveredPanel === "bottom"
-                    ? renderUnifiedTooltip(props)
-                    : null
-                }
-              />
-              <Bar
-                dataKey="tsb"
-                maxBarSize={8}
-                radius={[2, 2, 2, 2]}
-                isAnimationActive={false}
-              >
-                {bridgedData.map((entry) => (
-                  <Cell
-                    key={entry.key}
-                    fill={
-                      entry.tsb != null
-                        ? resolveTsbBarColor(entry.tsb, colors)
-                        : colors.form
-                    }
-                    fillOpacity={entry.projected ? 0.25 : 0.45}
-                  />
-                ))}
-              </Bar>
-              <Line
-                type="monotone"
-                dataKey="tsb"
-                stroke={colors.form}
-                strokeWidth={1.5}
-                dot={false}
-                connectNulls={false}
-                isAnimationActive={false}
-                activeDot={{
-                  r: 3,
-                  fill: colors.form,
-                  strokeWidth: 2,
-                  stroke: "var(--card)",
-                }}
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <SimpleUplotChart
+            testId="pmc-dual-bottom-panel"
+            xValues={xValues}
+            xLabels={xLabels}
+            xAxisSize={22}
+            xAxisSpace={isCompact ? 56 : 44}
+            series={bottomSeries}
+            yBands={bottomYBands}
+            refLines={bottomRefLines}
+            syncKey={syncKey}
+            yAxis={{
+              side: "inner",
+              domain: tsbDomain,
+              ticks: isCompact ? [-30, 0, 10] : [-30, -10, 0, 10],
+              formatTick: (v) => String(Math.round(v)),
+            }}
+            padding={[4, 4, 2, 4]}
+            showTooltip={hoveredPanel === "bottom"}
+            renderTooltip={renderUnifiedTooltip}
+          />
         </div>
       </div>
     </div>

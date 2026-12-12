@@ -16,17 +16,6 @@ import { CoachActivityPreviewContext, CoachChartPreviewContext, CoachLocalPrevie
 import { readCoachActivityView } from "@shared/ai-coach-schema";
 import { Link } from "@/i18n/navigation";
 import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Line,
-  LineChart,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
   isTrainingVisualizationV1,
   type TrainingAnalysisMeasure,
   type TrainingVisualizationSeries,
@@ -34,10 +23,18 @@ import {
 } from "@shared/training-visualization";
 import {
   ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
+  ChartTooltipFrame,
   type ChartConfig,
 } from "@/components/ui/chart";
+import {
+  buildAreaPath,
+  buildMonotonePath,
+  buildRoundedRectPath,
+  computeNiceTicks,
+  selectTickIndices,
+  SvgTooltipPortal,
+  useSvgChartSize,
+} from "@/components/charts/svg/SvgChartPrimitives";
 import { getMetricColor, getMetricColorRule } from "@/lib/chart-data-utils";
 import { CoachCard } from "./cards/CoachCard";
 import { isTrainingVisualizationV2 } from "@shared/training-exploration";
@@ -162,6 +159,402 @@ function trainingMeasureLabel(
   return measure === "ATL" || measure === "CTL" || measure === "TSB" ? measure : t(`measures.${measure}`);
 }
 
+function TrainingVisualizationSvgPlot({
+  data,
+  series,
+  variant,
+  heightPx,
+  historyDomain,
+  historyTick,
+  swimmingPace,
+  compact = false,
+  areaGradientPrefix,
+}: {
+  data: Array<Record<string, unknown>>;
+  series: Array<TrainingVisualizationSeries & { label: string }>;
+  variant: "LINE" | "AREA" | "BAR" | "STACKED_BAR";
+  heightPx: number;
+  historyDomain?: (bounds: [number, number]) => [number, number];
+  historyTick?: (value: number) => string;
+  swimmingPace: boolean;
+  compact?: boolean;
+  areaGradientPrefix: string;
+}) {
+  const { ref, size } = useSvgChartSize(compact ? 300 : 620, heightPx);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
+  const isBar = variant === "BAR" || variant === "STACKED_BAR";
+  const isStacked = variant === "STACKED_BAR";
+  const isArea = variant === "AREA";
+
+  const yAxisWidth = historyDomain ? 54 : compact ? 34 : 38;
+  const margin = {
+    top: compact ? 8 : 12,
+    right: compact ? 8 : 12,
+    bottom: compact ? 20 : 24,
+    left: yAxisWidth,
+  };
+  const plotW = Math.max(1, size.width - margin.left - margin.right);
+  const plotH = Math.max(1, heightPx - margin.top - margin.bottom);
+
+  let rawMin = Infinity;
+  let rawMax = -Infinity;
+  for (const row of data) {
+    if (isStacked) {
+      let sum = 0;
+      for (const s of series) {
+        const v = row[s.key];
+        if (typeof v === "number" && Number.isFinite(v) && v > 0) sum += v;
+      }
+      rawMin = Math.min(rawMin, 0);
+      rawMax = Math.max(rawMax, sum);
+    } else {
+      for (const s of series) {
+        const v = row[s.key];
+        if (typeof v === "number" && Number.isFinite(v)) {
+          rawMin = Math.min(rawMin, v);
+          rawMax = Math.max(rawMax, v);
+        }
+      }
+    }
+  }
+  if (!Number.isFinite(rawMin) || !Number.isFinite(rawMax)) {
+    rawMin = 0;
+    rawMax = 10;
+  }
+
+  let domainLo = isBar ? Math.min(0, rawMin) : rawMin;
+  let domainHi = isBar ? Math.max(1, rawMax) : rawMax;
+  if (historyDomain && !isBar) {
+    [domainLo, domainHi] = historyDomain([rawMin, rawMax]);
+  }
+  const { min: yMin, max: yMax, ticks: yTicks } = computeNiceTicks(
+    domainLo,
+    domainHi,
+    compact ? 4 : 5,
+  );
+  const ySpan = Math.max(1e-6, yMax - yMin);
+  const slotW = plotW / Math.max(1, data.length);
+
+  const xPos = (idx: number) => {
+    if (isBar) return margin.left + idx * slotW + slotW / 2;
+    if (data.length <= 1) return margin.left + plotW / 2;
+    return margin.left + (idx / (data.length - 1)) * plotW;
+  };
+  const yPos = (val: number) =>
+    margin.top + plotH - ((val - yMin) / ySpan) * plotH;
+  const zeroY = yPos(Math.max(yMin, Math.min(yMax, 0)));
+
+  const xTickIndices = selectTickIndices(
+    data.length,
+    plotW,
+    compact ? 44 : 54,
+    true,
+  );
+
+  const handlePointerMove = (event: React.MouseEvent<SVGSVGElement>) => {
+    if (data.length === 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const relX = ((event.clientX - rect.left) / rect.width) * size.width;
+    const clamped = Math.max(margin.left, Math.min(margin.left + plotW, relX));
+    let nextIdx: number;
+    if (isBar) {
+      nextIdx = Math.max(
+        0,
+        Math.min(data.length - 1, Math.floor((clamped - margin.left) / slotW)),
+      );
+    } else if (data.length <= 1) {
+      nextIdx = 0;
+    } else {
+      const ratio = (clamped - margin.left) / plotW;
+      nextIdx = Math.max(
+        0,
+        Math.min(data.length - 1, Math.round(ratio * (data.length - 1))),
+      );
+    }
+    setHoverIdx(nextIdx);
+  };
+
+  const hoveredRow = hoverIdx != null ? data[hoverIdx] : null;
+  const hoverX = hoverIdx != null ? xPos(hoverIdx) : 0;
+
+  return (
+    <div
+      ref={ref}
+      className="relative h-full w-full select-none tabular-nums"
+      onMouseLeave={() => setHoverIdx(null)}
+    >
+      <svg
+        aria-hidden="true"
+        width={size.width}
+        height={heightPx}
+        viewBox={`0 0 ${size.width} ${heightPx}`}
+        className="block h-full w-full overflow-visible"
+        onMouseMove={handlePointerMove}
+      >
+        {isArea ? (
+          <defs>
+            {series.map((item) => (
+              <linearGradient
+                key={item.key}
+                id={`${areaGradientPrefix}-${item.key}`}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop
+                  offset="5%"
+                  stopColor={chartSeriesColor(item.key)}
+                  stopOpacity={0.2}
+                />
+                <stop
+                  offset="95%"
+                  stopColor={chartSeriesColor(item.key)}
+                  stopOpacity={0}
+                />
+              </linearGradient>
+            ))}
+          </defs>
+        ) : null}
+
+        {/* Cartesian horizontal grid */}
+        <g data-chart-grid="">
+          {yTicks.map((tick) => {
+            const y = yPos(tick);
+            return (
+              <line
+                key={tick}
+                x1={margin.left}
+                x2={margin.left + plotW}
+                y1={y}
+                y2={y}
+                stroke="var(--chart-grid)"
+                strokeDasharray="3 3"
+                strokeOpacity={0.45}
+              />
+            );
+          })}
+        </g>
+
+        {/* Y axis labels */}
+        <g data-chart-axis="y">
+          {yTicks.map((tick) => (
+            <text
+              key={tick}
+              x={margin.left - 8}
+              y={yPos(tick) + 3}
+              textAnchor="end"
+              fontSize={compact ? 10 : 11}
+              fill="var(--muted-foreground)"
+            >
+              {historyTick
+                ? historyTick(tick)
+                : Number.isInteger(tick)
+                  ? String(tick)
+                  : tick.toFixed(1)}
+            </text>
+          ))}
+        </g>
+
+        {/* X axis labels */}
+        <g data-chart-axis="x">
+          {xTickIndices.map((idx) => (
+            <text
+              key={`${String(data[idx]?.label ?? idx)}-${idx}`}
+              x={xPos(idx)}
+              y={margin.top + plotH + (compact ? 14 : 16)}
+              textAnchor="middle"
+              fontSize={compact ? 10 : 11}
+              fill="var(--muted-foreground)"
+            >
+              {String(data[idx]?.label ?? "")}
+            </text>
+          ))}
+        </g>
+
+        {/* Hover cursor */}
+        {hoverIdx != null ? (
+          isBar ? (
+            <rect
+              x={margin.left + hoverIdx * slotW + 2}
+              y={margin.top}
+              width={Math.max(0, slotW - 4)}
+              height={plotH}
+              rx={6}
+              fill="var(--muted-foreground)"
+              fillOpacity={0.05}
+            />
+          ) : (
+            <line
+              x1={hoverX}
+              x2={hoverX}
+              y1={margin.top}
+              y2={margin.top + plotH}
+              stroke="var(--muted-foreground)"
+              strokeDasharray="2 2"
+              strokeOpacity={0.7}
+              strokeWidth={2}
+            />
+          )
+        ) : null}
+
+        {/* Bars */}
+        {isBar
+          ? (() => {
+              const sCount = isStacked ? 1 : Math.max(1, series.length);
+              const barGap = sCount > 1 ? 2 : 0;
+              const rawBarW = (slotW * 0.72 - barGap * (sCount - 1)) / sCount;
+              const barW = Math.max(3, Math.min(34, rawBarW));
+              const groupW = barW * sCount + barGap * (sCount - 1);
+
+              return series.map((item, sIdx) => (
+                <g key={item.key} data-chart-series-bar={item.key}>
+                  {data.map((row, rIdx) => {
+                    const rawVal = row[item.key];
+                    if (typeof rawVal !== "number" || !Number.isFinite(rawVal)) {
+                      return null;
+                    }
+                    let yTop: number;
+                    let yBot: number;
+                    let x: number;
+                    if (isStacked) {
+                      let below = 0;
+                      for (let prev = 0; prev < sIdx; prev++) {
+                        const prevVal = row[series[prev].key];
+                        if (typeof prevVal === "number" && prevVal > 0) {
+                          below += prevVal;
+                        }
+                      }
+                      yBot = yPos(below);
+                      yTop = yPos(below + Math.max(0, rawVal));
+                      x = xPos(rIdx) - barW / 2;
+                    } else {
+                      const vy = yPos(rawVal);
+                      yTop = Math.min(vy, zeroY);
+                      yBot = Math.max(vy, zeroY);
+                      x = xPos(rIdx) - groupW / 2 + sIdx * (barW + barGap);
+                    }
+                    const h = Math.max(0, yBot - yTop);
+                    if (h <= 0) return null;
+                    const roundTop =
+                      !isStacked || sIdx === series.length - 1;
+                    return (
+                      <path
+                        key={`${item.key}-${rIdx}`}
+                        d={buildRoundedRectPath(
+                          x,
+                          yTop,
+                          barW,
+                          h,
+                          roundTop ? [4, 4, 0, 0] : [0, 0, 0, 0],
+                        )}
+                        fill={chartSeriesColor(item.key)}
+                        fillOpacity={hoverIdx === rIdx ? 0.9 : 0.68}
+                      />
+                    );
+                  })}
+                </g>
+              ));
+            })()
+          : null}
+
+        {/* Area & Line series */}
+        {!isBar
+          ? series.map((item, index) => {
+              const pts = data.map((row, rIdx) => {
+                const v = row[item.key];
+                return typeof v === "number" && Number.isFinite(v)
+                  ? { x: xPos(rIdx), y: yPos(v), idx: rIdx }
+                  : null;
+              });
+              const lineD = buildMonotonePath(pts);
+              const areaD = isArea
+                ? buildAreaPath(pts, margin.top + plotH, true)
+                : "";
+              const activePt = hoverIdx != null ? pts[hoverIdx] : null;
+              const strokeWidth = compact ? 2.25 : index === 0 ? 2.5 : 2;
+              const strokeOpacity = compact ? 0.9 : index === 0 ? 0.92 : 0.76;
+
+              return (
+                <g key={item.key}>
+                  {areaD ? (
+                    <path
+                      d={areaD}
+                      fill={`url(#${areaGradientPrefix}-${item.key})`}
+                    />
+                  ) : null}
+                  {lineD ? (
+                    <path
+                      data-chart-series-line={item.key}
+                      d={lineD}
+                      fill="none"
+                      stroke={chartSeriesColor(item.key)}
+                      strokeWidth={strokeWidth}
+                      strokeOpacity={strokeOpacity}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ) : null}
+                  {activePt ? (
+                    <circle
+                      cx={activePt.x}
+                      cy={activePt.y}
+                      r={5}
+                      fill={chartSeriesColor(item.key)}
+                      stroke="var(--card)"
+                      strokeWidth={2}
+                    />
+                  ) : null}
+                </g>
+              );
+            })
+          : null}
+      </svg>
+
+      {hoveredRow && hoverIdx != null ? (
+        <SvgTooltipPortal
+          x={hoverX}
+          y={margin.top + 4}
+          containerWidth={size.width}
+          containerHeight={heightPx}
+        >
+          <ChartTooltipFrame className="bg-popover shadow-popover backdrop-blur-none">
+            <div className="font-medium text-foreground">
+              {String(hoveredRow.label ?? "")}
+            </div>
+            <div className="grid gap-1">
+              {series.map((item) => {
+                const rawVal = hoveredRow[item.key];
+                if (rawVal == null) return null;
+                const color =
+                  trainingMeasureColor(item.key) || getMetricColor("neutral");
+                return (
+                  <div
+                    key={item.key}
+                    className="flex min-w-40 flex-1 items-center gap-2"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: color }}
+                    />
+                    <span className="text-muted-foreground">{item.label}</span>
+                    <span className="ml-auto pl-3 font-mono font-medium tabular-nums text-foreground">
+                      {formatValue(Number(rawVal), item.unit, swimmingPace)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </ChartTooltipFrame>
+        </SvgTooltipPortal>
+      ) : null}
+    </div>
+  );
+}
+
 export function TrainingVisualizationContent({
   value,
   onOpenMeasure,
@@ -210,40 +603,6 @@ export function TrainingVisualizationContent({
   const historyTick = historyDomain
     ? (number: number) => Number(number.toFixed(2)).toString()
     : undefined;
-  const tooltipFormatter = (
-    raw: unknown,
-    name: unknown,
-    item: { color?: string; dataKey?: string | number },
-    index: number,
-  ) => {
-    const matchedSeries = series.find(
-      (candidate) =>
-        candidate.key === item.dataKey ||
-        candidate.label === name ||
-        candidate.key === name,
-    );
-    const label = matchedSeries?.label ?? String(name);
-    const fallbackKey = matchedSeries?.key ?? series[index]?.key;
-    const color =
-      item.color ??
-      (fallbackKey
-        ? trainingMeasureColor(fallbackKey)
-        : getMetricColor("neutral"));
-
-    return (
-      <div className="flex min-w-40 flex-1 items-center gap-2">
-        <span
-          aria-hidden
-          className="h-2 w-2 shrink-0 rounded-full"
-          style={{ backgroundColor: color }}
-        />
-        <span className="text-muted-foreground">{label}</span>
-        <span className="ml-auto pl-3 font-mono font-medium tabular-nums text-foreground">
-          {formatValue(Number(raw), matchedSeries?.unit ?? "", swimmingPace)}
-        </span>
-      </div>
-    );
-  };
 
   if (value.view === "METRIC_STRIP") {
     return (
@@ -282,230 +641,12 @@ export function TrainingVisualizationContent({
     return <TrainingVisualizationTable value={value} series={series} />;
   }
 
-  const chart = (() => {
-    if (value.view === "BAR" || value.view === "STACKED_BAR") {
-      return (
-        <BarChart
-          accessibilityLayer
-          data={data}
-          margin={{ top: 12, right: 12, left: -8, bottom: 8 }}
-          barCategoryGap="24%"
-        >
-          <CartesianGrid
-            vertical={false}
-            strokeDasharray="3 3"
-            strokeOpacity={0.45}
-            className="stroke-muted"
-          />
-          <XAxis
-            dataKey="label"
-            tickLine={false}
-            axisLine={false}
-            minTickGap={20}
-            tickMargin={8}
-            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-          />
-          <YAxis
-            tickLine={false}
-            axisLine={false}
-            width={38}
-            tickCount={5}
-            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-          />
-          <ChartTooltip
-            cursor={{
-              fill: "var(--muted-foreground)",
-              fillOpacity: 0.05,
-              radius: 6,
-            }}
-            content={
-              <ChartTooltipContent
-                formatter={tooltipFormatter}
-                className="bg-popover shadow-popover backdrop-blur-none"
-              />
-            }
-          />
-          {series.map((item, index) => (
-            <Bar
-              key={item.key}
-              dataKey={item.key}
-              name={item.label}
-              fill={chartSeriesColor(item.key)}
-              fillOpacity={0.68}
-              activeBar={{ fillOpacity: 0.9, strokeWidth: 0 }}
-              isAnimationActive={animateCharts}
-              animationBegin={index * 70}
-              animationDuration={680}
-              animationEasing="ease-out"
-              maxBarSize={34}
-              stackId={value.view === "STACKED_BAR" ? "total" : undefined}
-              radius={
-                value.view === "STACKED_BAR" && index < series.length - 1
-                  ? 0
-                  : [4, 4, 0, 0]
-              }
-            />
-          ))}
-        </BarChart>
-      );
-    }
-    if (value.view === "AREA") {
-      return (
-        <AreaChart
-          accessibilityLayer
-          data={data}
-          margin={{ top: 12, right: 12, left: -8, bottom: 8 }}
-        >
-          <defs>
-            {series.map((item) => (
-              <linearGradient
-                key={item.key}
-                id={`${areaGradientPrefix}-${item.key}`}
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop
-                  offset="5%"
-                  stopColor={chartSeriesColor(item.key)}
-                  stopOpacity={0.2}
-                />
-                <stop
-                  offset="95%"
-                  stopColor={chartSeriesColor(item.key)}
-                  stopOpacity={0}
-                />
-              </linearGradient>
-            ))}
-          </defs>
-          <CartesianGrid
-            vertical={false}
-            strokeDasharray="3 3"
-            strokeOpacity={0.45}
-            className="stroke-muted"
-          />
-          <XAxis
-            dataKey="label"
-            tickLine={false}
-            axisLine={false}
-            minTickGap={20}
-            tickMargin={8}
-            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-          />
-          <YAxis
-            domain={historyDomain}
-            tickFormatter={historyTick}
-            tickLine={false}
-            axisLine={false}
-            width={historyDomain ? 56 : 38}
-            tickCount={5}
-            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-          />
-          <ChartTooltip
-            cursor={{
-              stroke: "var(--muted-foreground)",
-              strokeDasharray: "2 2",
-              strokeOpacity: 0.7,
-              strokeWidth: 2,
-            }}
-            content={
-              <ChartTooltipContent
-                formatter={tooltipFormatter}
-                className="bg-popover shadow-popover backdrop-blur-none"
-              />
-            }
-          />
-          {series.map((item, index) => (
-            <Area
-              key={item.key}
-              type="monotone"
-              dataKey={item.key}
-              name={item.label}
-              stroke={chartSeriesColor(item.key)}
-              fill={`url(#${areaGradientPrefix}-${item.key})`}
-              fillOpacity={1}
-              isAnimationActive={animateCharts}
-              animationBegin={index * 80}
-              animationDuration={880}
-              animationEasing="ease-out"
-              strokeWidth={index === 0 ? 2.5 : 2}
-              strokeOpacity={index === 0 ? 0.92 : 0.76}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              activeDot={{ r: 5, stroke: "var(--card)", strokeWidth: 2 }}
-              connectNulls={false}
-            />
-          ))}
-        </AreaChart>
-      );
-    }
-    return (
-      <LineChart
-        accessibilityLayer
-        data={data}
-        margin={{ top: 12, right: 12, left: -8, bottom: 8 }}
-      >
-        <CartesianGrid
-          vertical={false}
-          strokeDasharray="3 3"
-          strokeOpacity={0.45}
-          className="stroke-muted"
-        />
-        <XAxis
-          dataKey="label"
-          tickLine={false}
-          axisLine={false}
-          minTickGap={20}
-          tickMargin={8}
-          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-        />
-        <YAxis
-          domain={historyDomain}
-          tickFormatter={historyTick}
-          tickLine={false}
-          axisLine={false}
-          width={historyDomain ? 56 : 38}
-          tickCount={5}
-          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-        />
-        <ChartTooltip
-          cursor={{
-            stroke: "var(--muted-foreground)",
-            strokeDasharray: "2 2",
-            strokeOpacity: 0.7,
-            strokeWidth: 2,
-          }}
-          content={
-            <ChartTooltipContent
-              formatter={tooltipFormatter}
-              className="bg-popover shadow-popover backdrop-blur-none"
-            />
-          }
-        />
-        {series.map((item, index) => (
-          <Line
-            key={item.key}
-            type="monotone"
-            dataKey={item.key}
-            name={item.label}
-            stroke={chartSeriesColor(item.key)}
-            strokeWidth={index === 0 ? 2.5 : 2}
-            strokeOpacity={index === 0 ? 0.92 : 0.76}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            dot={false}
-            isAnimationActive={animateCharts}
-            animationBegin={index * 80}
-            animationDuration={880}
-            animationEasing="ease-out"
-            activeDot={{ r: 5, stroke: "var(--card)", strokeWidth: 2 }}
-            connectNulls={false}
-          />
-        ))}
-      </LineChart>
-    );
-  })();
+  const plotVariant: "LINE" | "AREA" | "BAR" | "STACKED_BAR" =
+    value.view === "BAR" ||
+    value.view === "STACKED_BAR" ||
+    value.view === "AREA"
+      ? value.view
+      : "LINE";
 
   return (
     <motion.div
@@ -529,7 +670,7 @@ export function TrainingVisualizationContent({
       ) : null}
       {value.view === "SMALL_MULTIPLES" ? (
         <div className="grid min-w-0 gap-x-6 gap-y-4 md:grid-cols-2">
-          {series.map((item, index) => (
+          {series.map((item) => (
             <div key={item.key} className="pt-2">
               <div className="mb-1 text-xs font-medium text-muted-foreground">
                 {item.label}
@@ -540,74 +681,17 @@ export function TrainingVisualizationContent({
                 aria-label={`${value.title} · ${item.label}`}
                 className="h-[140px] w-full rounded-none bg-transparent dark:bg-transparent"
               >
-                <LineChart
-                  accessibilityLayer
+                <TrainingVisualizationSvgPlot
                   data={data}
-                  margin={{ top: 8, right: 8, left: -14, bottom: 4 }}
-                >
-                  <CartesianGrid
-                    vertical={false}
-                    strokeDasharray="3 3"
-                    strokeOpacity={0.45}
-                    className="stroke-muted"
-                  />
-                  <XAxis
-                    dataKey="label"
-                    tickLine={false}
-                    axisLine={false}
-                    minTickGap={18}
-                    tick={{
-                      fill: "var(--muted-foreground)",
-                      fontSize: 10,
-                    }}
-                  />
-                  <YAxis
-                    domain={historyDomain}
-                    tickFormatter={historyTick}
-                    tickLine={false}
-                    axisLine={false}
-                    width={historyDomain ? 56 : 34}
-                    tickCount={4}
-                    tick={{
-                      fill: "var(--muted-foreground)",
-                      fontSize: 10,
-                    }}
-                  />
-                  <ChartTooltip
-                    cursor={{
-                      stroke: "var(--muted-foreground)",
-                      strokeDasharray: "2 2",
-                      strokeOpacity: 0.7,
-                      strokeWidth: 2,
-                    }}
-                    content={
-                      <ChartTooltipContent
-                        formatter={tooltipFormatter}
-                        className="bg-popover shadow-popover backdrop-blur-none"
-                      />
-                    }
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey={item.key}
-                    stroke={chartSeriesColor(item.key)}
-                    strokeWidth={2.25}
-                    strokeOpacity={0.9}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    dot={false}
-                    isAnimationActive={animateCharts}
-                    animationBegin={index * 70}
-                    animationDuration={760}
-                    animationEasing="ease-out"
-                    activeDot={{
-                      r: 5,
-                      stroke: "var(--card)",
-                      strokeWidth: 2,
-                    }}
-                    connectNulls={false}
-                  />
-                </LineChart>
+                  series={[item]}
+                  variant="LINE"
+                  heightPx={140}
+                  historyDomain={historyDomain}
+                  historyTick={historyTick}
+                  swimmingPace={swimmingPace}
+                  compact
+                  areaGradientPrefix={areaGradientPrefix}
+                />
               </ChartContainer>
             </div>
           ))}
@@ -619,7 +703,16 @@ export function TrainingVisualizationContent({
           aria-label={value.title}
           className="h-[220px] w-full rounded-none bg-transparent dark:bg-transparent"
         >
-          {chart}
+          <TrainingVisualizationSvgPlot
+            data={data}
+            series={series}
+            variant={plotVariant}
+            heightPx={220}
+            historyDomain={historyDomain}
+            historyTick={historyTick}
+            swimmingPace={swimmingPace}
+            areaGradientPrefix={areaGradientPrefix}
+          />
         </ChartContainer>
       )}
       {chartRows.length < value.rows.length ? (

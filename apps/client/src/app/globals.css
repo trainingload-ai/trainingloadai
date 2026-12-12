@@ -353,11 +353,6 @@
     border-left-style: dashed;
   }
 
-  /* Recharts presentation attributes otherwise fall back to dark SVG text. */
-  .recharts-cartesian-axis text {
-    fill: var(--muted-foreground);
-  }
-
   :root {
     --nextra-content-width: 90rem;
 

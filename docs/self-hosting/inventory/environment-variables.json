@@ -1643,7 +1643,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 196
+          "line": 195
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -4440,7 +4440,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/training-visualization-card.tsx",
-          "line": 176
+          "line": 569
         },
         {
           "file": "apps/client/src/app/[locale]/layout.tsx",

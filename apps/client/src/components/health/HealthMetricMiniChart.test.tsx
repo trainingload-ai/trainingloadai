@@ -43,7 +43,7 @@ it("shows the selected daily HRV as a number even when intraday samples exist", 
   );
   expect(screen.getByText("64", { exact: true })).toBeVisible();
   expect(screen.getByText("ms", { exact: true })).toBeVisible();
-  expect(container.querySelector(".recharts-responsive-container")).toBeNull();
+  expect(container.querySelector("[data-health-chart]")).toBeNull();
 });
 
 it("pairs HRV colors with a readable personal-reference state", () => {
@@ -80,4 +80,44 @@ it("pairs HRV colors with a readable personal-reference state", () => {
   expect(screen.getByText(/Below baseline/)).toBeVisible();
   view.rerender(show(80));
   expect(screen.getByText(/Above baseline/)).toBeVisible();
+});
+
+it("renders personal baseline SVG chart with status-tagged points for multi-day HRV", () => {
+  const points = [
+    { date: "2026-12-01", value: 58 },
+    { date: "2026-12-02", value: 64 },
+    { date: "2026-12-03", value: 42 },
+  ];
+  const card: HealthOverviewCard = {
+    key: "hrv",
+    chartKind: "line",
+    latestDate: "2026-12-03",
+    latestValue: 42,
+    latestUnit: "ms",
+    provider: "MANUAL",
+    hrvType: "HRV_RMSSD_MS",
+    points,
+  };
+  const { container } = render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <HealthMetricMiniChart
+        card={card}
+        locale="en"
+        rangeDays="7"
+        currentPoints={points}
+        previousPoints={[]}
+        baseline={{ center: 60, lower: 54, upper: 66, sampleSize: 21 }}
+      />
+    </NextIntlClientProvider>,
+  );
+
+  expect(container.querySelector('[data-health-chart="baseline"]')).not.toBeNull();
+  expect(
+    container.querySelectorAll("[data-health-point-date]").length,
+  ).toBe(3);
+  expect(
+    container.querySelector('[data-health-point-date="2026-12-03"]')?.getAttribute(
+      "data-health-point-status",
+    ),
+  ).toBe("below");
 });

@@ -1,22 +1,19 @@
 "use client";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 
-import { useId } from "react";
-import {
-  Bar,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ReferenceLine,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { useId, useState } from "react";
 import {
   ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
+  ChartTooltipFrame,
   type ChartConfig,
 } from "@/components/ui/chart";
+import {
+  buildLinearPath,
+  buildRoundedRectPath,
+  computeNiceTicks,
+  SvgTooltipPortal,
+  useSvgChartSize,
+} from "@/components/charts/svg/SvgChartPrimitives";
 import { cn } from "@/lib/utils";
 
 export type LoadComparisonChartPoint = {
@@ -52,6 +49,9 @@ export function LoadComparisonChart({
   activityCountLabel?: (count: number) => string;
 }) {
   const patternId = `load-comparison-${useId().replace(/:/g, "")}`;
+  const { ref, size } = useSvgChartSize(480, 176);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
   const config = {
     actual: {
       label: actualLabel,
@@ -68,7 +68,8 @@ export function LoadComparisonChart({
       },
     },
   } satisfies ChartConfig;
-  const selectedPoint = data.find(
+
+  const selectedIndex = data.findIndex(
     (point) => (point.selectionKey ?? point.key) === selectedKey,
   );
   const maxLoad = data.reduce(
@@ -76,6 +77,31 @@ export function LoadComparisonChart({
     0,
   );
   const yAxisWidth = maxLoad >= 1000 ? 44 : compact ? 36 : 38;
+  const { max: yMax, ticks } = computeNiceTicks(0, Math.max(1, maxLoad), 4, true);
+
+  const margin = {
+    top: 12,
+    right: (compact ? 4 : 8) + yAxisWidth,
+    bottom: Math.max(20, xAxisHeight),
+    left: compact ? 0 : 12,
+  };
+  const plotW = Math.max(1, size.width - margin.left - margin.right);
+  const plotH = Math.max(1, size.height - margin.top - margin.bottom);
+  const slotW = plotW / Math.max(1, data.length);
+  const barW = Math.max(4, Math.min(22, slotW * 0.52));
+
+  const xCenter = (index: number) => margin.left + index * slotW + slotW / 2;
+  const yToPx = (val: number) =>
+    margin.top + plotH - (Math.max(0, val) / Math.max(1, yMax)) * plotH;
+
+  const actualLinePath = buildLinearPath(
+    data.map((pt, idx) => ({
+      x: xCenter(idx),
+      y: yToPx(pt.actual),
+    })),
+  );
+
+  const hoveredPoint = hoverIdx != null ? data[hoverIdx] : null;
 
   return (
     <div className="relative">
@@ -85,129 +111,230 @@ export function LoadComparisonChart({
         aria-label={ariaLabel}
         className={cn(
           "aspect-auto h-44 w-full rounded-none bg-transparent tabular-nums dark:bg-transparent",
-          onPointSelect && "[&_.recharts-wrapper]:cursor-pointer",
+          onPointSelect && "cursor-pointer",
           className,
         )}
       >
-        <ComposedChart
-          accessibilityLayer
-          data={data}
-          margin={{
-            top: 12,
-            right: compact ? 4 : 8,
-            bottom: 0,
-            left: compact ? 0 : 12,
-          }}
-          barCategoryGap="39%"
-          maxBarSize={22}
-          onClick={
-            onPointSelect
-              ? (state) => {
-                  const point = state.activePayload?.[0]?.payload as
-                    | LoadComparisonChartPoint
-                    | undefined;
-                  if (point) onPointSelect(point.selectionKey ?? point.key);
-                }
-              : undefined
-          }
+        <div
+          ref={ref}
+          className="relative h-full w-full select-none"
+          onMouseLeave={() => setHoverIdx(null)}
         >
-          <defs>
-            <pattern
-              id={patternId}
-              width="6"
-              height="6"
-              patternUnits="userSpaceOnUse"
-            >
-              <rect
+          <svg
+            aria-hidden="true"
+            width={size.width}
+            height={size.height}
+            viewBox={`0 0 ${size.width} ${size.height}`}
+            className="block h-full w-full overflow-visible"
+          >
+            <defs>
+              <pattern
+                id={patternId}
                 width="6"
                 height="6"
-                fill="var(--color-planned)"
-                fillOpacity={0.1}
+                patternUnits="userSpaceOnUse"
+              >
+                <rect
+                  width="6"
+                  height="6"
+                  fill="var(--color-planned)"
+                  fillOpacity={0.1}
+                />
+                <path
+                  d="M-1 1L1-1 M0 6L6 0 M5 7L7 5"
+                  stroke="var(--color-planned)"
+                  strokeWidth={1.5}
+                  strokeOpacity={0.42}
+                />
+              </pattern>
+            </defs>
+
+            {/* Horizontal grid lines + right Y axis ticks */}
+            {ticks.map((tick) => {
+              const y = yToPx(tick);
+              return (
+                <g key={tick}>
+                  <line
+                    x1={margin.left}
+                    x2={margin.left + plotW}
+                    y1={y}
+                    y2={y}
+                    stroke="var(--chart-grid)"
+                    strokeOpacity={0.45}
+                  />
+                  <text
+                    x={margin.left + plotW + (compact ? 6 : 8)}
+                    y={y + 3}
+                    textAnchor="start"
+                    fontSize={11}
+                    fill="var(--muted-foreground)"
+                  >
+                    {tick}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Selected point vertical reference line */}
+            {selectedIndex >= 0 ? (
+              <line
+                x1={xCenter(selectedIndex)}
+                x2={xCenter(selectedIndex)}
+                y1={margin.top}
+                y2={margin.top + plotH}
+                stroke="var(--color-actual)"
+                strokeDasharray="3 3"
+                strokeOpacity={0.28}
               />
+            ) : null}
+
+            {/* Hover column highlight */}
+            {hoverIdx != null ? (
+              <rect
+                x={margin.left + hoverIdx * slotW + 2}
+                y={margin.top}
+                width={Math.max(0, slotW - 4)}
+                height={plotH}
+                rx={6}
+                fill="var(--muted-foreground)"
+                fillOpacity={0.05}
+              />
+            ) : null}
+
+            {/* Planned bars (hatched pattern) */}
+            {data.map((point, idx) => {
+              const cx = xCenter(idx);
+              const y = yToPx(point.planned);
+              const h = Math.max(0, margin.top + plotH - y);
+              if (h <= 0) return null;
+              return (
+                <path
+                  key={`planned-${point.key}`}
+                  d={buildRoundedRectPath(
+                    cx - barW / 2,
+                    y,
+                    barW,
+                    h,
+                    [2, 2, 0, 0],
+                  )}
+                  fill={`url(#${patternId})`}
+                  stroke="var(--color-planned)"
+                  strokeOpacity={0.24}
+                  strokeWidth={1}
+                />
+              );
+            })}
+
+            {/* Actual line */}
+            {actualLinePath ? (
               <path
-                d="M-1 1L1-1 M0 6L6 0 M5 7L7 5"
-                stroke="var(--color-planned)"
-                strokeWidth={1.5}
-                strokeOpacity={0.42}
+                d={actualLinePath}
+                fill="none"
+                stroke="var(--color-actual)"
+                strokeWidth={2.5}
+                strokeLinejoin="round"
+                strokeLinecap="round"
               />
-            </pattern>
-          </defs>
-          <CartesianGrid vertical={false} strokeOpacity={0.45} />
-          {selectedPoint ? (
-            <ReferenceLine
-              x={selectedPoint.label}
-              stroke="var(--color-actual)"
-              strokeDasharray="3 3"
-              strokeOpacity={0.28}
-            />
+            ) : null}
+
+            {/* Actual dots */}
+            {data.map((point, idx) => {
+              const cx = xCenter(idx);
+              const cy = yToPx(point.actual);
+              const isActive = hoverIdx === idx;
+              return (
+                <circle
+                  key={`dot-${point.key}`}
+                  cx={cx}
+                  cy={cy}
+                  r={isActive ? 5 : 3}
+                  fill="var(--color-actual)"
+                  fillOpacity={isActive ? 1 : 0.4}
+                  stroke={isActive ? "var(--background)" : "none"}
+                  strokeWidth={isActive ? 2 : 0}
+                />
+              );
+            })}
+
+            {/* X axis labels + interactive column overlays */}
+            {data.map((point, idx) => {
+              const cx = xCenter(idx);
+              const slotLeft = margin.left + idx * slotW;
+              return (
+                <g key={`x-${point.key}`}>
+                  <text
+                    x={cx}
+                    y={margin.top + plotH + (compact ? 16 : 18)}
+                    textAnchor="middle"
+                    fontSize={compact ? 12 : 11}
+                    fill="var(--muted-foreground)"
+                  >
+                    {point.label}
+                  </text>
+                  <rect
+                    x={slotLeft}
+                    y={margin.top}
+                    width={slotW}
+                    height={plotH + margin.bottom}
+                    fill="transparent"
+                    onMouseEnter={() => setHoverIdx(idx)}
+                    onClick={
+                      onPointSelect
+                        ? () =>
+                            onPointSelect(point.selectionKey ?? point.key)
+                        : undefined
+                    }
+                  />
+                </g>
+              );
+            })}
+          </svg>
+
+          {hoveredPoint && hoverIdx != null ? (
+            <SvgTooltipPortal
+              x={xCenter(hoverIdx)}
+              y={margin.top + 4}
+              containerWidth={size.width}
+              containerHeight={size.height}
+            >
+              <ChartTooltipFrame>
+                <div className="font-medium text-foreground">
+                  {activityCountLabel && hoveredPoint.activityCount != null
+                    ? `${hoveredPoint.key} · ${activityCountLabel(hoveredPoint.activityCount)}`
+                    : hoveredPoint.key}
+                </div>
+                <div className="grid gap-1">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="flex items-center gap-2 text-muted-foreground">
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 rounded-micro"
+                        style={{ backgroundColor: "var(--color-actual)" }}
+                      />
+                      {actualLabel}
+                    </span>
+                    <span className="font-mono font-medium tabular-nums text-foreground">
+                      {hoveredPoint.actual.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="flex items-center gap-2 text-muted-foreground">
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 rounded-micro opacity-50"
+                        style={{ backgroundColor: "var(--color-planned)" }}
+                      />
+                      {plannedLabel}
+                    </span>
+                    <span className="font-mono font-medium tabular-nums text-foreground">
+                      {hoveredPoint.planned.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              </ChartTooltipFrame>
+            </SvgTooltipPortal>
           ) : null}
-          <XAxis
-            dataKey="label"
-            height={xAxisHeight}
-            axisLine={false}
-            tickLine={false}
-            tickMargin={10}
-            interval={0}
-          />
-          <YAxis
-            orientation="right"
-            width={yAxisWidth}
-            axisLine={false}
-            tickLine={false}
-            tickMargin={compact ? 4 : 8}
-            tickCount={4}
-            allowDecimals={false}
-            domain={[0, "auto"]}
-          />
-          <ChartTooltip
-            itemSorter={(item) => (item.dataKey === "actual" ? 0 : 1)}
-            cursor={{
-              fill: "var(--muted-foreground)",
-              fillOpacity: 0.05,
-              radius: 6,
-            }}
-            content={
-              <ChartTooltipContent
-                labelFormatter={(label, payload) => {
-                  const point = payload?.[0]?.payload as
-                    | LoadComparisonChartPoint
-                    | undefined;
-                  const date = String(point?.key ?? label);
-                  return activityCountLabel && point?.activityCount != null
-                    ? `${date} · ${activityCountLabel(point.activityCount)}`
-                    : date;
-                }}
-              />
-            }
-          />
-          <Bar
-            dataKey="planned"
-            fill={`url(#${patternId})`}
-            stroke="var(--color-planned)"
-            strokeOpacity={0.24}
-            radius={[2, 2, 0, 0]}
-            isAnimationActive={false}
-          />
-          <Line
-            type="linear"
-            dataKey="actual"
-            stroke="var(--color-actual)"
-            strokeWidth={2.5}
-            dot={{
-              r: 3,
-              fill: "var(--color-actual)",
-              fillOpacity: 0.4,
-              strokeWidth: 0,
-            }}
-            activeDot={{
-              r: 5,
-              fill: "var(--color-actual)",
-              stroke: "var(--background)",
-              strokeWidth: 2,
-            }}
-            isAnimationActive={false}
-          />
-        </ComposedChart>
+        </div>
       </ChartContainer>
 
       {onPointSelect ? (
