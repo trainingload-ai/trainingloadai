@@ -122,6 +122,12 @@ export const llmProductPages: LlmToolPage[] = [
       "Load-based cycling training plan hub for gran fondo and century goals. Official week-by-day templates are running-only; this page is a 12–16 week framework plus FTP, TSS, and confirmable AI—not a fake bike template export.",
   },
   {
+    title: "24-Week Ironman Training Plan (140.6 Schedule & CTL)",
+    path: "/ironman-training-plan",
+    description:
+      "Structured 24-week full-distance Ironman (140.6) training plan with interactive race-day countdown scheduler, 3 weekly volume tiers (8–12h, 12–16h, 16–20h), Base/Build/Peak/Taper CTL and TSS targets, peak week schedule, and bike/run pacing and nutrition anchors.",
+  },
+  {
     title: "IRONMAN 70.3 Training Plan",
     path: "/ironman-70-3-training-plan",
     description:

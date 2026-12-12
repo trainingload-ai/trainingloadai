@@ -463,6 +463,34 @@
       ]
     },
     {
+      "host": "app.trainingload.ai",
+      "url": "https://app.trainingload.ai/en/plans/create?source=ironman-training-plan&sport=triathlon&placement=footer",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/ironman-training-plan/page.tsx",
+          "line": 562
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "app.trainingload.ai",
+      "url": "https://app.trainingload.ai/en/plans/create?source=ironman-training-plan&sport=triathlon&tier=${encodeURIComponent(state.tier",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/ironman-training-plan/client.tsx",
+          "line": 184
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "app.trainingload.ai${resolvedlocale",
       "url": "https://app.trainingload.ai${resolvedLocale",
       "references": [
@@ -3489,6 +3517,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-70-3-training-plan/page.tsx",
           "line": 14
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/ironman-training-plan/page.tsx",
+          "line": 46
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-curve-calculator/page.tsx",

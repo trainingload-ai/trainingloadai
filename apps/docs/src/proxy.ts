@@ -161,6 +161,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/docs/guide/chatgpt-and-claude-alternative-for-training-load" &&
         pathname !== "/age-grading-calculator" &&
         pathname !== "/watts-per-kg-calculator" &&
+        pathname !== "/ironman-training-plan" &&
         pathname !== "/blog/how-many-miles-is-10000-steps" &&
         pathname !== "/blog/how-many-steps-in-a-mile" &&
         pathname !== "/blog/what-to-eat-before-running" &&

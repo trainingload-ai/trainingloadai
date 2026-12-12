@@ -256,14 +256,14 @@ describe("/watts-per-kg-calculator page, SEO, i18n, style, and ecosystem guardra
     expect(clientSource).toContain("urlReady");
     expect(clientSource).toContain("window.history.state");
 
-    // Verify every internal link target exists on disk and /ironman-training-plan is deferred
+    // Verify every internal link target exists on disk including /ironman-training-plan
     const hrefs = new Set<string>(copy.page.related.items.map((i) => i.href));
     for (const match of `${pageSource}\n${clientSource}`.matchAll(
       /href="(\/[a-z0-9/-]+)"/g,
     )) {
       hrefs.add(match[1]);
     }
-    expect(hrefs.has("/ironman-training-plan")).toBe(false);
+    expect(hrefs.has("/ironman-training-plan")).toBe(true);
     expect(hrefs.has("/ftp-calculator")).toBe(true);
     expect(hrefs.has("/power-zones-calculator")).toBe(true);
     expect(hrefs.has("/critical-power-calculator")).toBe(true);
