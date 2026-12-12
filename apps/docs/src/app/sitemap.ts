@@ -182,6 +182,7 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/pace-charts/marathon" ||
     pathname === "/pace-charts/marathon/3-00" ||
     pathname === "/pace-charts/marathon/3-30" ||
+    pathname === "/pace-charts/marathon/3-45" ||
     pathname === "/pace-charts/marathon/4-00" ||
     pathname === "/running-times/1-mile" ||
     pathname === "/running-times/5k" ||
@@ -257,6 +258,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/pace-charts/half-marathon": "2026-12-04",
   "/pace-charts/half-marathon/2-00": "2026-12-09",
   "/pace-charts/marathon": "2026-12-04",
+  "/pace-charts/marathon/3-45": "2026-12-12",
   "/fit-to-csv": "2026-12-09",
   "/combine-fit-files": "2026-12-09",
   "/combine-gpx-files": "2026-12-12",

@@ -9,7 +9,7 @@ import {
   type SplitRow,
 } from "./running-pace.ts";
 
-export type MarathonTargetSlug = "3-00" | "3-30" | "4-00";
+export type MarathonTargetSlug = "3-00" | "3-30" | "3-45" | "4-00";
 
 export type MarathonPacingStrategy = "even" | "negative" | "buffer";
 
@@ -241,7 +241,18 @@ export const MARATHON_TARGET_CONFIGS: Record<
     vdotApprox: 44.7,
     quickChartPng: "/images/charts/3-30-marathon-pace-chart-quick.png",
     ogImage: "/og/3-30-marathon-pace-chart.png",
-    siblingSlugs: ["3-00", "4-00"],
+    siblingSlugs: ["3-00", "3-45"],
+  },
+  "3-45": {
+    slug: "3-45",
+    targetSeconds: 13500, // 3:45:00
+    bufferSeconds: 13460, // 3:44:20 (5:19/km safe buffer)
+    negativeFirstHalfSec: 6810, // 1:53:30 (5:23/km) -> second half 1:51:20 (5:17/km)
+    negativeTargetSeconds: 13490, // 3:44:50 sub-3:45 finish
+    vdotApprox: 41.1,
+    quickChartPng: "/images/charts/3-45-marathon-pace-chart-quick.png",
+    ogImage: "/og/3-45-marathon-pace-chart.png",
+    siblingSlugs: ["3-30", "4-00"],
   },
   "4-00": {
     slug: "4-00",
@@ -252,7 +263,7 @@ export const MARATHON_TARGET_CONFIGS: Record<
     vdotApprox: 38.0,
     quickChartPng: "/images/charts/4-hour-marathon-pace-chart-quick.png",
     ogImage: "/og/4-hour-marathon-pace-chart.png",
-    siblingSlugs: ["3-30"],
+    siblingSlugs: ["3-45"],
   },
 };
 

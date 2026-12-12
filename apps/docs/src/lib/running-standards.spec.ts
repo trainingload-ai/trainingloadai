@@ -855,7 +855,7 @@ describe("running-standards math engine", () => {
         paceKm: "5:20",
         paceMi: "8:35",
         vdot: 41,
-        splitsHref: "/pace-charts/marathon",
+        splitsHref: "/pace-charts/marathon/3-45",
       },
       {
         id: "sub330",

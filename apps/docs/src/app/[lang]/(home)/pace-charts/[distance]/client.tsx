@@ -20,11 +20,14 @@ import {
   type DistanceUnit,
 } from "@/lib/running-pace";
 import type { PaceChartRow, PaceChartSlug } from "@/lib/pace-charts";
+import { isEnglishOnlyIndexedPath } from "@/lib/locale-url";
+import { getTargetPageHrefForParentRow } from "@/lib/race-target-paces";
 import styles from "../pace-charts.module.css";
 
 type UnitMode = "both" | "km" | "mi";
 
 export function RacePaceChartClient({
+  lang = "en",
   slug,
   raceTitle,
   distanceKm,
@@ -36,6 +39,7 @@ export function RacePaceChartClient({
   defaultCustomHours,
   defaultCustomMinutes,
 }: {
+  lang?: string;
   slug: PaceChartSlug;
   raceTitle: string;
   distanceKm: number;
@@ -354,16 +358,16 @@ export function RacePaceChartClient({
           <tbody>
             {rows.map((row) => {
               const isOpen = expandedId === row.id;
+              const candidateTargetHref = getTargetPageHrefForParentRow(
+                slug,
+                row.timeSec,
+              );
               const targetPageHref =
-                slug === "marathon" && row.timeSec === 180 * 60
-                  ? "/pace-charts/marathon/3-00"
-                  : slug === "marathon" && row.timeSec === 210 * 60
-                    ? "/pace-charts/marathon/3-30"
-                    : slug === "marathon" && row.timeSec === 240 * 60
-                      ? "/pace-charts/marathon/4-00"
-                      : slug === "half-marathon" && row.timeSec === 120 * 60
-                        ? "/pace-charts/half-marathon/2-00"
-                        : null;
+                candidateTargetHref &&
+                (!isEnglishOnlyIndexedPath(candidateTargetHref) ||
+                  lang === "en")
+                  ? candidateTargetHref
+                  : null;
               const rawSplits = isOpen
                 ? buildSplitChart({
                     distanceKm,
