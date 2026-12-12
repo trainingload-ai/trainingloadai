@@ -192,6 +192,7 @@ describe("/running-times/marathon page & SEO contract", () => {
       expect(html).toContain(`data-milestone-row="${id}"`);
     }
     expect(html).toContain('href="/pace-charts/marathon/4-00"');
+    expect(html).toContain('href="/pace-charts/marathon/3-45"');
     expect(html).toContain('href="/pace-charts/marathon/3-30"');
     expect(html).toContain('href="/pace-charts/marathon/3-00"');
     expect(html).toContain('href="/pace-charts/marathon"');
@@ -231,14 +232,12 @@ describe("/running-times/marathon page & SEO contract", () => {
     ]);
   });
 
-  it("verifies zero broken internal links, zero deferred links, and zero hardcoded prose in TS/TSX", () => {
-    for (const deferred of ["/pace-charts/marathon/3-45"]) {
-      expect(pageSource).not.toContain(deferred);
-      expect(componentSource).not.toContain(deferred);
-      expect(dataSource).not.toContain(deferred);
-      expect(JSON.stringify(copy)).not.toContain(deferred);
-    }
-
+  it("verifies zero broken internal links and zero hardcoded prose in TS/TSX", () => {
+    expect(
+      copy.related.items.some(
+        (item) => item.href === "/pace-charts/marathon/3-45",
+      ),
+    ).toBe(true);
     expect(
       copy.related.items.some(
         (item) => item.href === "/running-times/half-marathon",

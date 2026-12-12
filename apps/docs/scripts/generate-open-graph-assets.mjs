@@ -403,6 +403,17 @@ const assets = {
     preview: "pace",
     tabs: ["EVEN", "NEG SPLIT", "BAND"],
   },
+  "3-45-marathon-pace-chart": {
+    kicker: "MARATHON GOAL",
+    title: ["3:45 Marathon", "Pace Chart"],
+    description: "3:45:00 exact mile & km splits, VDOT & wristband",
+    screenTitle: "3:45 marathon splits",
+    metric: "8:34.9",
+    unit: "/MILE",
+    detail: "5:19.9 /km · Half 1:52:30 · VDOT ~41.1",
+    preview: "pace",
+    tabs: ["EVEN", "NEG SPLIT", "BAND"],
+  },
   "4-hour-marathon-pace-chart": {
     kicker: "MARATHON GOAL",
     title: ["4-Hour Marathon", "Pace Chart"],

@@ -190,6 +190,22 @@ describe("sitemap", () => {
       }
     }
 
+    const marathon345 = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/pace-charts/marathon/3-45",
+    );
+    expect(marathon345).toBeDefined();
+    expect(marathon345?.priority).toBe(0.8);
+    expect(marathon345?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/marathon/3-45",
+      "x-default": "https://www.trainingload.ai/pace-charts/marathon/3-45",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/pace-charts/marathon/3-45"),
+      ),
+    ).toBe(false);
+
     const marathon4h = entries.find(
       (entry) =>
         entry.url === "https://www.trainingload.ai/pace-charts/marathon/4-00",

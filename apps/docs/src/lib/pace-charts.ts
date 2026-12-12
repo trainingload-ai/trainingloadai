@@ -480,6 +480,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       [180 * 60]: "Sub-3 · BQ",
       [195 * 60]: "3:15 · BQ",
       [210 * 60]: "3:30 · BQ",
+      [225 * 60]: "3:45",
       [240 * 60]: "Sub-4",
       [270 * 60]: "4:30",
       [300 * 60]: "Sub-5",

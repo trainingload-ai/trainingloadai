@@ -17475,6 +17475,121 @@
         ],
         "siblingLabels": {
           "3-00": "← Sub-3 Marathon Pace Chart",
+          "3-45": "3:45 Marathon Pace Chart →"
+        }
+      },
+      "3-45": {
+        "shortLabel": "3:45 Marathon",
+        "breadcrumbLabel": "3:45 Marathon",
+        "roundingNoteTitle": "Run 5:19/km or 8:34/mile for a sub-3:45 safety cushion",
+        "roundingNoteBody": "A 3:45:00 marathon averages 8:34.9/mile (5:19.9/km), leaving almost zero margin for GPS drift, crowded start corrals, or water stops. Holding 5:19/km finishes in 3:44:20 (40-second cushion), and holding 8:34/mile brings you home in 3:44:36 (24-second cushion).",
+        "metadata": {
+          "title": "3:45 Marathon Pace Chart — 8:35/mi & 5:20/km Splits & Band",
+          "description": "Run a 3:45 marathon at 8:35/mile or 5:20/km (5:19/km for a sub-3:45 cushion). View full mile & km splits, negative split strategy, VDOT paces & printable band.",
+          "keywords": [
+            "3:45 marathon pace",
+            "3 45 marathon pace",
+            "sub 3:45 marathon pace",
+            "3 hour 45 minute marathon pace",
+            "3:45 marathon splits",
+            "3:45 marathon pace per mile"
+          ]
+        },
+        "h1": "3:45 Marathon Pace Chart (Mile & KM Splits)",
+        "subtitle": "Exact mile and kilometer splits for a 3:45:00 and sub-3:45 marathon (8:34.9/mi · 5:19.9/km), including even pacing, a 1:53:30 / 1:51:20 negative split plan (3:44:50), a 5:19/km GPS buffer (3:44:20), VDOT ~41.1 training paces, and a printable race wristband.",
+        "benchmarks": [
+          {
+            "distance": "5K",
+            "targetRange": "23:30 – 24:00",
+            "note": "Speed reserve benchmark (~4:45/km or 7:38/mi)"
+          },
+          {
+            "distance": "10K",
+            "targetRange": "48:45 – 49:30",
+            "note": "Aerobic threshold indicator (~4:55/km or 7:55/mi)"
+          },
+          {
+            "distance": "Half Marathon",
+            "targetRange": "1:46:30 – 1:48:30",
+            "note": "Strongest 3:45 predictor alongside steady long runs"
+          }
+        ],
+        "trainingPaces": [
+          {
+            "zone": "Easy / Recovery",
+            "pacePerMile": "9:38 – 10:20 /mi",
+            "pacePerKm": "5:59 – 6:25 /km",
+            "purpose": "Build aerobic durability and recover between key sessions"
+          },
+          {
+            "zone": "Marathon Pace (MP)",
+            "pacePerMile": "8:34 – 8:35 /mi",
+            "pacePerKm": "5:19 – 5:20 /km",
+            "purpose": "Lock in 3:45 rhythm and rehearse race-day fueling"
+          },
+          {
+            "zone": "Lactate Threshold (T)",
+            "pacePerMile": "8:01 – 8:11 /mi",
+            "pacePerKm": "4:59 – 5:05 /km",
+            "purpose": "20–35 minute tempo blocks and cruise intervals"
+          },
+          {
+            "zone": "VO2max Intervals (I)",
+            "pacePerMile": "7:15 – 7:31 /mi",
+            "pacePerKm": "4:30 – 4:40 /km",
+            "purpose": "800m–1000m repeats to lift aerobic ceiling and economy"
+          }
+        ],
+        "tips": [
+          {
+            "title": "Stay patient through the opening 5K",
+            "body": "Start near 8:40–8:45/mi (5:23–5:26/km) for the first 3 miles while crowds thin out. Crossing halfway in 1:53:30 (5:23/km) sets up a smooth 1:51:20 (5:17/km) negative split for a 3:44:50 finish."
+          },
+          {
+            "title": "Memorize the key even-split checkpoints",
+            "body": "On even 3:45:00 splits, pass 5K in 26:40, 10K in 53:19, 15K in 1:19:59, Halfway (21.1K) in 1:52:30, 30K in 2:39:58, 35K in 3:06:38, and 40K in 3:33:18. Print the 3:45 wristband above to skip mental math after mile 20."
+          },
+          {
+            "title": "Fuel steadily before kilometer 30",
+            "body": "Take your first gel around 25–30 minutes and aim for 60 g of carbohydrates per hour with water at aid stations. Pair your race-day gels with a tested high-carb pre-race meal.",
+            "link": {
+              "label": "Read our pre-run fueling & carb guide",
+              "href": "/blog/what-to-eat-before-running"
+            }
+          }
+        ],
+        "faqs": [
+          {
+            "question": "What pace is a 3:45 marathon?",
+            "answer": "A 3:45:00 marathon requires an average pace of 8:34.9 per mile (8:35/mi) or 5:19.9 per kilometer (5:20/km), equal to 6.99 mph or 11.25 km/h. On even splits, you cross 5K in 26:40, 10K in 53:19, 15K in 1:19:59, halfway in 1:52:30, 30K in 2:39:58, 35K in 3:06:38, and 40K in 3:33:18."
+          },
+          {
+            "question": "What pace should I hold for a sub-3:45 marathon cushion?",
+            "answer": "For a sub-3:45 marathon cushion, hold 5:19/km to finish in 3:44:20 (40-second buffer) or 8:34/mile to finish in 3:44:36 (24-second buffer). That margin absorbs GPS drift, wide turns, and brief aid-station slowdowns."
+          },
+          {
+            "question": "Should I run even splits or a negative split for a 3:45 marathon?",
+            "answer": "A controlled negative split—running the first half in 1:53:30 (5:23/km) and closing the second half in 1:51:20 (5:17/km) for a 3:44:50 finish—protects glycogen early and helps you stay strong through the final 10K."
+          },
+          {
+            "question": "What 5K, 10K, and half marathon times do I need for a 3:45 marathon?",
+            "answer": "A 3:45:00 marathon aligns with roughly VDOT 41.1, which corresponds to a 23:30–24:00 5K, a 48:45–49:30 10K, or a 1:46:30–1:48:30 half marathon alongside consistent weekly mileage and 18–20 mile long runs.",
+            "link": {
+              "label": "Calculate exact VDOT ~41.1 training paces",
+              "href": "/vdot-calculator"
+            }
+          },
+          {
+            "question": "How does a 3:45 marathon compare to average marathon times?",
+            "answer": "A 3:45 marathon is roughly 35–45 minutes faster than global mass-race averages and sits right beside trained-runner intermediate men's and advanced women's standards. Most runners reach it through a 16- to 18-week build.",
+            "link": {
+              "label": "Compare marathon time standards by age & gender",
+              "href": "/running-times/marathon"
+            }
+          }
+        ],
+        "siblingLabels": {
+          "3-30": "← 3:30 Marathon Pace Chart",
           "4-00": "4-Hour Marathon Pace Chart →"
         }
       },
@@ -17589,7 +17704,7 @@
           }
         ],
         "siblingLabels": {
-          "3-30": "← 3:30 Marathon Pace Chart"
+          "3-45": "← 3:45 Marathon Pace Chart"
         }
       }
     }
@@ -20470,7 +20585,7 @@
             "sub345": {
               "label": "Sub-3:45:00",
               "level": "Right beside adult male Intermediate (3:42:39) and adult female Advanced (3:43:39).",
-              "linkLabel": "Marathon Pace Chart"
+              "linkLabel": "3:45 Splits & Band"
             },
             "sub330": {
               "label": "Sub-3:30:00",
@@ -20530,6 +20645,10 @@
             {
               "href": "/pace-charts/marathon/4-00",
               "label": "4-Hour Marathon Pace Chart — Exact 9:09/mi & 5:41/km Splits"
+            },
+            {
+              "href": "/pace-charts/marathon/3-45",
+              "label": "3:45 Marathon Pace Chart — Exact 8:35/mi & 5:20/km Splits"
             },
             {
               "href": "/pace-charts/marathon/3-30",
