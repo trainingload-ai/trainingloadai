@@ -22212,7 +22212,8 @@
           },
           "TRUNCATED_TAIL": {
             "label": "Truncated File Tail",
-            "explanation": "File ended early before its declared payload length ({actualBytes} of {declaredBytes} bytes present). Rescued all complete records prior to EOF."
+            "explanation": "File ended early before its declared payload length ({actualBytes} of {declaredBytes} bytes present). Rescued all complete records prior to EOF.",
+            "unclosedExplanation": "FIT header dataSize was left 0 (unclosed after an abrupt shutdown or battery loss). Rescued all complete records from {actualBytes} available bytes."
           },
           "MISSING_SESSION_SUMMARY": {
             "label": "Missing Session Summary",

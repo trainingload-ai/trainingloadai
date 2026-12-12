@@ -188,6 +188,65 @@ describe("FitFileRepairClient interaction", () => {
     expect(container.textContent).toContain("my-sunday-ride-repaired.fit");
   });
 
+  it("runs repairParsedFit once per load/toggle/upload and renders unclosed header truncation copy when dataSize === 0", async () => {
+    const fitRepairMod = await import("@/lib/fit-repair");
+    const repairSpy = vi.spyOn(fitRepairMod, "repairParsedFit");
+
+    await act(async () => {
+      buttonByText("Load Sample Corrupt .FIT").click();
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    });
+    expect(repairSpy).toHaveBeenCalledTimes(1);
+
+    const sensorCheckbox = container.querySelector<HTMLInputElement>(
+      "#opt-strip-sensor-spikes",
+    )!;
+    await act(async () => {
+      sensorCheckbox.click();
+    });
+    expect(repairSpy).toHaveBeenCalledTimes(2);
+
+    // Build an unclosed battery-death FIT file (header dataSize === 0)
+    const rawClean = new Uint8Array(makeCleanFitBuffer(10));
+    const unclosed = rawClean.slice(0, rawClean.length - 10);
+    new DataView(
+      unclosed.buffer,
+      unclosed.byteOffset,
+      unclosed.byteLength,
+    ).setUint32(4, 0, true);
+    const unclosedBuffer = new ArrayBuffer(unclosed.byteLength);
+    new Uint8Array(unclosedBuffer).set(unclosed);
+
+    const deadBatteryFile = new File([unclosedBuffer], "battery-death.fit", {
+      type: "application/octet-stream",
+    });
+    Object.defineProperty(deadBatteryFile, "arrayBuffer", {
+      value: async () => unclosedBuffer,
+    });
+
+    const fileInput = container.querySelector<HTMLInputElement>(
+      "#fit-repair-file-input",
+    )!;
+    Object.defineProperty(fileInput, "files", {
+      configurable: true,
+      value: [deadBatteryFile],
+    });
+
+    await act(async () => {
+      fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    });
+
+    expect(repairSpy).toHaveBeenCalledTimes(3);
+    expect(container.textContent).toContain("FIT header dataSize was left 0");
+    expect(container.textContent).toContain(
+      `${unclosedBuffer.byteLength.toLocaleString()} available bytes`,
+    );
+    expect(container.textContent).not.toContain("of 16 bytes present");
+
+    repairSpy.mockRestore();
+  });
+
   it("triggers binary download with -repaired.fit filename", async () => {
     const createObjectURL = vi.fn(() => "blob:mock-fit");
     const revokeObjectURL = vi.fn();

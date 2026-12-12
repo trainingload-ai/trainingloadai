@@ -32,6 +32,7 @@ export const FIT_EPOCH_MS = Date.UTC(1989, 11, 31, 0, 0, 0);
 export const FUTURE_TIMESTAMP_TOLERANCE_MS = 24 * 60 * 60 * 1000;
 export const GPS_SPIKE_DISTANCE_METERS = 500;
 export const GPS_SPIKE_SPEED_MPS = 100;
+const GPS_LONG_JUMP_MAX_SPEED_MPS = 35;
 export const MAX_VALID_HEART_RATE_BPM = 240;
 export const MAX_VALID_POWER_WATTS = 2500;
 
@@ -71,6 +72,7 @@ export type FitDiagnosticIssue = {
     powerSpikes?: number;
     declaredBytes?: number;
     actualBytes?: number;
+    unclosedHeader?: boolean;
     pre2000Count?: number;
     futureCount?: number;
     retrogradeCount?: number;
@@ -352,6 +354,134 @@ function isPlausibleCoordinate(latSemi: number, lonSemi: number): boolean {
   if (Math.abs(latDeg) > 90 || Math.abs(lonDeg) > 180) return false;
   if (latSemi === 0 && lonSemi === 0) return false;
   return true;
+}
+
+type GpsPointSample = {
+  recordIndex: number;
+  lat: number;
+  lon: number;
+  timestampMs: number;
+};
+
+function isSuspiciousGpsTransition(
+  from: GpsPointSample,
+  to: GpsPointSample,
+): boolean {
+  const jumpMeters = haversineMeters(from.lat, from.lon, to.lat, to.lon);
+  const dtSec = Math.max(1, Math.abs(to.timestampMs - from.timestampMs) / 1000);
+  const impliedSpeed = jumpMeters / dtSec;
+  if (impliedSpeed > GPS_SPIKE_SPEED_MPS) {
+    return true;
+  }
+  return (
+    jumpMeters > GPS_SPIKE_DISTANCE_METERS &&
+    impliedSpeed > GPS_LONG_JUMP_MAX_SPEED_MPS
+  );
+}
+
+function isCoherentGpsTransition(
+  from: GpsPointSample,
+  to: GpsPointSample,
+): boolean {
+  return !isSuspiciousGpsTransition(from, to);
+}
+
+function detectGpsSpikeRecordIndices(records: CleanRecord[]): Set<number> {
+  const spikeIndices = new Set<number>();
+  const plausible: GpsPointSample[] = [];
+
+  for (let i = 0; i < records.length; i += 1) {
+    const rec = records[i];
+    if (rec.positionLat == null || rec.positionLong == null) continue;
+    if (!isPlausibleCoordinate(rec.positionLat, rec.positionLong)) {
+      spikeIndices.add(i);
+      continue;
+    }
+    plausible.push({
+      recordIndex: i,
+      lat: rec.positionLat,
+      lon: rec.positionLong,
+      timestampMs: rec.timestampMs,
+    });
+  }
+
+  if (plausible.length < 2) {
+    return spikeIndices;
+  }
+
+  // Initial anchor selection with lookahead to strip cold-start drifted first point(s)
+  let anchorIdx = 0;
+  while (anchorIdx + 1 < plausible.length) {
+    const curr = plausible[anchorIdx];
+    const next1 = plausible[anchorIdx + 1];
+    if (isCoherentGpsTransition(curr, next1)) {
+      break;
+    }
+    const next2 = plausible[anchorIdx + 2];
+    if (!next2) {
+      break;
+    }
+    if (isCoherentGpsTransition(curr, next2)) {
+      break;
+    }
+    if (isCoherentGpsTransition(next1, next2)) {
+      spikeIndices.add(curr.recordIndex);
+      anchorIdx += 1;
+      break;
+    }
+    spikeIndices.add(curr.recordIndex);
+    anchorIdx += 1;
+  }
+
+  let anchor = plausible[anchorIdx];
+
+  for (let i = anchorIdx + 1; i < plausible.length; i += 1) {
+    const curr = plausible[i];
+    if (isCoherentGpsTransition(anchor, curr)) {
+      anchor = curr;
+      continue;
+    }
+
+    const next1 = plausible[i + 1];
+    const next2 = plausible[i + 2];
+
+    // Isolated excursion: next point returns near the current anchor
+    if (next1 && isCoherentGpsTransition(anchor, next1)) {
+      spikeIndices.add(curr.recordIndex);
+      continue;
+    }
+
+    // Subsequent point stays coherent with the candidate position
+    if (next1 && isCoherentGpsTransition(curr, next1)) {
+      // Guard against a 2-point excursion returning to anchor at next2
+      if (
+        next2 &&
+        isCoherentGpsTransition(anchor, next2) &&
+        !isCoherentGpsTransition(next1, next2)
+      ) {
+        spikeIndices.add(curr.recordIndex);
+        continue;
+      }
+      // Track legitimately relocated (pause/tunnel/drift recovery): re-anchor
+      anchor = curr;
+      continue;
+    }
+
+    // Candidate is confirmed by next2 even if next1 is itself an isolated spike
+    if (
+      next2 &&
+      isCoherentGpsTransition(curr, next2) &&
+      !isCoherentGpsTransition(anchor, next2)
+    ) {
+      anchor = curr;
+      continue;
+    }
+
+    // Unsupported isolated spike (including single-point tail spike)
+    spikeIndices.add(curr.recordIndex);
+  }
+
+  return spikeIndices;
 }
 
 function hasFitHeaderSignature(bytes: Uint8Array): boolean {
@@ -1198,53 +1328,24 @@ export function repairParsedFit(
   }
 
   // Step 2: Detect and optionally clean GPS teleport spikes and HR/Power sensor spikes
-  let detectedGpsSpikes = 0;
+  const gpsSpikeRecordIndices = detectGpsSpikeRecordIndices(stage1Records);
+  const detectedGpsSpikes = gpsSpikeRecordIndices.size;
   let cleanedGpsSpikes = 0;
   let detectedHrSpikes = 0;
   let detectedPowerSpikes = 0;
   let cleanedHrSpikes = 0;
   let cleanedPowerSpikes = 0;
 
-  let lastValidLat: number | null = null;
-  let lastValidLon: number | null = null;
-  let lastValidGpsTs: number | null = null;
   let runningMaxDistance = 0;
 
-  const cleanedRecords: CleanRecord[] = stage1Records.map((record) => {
+  const cleanedRecords: CleanRecord[] = stage1Records.map((record, index) => {
     const next: CleanRecord = { ...record };
 
-    // GPS spike check
-    if (next.positionLat != null && next.positionLong != null) {
-      let isSpike = !isPlausibleCoordinate(next.positionLat, next.positionLong);
-      if (!isSpike && lastValidLat != null && lastValidLon != null && lastValidGpsTs != null) {
-        const jumpMeters = haversineMeters(
-          lastValidLat,
-          lastValidLon,
-          next.positionLat,
-          next.positionLong,
-        );
-        const dtSec = Math.max(0.001, (next.timestampMs - lastValidGpsTs) / 1000);
-        const impliedSpeed = jumpMeters / dtSec;
-        if (
-          jumpMeters > GPS_SPIKE_DISTANCE_METERS ||
-          impliedSpeed > GPS_SPIKE_SPEED_MPS
-        ) {
-          isSpike = true;
-        }
-      }
-
-      if (isSpike) {
-        detectedGpsSpikes += 1;
-        if (options.removeGpsSpikes) {
-          delete next.positionLat;
-          delete next.positionLong;
-          cleanedGpsSpikes += 1;
-        }
-      } else {
-        lastValidLat = next.positionLat;
-        lastValidLon = next.positionLong;
-        lastValidGpsTs = next.timestampMs;
-      }
+    // GPS spike check (using lookahead-verified spike indices)
+    if (gpsSpikeRecordIndices.has(index) && options.removeGpsSpikes) {
+      delete next.positionLat;
+      delete next.positionLong;
+      cleanedGpsSpikes += 1;
     }
 
     // Sensor spikes check (HR > 240 bpm or Power > 2500 W)
@@ -1646,14 +1747,18 @@ export function repairParsedFit(
     });
   }
   if (parsed.isTruncated) {
+    const unclosedHeader = parsed.declaredDataSize === 0;
     issues.push({
       code: "TRUNCATED_TAIL",
       severity: "critical",
       count: 1,
       fixed: verification.integrityPassed,
       details: {
-        declaredBytes: parsed.headerSize + parsed.declaredDataSize + 2,
+        declaredBytes: unclosedHeader
+          ? 0
+          : parsed.headerSize + parsed.declaredDataSize + 2,
         actualBytes: parsed.fileSize,
+        ...(unclosedHeader ? { unclosedHeader: true } : {}),
       },
     });
   }

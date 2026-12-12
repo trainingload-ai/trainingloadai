@@ -258,13 +258,15 @@ function HeroBudgetCard({
 export function PublicReviewClient({
   lang,
   newUserGift,
+  relatedToolsTitle,
 }: {
   lang: string;
   newUserGift: { days: number; credits: string };
+  relatedToolsTitle?: string;
 }) {
   const t = useTranslations("freeAiWorkoutReview");
   const tRepairHub = useTranslations("fitFileRepair.hub");
-  const tRepairRelated = useTranslations("fitFileRepair.page");
+  const tRepairRelated = useTranslations("fitFileRepair.page.related");
   const copy = {
     badge: t("badge"),
     title: t("title"),
@@ -989,9 +991,9 @@ export function PublicReviewClient({
             </ToolFaqList>
           </section>
 
-          {lang === "en" ? (
+          {lang === "en" && relatedToolsTitle ? (
             <ToolRelatedLinks
-              title={tRepairRelated("relatedTitle")}
+              title={relatedToolsTitle}
               links={[
                 {
                   href: "/fit-file-repair",
@@ -999,15 +1001,15 @@ export function PublicReviewClient({
                 },
                 {
                   href: "/combine-fit-files",
-                  label: tRepairRelated("related.combineFitFiles"),
+                  label: tRepairRelated("combineFitFiles"),
                 },
                 {
                   href: "/fit-to-csv",
-                  label: tRepairRelated("related.fitToCsv"),
+                  label: tRepairRelated("fitToCsv"),
                 },
                 {
                   href: "/fit-file-viewer",
-                  label: tRepairRelated("related.fitFileViewer"),
+                  label: tRepairRelated("fitFileViewer"),
                 },
               ]}
             />

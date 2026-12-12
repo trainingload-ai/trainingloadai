@@ -269,6 +269,14 @@ describe("fit-repair engine", () => {
         "MISSING_ACTIVITY_SUMMARY",
       ]),
     );
+    const truncatedIssue = result.summary.issues.find(
+      (i) => i.code === "TRUNCATED_TAIL",
+    );
+    expect(truncatedIssue?.details).toEqual({
+      declaredBytes: 0,
+      actualBytes: zeroSizeCorrupt.byteLength,
+      unclosedHeader: true,
+    });
     expect(result.summary.totalTimerSeconds).toBeLessThanOrEqual(
       result.summary.totalElapsedSeconds,
     );
@@ -508,6 +516,148 @@ describe("fit-repair engine", () => {
       unstripped.summary.issues.find((i) => i.code === "SENSOR_SPIKES")?.fixed,
     ).toBe(false);
     expect(verifyRepairedFitBinary(unstripped.bytes).integrityPassed).toBe(true);
+  });
+
+  it("allows legitimate 60 s tunnel with 600 m displacement (10 m/s) without dropping subsequent trackpoints", () => {
+    const startMs = Date.UTC(2026, 4, 23, 8, 0, 0);
+    // ~0.0001 deg lat ≈ 11.1 m; ~0.0054 deg lat ≈ 600 m
+    const baseLat = 47.3769;
+    const baseLon = 8.5417;
+    const preTunnel: RecordMesg[] = Array.from({ length: 5 }, (_, i) => ({
+      timestamp: new Date(startMs + i * 5_000),
+      positionLat: semicircles(baseLat + i * 0.00045), // ~50 m per 5 s (10 m/s)
+      positionLong: semicircles(baseLon),
+      distance: i * 50,
+      heartRate: 152,
+      power: 250,
+    }));
+    // 60-second GPS dropout through a tunnel, emerging 600 m further along the road (10 m/s)
+    const tunnelExitLat = baseLat + 4 * 0.00045 + 0.0054;
+    const tunnelExitMs = startMs + 4 * 5_000 + 60_000;
+    const postTunnel: RecordMesg[] = Array.from({ length: 6 }, (_, i) => ({
+      timestamp: new Date(tunnelExitMs + i * 5_000),
+      positionLat: semicircles(tunnelExitLat + i * 0.00045),
+      positionLong: semicircles(baseLon),
+      distance: 800 + i * 50,
+      heartRate: 156,
+      power: 260,
+    }));
+
+    const buf = buildTestFit({ records: [...preTunnel, ...postTunnel] });
+    const result = repairFitFile(
+      "tunnel-ride.fit",
+      buf,
+      DEFAULT_FIT_REPAIR_OPTIONS,
+      Date.UTC(2026, 5, 1, 0, 0, 0),
+    );
+
+    expect(result.summary.cleanedGpsSpikes).toBe(0);
+    expect(
+      result.summary.issues.find((i) => i.code === "GPS_SPIKES"),
+    ).toBeUndefined();
+    expect(result.summary.repairedRecordCount).toBe(11);
+
+    const verification = verifyRepairedFitBinary(result.bytes);
+    expect(verification.integrityPassed).toBe(true);
+    expect(verification.records).toHaveLength(11);
+    for (const rec of verification.records) {
+      expect(rec.positionLat).toBeDefined();
+      expect(rec.positionLong).toBeDefined();
+    }
+  });
+
+  it("strips cold-start drifted point 0 (2 km off) and preserves all subsequent real GPS trackpoints", () => {
+    const startMs = Date.UTC(2026, 4, 24, 7, 30, 0);
+    const realBaseLat = 37.7749;
+    const realBaseLon = -122.4194;
+    // Point 0 is ~2.0 km north of the true start due to GPS cold-start drift
+    const records: RecordMesg[] = [
+      {
+        timestamp: new Date(startMs),
+        positionLat: semicircles(realBaseLat + 0.018),
+        positionLong: semicircles(realBaseLon),
+        distance: 0,
+        heartRate: 135,
+        power: 210,
+      },
+      ...Array.from({ length: 8 }, (_, i) => ({
+        timestamp: new Date(startMs + (i + 1) * 5_000),
+        positionLat: semicircles(realBaseLat + i * 0.00018), // ~20 m per 5 s
+        positionLong: semicircles(realBaseLon + i * 0.00005),
+        distance: (i + 1) * 20,
+        heartRate: 145 + i,
+        power: 230,
+      })),
+    ];
+
+    const buf = buildTestFit({ records });
+    const result = repairFitFile(
+      "cold-start-drift.fit",
+      buf,
+      DEFAULT_FIT_REPAIR_OPTIONS,
+      Date.UTC(2026, 5, 1, 0, 0, 0),
+    );
+
+    const gpsIssue = result.summary.issues.find((i) => i.code === "GPS_SPIKES");
+    expect(gpsIssue).toBeDefined();
+    expect(gpsIssue?.count).toBe(1);
+    expect(gpsIssue?.fixed).toBe(true);
+    expect(result.summary.cleanedGpsSpikes).toBe(1);
+    expect(result.summary.repairedRecordCount).toBe(9);
+
+    const verification = verifyRepairedFitBinary(result.bytes);
+    expect(verification.integrityPassed).toBe(true);
+    expect(verification.records).toHaveLength(9);
+    // Point 0 GPS stripped, while non-GPS telemetry stays intact
+    expect(verification.records[0]?.positionLat).toBeUndefined();
+    expect(verification.records[0]?.positionLong).toBeUndefined();
+    expect(verification.records[0]?.heartRate).toBe(135);
+    // All subsequent real GPS trackpoints (1..8) remain intact
+    for (let i = 1; i < verification.records.length; i += 1) {
+      expect(verification.records[i]?.positionLat).toBeDefined();
+      expect(verification.records[i]?.positionLong).toBeDefined();
+    }
+  });
+
+  it("re-anchors mid-track when subsequent GPS points stay coherent after an abrupt jump instead of wiping the track", () => {
+    const startMs = Date.UTC(2026, 4, 24, 9, 0, 0);
+    const seg1Lat = 51.5074;
+    const seg1Lon = -0.1278;
+    // Abrupt ~1.5 km relocation in 5 s (e.g., auto-pause resume or drift recovery), followed by coherent points
+    const seg2Lat = seg1Lat + 0.0135;
+    const records: RecordMesg[] = [
+      ...Array.from({ length: 4 }, (_, i) => ({
+        timestamp: new Date(startMs + i * 5_000),
+        positionLat: semicircles(seg1Lat + i * 0.00015),
+        positionLong: semicircles(seg1Lon),
+        distance: i * 16,
+        heartRate: 148,
+      })),
+      ...Array.from({ length: 5 }, (_, i) => ({
+        timestamp: new Date(startMs + (4 + i) * 5_000),
+        positionLat: semicircles(seg2Lat + i * 0.00015),
+        positionLong: semicircles(seg1Lon),
+        distance: 64 + i * 16,
+        heartRate: 152,
+      })),
+    ];
+
+    const buf = buildTestFit({ records });
+    const result = repairFitFile(
+      "mid-track-reanchor.fit",
+      buf,
+      DEFAULT_FIT_REPAIR_OPTIONS,
+      Date.UTC(2026, 5, 1, 0, 0, 0),
+    );
+
+    expect(result.summary.cleanedGpsSpikes).toBe(0);
+    const verification = verifyRepairedFitBinary(result.bytes);
+    expect(verification.integrityPassed).toBe(true);
+    expect(verification.records).toHaveLength(9);
+    for (const rec of verification.records) {
+      expect(rec.positionLat).toBeDefined();
+      expect(rec.positionLong).toBeDefined();
+    }
   });
 
   it("handles 12-byte legacy FIT headers cleanly", () => {

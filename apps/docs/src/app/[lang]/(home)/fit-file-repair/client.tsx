@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type DragEvent,
@@ -80,8 +79,9 @@ function downloadBinaryFit(bytes: Uint8Array, fileName: string) {
 
 export function FitFileRepairClient() {
   const t = useTranslations("fitFileRepair.client");
-  const [repairMod, setRepairMod] = useState<FitRepairModule | null>(null);
   const [parsed, setParsed] = useState<ParsedCorruptFit | null>(null);
+  const [repairedResult, setRepairedResult] =
+    useState<RepairedFitResult | null>(null);
   const [options, setOptions] = useState<FitRepairOptions>(DEFAULT_OPTIONS);
   const [inputOrigin, setInputOrigin] = useState<"example" | "user">("user");
   const [isLoading, setIsLoading] = useState(false);
@@ -89,6 +89,7 @@ export function FitFileRepairClient() {
   const [error, setError] = useState<string | null>(null);
   const [liveStatus, setLiveStatus] = useState("");
 
+  const repairModRef = useRef<FitRepairModule | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const liveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -107,11 +108,11 @@ export function FitFileRepairClient() {
   }, []);
 
   const ensureRepairModule = useCallback(async (): Promise<FitRepairModule> => {
-    if (repairMod) return repairMod;
+    if (repairModRef.current) return repairModRef.current;
     const loaded = await import("@/lib/fit-repair");
-    setRepairMod(loaded);
+    repairModRef.current = loaded;
     return loaded;
-  }, [repairMod]);
+  }, []);
 
   const mapRepairError = useCallback(
     (err: unknown, mod?: FitRepairModule): string => {
@@ -138,15 +139,6 @@ export function FitFileRepairClient() {
     [t],
   );
 
-  const repairedResult: RepairedFitResult | null = useMemo(() => {
-    if (!parsed || !repairMod) return null;
-    try {
-      return repairMod.repairParsedFit(parsed, options);
-    } catch {
-      return null;
-    }
-  }, [options, parsed, repairMod]);
-
   const handleFile = useCallback(
     async (file: File, method: "drop" | "picker") => {
       setIsLoading(true);
@@ -157,9 +149,10 @@ export function FitFileRepairClient() {
         mod = await ensureRepairModule();
         const buffer = await file.arrayBuffer();
         const nextParsed = mod.inspectAndParseFitFile(file.name, buffer);
-        const preview = mod.repairParsedFit(nextParsed, options);
+        const nextResult = mod.repairParsedFit(nextParsed, options);
         setInputOrigin("user");
         setParsed(nextParsed);
+        setRepairedResult(nextResult);
         trackToolEvent("tool_file_selected", "activity_file_converter", {
           action: "fit_file_repair",
           input_method: method,
@@ -170,12 +163,12 @@ export function FitFileRepairClient() {
           wasSample
             ? t("announcements.replacedSample", {
                 fileName: file.name,
-                records: preview.summary.repairedRecordCount.toLocaleString(),
+                records: nextResult.summary.repairedRecordCount.toLocaleString(),
               })
             : t("announcements.repairedFile", {
                 fileName: file.name,
-                records: preview.summary.repairedRecordCount.toLocaleString(),
-                rate: preview.summary.recoveryRatePct.toFixed(1),
+                records: nextResult.summary.repairedRecordCount.toLocaleString(),
+                rate: nextResult.summary.recoveryRatePct.toFixed(1),
               }),
         );
       } catch (err) {
@@ -202,17 +195,18 @@ export function FitFileRepairClient() {
         sample.fileName,
         sample.buffer,
       );
-      const preview = mod.repairParsedFit(nextParsed, DEFAULT_OPTIONS);
+      const nextResult = mod.repairParsedFit(nextParsed, DEFAULT_OPTIONS);
       setOptions(DEFAULT_OPTIONS);
       setInputOrigin("example");
       setParsed(nextParsed);
+      setRepairedResult(nextResult);
       trackToolEvent("tool_started", "activity_file_converter", {
         action: "fit_file_repair_sample",
         input_origin: "example",
       });
       announce(
         t("announcements.loadedSample", {
-          fixed: preview.summary.fixedIssueCount,
+          fixed: nextResult.summary.fixedIssueCount,
         }),
       );
     } catch (err) {
@@ -224,6 +218,7 @@ export function FitFileRepairClient() {
 
   const handleClear = useCallback(() => {
     setParsed(null);
+    setRepairedResult(null);
     setError(null);
     setInputOrigin("user");
     if (fileInputRef.current) {
@@ -234,25 +229,32 @@ export function FitFileRepairClient() {
 
   const handleToggleOption = useCallback(
     (key: keyof FitRepairOptions) => {
-      setOptions((prev) => {
-        const next = { ...prev, [key]: !prev[key] };
-        if (parsed && repairMod) {
-          try {
-            const preview = repairMod.repairParsedFit(parsed, next);
-            announce(
-              t("announcements.optionsUpdated", {
-                fixed: preview.summary.fixedIssueCount,
-                total: preview.summary.totalIssueCount,
-              }),
-            );
-          } catch {
-            // Handled via repairedResult fallback
-          }
+      const nextOptions: FitRepairOptions = {
+        ...options,
+        [key]: !options[key],
+      };
+      setOptions(nextOptions);
+      if (parsed && repairModRef.current) {
+        try {
+          const nextResult = repairModRef.current.repairParsedFit(
+            parsed,
+            nextOptions,
+          );
+          setError(null);
+          setRepairedResult(nextResult);
+          announce(
+            t("announcements.optionsUpdated", {
+              fixed: nextResult.summary.fixedIssueCount,
+              total: nextResult.summary.totalIssueCount,
+            }),
+          );
+        } catch (err) {
+          setRepairedResult(null);
+          setError(mapRepairError(err, repairModRef.current));
         }
-        return next;
-      });
+      }
     },
-    [announce, parsed, repairMod, t],
+    [announce, mapRepairError, options, parsed, t],
   );
 
   const handleDownload = useCallback(() => {
@@ -285,6 +287,11 @@ export function FitFileRepairClient() {
   const renderIssueExplanation = (issue: FitDiagnosticIssue): string => {
     switch (issue.code) {
       case "TRUNCATED_TAIL":
+        if (issue.details?.unclosedHeader) {
+          return t("diagnostics.issues.TRUNCATED_TAIL.unclosedExplanation", {
+            actualBytes: (issue.details?.actualBytes ?? 0).toLocaleString(),
+          });
+        }
         return t("diagnostics.issues.TRUNCATED_TAIL.explanation", {
           actualBytes: (issue.details?.actualBytes ?? 0).toLocaleString(),
           declaredBytes: (issue.details?.declaredBytes ?? 0).toLocaleString(),

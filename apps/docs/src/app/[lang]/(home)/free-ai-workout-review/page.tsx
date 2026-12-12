@@ -73,9 +73,12 @@ export default async function FreeAiWorkoutReviewPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
-  const [t, tCommon] = await Promise.all([
+  const [t, tCommon, tRepairPage] = await Promise.all([
     getTranslations({ locale: lang, namespace: "freeAiWorkoutReview" }),
     getTranslations({ locale: lang, namespace: "commonLinks" }),
+    lang === "en"
+      ? getTranslations({ locale: lang, namespace: "fitFileRepair.page" })
+      : Promise.resolve(null),
   ]);
   const base = siteUrl();
   const prefix = localePrefix(lang);
@@ -157,6 +160,7 @@ export default async function FreeAiWorkoutReviewPage({
           days: gift.accessDays,
           credits: formatNewUserGiftCredits(gift.bonusCredits, lang),
         }}
+        relatedToolsTitle={tRepairPage?.("relatedTitle")}
       />
     </>
   );
