@@ -232,6 +232,7 @@ export function getTargetPageHrefForParentRow(
   if (distanceSlug === "marathon") {
     if (timeSec === 180 * 60) return "/pace-charts/marathon/3-00";
     if (timeSec === 210 * 60) return "/pace-charts/marathon/3-30";
+    if (timeSec === 225 * 60) return "/pace-charts/marathon/3-45";
     if (timeSec === 240 * 60) return "/pace-charts/marathon/4-00";
   }
   if (distanceSlug === "half-marathon") {

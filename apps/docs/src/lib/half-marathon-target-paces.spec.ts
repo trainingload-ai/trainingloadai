@@ -126,6 +126,9 @@ describe("half-marathon-target-paces", () => {
     expect(getTargetPageHrefForParentRow("marathon", 210 * 60)).toBe(
       "/pace-charts/marathon/3-30",
     );
+    expect(getTargetPageHrefForParentRow("marathon", 225 * 60)).toBe(
+      "/pace-charts/marathon/3-45",
+    );
     expect(getTargetPageHrefForParentRow("marathon", 240 * 60)).toBe(
       "/pace-charts/marathon/4-00",
     );

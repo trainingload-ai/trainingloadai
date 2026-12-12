@@ -254,6 +254,7 @@ export default async function RacePaceChartPage({
           </header>
 
           <RacePaceChartClient
+            lang={lang}
             slug={cfg.slug}
             raceTitle={cfg.shortTitle}
             distanceKm={cfg.distanceKm}

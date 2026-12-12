@@ -439,7 +439,11 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
         timeSeconds: 14400,
         splitsHref: "/pace-charts/marathon/4-00",
       },
-      { id: "sub345", timeSeconds: 13500, splitsHref: "/pace-charts/marathon" },
+      {
+        id: "sub345",
+        timeSeconds: 13500,
+        splitsHref: "/pace-charts/marathon/3-45",
+      },
       {
         id: "sub330",
         timeSeconds: 12600,

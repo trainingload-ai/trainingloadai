@@ -74,4 +74,20 @@ describe("pace chart route validation", () => {
     expect(zhHtml).not.toContain("/zh/running-times/marathon");
     expect(zhHtml).not.toContain("/running-times/marathon");
   });
+
+  it("links the 3:45:00 marathon row to /pace-charts/marathon/3-45 on English only and never emits non-EN /pace-charts/marathon/3-45 links", async () => {
+    const enElement = await Page({
+      params: Promise.resolve({ lang: "en", distance: "marathon" }),
+    });
+    const enHtml = renderToStaticMarkup(enElement);
+    expect(enHtml).toContain('href="/pace-charts/marathon/3-45"');
+    expect(enHtml).toContain(">3:45:00</a>");
+
+    const zhElement = await Page({
+      params: Promise.resolve({ lang: "zh", distance: "marathon" }),
+    });
+    const zhHtml = renderToStaticMarkup(zhElement);
+    expect(zhHtml).not.toContain("/zh/pace-charts/marathon/3-45");
+    expect(zhHtml).not.toContain('href="/pace-charts/marathon/3-45"');
+  });
 });
