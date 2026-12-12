@@ -5,7 +5,7 @@ import { MainAppShell } from "@/components/layout/MainAppShell";
 
 export function ClientNotFoundView() {
   return (
-    <MainAppShell>
+    <MainAppShell disableCoachSidePanel>
       <AppErrorState kind="not-found" />
     </MainAppShell>
   );

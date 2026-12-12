@@ -1,10 +1,12 @@
+import { RouteIntlProvider } from "@/components/i18n/RouteIntlProvider";
+import { AI_COACH_INTL_PATHS } from "@/i18n/route-messages";
 import { AiCoachMainScrollLock } from "./main-scroll-lock";
 
 /**
- * AI 教练路由专用布局
+ * AI Coach route layout.
  *
- * - 与 `(main)/layout.tsx` 共用顶栏与侧栏
- * - 锁住外层 main 滚动，仅允许页面内部消息区滚动
+ * - Shares top bar and sidebar with `(main)/layout.tsx`
+ * - Locks outer main scrolling so only the message list scrolls
  */
 export default function AiCoachLayout({
   children,
@@ -12,10 +14,12 @@ export default function AiCoachLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AiCoachMainScrollLock>
-      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-safe-or-0 pb-safe sm:mx-0">
-        {children}
-      </div>
-    </AiCoachMainScrollLock>
+    <RouteIntlProvider paths={AI_COACH_INTL_PATHS}>
+      <AiCoachMainScrollLock>
+        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-safe-or-0 pb-safe sm:mx-0">
+          {children}
+        </div>
+      </AiCoachMainScrollLock>
+    </RouteIntlProvider>
   );
 }

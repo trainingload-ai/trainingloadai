@@ -5,3 +5,9 @@ export function configuredPublicDemoHost() {
 export function isPublicDemoBrowser() {
   return false;
 }
+
+export function isPublicDemoRequestHeaders(
+  _headers: Pick<Headers, "get">,
+): boolean {
+  return false;
+}

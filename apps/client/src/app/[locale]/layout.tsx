@@ -1,17 +1,21 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { preload } from "react-dom";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { ReactScan } from "../ReactScan";
 import "@/app/globals.css";
 import "@fontsource-variable/inter";
+import interLatinFontUrl from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2";
 import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import QueryProvider from "@/providers/QueryProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "next-themes";
 import { getMessages } from "next-intl/server";
+import { pickMessages } from "@/i18n/messages";
+import { ROOT_INTL_PATHS } from "@/i18n/route-messages";
 import { LocalePreferenceSync } from "@/components/locale-preference-sync";
 import { DEFAULT_RENDER_TIME_ZONE } from "@/i18n/config";
 import { DesktopWindowFrame } from "@/components/layout/DesktopWindowFrame";
@@ -49,12 +53,31 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  // Providing all messages to the client
-  // side is the easiest way to get started
-  const messages = await getMessages();
+  if (typeof interLatinFontUrl === "string" && interLatinFontUrl.length > 0) {
+    preload(interLatinFontUrl, {
+      as: "font",
+      type: "font/woff2",
+      crossOrigin: "anonymous",
+    });
+  }
+
+  // Ship only the minimal root shell dictionary here; route subtrees layer
+  // their own namespaces via <RouteIntlProvider> without duplicating root copy.
+  const messages = pickMessages(await getMessages(), ROOT_INTL_PATHS);
 
   return (
     <html lang={locale} suppressHydrationWarning>
+      <head>
+        {typeof interLatinFontUrl === "string" && interLatinFontUrl.length > 0 ? (
+          <link
+            rel="preload"
+            href={interLatinFontUrl}
+            as="font"
+            type="font/woff2"
+            crossOrigin="anonymous"
+          />
+        ) : null}
+      </head>
       <body className="">
         {process.env.NODE_ENV !== "production" &&
         process.env.NEXT_PUBLIC_REACT_SCAN === "true" ? (

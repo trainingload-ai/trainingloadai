@@ -1643,7 +1643,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 195
+          "line": 210
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -4321,7 +4321,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/layout.tsx",
-          "line": 60
+          "line": 83
         }
       ]
     },
@@ -4349,12 +4349,20 @@
           "line": 104
         },
         {
+          "file": "apps/client/src/app/[locale]/(main)/layout.tsx",
+          "line": 28
+        },
+        {
           "file": "apps/client/src/app/[locale]/(main)/usage/page.tsx",
           "line": 146
         },
         {
           "file": "apps/client/src/app/[locale]/onboarding/OnboardingPageClient.tsx",
           "line": 1198
+        },
+        {
+          "file": "apps/client/src/components/auth/RequireSignedIn.tsx",
+          "line": 42
         },
         {
           "file": "apps/client/src/hooks/use-runtime-environment.ts",
@@ -4382,7 +4390,7 @@
         },
         {
           "file": "apps/client/src/middleware.ts",
-          "line": 66
+          "line": 81
         },
         {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
@@ -4444,7 +4452,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/layout.tsx",
-          "line": 59
+          "line": 82
         },
         {
           "file": "apps/client/src/i18n/request.ts",

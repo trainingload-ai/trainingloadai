@@ -187,6 +187,21 @@ const nextConfig: NextConfig = {
       };
     }
 
+    // Allow JS/TS (e.g. root layout preload) to resolve the exact build-hashed
+    // @fontsource-variable/inter woff2 asset emitted by CSS without hardcoding.
+    config.module = config.module || {};
+    config.module.rules = config.module.rules || [];
+    config.module.rules.push({
+      test: /\.woff2$/,
+      issuer: /\.[jt]sx?$/,
+      type: "asset/resource",
+      generator: {
+        filename: "static/media/[name].[hash:8][ext]",
+        publicPath: "/_next/",
+        emit: !isServer,
+      },
+    });
+
     return config;
   },
   env: {

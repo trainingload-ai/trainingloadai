@@ -1289,6 +1289,24 @@
       ]
     },
     {
+      "host": "internal.local",
+      "url": "http://internal.local",
+      "references": [
+        {
+          "file": "apps/client/src/lib/request-path-header.ts",
+          "line": 26
+        },
+        {
+          "file": "apps/client/src/lib/request-path-header.ts",
+          "line": 27
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "intervals.icu",
       "url": "https://intervals.icu/",
       "references": [
