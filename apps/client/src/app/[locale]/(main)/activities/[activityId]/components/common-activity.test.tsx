@@ -35,7 +35,7 @@ vi.mock("next-intl", () => ({
   useTranslations: (namespace: string) => (key: string) =>
     namespace.endsWith("Chart") ? `${namespace}.${key}` : key,
 }));
-vi.mock("@/i18n/routing", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/hooks/useActivityId", () => ({ useActivityId: () => "activity-1" }));
 vi.mock("@/hooks/useActivities", () => ({
   useGetActivity: () => ({

@@ -18,7 +18,7 @@ export function resetSettingsBootstrapSyncForTests() {
 // Load user settings (units, power units, theme, etc.) when entering the main application area
 // This component should be mounted in (main)/layout.tsx to ensure it is initialized only once in the main area.
 export default function SettingsBootstrap() {
-  const { loadSettings } = useStore();
+  const loadSettings = useStore((state) => state.loadSettings);
   const locale = useLocale();
   const { data: session, isPending: sessionPending } = useViewerSession();
   const publicDemo = usePublicDemo();

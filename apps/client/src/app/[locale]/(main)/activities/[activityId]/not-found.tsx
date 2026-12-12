@@ -9,7 +9,7 @@ import {
   Home09Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
-import { useRouter } from "@/i18n/routing";
+import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 
 const ActivityNotFound = () => {

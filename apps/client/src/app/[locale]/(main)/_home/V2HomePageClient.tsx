@@ -96,13 +96,30 @@ import { getPlanWorkoutDisplayKind } from "@/components/plan/detail/plan-detail-
 import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useHomeWorkbenchConfig } from "@/hooks/useHomeWorkbenchConfig";
-import { HomeWorkbenchConfigurator } from "./components/HomeWorkbenchConfigurator";
 import { MobileHomeHeaderControls } from "./components/MobileHomeHeaderControls";
 import {
   HomeEditModeContentGuard,
   HomeWorkbenchSections,
 } from "./components/HomeWorkbenchLeftSections";
-import { DeepAnalyticsWidget } from "./components/DeepAnalyticsWidget";
+
+const HomeWorkbenchConfigurator = dynamic(
+  () =>
+    import("./components/HomeWorkbenchConfigurator").then(
+      (module) => module.HomeWorkbenchConfigurator,
+    ),
+  { ssr: false },
+);
+
+const DeepAnalyticsWidget = dynamic(
+  () =>
+    import("./components/DeepAnalyticsWidget").then(
+      (module) => module.DeepAnalyticsWidget,
+    ),
+  {
+    ssr: false,
+    loading: () => <ChartCardSkeleton variant="area" heightClassName="h-[220px]" />,
+  },
+);
 import { parseHomeMetricDeepLink } from "./home-metric-deeplink";
 import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
 
@@ -1169,7 +1186,7 @@ function RecentActivityPanel({
         >
           {list.length > 0 ? (
             <div className="space-y-3">
-              {list.map((activity) => {
+              {list.map((activity, index) => {
                 const statusText = statusLabel(activity.status);
                 return (
                   <Link
@@ -1180,6 +1197,7 @@ function RecentActivityPanel({
                     <MapThumbnail
                       darkUrl={activity.mapThumbnailDarkUrl}
                       lightUrl={activity.mapThumbnailUrl}
+                      priority={index === 0}
                       sizes="96px"
                       className="h-20 w-24"
                       fallback={
@@ -1297,20 +1315,24 @@ function HomeTwoColumnSection({
         data-deep-link-standalone=""
         data-deep-link-section={metricDeepLink.section}
       >
-        <DeepAnalyticsWidget
-          metricKey={metricDeepLink.widgetKey}
-          sportType={metricDeepLink.sport}
-          sportOverride={metricDeepLink.sport}
-          initialFrom={metricDeepLink.from}
-          initialTo={metricDeepLink.to}
-          highlighted
-          onDismissFocus={dismissMetricDeepLink}
-          title={
-            tWidgets.has(metricDeepLink.widgetKey)
-              ? tWidgets(metricDeepLink.widgetKey)
-              : metricDeepLink.section.toUpperCase()
-          }
-        />
+        <DeferredMount
+          fallback={<ChartCardSkeleton variant="area" heightClassName="h-[220px]" />}
+        >
+          <DeepAnalyticsWidget
+            metricKey={metricDeepLink.widgetKey}
+            sportType={metricDeepLink.sport}
+            sportOverride={metricDeepLink.sport}
+            initialFrom={metricDeepLink.from}
+            initialTo={metricDeepLink.to}
+            highlighted
+            onDismissFocus={dismissMetricDeepLink}
+            title={
+              tWidgets.has(metricDeepLink.widgetKey)
+                ? tWidgets(metricDeepLink.widgetKey)
+                : metricDeepLink.section.toUpperCase()
+            }
+          />
+        </DeferredMount>
       </section>
     ) : null;
 
@@ -1736,7 +1758,7 @@ export default function V2HomePageClient({
   const queryClient = useQueryClient();
   const locale = useLocale();
   const tSidebar = useTranslations("sidebar");
-  const { timeFormat } = useStore();
+  const timeFormat = useStore((state) => state.timeFormat);
   const deviceTimezone = useDeviceTimezone();
   const publicDemo = usePublicDemo();
   useSetPageTitle(tSidebar("home"));

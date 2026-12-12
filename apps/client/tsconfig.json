@@ -32,6 +32,9 @@
       "@deployment/auth-client-plugins": [
         "./src/deployment/auth-client-plugins.ts"
       ],
+      "@deployment/client-bootstrap": [
+        "./src/deployment/client-bootstrap.ts"
+      ],
       "@deployment/managed-ui": [
         "./src/deployment/managed-ui.tsx"
       ],

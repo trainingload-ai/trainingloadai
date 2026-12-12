@@ -23,7 +23,6 @@ import type {
 import { getActivityTimeline, warmV2ActivitiesFeed } from "@/api/v2-activities";
 import { useTranslations } from "next-intl";
 import { ActivityUploadCard } from "@/components/activities/ActivityUploadCard";
-import { LogStrengthActivityDialog } from "@/components/activities/LogStrengthActivityDialog";
 import { ActivitiesEmptyState } from "@/components/activities/ActivitiesEmptyState";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { useIsMobile, usePcViewport } from "@/hooks/use-mobile";
@@ -63,6 +62,14 @@ const ActivitiesMiniMap = dynamic(
     ssr: false,
     loading: ActivitiesMiniMapFallback,
   },
+);
+
+const LogStrengthActivityDialog = dynamic(
+  () =>
+    import("@/components/activities/LogStrengthActivityDialog").then(
+      (module) => module.LogStrengthActivityDialog,
+    ),
+  { ssr: false },
 );
 
 function Panel({
@@ -499,7 +506,7 @@ export function ActivitiesPageClient({
                   </div>
                   {!isDesktopFeed ? (
                     <div className="space-y-2">
-                      {items.map((item) =>
+                      {items.map((item, index) =>
                         item.kind === "external_activity_mirror" ? (
                           <ExternalActivityMirrorCard
                             key={`mirror-${item.mirror.id}`}
@@ -513,6 +520,7 @@ export function ActivitiesPageClient({
                               sportCatalog={sportCatalog}
                               activity={item.activity}
                               t={t}
+                              thumbnailPriority={index === 0}
                               previewOnly={isDevActivityFeedFixture(
                                 item.activity,
                               )}
@@ -554,6 +562,7 @@ export function ActivitiesPageClient({
                                 sportCatalog={sportCatalog}
                                 activity={item.activity}
                                 t={t}
+                                thumbnailPriority={vi.index === 0}
                                 previewOnly={isDevActivityFeedFixture(
                                   item.activity,
                                 )}
@@ -645,11 +654,13 @@ export function ActivitiesPageClient({
           </Panel>
         </aside>
       </div>
-      <LogStrengthActivityDialog
-        open={logStrengthOpen}
-        onOpenChange={setLogStrengthOpen}
-        onLogged={() => void refreshFeed()}
-      />
+      {logStrengthOpen ? (
+        <LogStrengthActivityDialog
+          open
+          onOpenChange={setLogStrengthOpen}
+          onLogged={() => void refreshFeed()}
+        />
+      ) : null}
     </div>
   );
 }

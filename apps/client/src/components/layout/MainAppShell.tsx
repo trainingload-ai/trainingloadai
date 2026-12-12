@@ -90,10 +90,10 @@ function subscribeToNavigation(callback: () => void) {
 }
 
 function WorkspaceToolbar({
-  scrolled,
+  toolbarRef,
   disableCoachSidePanel = false,
 }: {
-  scrolled: boolean;
+  toolbarRef: React.RefObject<HTMLElement | null>;
   disableCoachSidePanel?: boolean;
 }) {
   const { collapsed, toggleCollapsed } = useWorkspaceSidebarCollapsed();
@@ -113,12 +113,10 @@ function WorkspaceToolbar({
 
   return (
     <nav
+      ref={toolbarRef}
       aria-label={desktopT("navigation")}
-      data-scrolled={scrolled ? "true" : "false"}
-      className={cn(
-        "@container/toolbar relative z-20 hidden h-10 shrink-0 items-center gap-1 bg-background/95 px-2 backdrop-blur-sm transition-[box-shadow,background-color] duration-150 motion-reduce:transition-none tablet:flex",
-        scrolled && "shadow-card dark:bg-surface/95 dark:shadow-sm",
-      )}
+      data-scrolled="false"
+      className="@container/toolbar relative z-20 hidden h-10 shrink-0 items-center gap-1 bg-background/95 px-2 backdrop-blur-sm transition-[box-shadow,background-color] duration-150 motion-reduce:transition-none data-[scrolled=true]:shadow-card dark:data-[scrolled=true]:bg-surface/95 dark:data-[scrolled=true]:shadow-sm tablet:flex"
     >
       <Button
         variant="ghost"
@@ -178,8 +176,8 @@ export function MainAppShell({
   const isMobileViewport = useMobileViewport();
   const usesDesktopWorkspaceTitleBar = usesDesktopTitleBar && isMobileViewport === false;
   const [mobileSidePageOpen, setMobileSidePageOpen] = useState(false);
-  const [contentScrolled, setContentScrolled] = useState(false);
   const mainContentRef = useRef<HTMLElement | null>(null);
+  const toolbarRef = useRef<HTMLElement | null>(null);
   const pathname = usePathname();
   const isCalendar =
     pathname === "/calendar" || pathname?.startsWith("/calendar/");
@@ -206,7 +204,11 @@ export function MainAppShell({
         mainEl.scrollTop > 0
           ? mainEl.scrollTop
           : (calendarScroll?.scrollTop ?? 0);
-      setContentScrolled(scrollTop > 0);
+      const nextScrolled = scrollTop > 0 ? "true" : "false";
+      const toolbarEl = toolbarRef.current;
+      if (toolbarEl && toolbarEl.getAttribute("data-scrolled") !== nextScrolled) {
+        toolbarEl.setAttribute("data-scrolled", nextScrolled);
+      }
     };
     syncScroll();
     mainEl.addEventListener("scroll", syncScroll, {
@@ -315,7 +317,7 @@ export function MainAppShell({
                 >
                   {!usesDesktopTitleBar ? (
                     <WorkspaceToolbar
-                      scrolled={contentScrolled}
+                      toolbarRef={toolbarRef}
                       disableCoachSidePanel={disableCoachSidePanel}
                     />
                   ) : null}

@@ -20,10 +20,7 @@ import { useRuntimeEnvironment } from "@/hooks/use-runtime-environment";
 import { useWorkspaceSidebarCollapsed } from "@/hooks/use-workspace-sidebar-collapsed";
 import { TopBar } from "@/components/TopBar";
 import { NotificationDrawer } from "@/components/notifications/NotificationDrawer";
-import {
-  AccessOptionsDialog,
-  useAccessNavigationGuard,
-} from "@deployment/managed-ui";
+import { useAccessNavigationGuard } from "@deployment/managed-ui";
 import {
   COACH_SPACE_HREF,
   clearLastCoachSession,
@@ -54,6 +51,14 @@ const CoachSidebarHistoryList = dynamic(
     ssr: false,
     loading: () => <CoachHistoryListSkeleton />,
   },
+);
+
+const AccessOptionsDialog = dynamic(
+  () =>
+    import("@deployment/managed-ui").then(
+      (module) => module.AccessOptionsDialog,
+    ),
+  { ssr: false },
 );
 
 const COMPACT_LAYOUT_WIDTH = 128;
@@ -364,10 +369,12 @@ function DesktopSidebar() {
           </div>
         </TooltipProvider>
       </div>
-      <AccessOptionsDialog
-        open={vipGate.pricingOpen}
-        onOpenChange={vipGate.setPricingOpen}
-      />
+      {vipGate.pricingOpen ? (
+        <AccessOptionsDialog
+          open
+          onOpenChange={vipGate.setPricingOpen}
+        />
+      ) : null}
     </Resizable>
   );
 }

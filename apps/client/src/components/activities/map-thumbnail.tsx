@@ -14,12 +14,14 @@ export function MapThumbnail({
   darkUrl,
   fallback,
   lightUrl,
+  priority = false,
   sizes,
 }: {
   className?: string;
   darkUrl?: string | null;
   fallback: ReactNode;
   lightUrl?: string | null;
+  priority?: boolean;
   sizes: string;
 }) {
   const resolvedLightUrl = resolveMapThumbnailUrl(lightUrl);
@@ -61,6 +63,7 @@ export function MapThumbnail({
           src={sharedCandidate}
           alt=""
           fill
+          priority={priority}
           sizes={sizes}
           onError={() => markFailed(sharedCandidate)}
           className="object-cover"
@@ -73,6 +76,7 @@ export function MapThumbnail({
               src={candidates.light}
               alt=""
               fill
+              priority={priority}
               sizes={sizes}
               onError={() => markFailed(candidates.light!)}
               className="object-cover dark:hidden"
@@ -84,6 +88,7 @@ export function MapThumbnail({
               src={candidates.dark}
               alt=""
               fill
+              priority={priority}
               sizes={sizes}
               onError={() => markFailed(candidates.dark!)}
               className="hidden object-cover dark:block"

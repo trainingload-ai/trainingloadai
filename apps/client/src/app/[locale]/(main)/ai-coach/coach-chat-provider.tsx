@@ -30,6 +30,7 @@ export type CoachMessageView = {
 };
 type Snapshot = {
   messages: readonly CoachMessageView[];
+  messagesById: ReadonlyMap<string, CoachMessageView>;
   isRunning: boolean;
   status: UseChatHelpers<CoachUiMessage>["status"];
   error?: Error;
@@ -85,22 +86,27 @@ export function CoachChatProvider({
   onBeforeSend?: (resume: () => void) => boolean;
 }) {
   const isRunning = chat.status === "submitted" || chat.status === "streaming";
-  const snapshot = useMemo<Snapshot>(
-    () => ({
+  const snapshot = useMemo<Snapshot>(() => {
+    const messages = chat.messages.map((message, index) =>
+      messageView(
+        message,
+        isRunning &&
+          message.role === "assistant" &&
+          index === chat.messages.length - 1,
+      ),
+    );
+    const messagesById = new Map<string, CoachMessageView>();
+    for (const message of messages) {
+      messagesById.set(message.id, message);
+    }
+    return {
       isRunning,
       status: chat.status,
       error: chat.error,
-      messages: chat.messages.map((message, index) =>
-        messageView(
-          message,
-          isRunning &&
-            message.role === "assistant" &&
-            index === chat.messages.length - 1,
-        ),
-      ),
-    }),
-    [chat.error, chat.messages, chat.status, isRunning],
-  );
+      messages,
+      messagesById,
+    };
+  }, [chat.error, chat.messages, chat.status, isRunning]);
   const [store] = useState(() => {
     const value: Store = {
       snapshot,
@@ -285,7 +291,7 @@ export function useCoachMessage<T>(
   );
   return useCoachThread((state) => {
     if (id === null) throw new Error("CoachMessageProvider is required");
-    const found = state.messages.find((item) => item.id === id);
+    const found = state.messagesById.get(id);
     if (found) {
       lastMessageRef.current = { id, view: found };
       return select(found);

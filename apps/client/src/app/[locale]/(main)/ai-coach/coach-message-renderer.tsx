@@ -5,6 +5,7 @@ import {
   useCoachActions,
   useCoachMessage,
   useCoachThread,
+  type CoachMessageView,
 } from "./coach-chat-provider";
 import {
   Copy01Icon,
@@ -93,98 +94,90 @@ type OrderedAssistantContent =
   | { kind: "text"; id: string; text: string }
   | { kind: "tools"; id: string; tools: CoachAssistantToolData[] };
 
-function useOrderedAssistantContent() {
-  const serialized = useCoachMessage((message) => {
-    const parts: Array<
-      | { kind: "text"; id: string; text: string }
-      | {
-          kind: "tool";
-          id: string;
-          tool: CoachAssistantToolData;
-        }
-    > = [];
-    let textOrdinal = 0;
-    const hasRun = message.ui.parts.some(
-      (part) => part.type === "data-coach-run",
-    );
-    const ownedResults = new Set(
-      [...coachActivityResults(message.ui).values()].map(
-        (tool) => tool.toolCallId,
-      ),
-    );
-    const activityText = new Set(
-      message.ui.parts.flatMap((part) =>
-        part.type === "data-coach-text-segment" &&
-        part.data.placement !== "answer"
-          ? [part.data.textOrdinal]
-          : [],
-      ),
-    );
-    const turnError = readCoachTurnError(message.content);
-    message.content.forEach((part) => {
-      if (part.type === "text") {
-        const ordinal = textOrdinal++;
-        if (activityText.has(ordinal)) return;
-        if (isCoachTurnErrorEchoText(part.text, turnError)) return;
-        parts.push({
-          kind: "text",
-          // Text parts are append-only during a response, while tool parts can
-          // appear between them. An ordinal scoped only to text keeps the
-          // component (and its typewriter buffer) mounted when that happens.
-          id: `${message.id}:text:${ordinal}`,
-          text: part.text,
-        });
-        return;
-      }
-      if (part.type !== "data" || part.name !== "coach-tool") return;
-      const data = part.data as CoachAssistantToolData;
-      const name = normalizeCoachRenderableToolName(data?.name);
-      if (!name || !data?.toolCallId) return;
-      if (hasRun && name === "AskUserQuestion") return;
-      if (ownedResults.has(data.toolCallId)) return;
-      parts.push({
-        kind: "tool",
-        id: `${message.id}:tool:${data.toolCallId}`,
-        tool: { ...data, name },
+type OrderedAssistantContentResult = {
+  content: OrderedAssistantContent[];
+  messageId: string;
+  status: CoachMessageView["status"];
+  turnError: ReturnType<typeof readCoachTurnError>;
+};
+
+const orderedAssistantContentCache = new WeakMap<
+  CoachMessageView,
+  OrderedAssistantContentResult
+>();
+
+function deriveOrderedAssistantContent(
+  message: CoachMessageView,
+): OrderedAssistantContentResult {
+  const cached = orderedAssistantContentCache.get(message);
+  if (cached) return cached;
+
+  const content: OrderedAssistantContent[] = [];
+  let textOrdinal = 0;
+  const hasRun = message.ui.parts.some(
+    (part) => part.type === "data-coach-run",
+  );
+  const ownedResults = new Set(
+    [...coachActivityResults(message.ui).values()].map(
+      (tool) => tool.toolCallId,
+    ),
+  );
+  const activityText = new Set(
+    message.ui.parts.flatMap((part) =>
+      part.type === "data-coach-text-segment" &&
+      part.data.placement !== "answer"
+        ? [part.data.textOrdinal]
+        : [],
+    ),
+  );
+  const turnError = readCoachTurnError(message.content);
+  for (const part of message.content) {
+    if (part.type === "text") {
+      const ordinal = textOrdinal++;
+      if (activityText.has(ordinal)) continue;
+      if (isCoachTurnErrorEchoText(part.text, turnError)) continue;
+      if (!part.text.trim()) continue;
+      content.push({
+        kind: "text",
+        // Text parts are append-only during a response, while tool parts can
+        // appear between them. An ordinal scoped only to text keeps the
+        // component (and its typewriter buffer) mounted when that happens.
+        id: `${message.id}:text:${ordinal}`,
+        text: part.text,
       });
-    });
-    return JSON.stringify({
-      id: message.id,
-      status: message.status,
-      parts,
-      turnError,
-    });
-  });
-  return useMemo(() => {
-    const parsed = JSON.parse(serialized) as {
-      id: string;
-      status?: { type?: string };
-      parts: Array<
-        | { kind: "text"; id: string; text: string }
-        | { kind: "tool"; id: string; tool: CoachAssistantToolData }
-      >;
-      turnError: ReturnType<typeof readCoachTurnError>;
-    };
-    const content: OrderedAssistantContent[] = [];
-    for (const part of parsed.parts) {
-      if (part.kind === "text") {
-        if (part.text.trim()) content.push(part);
-        continue;
-      }
-      const last = content.at(-1);
-      if (last?.kind === "tools") {
-        last.tools.push(part.tool);
-      } else {
-        content.push({ kind: "tools", id: part.id, tools: [part.tool] });
-      }
+      continue;
     }
-    return {
-      content,
-      messageId: parsed.id,
-      status: parsed.status,
-      turnError: parsed.turnError,
-    };
-  }, [serialized]);
+    if (part.type !== "data" || part.name !== "coach-tool") continue;
+    const data = part.data as CoachAssistantToolData;
+    const name = normalizeCoachRenderableToolName(data?.name);
+    if (!name || !data?.toolCallId) continue;
+    if (hasRun && name === "AskUserQuestion") continue;
+    if (ownedResults.has(data.toolCallId)) continue;
+    const tool: CoachAssistantToolData = { ...data, name };
+    const last = content.at(-1);
+    if (last?.kind === "tools") {
+      last.tools.push(tool);
+    } else {
+      content.push({
+        kind: "tools",
+        id: `${message.id}:tool:${data.toolCallId}`,
+        tools: [tool],
+      });
+    }
+  }
+
+  const result: OrderedAssistantContentResult = {
+    content,
+    messageId: message.id,
+    status: message.status,
+    turnError,
+  };
+  orderedAssistantContentCache.set(message, result);
+  return result;
+}
+
+function useOrderedAssistantContent() {
+  return useCoachMessage(deriveOrderedAssistantContent);
 }
 
 function UserMessageText() {

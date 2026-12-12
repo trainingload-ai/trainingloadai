@@ -3,6 +3,7 @@
 import { sectionHeaderClassName, sectionTitleSpacingClassName } from "@/components/ui/section-header";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import {
   Add01Icon,
@@ -18,12 +19,19 @@ import {
   getCompetitionEvents,
   type CompetitionEvent,
 } from "@/api/competition-events";
-import { CompetitionEventDialog } from "@/components/competition/competition-event-dialog";
 import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
+
+const CompetitionEventDialog = dynamic(
+  () =>
+    import("@/components/competition/competition-event-dialog").then(
+      (module) => module.CompetitionEventDialog,
+    ),
+  { ssr: false },
+);
 
 function localTodayYmd() {
   const now = new Date();
@@ -276,12 +284,14 @@ function CompetitionsPageContent() {
         )}
       </section>
 
-      <CompetitionEventDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        event={selectedEvent}
-        defaultDate={year === currentYear ? localTodayYmd() : `${year}-01-01`}
-      />
+      {dialogOpen ? (
+        <CompetitionEventDialog
+          open
+          onOpenChange={setDialogOpen}
+          event={selectedEvent}
+          defaultDate={year === currentYear ? localTodayYmd() : `${year}-01-01`}
+        />
+      ) : null}
     </main>
   );
 }

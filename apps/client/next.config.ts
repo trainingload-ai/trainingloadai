@@ -28,6 +28,9 @@ const deploymentAuthClientPluginsPath = isSelfHostBuild
       workspaceRoot,
       "packages/managed-client/src/auth-client-plugins.ts",
     );
+const deploymentClientBootstrapPath = isSelfHostBuild
+  ? resolve(__dirname, "src/deployment/client-bootstrap.ts")
+  : resolve(workspaceRoot, "packages/managed-client/src/client-bootstrap.ts");
 const deploymentManagedUiPath = isSelfHostBuild
   ? resolve(__dirname, "src/deployment/managed-ui.tsx")
   : resolve(workspaceRoot, "packages/managed-client/src/managed-ui.ts");
@@ -133,6 +136,15 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     externalDir: true,
+    optimizePackageImports: [
+      "@hugeicons/core-free-icons",
+      "@phosphor-icons/react",
+      "date-fns",
+      "lodash",
+      "recharts",
+      "framer-motion",
+      "@radix-ui/react-icons",
+    ],
     isrFlushToDisk: isDesktopBuild ? false : undefined,
     // Self-host/runtime images do not ship server source maps. Keep this
     // explicit so a Next.js default change cannot make private source easier
@@ -145,11 +157,12 @@ const nextConfig: NextConfig = {
         ? nextBuildCpus
         : undefined,
   },
-  webpack: (config, { isServer }) => {
+  webpack: (config, { dev, isServer }) => {
     config.resolve = config.resolve || {};
     config.resolve.alias = {
       ...(config.resolve.alias || {}),
       "@deployment/auth-client-plugins": deploymentAuthClientPluginsPath,
+      "@deployment/client-bootstrap": deploymentClientBootstrapPath,
       "@deployment/managed-ui": deploymentManagedUiPath,
       "@deployment/managed-messages": deploymentManagedMessagesPath,
       "@deployment/analytics": deploymentAnalyticsPath,
@@ -162,6 +175,12 @@ const nextConfig: NextConfig = {
       "@managed-client": managedClientPath,
       "@managed-shared": managedSharedPath,
     };
+    if (!dev) {
+      config.resolve.alias = {
+        ...(config.resolve.alias || {}),
+        "react-scan": false,
+      };
+    }
     if (!isServer) {
       config.resolve.alias = {
         ...(config.resolve.alias || {}),

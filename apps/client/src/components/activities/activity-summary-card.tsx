@@ -43,6 +43,7 @@ type ActivitySummaryCardProps = {
   note?: string | null;
   mapThumbnailUrl?: string | null;
   mapThumbnailDarkUrl?: string | null;
+  thumbnailPriority?: boolean;
   loadLabel?: string;
   headerAction?: React.ReactNode;
   footer?: React.ReactNode;
@@ -119,11 +120,13 @@ function ActivityThumbnail({
   subSportType,
   mapThumbnailDarkUrl,
   mapThumbnailUrl,
+  priority = false,
 }: {
   sportType: ActivitySummaryCardSport;
   subSportType?: string | null;
   mapThumbnailDarkUrl?: string | null;
   mapThumbnailUrl?: string | null;
+  priority?: boolean;
 }) {
   const sportVisual = getActivitySportVisual(sportType, subSportType);
 
@@ -131,6 +134,7 @@ function ActivityThumbnail({
     <MapThumbnail
       lightUrl={mapThumbnailUrl}
       darkUrl={mapThumbnailDarkUrl}
+      priority={priority}
       sizes="96px"
       className="h-20 w-24"
       fallback={
@@ -161,6 +165,7 @@ export function ActivitySummaryCard({
   note,
   mapThumbnailDarkUrl,
   mapThumbnailUrl,
+  thumbnailPriority = false,
   loadLabel = "load",
   href,
   onOpen,
@@ -212,6 +217,7 @@ export function ActivitySummaryCard({
           subSportType={subSportType}
           mapThumbnailDarkUrl={mapThumbnailDarkUrl}
           mapThumbnailUrl={mapThumbnailUrl}
+          priority={thumbnailPriority}
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">

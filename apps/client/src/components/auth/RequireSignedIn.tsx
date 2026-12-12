@@ -4,7 +4,7 @@ import { useGuestAccessText } from "@deployment/managed-ui";
 
 import { useEffect } from "react";
 import { authClient } from "@/lib/auth";
-import { useRouter } from "@/i18n/routing";
+import { useRouter } from "@/i18n/navigation";
 import { LoadingSpinner } from "@/components/icons/spinner";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { Button } from "@/components/ui/button";

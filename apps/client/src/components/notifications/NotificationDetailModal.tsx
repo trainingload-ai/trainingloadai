@@ -101,7 +101,7 @@ export function NotificationDetailModal(props: {
   const router = useRouter();
   const t = useTranslations("notifications");
   const fitnessT = useTranslations("AiCoachPage.fitnessAssessment");
-  const { timeFormat } = useStore();
+  const timeFormat = useStore((state) => state.timeFormat);
   const item = props.item;
   const created = item
     ? formatNotificationTime(item.createdAt, locale, timeFormat)

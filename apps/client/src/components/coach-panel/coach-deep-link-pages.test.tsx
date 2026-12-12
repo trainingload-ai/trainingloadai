@@ -42,7 +42,6 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 vi.mock("@/i18n/routing", () => ({
-  useRouter: () => ({ replace: navMocks.replace, back: navMocks.back }),
   routing: { locales: ["zh", "en"], defaultLocale: "en" },
 }));
 vi.mock("@/hooks/useSetPageTitle", () => ({ useSetPageTitle: () => {} }));

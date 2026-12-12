@@ -401,35 +401,43 @@ export function CoachConversationWorkspace({
   const activePreviewTab =
     activeKey ? (previewTabs.find((tab) => tab.id === activeKey) ?? null) : null;
 
+  const editingAdjustmentId =
+    adjustment && workspace.drafts[adjustment.id] ? adjustment.id : undefined;
+  const schedulePreviewValue = useMemo(
+    () => ({
+      open: (id: string, date?: string) =>
+        openCalendar("schedule-calendar", id, { initialDate: date }),
+      openAdjustment: (id: string, date?: string) =>
+        openCalendar("calendar-adjustment", id, { initialDate: date }),
+      openPublishedCalendar: (id: string, date?: string, planId?: string) =>
+        openCalendar("published-calendar", id, {
+          initialDate: date,
+          planId,
+        }),
+      editingAdjustmentId,
+      isEditingAdjustment: workspace.isEditingAdjustment,
+      cancelledDecisionId: null,
+      initialMove: undefined,
+    }),
+    [editingAdjustmentId, openCalendar, workspace.isEditingAdjustment],
+  );
+  const openPlanDraftPreview = useCallback(
+    (id: string) => openCalendar("plan-draft-calendar", id),
+    [openCalendar],
+  );
+  const openPlanGenerationPreview = useCallback(
+    (id: string) => openCalendar("plan-generation-calendar", id),
+    [openCalendar],
+  );
+
   return (
     <CoachDetailHostContext.Provider value={detailHostValue}>
     <CoachInternalLinkContext.Provider value={navigateInternal}>
     <CoachReadViewProvider read={read}>
-      <CoachSchedulePreviewContext.Provider
-        value={{
-          open: (id, date) =>
-            openCalendar("schedule-calendar", id, { initialDate: date }),
-          openAdjustment: (id, date) =>
-            openCalendar("calendar-adjustment", id, { initialDate: date }),
-          openPublishedCalendar: (id, date, planId) =>
-            openCalendar("published-calendar", id, {
-              initialDate: date,
-              planId,
-            }),
-          editingAdjustmentId:
-            adjustment && workspace.drafts[adjustment.id]
-              ? adjustment.id
-              : undefined,
-          isEditingAdjustment: workspace.isEditingAdjustment,
-          cancelledDecisionId: null,
-          initialMove: undefined,
-        }}
-      >
-        <CoachPlanDraftPreviewContext.Provider
-          value={(id) => openCalendar("plan-draft-calendar", id)}
-        >
+      <CoachSchedulePreviewContext.Provider value={schedulePreviewValue}>
+        <CoachPlanDraftPreviewContext.Provider value={openPlanDraftPreview}>
           <CoachPlanGenerationPreviewContext.Provider
-            value={(id) => openCalendar("plan-generation-calendar", id)}
+            value={openPlanGenerationPreview}
           >
             <CoachCourseDetailProvider mode="page">
             <CoachConversationLayout

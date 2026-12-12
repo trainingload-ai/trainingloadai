@@ -54,7 +54,6 @@ import { StrengthSummaryWidget } from "./StrengthSummaryWidget";
 import { SportZonesWidget } from "./SportZonesWidget";
 import { RightColumnStatWidget } from "./RightColumnStatWidget";
 import { ThresholdMetricWidget } from "./ThresholdMetricWidget";
-import { DeepAnalyticsWidget } from "./DeepAnalyticsWidget";
 import type { HomeMetricDeepLink } from "../home-metric-deeplink";
 import {
   HomeWorkbenchWidgetPickerDialog,
@@ -80,6 +79,15 @@ const SummaryMetricChart = dynamic(
   {
     ssr: false,
     loading: () => <ChartCardSkeleton variant="bar" />,
+  },
+);
+
+const DeepAnalyticsWidget = dynamic(
+  () =>
+    import("./DeepAnalyticsWidget").then((m) => m.DeepAnalyticsWidget),
+  {
+    ssr: false,
+    loading: () => <ChartCardSkeleton variant="area" />,
   },
 );
 

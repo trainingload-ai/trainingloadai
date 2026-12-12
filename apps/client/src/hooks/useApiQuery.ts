@@ -15,26 +15,25 @@ interface UseApiQueryOptions<TData>
 export function useApiQuery<TData>(
   queryKey: string[],
   queryFn: (params: Record<string, unknown>) => Promise<TData>,
-  options: UseApiQueryOptions<TData> = {}
+  options: UseApiQueryOptions<TData> = {},
 ) {
   const { filterType, additionalParams = {}, ...queryOptions } = options;
-  const store = useStore();
-
-  // Get corresponding filters based on filterType
-  const getFilters = () => {
+  const filters = useStore((state) => {
     switch (filterType) {
       case "dashboard":
-        return store.dashboardFilters;
+        return state.dashboardFilters;
       case "activities":
-        return store.activitiesFilters;
+        return state.activitiesFilters;
       case "map":
-        return store.mapFilters;
+        return state.mapFilters;
       default:
         return null;
     }
-  };
+  });
+  const activitiesPage = useStore((state) =>
+    filterType === "activities" ? state.activitiesPage : undefined,
+  );
 
-  const filters = getFilters();
   const filterParams = filters ? buildFilterParams(filters) : {};
   const params: Record<string, unknown> = {
     ...filterParams,
@@ -43,7 +42,7 @@ export function useApiQuery<TData>(
 
   // If there are pagination parameters, add them to query parameters
   if (filterType === "activities") {
-    params.page = store.activitiesPage;
+    params.page = activitiesPage;
     params.limit = 10;
   }
 
@@ -58,7 +57,7 @@ export function useApiQuery<TData>(
 export function useSimpleApiQuery<TData>(
   queryKey: string[],
   queryFn: () => Promise<TData>,
-  options: Omit<UseQueryOptions<TData>, "queryKey" | "queryFn"> = {}
+  options: Omit<UseQueryOptions<TData>, "queryKey" | "queryFn"> = {},
 ) {
   return useQuery({
     queryKey,

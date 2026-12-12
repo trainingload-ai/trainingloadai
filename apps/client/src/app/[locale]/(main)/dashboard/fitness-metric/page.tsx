@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
-import { useRouter } from "@/i18n/routing";
+import { useRouter } from "@/i18n/navigation";
 import { useSimpleApiQuery } from "@/hooks/useApiQuery";
 import { apiFetch } from "@/lib/api";
 import { MetricHistoryPanel } from "../components/FitnessStatus/MetricHistoryDialog";

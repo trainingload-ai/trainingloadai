@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { ActivitiesPageClient } from "./ActivitiesPageClient";
+import V2ActivitiesLoading from "./loading";
 import {
   getActivityMetricSummaryServer,
   getActivityTimelineServer,
@@ -6,7 +8,15 @@ import {
 import { getActivityStatsPreviewRange } from "./activity-stats-preview-model";
 import { V2_ACTIVITIES_FEED_PAGE_SIZE } from "./feed-config";
 
-export default async function V2ActivitiesPage() {
+export default function V2ActivitiesPage() {
+  return (
+    <Suspense fallback={<V2ActivitiesLoading />}>
+      <ActivitiesWithServerData />
+    </Suspense>
+  );
+}
+
+async function ActivitiesWithServerData() {
   try {
     const statsPreviewRange = getActivityStatsPreviewRange();
     const [feed, initialStatsPreview] = await Promise.all([

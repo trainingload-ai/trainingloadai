@@ -82,6 +82,7 @@ export function ActivityFeedCard({
   onPlanLinkChange,
   sportCatalog,
   previewOnly = false,
+  thumbnailPriority = false,
 }: {
   activity: V2ActivityListItem;
   t: ActivityCardTranslateFn;
@@ -93,6 +94,7 @@ export function ActivityFeedCard({
   sportCatalog: SportDefinition[];
   /** 开发期视觉夹具不允许触发真实活动的打开、导出或删除操作。 */
   previewOnly?: boolean;
+  thumbnailPriority?: boolean;
 }) {
   const tSports = useTranslations("SportCatalog");
   const tActivityTitle = useTranslations("ActivityTitle");
@@ -114,7 +116,7 @@ export function ActivityFeedCard({
   const [exporting, setExporting] = React.useState(false);
   const disableExport = activity.sportType === "SWIM";
   const { data: profile } = useUserProfile();
-  const { timeFormat } = useStore();
+  const timeFormat = useStore((state) => state.timeFormat);
   const displayTz = React.useMemo(
     () =>
       resolveActivityDisplayTimezone(
@@ -193,6 +195,7 @@ export function ActivityFeedCard({
           supportsDistance ? activity.mapThumbnailDarkUrl : null
         }
         mapThumbnailUrl={supportsDistance ? activity.mapThumbnailUrl : null}
+        thumbnailPriority={thumbnailPriority}
         href={href}
         headerAction={
           previewOnly ? undefined : (

@@ -22,7 +22,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { SportType as ApiSportType } from "@/api/activities";
-import { useRouter } from "@/i18n/routing";
+import { useRouter } from "@/i18n/navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   DurationKey,

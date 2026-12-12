@@ -32,6 +32,10 @@ export default defineConfig({
         __dirname,
         "../../packages/managed-client/src",
       ),
+      "@deployment/client-bootstrap": path.resolve(
+        __dirname,
+        "../../packages/managed-client/src/client-bootstrap.ts",
+      ),
       "@deployment/managed-ui": path.resolve(
         __dirname,
         "../../packages/managed-client/src/managed-ui.ts",

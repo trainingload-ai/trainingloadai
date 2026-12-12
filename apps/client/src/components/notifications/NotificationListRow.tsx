@@ -101,7 +101,7 @@ export function NotificationListRow({
 }) {
   const locale = useLocale();
   const t = useTranslations("notifications");
-  const { timeFormat } = useStore();
+  const timeFormat = useStore((state) => state.timeFormat);
   const display = resolveNotificationDisplay(item, t);
   const { title, bodyMarkdown } = display;
   const preview = display.preview ?? getNotificationPreview(bodyMarkdown);

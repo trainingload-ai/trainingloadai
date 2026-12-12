@@ -41,7 +41,7 @@ const DayCell: React.FC<DayCellProps> = ({
   onSelect,
   sportCatalog = [],
 }) => {
-  const { systemUnit } = useStore();
+  const systemUnit = useStore((state) => state.systemUnit);
   const locale = useLocale();
   const t = useTranslations("DayCell");
   const tActivityTitle = useTranslations("ActivityTitle");
@@ -192,4 +192,4 @@ const DayCell: React.FC<DayCellProps> = ({
   );
 };
 
-export default DayCell;
+export default React.memo(DayCell);

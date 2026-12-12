@@ -19,6 +19,10 @@ export default defineConfig({
       ),
       "@": path.resolve(__dirname, "src"),
       "@shared": path.resolve(__dirname, "../../packages/shared"),
+      "@deployment/client-bootstrap": path.resolve(
+        __dirname,
+        "src/deployment/client-bootstrap.ts",
+      ),
       "@deployment/managed-ui": path.resolve(
         __dirname,
         "src/deployment/managed-ui.tsx",

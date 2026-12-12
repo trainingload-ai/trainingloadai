@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Notification01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
@@ -23,12 +24,19 @@ import {
   markNotificationRead,
   type NotificationItem,
 } from "@/api/notifications";
-import { NotificationDetailModal } from "@/components/notifications/NotificationDetailModal";
 import {
   NotificationListRow,
   NotificationUnreadDot,
 } from "@/components/notifications/NotificationListRow";
 import { queryKeys } from "@/lib/query-keys";
+
+const NotificationDetailModal = dynamic(
+  () =>
+    import("@/components/notifications/NotificationDetailModal").then(
+      (module) => module.NotificationDetailModal,
+    ),
+  { ssr: false },
+);
 
 function NotificationList(props: {
   title: string;
@@ -194,16 +202,18 @@ export function NotificationDrawer({
 
   return (
     <>
-      <NotificationDetailModal
-        item={detailItem}
-        open={!!detailItem}
-        onOpenChange={(v) => {
-          if (!v) setDetailItem(null);
-        }}
-        onNavigate={() => onListOpenChange(false)}
-        receivedLabel={tN("receivedAt")}
-        noBody={tN("noBody")}
-      />
+      {detailItem ? (
+        <NotificationDetailModal
+          item={detailItem}
+          open
+          onOpenChange={(v) => {
+            if (!v) setDetailItem(null);
+          }}
+          onNavigate={() => onListOpenChange(false)}
+          receivedLabel={tN("receivedAt")}
+          noBody={tN("noBody")}
+        />
+      ) : null}
       <Dialog open={open} onOpenChange={onListOpenChange}>
         <DialogTrigger asChild>
           <Button

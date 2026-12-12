@@ -80,6 +80,7 @@ describe("NotificationDrawer", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "notifications:title" }));
     fireEvent.click(await screen.findByRole("button", { name: "Daily review" }));
+    await screen.findByRole("button", { name: "notifications:openReview" });
     fireEvent.click(screen.getAllByRole("button", { name: "SharedUI:close" }).at(-1)!);
     expect(await screen.findByRole("dialog", { name: "notifications:title" })).toBeVisible();
     expect(push).not.toHaveBeenCalled();
