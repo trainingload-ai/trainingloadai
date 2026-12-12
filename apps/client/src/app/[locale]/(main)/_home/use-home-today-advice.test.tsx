@@ -187,9 +187,10 @@ describe("useHomeTodayAdvice", () => {
       { wrapper },
     );
 
-    // Immediately ready on render 1 without showing skeleton.
+    // Immediately ready on render 1 without showing skeleton, but not yet verified.
     expect(result.current.isLoading).toBe(false);
     expect(result.current.status).toBe("ready");
+    expect(result.current.isVerified).toBe(false);
     expect(result.current.resolvedAdvice?.summary).toBe(advicePayload.summary);
 
     await waitFor(() => expect(resolveBackground).toBeTypeOf("function"));
@@ -200,6 +201,7 @@ describe("useHomeTodayAdvice", () => {
         updatedAdvice.summary,
       ),
     );
+    expect(result.current.isVerified).toBe(true);
     expect(result.current.isLoading).toBe(false);
   });
 

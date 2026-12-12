@@ -116,7 +116,7 @@ function WorkspaceToolbar({
       aria-label={desktopT("navigation")}
       data-scrolled={scrolled ? "true" : "false"}
       className={cn(
-        "relative z-20 hidden h-10 shrink-0 items-center gap-1 bg-background/95 px-2 backdrop-blur-sm transition-[box-shadow,background-color] duration-150 motion-reduce:transition-none tablet:flex",
+        "@container/toolbar relative z-20 hidden h-10 shrink-0 items-center gap-1 bg-background/95 px-2 backdrop-blur-sm transition-[box-shadow,background-color] duration-150 motion-reduce:transition-none tablet:flex",
         scrolled && "shadow-card dark:bg-surface/95 dark:shadow-sm",
       )}
     >
@@ -131,7 +131,7 @@ function WorkspaceToolbar({
       >
         <SidebarToggleIcon collapsed={collapsed} />
       </Button>
-      <div className="ms-1 flex items-center gap-1">
+      <div className="ms-1 hidden items-center gap-1 @min-[440px]/toolbar:flex">
         <Button
           variant="ghost"
           size="icon-compact"
@@ -155,7 +155,7 @@ function WorkspaceToolbar({
       </div>
       <div
         id="workspace-toolbar-slot"
-        className="ms-1 flex min-w-0 flex-1 items-center gap-2 px-1"
+        className="ms-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-clip px-1"
       />
       {!disableCoachSidePanel ? (
         <div className="flex shrink-0 items-center">

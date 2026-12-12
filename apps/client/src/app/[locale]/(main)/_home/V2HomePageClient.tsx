@@ -454,20 +454,23 @@ function LoadComparisonChart({
 
   return (
     <SectionCard
-      className="p-3 sm:p-4"
-      contentClassName="flex flex-col gap-2 sm:gap-3"
+      className="@container/weekly-load p-3 @min-[480px]/weekly-load:p-4"
+      contentClassName="flex flex-col gap-2 @min-[480px]/weekly-load:gap-3"
       header={
         <SectionHeader
           inset
-          className="min-h-8 pb-2 sm:pb-3"
+          className="min-h-8 pb-2 @min-[480px]/weekly-load:pb-3"
           title={t("load.chartTitle")}
         />
       }
     >
-      <div className="grid grid-cols-2 items-stretch gap-2 sm:gap-3">
-        <SectionSurfaceBlock className="flex h-full min-w-0 flex-col justify-between p-2 sm:p-3">
-          <div className="flex flex-col gap-1">
-            <div className="flex items-baseline justify-between gap-1">
+      <div
+        data-testid="home-weekly-load-stats"
+        className="grid grid-cols-1 items-stretch gap-2 @min-[360px]/weekly-load:grid-cols-2 @min-[480px]/weekly-load:gap-3"
+      >
+        <SectionSurfaceBlock className="@container/weekly-stat flex h-full min-w-0 flex-col justify-between overflow-x-clip p-2 @min-[480px]/weekly-load:p-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
               <div className="min-w-0 truncate text-caption font-medium text-muted-foreground">
                 {t("load.weeklyTrainingLoad")}
               </div>
@@ -481,7 +484,7 @@ function LoadComparisonChart({
                 </div>
               )}
             </div>
-            <div className="flex items-baseline justify-between gap-1">
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
               <div className="flex min-w-0 items-baseline gap-1">
                 <span
                   data-testid="home-weekly-load"
@@ -525,12 +528,12 @@ function LoadComparisonChart({
           ) : null}
         </SectionSurfaceBlock>
 
-        <SectionSurfaceBlock className="flex h-full min-w-0 flex-col justify-between p-2 sm:p-3">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+        <SectionSurfaceBlock className="@container/weekly-stat flex h-full min-w-0 flex-col justify-between overflow-x-clip p-2 @min-[480px]/weekly-load:p-3">
+          <div className="flex min-w-0 flex-col gap-1 @min-[220px]/weekly-stat:flex-row @min-[220px]/weekly-stat:flex-wrap @min-[220px]/weekly-stat:items-baseline @min-[220px]/weekly-stat:justify-between @min-[220px]/weekly-stat:gap-x-2 @min-[220px]/weekly-stat:gap-y-1">
             <div className="min-w-0 truncate text-caption font-medium text-muted-foreground">
               {t("load.weeklySessionCount")}
             </div>
-            <div className="flex shrink-0 items-baseline gap-1 tabular-nums sm:text-right">
+            <div className="flex shrink-0 items-baseline gap-1 whitespace-nowrap tabular-nums @min-[220px]/weekly-stat:text-right">
               <span className="text-body font-semibold leading-none text-foreground">
                 {weeklyMetrics.completedCount}
               </span>
@@ -546,7 +549,7 @@ function LoadComparisonChart({
               </span>
             </div>
           </div>
-          <div className="mt-2 flex items-stretch justify-between gap-1">
+          <div className="mt-2 flex min-w-0 items-stretch justify-between gap-0 @min-[200px]/weekly-stat:gap-1">
             {weeklyMetrics.days.map((day, index) => {
               const actual = day.completedCount;
               const planned = day.plannedCount;
@@ -564,7 +567,7 @@ function LoadComparisonChart({
                   key={day.dateKey}
                   aria-current={isToday ? "date" : undefined}
                   className={cn(
-                    "flex min-w-0 flex-1 flex-col items-center justify-end px-0 py-1 text-center sm:px-1",
+                    "flex min-w-0 flex-1 flex-col items-center justify-end px-0 py-1 text-center @min-[240px]/weekly-stat:px-1",
                     isToday && todayColumnBgClassName,
                   )}
                 >
@@ -584,7 +587,7 @@ function LoadComparisonChart({
                   </div>
                   <div
                     className={cn(
-                      "mt-1 truncate text-caption leading-none",
+                      "mt-1 max-w-full truncate text-caption leading-none",
                       isToday
                         ? todayDateLabelClassName
                         : "text-muted-foreground",
@@ -601,14 +604,14 @@ function LoadComparisonChart({
           </div>
         </SectionSurfaceBlock>
       </div>
-      <SectionSurfaceBlock className="px-2 pb-2 pt-3 sm:px-3 sm:pb-3 sm:pt-4 md:px-2 md:pt-4">
-            <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-caption text-muted-foreground md:mb-2 md:gap-3 md:px-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="inline-flex items-center gap-2">
+      <SectionSurfaceBlock className="min-w-0 overflow-x-clip px-2 pb-2 pt-3 @min-[480px]/weekly-load:px-3 @min-[480px]/weekly-load:pb-3 @min-[480px]/weekly-load:pt-4">
+            <div className="mb-1 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-caption text-muted-foreground @min-[480px]/weekly-load:mb-2 @min-[480px]/weekly-load:gap-3 @min-[480px]/weekly-load:px-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-3">
+                <span className="inline-flex shrink-0 items-center gap-2">
                   <span className="block h-[3px] w-3 shrink-0 rounded-full bg-palette-violet-600 dark:bg-palette-violet-400" />
                   {t("load.actual")}
                 </span>
-                <span className="inline-flex items-center gap-2">
+                <span className="inline-flex shrink-0 items-center gap-2">
                   <svg
                     aria-hidden="true"
                     width="12"
@@ -636,7 +639,7 @@ function LoadComparisonChart({
                   {t("load.expected")}
                 </span>
               </div>
-              <span className="shrink-0 tabular-nums text-muted-foreground">
+              <span className="min-w-0 break-words tabular-nums text-muted-foreground">
                 {isMobileViewport ? (
                   <>
                     {t("load.actual")}{" "}
@@ -743,7 +746,7 @@ function SummaryPanel({
               );
             })}
           </div>
-          <div className="hidden grid-cols-2 gap-3 pc:grid">
+          <div className="hidden grid-cols-1 gap-3 pc:grid @min-[520px]/home-col:grid-cols-2">
             {homeData.summaryMetrics.map((item) => (
               <Link
                 key={item.key}
@@ -1358,7 +1361,7 @@ function HomeTwoColumnSection({
     isMobileViewport === false ? <HomeUploadTrainingDesktop t={t} /> : null;
 
   return (
-    <div className="flex flex-col gap-3 overflow-x-clip">
+    <div className="@container/home flex flex-col gap-3 overflow-x-clip">
       {isMobileViewport === false ? (
         <HomeWorkbenchConfigurator workbench={workbench} />
       ) : null}
@@ -1394,8 +1397,11 @@ function HomeTwoColumnSection({
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_320px] md:items-start">
-          <main className="flex min-h-0 min-w-0 flex-col gap-3">
+        <div
+          data-testid="home-workbench-grid"
+          className="grid grid-cols-1 gap-3 @min-[780px]/home:grid-cols-[minmax(0,1fr)_280px] @min-[780px]/home:items-start @min-[900px]/home:grid-cols-[minmax(0,1fr)_320px]"
+        >
+          <main className="@container/home-col flex min-h-0 min-w-0 flex-col gap-3">
             {standaloneDeepLinkNode}
             {suggestionNode ? (
               <section className="relative">
@@ -1440,12 +1446,14 @@ function EmptyHomePage({
   timeFormat,
   workbench,
   isTodayAdviceLoading = false,
+  canRecordTodayAdviceInteractions = true,
 }: {
   t: TranslateFn;
   homeData: ReturnType<typeof buildHomeData>;
   timeFormat: TimeFormat;
   workbench: ReturnType<typeof useHomeWorkbenchConfig>;
   isTodayAdviceLoading?: boolean;
+  canRecordTodayAdviceInteractions?: boolean;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col">
@@ -1455,6 +1463,7 @@ function EmptyHomePage({
           <HomeEditModeContentGuard isEditing={workbench.isEditing}>
             <HomeSuggestionCardStack
               isLoading={isTodayAdviceLoading}
+              canRecordInteractions={canRecordTodayAdviceInteractions}
               suggestion={{
                 title: homeData.aiTodaySuggestion.title,
                 date: homeData.today.date,
@@ -1749,6 +1758,7 @@ export default function V2HomePageClient({
     isLoading: isTodayAdviceLoading,
     isError: isTodayAdviceError,
     isConsentRequired: isTodayAdviceConsentRequired,
+    isVerified: isTodayAdviceVerified,
     resolvedAdvice: resolvedTodayAdvice,
   } = useHomeTodayAdvice({
     locale,
@@ -2038,6 +2048,7 @@ export default function V2HomePageClient({
           timeFormat={timeFormat}
           workbench={workbench}
           isTodayAdviceLoading={isTodayAdviceLoading}
+          canRecordTodayAdviceInteractions={isTodayAdviceVerified}
         />
       </MobilePullToRefresh>
     );
@@ -2061,6 +2072,7 @@ export default function V2HomePageClient({
           suggestionNode={
             <HomeSuggestionCardStack
               isLoading={isTodayAdviceLoading}
+              canRecordInteractions={isTodayAdviceVerified}
               suggestion={{
                 title: displayedHomeData.aiTodaySuggestion.title,
                 date: displayedHomeData.today.date,

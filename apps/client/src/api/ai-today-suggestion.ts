@@ -152,6 +152,7 @@ export function recordTodaySuggestionInteraction(
     {
       method: "POST",
       body: JSON.stringify(input),
+      suppressErrorToast: true,
     },
   );
 }

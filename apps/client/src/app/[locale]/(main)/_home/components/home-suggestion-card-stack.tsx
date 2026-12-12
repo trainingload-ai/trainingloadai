@@ -25,11 +25,42 @@ import { TodayAdviceCardSkeleton } from "@/components/charts/ChartSkeleton";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { HomeAccessExtension } from "@deployment/managed-ui";
+import { ApiFetchError } from "@/lib/api-error";
 import {
   recordTodaySuggestionInteraction,
   resolveTodaySuggestionContext,
   type AiTodaySuggestionResponse,
 } from "@/api/ai-today-suggestion";
+
+const EPHEMERAL_FALLBACK_REASONS = new Set([
+  "GENERATION_IN_PROGRESS",
+  "RETRY_COOLDOWN",
+]);
+
+function canRecordSuggestionInteraction(
+  details: AiTodaySuggestionResponse | null,
+  options?: { intentType?: "ASK_COACH" },
+): boolean {
+  if (!details?.suggestionId) return false;
+  if (EPHEMERAL_FALLBACK_REASONS.has(details.delivery.reasonCode)) {
+    return false;
+  }
+  const validUntilMs = Date.parse(details.validUntil);
+  if (Number.isFinite(validUntilMs) && validUntilMs <= Date.now()) {
+    return false;
+  }
+  if (options?.intentType) {
+    const offered =
+      details.primaryIntent?.type === options.intentType ||
+      Boolean(
+        details.secondaryIntents?.some(
+          (intent) => intent.type === options.intentType,
+        ),
+      );
+    if (!offered) return false;
+  }
+  return true;
+}
 
 type SuggestionCard = {
   title: string;
@@ -46,11 +77,13 @@ export function HomeSuggestionCardStack({
   suggestionLeadingActions,
   suggestionPreviewLeading,
   isLoading = false,
+  canRecordInteractions = true,
 }: {
   suggestion: SuggestionCard;
   suggestionLeadingActions?: ReactNode;
   suggestionPreviewLeading?: ReactNode;
   isLoading?: boolean;
+  canRecordInteractions?: boolean;
 }) {
   const t = useTranslations("V2HomePage");
   const tShared = useTranslations("SharedUI");
@@ -94,19 +127,27 @@ export function HomeSuggestionCardStack({
 
   const recordPresented = useCallback(() => {
     if (
+      !canRecordInteractions ||
       !details ||
       publicDemo.active ||
-      presented.current.has(details.suggestionId)
+      presented.current.has(details.suggestionId) ||
+      !canRecordSuggestionInteraction(details)
     ) {
       return;
     }
     presented.current.add(details.suggestionId);
     void recordTodaySuggestionInteraction(details.suggestionId, {
       kind: "PRESENTED",
-    }).catch(() => {
+    }).catch((error) => {
+      if (error instanceof ApiFetchError && error.status === 404) {
+        void queryClient.invalidateQueries({
+          queryKey: ["v2-home-today-advice"],
+        });
+        return;
+      }
       presented.current.delete(details.suggestionId);
     });
-  }, [details, publicDemo.active]);
+  }, [canRecordInteractions, details, publicDemo.active, queryClient]);
 
   useEffect(() => {
     recordPresented();
@@ -130,10 +171,21 @@ export function HomeSuggestionCardStack({
 
     setOpeningCoach(true);
     try {
-      void recordTodaySuggestionInteraction(details.suggestionId, {
-        kind: "INTENT_SELECTED",
-        intentType: "ASK_COACH",
-      }).catch(() => undefined);
+      if (
+        canRecordInteractions &&
+        canRecordSuggestionInteraction(details, { intentType: "ASK_COACH" })
+      ) {
+        void recordTodaySuggestionInteraction(details.suggestionId, {
+          kind: "INTENT_SELECTED",
+          intentType: "ASK_COACH",
+        }).catch((error) => {
+          if (error instanceof ApiFetchError && error.status === 404) {
+            void queryClient.invalidateQueries({
+              queryKey: ["v2-home-today-advice"],
+            });
+          }
+        });
+      }
 
       const resolved = await resolveTodaySuggestionContext(
         details.suggestionId,
@@ -222,12 +274,12 @@ export function HomeSuggestionCardStack({
                 setDetailOpen(true);
               }
             }}
-            className="relative isolate flex min-h-0 min-w-0 flex-1 cursor-pointer flex-col rounded-card bg-card p-3 shadow-card transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-4 pc:px-5 pc:py-4"
+            className="@container/today-advice relative isolate flex min-h-0 min-w-0 flex-1 cursor-pointer flex-col rounded-card bg-card p-3 shadow-card transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-4 pc:px-5 pc:py-4"
           >
-            <div className="flex min-w-0 items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col items-start gap-2 @min-[420px]/today-advice:flex-row @min-[420px]/today-advice:items-start @min-[420px]/today-advice:justify-between @min-[420px]/today-advice:gap-3">
               <h3
                 id={headlineId}
-                className="line-clamp-2 min-w-0 flex-1 text-base font-semibold leading-[22px] pc:line-clamp-none pc:text-sm pc:leading-5"
+                className="line-clamp-2 w-full min-w-0 flex-1 break-words text-base font-semibold leading-[22px] pc:line-clamp-none pc:text-sm pc:leading-5 @min-[420px]/today-advice:w-auto"
               >
                 {headline}
               </h3>
@@ -236,7 +288,7 @@ export function HomeSuggestionCardStack({
                   type="button"
                   size="xs"
                   variant="ghost"
-                  className="relative z-10 -mr-1 -mt-1 hidden h-auto min-h-7 shrink-0 gap-1 whitespace-nowrap px-2 text-left text-muted-foreground hover:text-foreground disabled:pointer-events-auto md:inline-flex"
+                  className="relative z-10 -ml-2 hidden h-auto min-h-7 shrink-0 gap-1 whitespace-nowrap px-2 text-left text-muted-foreground hover:text-foreground disabled:pointer-events-auto md:inline-flex @min-[420px]/today-advice:ml-0 @min-[420px]/today-advice:-mr-1 @min-[420px]/today-advice:-mt-1"
                   disabled={openingCoach || publicDemo.active}
                   aria-busy={openingCoach}
                   data-front="true"

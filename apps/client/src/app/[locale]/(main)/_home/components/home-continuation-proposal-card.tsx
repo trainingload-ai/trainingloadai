@@ -79,11 +79,12 @@ export function HomeContinuationProposalCard() {
   const busy = applyMutation.isPending || rejectMutation.isPending;
 
   return (
-    <section
-      aria-label={t("decisionStack.startNextTitle")}
-      data-testid="home-continuation-proposal"
-      className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card pc:flex-row pc:items-center pc:justify-between pc:px-5 pc:py-4"
-    >
+    <div className="@container/continuation w-full min-w-0">
+      <section
+        aria-label={t("decisionStack.startNextTitle")}
+        data-testid="home-continuation-proposal"
+        className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card @min-[520px]/continuation:flex-row @min-[520px]/continuation:items-center @min-[520px]/continuation:justify-between @min-[520px]/continuation:px-5 @min-[520px]/continuation:py-4"
+      >
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold text-foreground">
@@ -122,5 +123,6 @@ export function HomeContinuationProposalCard() {
         </Button>
       </div>
     </section>
+    </div>
   );
 }

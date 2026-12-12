@@ -352,14 +352,14 @@ export function WeeklyLoadCardSkeleton({
       aria-busy="true"
       aria-hidden="true"
       className={cn(
-        "flex flex-col gap-3 rounded-card bg-card p-3 shadow-card sm:p-4 motion-safe:animate-pulse",
+        "@container/weekly-load flex flex-col gap-3 rounded-card bg-card p-3 shadow-card @min-[480px]/weekly-load:p-4 motion-safe:animate-pulse",
         className,
       )}
     >
       <div className="flex min-h-8 items-center">
         <span className="h-4 w-20 rounded-full bg-foreground/[0.09]" />
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+      <div className="grid grid-cols-1 gap-2 @min-[360px]/weekly-load:grid-cols-2 @min-[480px]/weekly-load:gap-3">
         <div className="flex h-[84px] flex-col justify-between rounded-surface bg-surface p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="h-3 w-16 rounded-full bg-foreground/[0.07]" />

@@ -397,4 +397,29 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
       }),
     );
   });
+
+  it("uses @container/home-col container queries instead of viewport sm: breakpoints for 2-column left grids", () => {
+    const workbench = createMockWorkbench(false);
+    const { container } = render(
+      <HomeWorkbenchSections
+        column="left"
+        sections={sections}
+        workbench={workbench}
+        renderWeeklyLoad={() => <div>weekly-load</div>}
+      />,
+    );
+
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className.split(/\s+/)).toContain("@container/home-col");
+
+    const allClassNames = Array.from(container.querySelectorAll("*"))
+      .map((el) => el.className)
+      .filter((c): c is string => typeof c === "string")
+      .join(" ");
+
+    expect(allClassNames).toContain("@min-[580px]/home-col:grid-cols-2");
+    expect(allClassNames).toContain("@min-[580px]/home-col:col-span-2");
+    expect(allClassNames).not.toContain("sm:grid-cols-2");
+    expect(allClassNames).not.toContain("sm:col-span-2");
+  });
 });

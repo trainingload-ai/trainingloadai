@@ -15,6 +15,7 @@ import {
 } from "@/components/coach-panel/CoachPanelProvider";
 import { COACH_MOBILE_MEDIA_QUERY } from "@/components/coach-panel/coach-viewport";
 import { resetCoachSidStoreForTests } from "@/app/[locale]/(main)/ai-coach/coach-sid-store";
+import { ApiFetchError } from "@/lib/api-error";
 import { HomeSuggestionCardStack } from "./home-suggestion-card-stack";
 
 const mocks = vi.hoisted(() => ({
@@ -130,7 +131,7 @@ const adviceDetails = (
     source: "generated",
     shouldRefresh: false,
     generatedAt: "2026-12-09T08:00:00.000Z",
-    validUntil: "2026-12-09T23:59:59Z",
+    validUntil: new Date(Date.now() + 60 * 60_000).toISOString(),
     delivery: {
       state: "GENERATED",
       reasonCode: "GENERATED",
@@ -573,5 +574,114 @@ describe("HomeSuggestionCardStack", () => {
     expect(observed.panel?.sid).toBe("server-owned-session");
     expect(observed.panel?.pendingRouteHandoff).toBeUndefined();
     expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it("uses @container/today-advice responsive stacking so narrow containers never crush the headline into vertical characters", () => {
+    mount({ ...suggestion, details: adviceDetails() });
+
+    const article = screen.getByTestId("today-advice");
+    expect(article.className.split(/\s+/)).toContain("@container/today-advice");
+
+    const heading = article.querySelector("h3");
+    expect(heading).not.toBeNull();
+    const headerRow = heading!.parentElement!;
+    const rowTokens = headerRow.className.split(/\s+/);
+    expect(rowTokens).toContain("flex-col");
+    expect(rowTokens).toContain("@min-[420px]/today-advice:flex-row");
+  });
+
+  it("skips recording interactions for unverified SSR prefetch, ephemeral fallback tokens, and expired suggestions", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <HomeSuggestionCardStack
+          suggestion={{ ...suggestion, details: adviceDetails({ suggestionId: "ssr-stale" }) }}
+          canRecordInteractions={false}
+        />
+      </QueryClientProvider>,
+    );
+    expect(mocks.recordSuggestionInteraction).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "todaySuggestionActions.askTrainingloadAi" }),
+    );
+    await waitFor(() => expect(mocks.openPanel).toHaveBeenCalledTimes(1));
+    expect(mocks.recordSuggestionInteraction).not.toHaveBeenCalled();
+
+    // Ephemeral fallback contextToken (GENERATION_IN_PROGRESS) must never POST /interactions
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <HomeSuggestionCardStack
+          suggestion={{
+            ...suggestion,
+            details: adviceDetails({
+              suggestionId: "ctx-token-1",
+              delivery: {
+                state: "FACT_FALLBACK",
+                reasonCode: "GENERATION_IN_PROGRESS",
+                generatedAt: null,
+              },
+            }),
+          }}
+          canRecordInteractions
+        />
+      </QueryClientProvider>,
+    );
+    expect(mocks.recordSuggestionInteraction).not.toHaveBeenCalled();
+
+    // Expired suggestion must not POST /interactions
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <HomeSuggestionCardStack
+          suggestion={{
+            ...suggestion,
+            details: adviceDetails({
+              suggestionId: "expired-1",
+              validUntil: new Date(Date.now() - 60_000).toISOString(),
+            }),
+          }}
+          canRecordInteractions
+        />
+      </QueryClientProvider>,
+    );
+    expect(mocks.recordSuggestionInteraction).not.toHaveBeenCalled();
+  });
+
+  it("does not retry a 404 interaction token and invalidates the today-advice cache", async () => {
+    mocks.recordSuggestionInteraction.mockRejectedValueOnce(
+      new ApiFetchError("TODAY_SUGGESTION_NOT_FOUND", 404, "TODAY_SUGGESTION_SUPERSEDED"),
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <HomeSuggestionCardStack
+          suggestion={{ ...suggestion, details: adviceDetails({ suggestionId: "superseded-1" }) }}
+        />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() =>
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: ["v2-home-today-advice"],
+      }),
+    );
+    expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(1);
+
+    // Re-rendering with a fresh object reference for the same superseded token must not retry 404
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <HomeSuggestionCardStack
+          suggestion={{ ...suggestion, details: adviceDetails({ suggestionId: "superseded-1" }) }}
+        />
+      </QueryClientProvider>,
+    );
+    expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(1);
   });
 });

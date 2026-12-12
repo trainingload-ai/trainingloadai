@@ -157,11 +157,15 @@ function widgetSpanClass(
   sectionSpan: HomeSectionSpan,
 ): string {
   if (sectionSpan === 1) return "col-span-1";
-  return span === 2 ? "col-span-1 sm:col-span-2" : "col-span-1 sm:col-span-1";
+  return span === 2
+    ? "col-span-1 @min-[580px]/home-col:col-span-2"
+    : "col-span-1 @min-[580px]/home-col:col-span-1";
 }
 
 function sectionSpanClass(span: HomeSectionSpan): string {
-  return span === 1 ? "col-span-1 sm:col-span-1" : "col-span-1 sm:col-span-2";
+  return span === 1
+    ? "col-span-1 @min-[580px]/home-col:col-span-1"
+    : "col-span-1 @min-[580px]/home-col:col-span-2";
 }
 
 export function HomeEditModeContentGuard({
@@ -521,7 +525,7 @@ function SortableWorkbenchSection({
                 column === "left" && !singleColumn
                   ? sectionSpan === 1
                     ? "grid grid-cols-1 gap-3"
-                    : "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                    : "grid grid-cols-1 gap-3 @min-[580px]/home-col:grid-cols-2"
                   : "flex flex-col gap-3",
               )}
             >
@@ -837,7 +841,7 @@ export function HomeWorkbenchSections({
   void hasAnyHealthWidget;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="@container/home-col flex min-w-0 flex-col gap-3">
       <DndContext
         id={`home-workbench-col-${column}`}
         sensors={sensors}
@@ -861,7 +865,7 @@ export function HomeWorkbenchSections({
           <div
             className={cn(
               column === "left" && !singleColumn
-                ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                ? "grid grid-cols-1 gap-3 @min-[580px]/home-col:grid-cols-2"
                 : "flex flex-col gap-3",
             )}
           >

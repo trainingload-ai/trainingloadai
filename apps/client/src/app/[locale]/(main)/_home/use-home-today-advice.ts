@@ -104,11 +104,14 @@ export function useHomeTodayAdvice({
     status = "error";
   }
 
+  const isVerified = Boolean(adviceQuery.data && !adviceQuery.isPlaceholderData);
+
   return {
     status,
     isLoading: status === "loading",
     isError: status === "error",
     isConsentRequired: status === "consent_required",
+    isVerified,
     hasAiDataConsent,
     resolvedAdvice: status === "ready" ? resolvedAdvice : null,
     todayAdvice: adviceQuery.data,
