@@ -2322,6 +2322,11 @@ if (process.argv.includes("--half-marathon-targets")) {
 
   const targets = [
     {
+      slug: "1-45",
+      file: "1-45-half-marathon-pace-chart-quick.png",
+      title: "1:45 HALF MARATHON",
+    },
+    {
       slug: "2-00",
       file: "2-hour-half-marathon-pace-chart-quick.png",
       title: "2-HOUR HALF MARATHON",

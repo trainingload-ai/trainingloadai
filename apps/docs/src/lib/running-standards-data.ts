@@ -384,8 +384,16 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
     tableAges: HALF_MARATHON_TABLE_AGES,
     milestones: [
       { id: "sub215", timeSeconds: 8100 },
-      { id: "sub200", timeSeconds: 7200 },
-      { id: "sub145", timeSeconds: 6300 },
+      {
+        id: "sub200",
+        timeSeconds: 7200,
+        splitsHref: "/pace-charts/half-marathon/2-00",
+      },
+      {
+        id: "sub145",
+        timeSeconds: 6300,
+        splitsHref: "/pace-charts/half-marathon/1-45",
+      },
       { id: "sub130", timeSeconds: 5400 },
       { id: "sub120", timeSeconds: 4800 },
     ],

@@ -439,6 +439,10 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
         question: "What pace do I need for a 1:45 half marathon?",
         answer:
           "A 1:45:00 half marathon requires an average pace of 4:59 min/km or 8:01 min/mile, passing 5K in 24:53 and 10K in 49:46.",
+        link: {
+          label: "View full 1:45 half marathon split chart",
+          href: "/pace-charts/half-marathon/1-45",
+        },
       },
       {
         question: "What pace do I need for a 1:30 half marathon?",

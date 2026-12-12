@@ -13,7 +13,7 @@ import {
   type MarathonPacingStrategy,
 } from "./marathon-target-paces.ts";
 
-export type HalfMarathonTargetSlug = "2-00";
+export type HalfMarathonTargetSlug = "1-45" | "2-00";
 
 export type HalfMarathonCheckpointId = "5k" | "10k" | "15k" | "20k" | "finish21k";
 
@@ -191,6 +191,22 @@ export const HALF_MARATHON_TARGET_CONFIGS: Record<
   HalfMarathonTargetSlug,
   HalfMarathonTargetSpec
 > = {
+  "1-45": {
+    slug: "1-45",
+    messageNamespace: "paceChartHalfMarathon145",
+    parentRowTimeSec: 105 * 60,
+    targetSeconds: 6300,
+    bufferSeconds: 6287,
+    negativeSplitPivotKm: 10,
+    negativeFirstSegmentSec: 3015,
+    negativeTotalSec: 6290,
+    vdotApprox: "~42.5",
+    quickChartPng: "/images/charts/1-45-half-marathon-pace-chart-quick.png",
+    ogImage: "/og/1-45-half-marathon-pace-chart.png",
+    parentPath: "/pace-charts/half-marathon",
+    parentPlanHref: "/half-marathon-training-plan",
+    siblingSlugs: ["2-00"],
+  },
   "2-00": {
     slug: "2-00",
     messageNamespace: "paceChartHalfMarathon200",
@@ -205,7 +221,7 @@ export const HALF_MARATHON_TARGET_CONFIGS: Record<
     ogImage: "/og/2-hour-half-marathon-pace-chart.png",
     parentPath: "/pace-charts/half-marathon",
     parentPlanHref: "/half-marathon-training-plan",
-    siblingSlugs: [],
+    siblingSlugs: ["1-45"],
   },
 };
 

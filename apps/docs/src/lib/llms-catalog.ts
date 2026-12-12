@@ -494,6 +494,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Compare 26.2-mile marathon finish times by age (18–75+) and gender from Beginner to Elite, contrast global mass-race averages (~4:21–4:32) against trained-runner standards, calculate live pace, Daniels VDOT, and BAA 2026 Boston Marathon qualifying (BQ) gaps, and browse Sub-4:00 to Sub-3:00 milestones.",
   },
   {
+    title: "1:45 Half Marathon Pace Chart (Mile & KM Splits)",
+    path: "/pace-charts/half-marathon/1-45",
+    description:
+      "Exact 1:45 half marathon pace chart (8:00.6/mile or 4:58.6/km; hold 8:00/mi for 1:44:53 or 4:58/km for a 1:44:47 cushion) with full 13.1-mile and 21.1-km splits, a 50:15 / 54:35 negative split plan, VDOT ~42.5 training paces, and a printable race wristband.",
+  },
+  {
     title: "3:45 Marathon Pace Chart (Mile & KM Splits)",
     path: "/pace-charts/marathon/3-45",
     description:

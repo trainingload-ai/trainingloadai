@@ -14,6 +14,7 @@ import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
+  isEnglishOnlyIndexedPath,
   robotsForPublicPath,
 } from "@/lib/locale-url";
 import {
@@ -290,7 +291,9 @@ export default async function RacePaceChartPage({
                       ))}
                     </ul>
                   ) : null}
-                  {item.link ? (
+                  {item.link &&
+                  (!isEnglishOnlyIndexedPath(item.link.href) ||
+                    lang === "en") ? (
                     <p className={styles.faqInlineCta}>
                       <TrackedLink
                         href={`${prefix}${item.link.href}`}

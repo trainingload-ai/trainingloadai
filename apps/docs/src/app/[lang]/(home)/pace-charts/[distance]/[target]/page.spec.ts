@@ -256,6 +256,7 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
     expect(html).toContain('href="/pace-charts/marathon"');
     expect(html).toContain('href="/pace-charts/marathon/3-30"');
     expect(html).toContain('href="/pace-charts/marathon/4-00"');
+    expect(html).toContain('href="/pace-charts/half-marathon/1-45"');
     expect(html).toContain('href="/running-times/marathon"');
     expect(html).toContain('href="/vdot-calculator"');
     expect(html).toContain('href="/marathon-training-plan"');
@@ -280,8 +281,12 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
 });
 
 describe("pace-charts/[distance]/[target] route (/pace-charts/half-marathon/2-00)", () => {
-  it("exports static params for marathon (3-00, 3-30, 3-45, 4-00) and half-marathon (2-00) targets", () => {
+  it("exports static params for marathon (3-00, 3-30, 3-45, 4-00) and half-marathon (1-45, 2-00) targets", () => {
     const params = generateStaticParams();
+    expect(params).toContainEqual({
+      distance: "half-marathon",
+      target: "1-45",
+    });
     expect(params).toContainEqual({
       distance: "half-marathon",
       target: "2-00",
@@ -326,6 +331,9 @@ describe("pace-charts/[distance]/[target] route (/pace-charts/half-marathon/2-00
   });
 
   it.each([
+    { lang: "zh", distance: "half-marathon", target: "1-45" },
+    { lang: "ja", distance: "half-marathon", target: "1-45" },
+    { lang: "de", distance: "half-marathon", target: "1-45" },
     { lang: "zh", distance: "half-marathon", target: "2-00" },
     { lang: "de", distance: "half-marathon", target: "2-00" },
     { lang: "en", distance: "half-marathon", target: "unknown" },
@@ -369,8 +377,9 @@ describe("pace-charts/[distance]/[target] route (/pace-charts/half-marathon/2-00
     expect(html).toContain("What pace is a 2 hour half marathon?");
     expect(html).toContain("What pace is a sub-2 hour half marathon?");
 
-    // Breadcrumb & verified cross-links (including live /pace-charts/marathon/4-00)
+    // Breadcrumb & verified cross-links (including live /pace-charts/marathon/4-00 & sibling 1-45)
     expect(html).toContain('href="/pace-charts/half-marathon"');
+    expect(html).toContain('href="/pace-charts/half-marathon/1-45"');
     expect(html).toContain("2:00 Half Marathon");
     expect(html).toContain('href="/pace-charts/marathon/4-00"');
     expect(html).toContain('href="/half-marathon-training-plan"');
@@ -392,6 +401,106 @@ describe("pace-charts/[distance]/[target] route (/pace-charts/half-marathon/2-00
     expect(html).toContain("1:59:59");
     expect(html).toContain("1:59:33");
     expect(html).toContain("Sub-2 Half");
+  });
+
+  it("renders /pace-charts/half-marathon/1-45 with EN-only metadata, full mile & km SSR splits, single @graph JSON-LD, and bidirectional links", async () => {
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(
+      "/pace-charts/half-marathon/1-45",
+    );
+
+    const meta = await generateMetadata({
+      params: Promise.resolve({
+        lang: "en",
+        distance: "half-marathon",
+        target: "1-45",
+      }),
+    });
+
+    expect(meta.title).toBe(enMessages.paceChartHalfMarathon145.metadata.title);
+    expect(meta.description).toBe(
+      enMessages.paceChartHalfMarathon145.metadata.description,
+    );
+    expect(meta.openGraph?.title).toBe(
+      enMessages.paceChartHalfMarathon145.metadata.openGraph.title,
+    );
+    expect(meta.openGraph?.description).toBe(
+      enMessages.paceChartHalfMarathon145.metadata.openGraph.description,
+    );
+    expect(meta.alternates?.canonical).toBe(
+      "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+    );
+    expect(meta.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+      "x-default": "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+    });
+    expect(meta.robots).toMatchObject({
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true },
+    });
+
+    const element = await Page({
+      params: Promise.resolve({
+        lang: "en",
+        distance: "half-marathon",
+        target: "1-45",
+      }),
+    });
+    const html = renderToStaticMarkup(element);
+
+    // Single H1 matching en.json and zero uninterpolated placeholders
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).toContain("1:45 Half Marathon Pace Chart (Mile &amp; KM Splits)");
+    expect(html).not.toMatch(
+      /\{(shortLabel|bandLabel|unitName|strategyLabel|finishTime|avgPaceLabel|speedMph|speedKph|vdot|step|pace|time|first|second|distance)\}/,
+    );
+
+    // Single @graph JSON-LD with WebPage, BreadcrumbList, WebApplication, FAQPage (5 Q&As)
+    const jsonLdMatches = [
+      ...html.matchAll(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+      ),
+    ];
+    expect(jsonLdMatches).toHaveLength(1);
+    const graph = JSON.parse(jsonLdMatches[0][1])["@graph"] as Array<
+      Record<string, unknown>
+    >;
+    expect(graph.map((node) => node["@type"])).toEqual([
+      "WebPage",
+      "BreadcrumbList",
+      "WebApplication",
+      "FAQPage",
+    ]);
+    const faqNode = graph.find((node) => node["@type"] === "FAQPage");
+    expect(faqNode?.mainEntity).toHaveLength(5);
+
+    // Full 13.11 mi & 21.10 km splits, checkpoints, negative split, GPS buffer, and 1:45 Half pace band
+    expect(html).toContain("13.11 mi (Finish)");
+    expect(html).toContain("21.10 km (Finish)");
+    expect(html).toContain("8:00.6");
+    expect(html).toContain("4:58.6");
+    expect(html).toContain("24:53");
+    expect(html).toContain("49:46");
+    expect(html).toContain("1:14:39");
+    expect(html).toContain("1:39:32");
+    expect(html).toContain("1:45:00");
+    expect(html).toContain("50:15");
+    expect(html).toContain("54:35");
+    expect(html).toContain("1:44:50");
+    expect(html).toContain("1:44:47");
+    expect(html).toContain("1:45 Half");
+
+    // Bidirectional & related links
+    expect(html).toContain('href="/pace-charts/half-marathon"');
+    expect(html).toContain('href="/pace-charts/half-marathon/2-00"');
+    expect(html).toContain('href="/running-times/half-marathon"');
+    expect(html).toContain('href="/pace-charts/marathon/3-45"');
+    expect(html).toContain('href="/half-marathon-training-plan"');
+    expect(html).toContain('href="/vdot-calculator"');
+    expect(html).toContain('href="/running-pace-calculator"');
+    expect(html).toContain('href="/race-time-predictor"');
+    expect(html).toContain('href="/pace-charts/marathon"');
+    expect(html).toContain('href="/blog/what-to-eat-before-running"');
   });
 
   it("continues rendering existing marathon/3-00 page without regression", async () => {

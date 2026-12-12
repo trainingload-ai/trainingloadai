@@ -601,11 +601,24 @@ describe("running-standards math engine", () => {
         paceKm: formatDurationClock(row.paceSecPerKm),
         paceMi: formatDurationClock(row.paceSecPerMile),
         vdot: row.vdot,
+        ...(row.splitsHref ? { splitsHref: row.splitsHref } : {}),
       })),
     ).toEqual([
       { id: "sub215", paceKm: "6:24", paceMi: "10:18", vdot: 31.7 },
-      { id: "sub200", paceKm: "5:41", paceMi: "9:09", vdot: 36.5 },
-      { id: "sub145", paceKm: "4:59", paceMi: "8:01", vdot: 42.6 },
+      {
+        id: "sub200",
+        paceKm: "5:41",
+        paceMi: "9:09",
+        vdot: 36.5,
+        splitsHref: "/pace-charts/half-marathon/2-00",
+      },
+      {
+        id: "sub145",
+        paceKm: "4:59",
+        paceMi: "8:01",
+        vdot: 42.6,
+        splitsHref: "/pace-charts/half-marathon/1-45",
+      },
       { id: "sub130", paceKm: "4:16", paceMi: "6:52", vdot: 51 },
       { id: "sub120", paceKm: "3:48", paceMi: "6:06", vdot: 58.4 },
     ]);

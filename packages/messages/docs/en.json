@@ -17242,6 +17242,7 @@
         "title": "Related Pace Tools & Plans",
         "links": {
           "marathonChart": "Full Marathon Pace Chart (2:30 – 5:45)",
+          "halfMarathon145": "1:45 Half Marathon Pace Chart (8:00/mi Splits)",
           "halfMarathon200": "2-Hour Half Marathon Pace Chart (Same 9:09/mi Pace)",
           "vdotCalculator": "VDOT Training Pace Calculator",
           "raceTimePredictor": "Race Time Predictor",
@@ -18295,6 +18296,182 @@
       "sectionTitle": "Related Pace Tools & Plans"
     }
   },
+  "paceChartHalfMarathon145": {
+    "metadata": {
+      "title": "1:45 Half Marathon Pace Chart — 8:00/mi & 4:58/km Splits",
+      "description": "To run a 1:45 half marathon, average 8:00.6/mile or 4:58.6/km (hold 8:00/mi to finish in 1:44:53). Full mile & km splits, negative split plan & printable band.",
+      "keywords": [
+        "1:45 half marathon pace",
+        "1 45 half marathon pace",
+        "sub 1:45 half marathon pace",
+        "1 hour 45 min half marathon pace",
+        "1:45 half marathon splits",
+        "1:45 half marathon pace per mile",
+        "1:45 half marathon pace per km"
+      ],
+      "openGraph": {
+        "title": "1:45 Half Marathon Pace Chart — 8:00/mi & 4:58/km Splits",
+        "description": "To run a 1:45 half marathon, average 8:00.6/mile or 4:58.6/km (hold 8:00/mi to finish in 1:44:53). Full mile & km splits, negative split plan & printable band."
+      }
+    },
+    "jsonLd": {
+      "calculatorName": "1:45 Half Marathon split chart and pace band generator",
+      "featureList": [
+        "Exact 13.1-mile and 21.1-kilometer splits for a 1:45 half marathon",
+        "Even split (1:45:00), negative split (50:15 / 54:35), and GPS buffer (1:44:47) pacing presets",
+        "Printable PNG and PDF 1:45 Half wristband exporter"
+      ]
+    },
+    "page": {
+      "title": "1:45 Half Marathon Pace Chart (Mile & KM Splits)",
+      "subtitle": "Exact 13.1-mile and 21.1-kilometer splits for a 1:45:00 half marathon (8:00.6/mi or 4:58.6/km—hold 8:00/mi to finish in 1:44:53), with a 50:15 / 54:35 negative split plan, 4:58/km GPS buffer, VDOT ~42.5 training paces, and a printable 1:45 Half pace band.",
+      "shortLabel": "1:45 Half Marathon",
+      "bandLabel": "1:45 Half",
+      "breadcrumbLabel": "1:45 Half Marathon",
+      "parentBreadcrumbLabel": "Half Marathon",
+      "parentPlanLabel": "half marathon training plan",
+      "milesToggleLabel": "Miles (1–13.1)",
+      "kmToggleLabel": "Kilometers (1–21.1)",
+      "splitSectionLead": "Switch between miles (1–13.11) and kilometers (1–21.10), or compare even 1:45:00 splits against a 50:15 / 54:35 negative split (1:44:50) and a 4:58/km GPS buffer (1:44:47).",
+      "summaryThirdLabel": "10K split & speed · VDOT",
+      "quickChartAlt": "1:45 Half Marathon pace chart showing 5K, 10K, 15K, 20K, and 21.1K finish splits",
+      "roundingNoteTitle": "Why 8:00/mile (1:44:53) and 4:58/km (1:44:47) give you a clean sub-1:45 cushion",
+      "roundingNoteBody": "A 1:45:00 half marathon averages 8:00.6 per mile (4:58.6 per km). Holding a flat 8:00/mile finishes in 1:44:53 (7 seconds under 1:45), while holding 4:58/km finishes in 1:44:47 (a 13-second GPS buffer) to offset wide turns, weaving at the start, and quick water-station slows.",
+      "benchmarks": [
+        {
+          "distance": "5K",
+          "targetRange": "22:55 – 23:15",
+          "note": "Speed reserve benchmark (~4:37/km or 7:26/mi)"
+        },
+        {
+          "distance": "10K",
+          "targetRange": "47:30 – 48:15",
+          "note": "Aerobic threshold indicator (~4:47/km or 7:42/mi)"
+        },
+        {
+          "distance": "Marathon",
+          "targetRange": "3:38:00 – 3:45:00",
+          "note": "Equivalent full marathon range with marathon-specific long runs"
+        }
+      ],
+      "trainingPaces": [
+        {
+          "zone": "Easy / Recovery (E)",
+          "pacePerMile": "9:15 – 10:15 /mi",
+          "pacePerKm": "5:45 – 6:22 /km",
+          "purpose": "Build weekly aerobic volume and capillary density without excess fatigue"
+        },
+        {
+          "zone": "Half Marathon Pace (HMP)",
+          "pacePerMile": "8:00 – 8:01 /mi",
+          "pacePerKm": "4:58 – 4:59 /km",
+          "purpose": "Dial in 8-minute mile rhythm, cadence, and race-day fueling"
+        },
+        {
+          "zone": "Lactate Threshold (T)",
+          "pacePerMile": "7:45 – 7:55 /mi",
+          "pacePerKm": "4:49 – 4:55 /km",
+          "purpose": "20-minute tempo runs and cruise intervals to raise sustainable pace"
+        },
+        {
+          "zone": "VO2max Intervals (I)",
+          "pacePerMile": "7:05 – 7:20 /mi",
+          "pacePerKm": "4:24 – 4:33 /km",
+          "purpose": "800m–1000m repeats to lift aerobic ceiling and running economy"
+        }
+      ],
+      "tips": [
+        {
+          "title": "Stay disciplined through the opening 10K",
+          "body": "Resist banking seconds in the first 3 miles while legs feel fresh. Crossing 10K in 50:15 (5:01/km) leaves room to pick up to 4:55/km over the final 11.1K (54:35) and close strongly in 1:44:50."
+        },
+        {
+          "title": "Lock onto 8:00/mi or 4:58/km for GPS insurance",
+          "body": "Road courses often add 100–250 m on GPS watches from wide corners and start-line weaving. Holding 8:00/mi (1:44:53) or 4:58/km (1:44:47) protects your sub-1:45 goal—check 5K (24:53), 10K (49:46), 15K (1:14:39), and 20K (1:39:32)."
+        },
+        {
+          "title": "Fuel for 105 minutes of threshold-adjacent running",
+          "body": "Eat a familiar carb-rich meal 2–3 hours before the start and take 1–2 energy gels around 35–40 minutes and 70–75 minutes with water so glycogen stays topped off through mile 11.",
+          "link": {
+            "label": "Read our pre-run fueling & carb timing guide",
+            "href": "/blog/what-to-eat-before-running"
+          }
+        }
+      ],
+      "faqs": [
+        {
+          "question": "What pace is a 1:45 half marathon?",
+          "answer": "A 1:45:00 half marathon (21.0975 km / 13.11 miles) requires an exact average pace of 8:00.6 per mile or 4:58.6 per kilometer (7.49 mph / 12.06 km/h). On even splits, you pass 5K in 24:53, 10K in 49:46, 15K in 1:14:39, and 20K in 1:39:32."
+        },
+        {
+          "question": "Does running 8:00 minute miles break 1:45 in a half marathon?",
+          "answer": "Yes—holding an exact 8:00/mile pace across 13.1094 miles finishes in 1:44:53, seven seconds under 1:45:00. In kilometers, holding 4:58/km finishes in 1:44:47, giving you a 13-second cushion for aid stations and course tangents."
+        },
+        {
+          "question": "Should I run an even split or negative split for a 1:45 half marathon?",
+          "answer": "A controlled negative split is ideal for sub-1:45: pass 10K in 50:15 (5:01/km) and cover the final 11.1K in 54:35 (4:55/km) for a 1:44:50 finish. Starting slightly restrained prevents early lactate buildup before the decisive final 5 kilometers."
+        },
+        {
+          "question": "What 5K, 10K, and marathon times match a 1:45 half marathon?",
+          "answer": "A 1:45:00 half marathon aligns with roughly VDOT 42.5, equivalent to a 22:55–23:15 5K, a 47:30–48:15 10K, or a 3:38:00–3:45:00 full marathon with appropriate long-run volume.",
+          "link": {
+            "label": "Calculate your exact VDOT ~42.5 training paces",
+            "href": "/vdot-calculator"
+          }
+        },
+        {
+          "question": "Is a 1:45 half marathon a good time?",
+          "answer": "Yes—a 1:45:00 half marathon is faster than the adult male Intermediate standard (1:45:48) and beats the adult female Advanced standard (1:47:50), placing well ahead of typical 2:05–2:20 mass-race averages.",
+          "link": {
+            "label": "Compare half marathon standards by age & gender",
+            "href": "/running-times/half-marathon"
+          }
+        }
+      ],
+      "relatedLinks": [
+        {
+          "href": "/pace-charts/half-marathon",
+          "label": "Full Half Marathon Pace Chart (1:10 – 3:15)"
+        },
+        {
+          "href": "/pace-charts/half-marathon/2-00",
+          "label": "2-Hour Half Marathon Pace Chart →"
+        },
+        {
+          "href": "/running-times/half-marathon",
+          "label": "Average Half Marathon Time by Age & Gender"
+        },
+        {
+          "href": "/pace-charts/marathon/3-45",
+          "label": "3:45 Marathon Pace Chart (Equivalent Marathon Goal)"
+        },
+        {
+          "href": "/half-marathon-training-plan",
+          "label": "Half Marathon Training Plan"
+        },
+        {
+          "href": "/vdot-calculator",
+          "label": "VDOT Training Pace Calculator"
+        },
+        {
+          "href": "/running-pace-calculator",
+          "label": "Running Pace Calculator"
+        },
+        {
+          "href": "/race-time-predictor",
+          "label": "Race Time Predictor"
+        },
+        {
+          "href": "/pace-charts/marathon",
+          "label": "Marathon Pace Chart (2:30 – 5:45)"
+        },
+        {
+          "href": "/blog/what-to-eat-before-running",
+          "label": "What to Eat Before a Run"
+        }
+      ]
+    }
+  },
   "paceChartHalfMarathon200": {
     "metadata": {
       "title": "2-Hour Half Marathon Pace Chart — 9:09/mi & 5:41/km Splits",
@@ -18435,6 +18612,10 @@
         {
           "href": "/pace-charts/half-marathon",
           "label": "Full Half Marathon Pace Chart (1:10 – 3:15)"
+        },
+        {
+          "href": "/pace-charts/half-marathon/1-45",
+          "label": "← 1:45 Half Marathon Pace Chart (8:00/mi & 4:58/km)"
         },
         {
           "href": "/half-marathon-training-plan",
@@ -20343,6 +20524,7 @@
           "colSplits": "Splits",
           "splitsLinkLabel": "View splits",
           "sub200SplitsLinkLabel": "Sub-2:00 split guide",
+          "sub145SplitsLinkLabel": "Sub-1:45 split guide",
           "rows": {
             "sub215": {
               "label": "Sub-2:15:00",
@@ -20425,6 +20607,10 @@
             {
               "href": "/pace-charts/half-marathon/2-00",
               "label": "2-Hour Half Marathon Pace Chart — Exact Sub-2 Splits & Band"
+            },
+            {
+              "href": "/pace-charts/half-marathon/1-45",
+              "label": "1:45 Half Marathon Pace Chart — Exact 8:00/mi Splits & Band"
             },
             {
               "href": "/half-marathon-training-plan",
