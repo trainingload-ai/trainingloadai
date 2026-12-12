@@ -35,6 +35,7 @@ const COMPETITOR_HREFS = [
 
 const EN_COMPETITOR_HREFS = [
   "/docs/guide/garmin-connect-alternative-for-training-load",
+  "/docs/guide/chatgpt-and-claude-alternative-for-training-load",
   "/docs/guide/strava-alternative-for-training-load",
   ...COMPETITOR_HREFS,
 ] as const;
@@ -70,11 +71,11 @@ describe("alternatives hub messages", () => {
     }
   });
 
-  it("exposes Garmin Connect + Strava + four named competitor pages in English and keeps non-English locales free of English-only links", () => {
+  it("exposes Garmin Connect + ChatGPT & Claude + Strava + four named competitor pages in English and keeps non-English locales free of English-only links", () => {
     for (const lang of Object.keys(messages) as Array<keyof typeof messages>) {
       const copy = messages[lang].alternatives;
       if (lang === "en") {
-        expect(copy.competitors).toHaveLength(6);
+        expect(copy.competitors).toHaveLength(7);
         expect(copy.competitors.map((item) => item.href)).toEqual([
           ...EN_COMPETITOR_HREFS,
         ]);
@@ -85,6 +86,14 @@ describe("alternatives hub messages", () => {
         );
         expect(garminCard?.cta).toBe(
           "Garmin Connect alternative for training load",
+        );
+        const chatgptClaudeCard = copy.competitors.find(
+          (item) =>
+            item.href ===
+            "/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+        );
+        expect(chatgptClaudeCard?.cta).toBe(
+          "ChatGPT & Claude running coach vs. TrainingLoad.ai",
         );
         const stravaCard = copy.competitors.find(
           (item) =>

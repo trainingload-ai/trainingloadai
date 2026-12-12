@@ -133,6 +133,12 @@ describe("locale URL SEO helpers", () => {
     );
   });
 
+  it("registers /docs/guide/chatgpt-and-claude-alternative-for-training-load as English-only", () => {
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(
+      "/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+    );
+  });
+
   it("supports content-specific locale sets and x-default locales", () => {
     expect(
       absoluteAlternatesForLocales(

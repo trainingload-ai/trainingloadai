@@ -262,6 +262,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/running-times/marathon": "2026-12-10",
   "/docs/guide/garmin-connect-alternative-for-training-load": "2026-12-12",
   "/docs/guide/strava-alternative-for-training-load": "2026-12-10",
+  "/docs/guide/chatgpt-and-claude-alternative-for-training-load": "2026-12-12",
   "/age-grading-calculator": "2026-12-10",
   "/watts-per-kg-calculator": "2026-12-10",
 };
