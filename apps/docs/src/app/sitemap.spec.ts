@@ -329,6 +329,21 @@ describe("sitemap", () => {
       ),
     ).toBe(false);
 
+    const altitudePaceEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/altitude-pace-calculator",
+    );
+    expect(altitudePaceEntry).toBeDefined();
+    expect(altitudePaceEntry?.priority).toBe(0.8);
+    expect(Object.keys(altitudePaceEntry?.alternates?.languages ?? {})).toEqual(
+      ["en", "x-default"],
+    );
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/altitude-pace-calculator"),
+      ),
+    ).toBe(false);
+
     const heatPaceEntry = entries.find(
       (entry) =>
         entry.url ===

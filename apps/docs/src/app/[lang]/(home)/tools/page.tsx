@@ -20,6 +20,7 @@ import {
   Heart,
   HeartPulse,
   Map,
+  Mountain,
   RefreshCw,
   ScanHeart,
   Target,
@@ -156,6 +157,13 @@ export default async function ToolsPage({
           namespace: "wattsPerKgCalculator.hub",
         })
       : null;
+  const tAltitudePace =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "altitudePaceCalculator.hub",
+        })
+      : null;
   const tHubs = await getTranslations({
     locale: lang,
     namespace: "endurancePlanHubs",
@@ -271,6 +279,26 @@ export default async function ToolsPage({
       docsLabel: toolDetails.runningPaceCalculator.docsLabel,
       featured: false,
     },
+    ...(tAltitudePace
+      ? [
+          {
+            key: "altitudePaceCalculator",
+            title: tAltitudePace("title"),
+            description: tAltitudePace("description"),
+            href: "/altitude-pace-calculator",
+            icon: Mountain,
+            tone: toolTones.running,
+            signal: tAltitudePace("signal"),
+            type: ui.training,
+            bestFor: tAltitudePace("bestFor"),
+            output: tAltitudePace("output"),
+            question: tAltitudePace("question"),
+            docsHref: "/docs/metrics/pace/grade-adjusted-pace",
+            docsLabel: tAltitudePace("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
     ...(tAgeGrading
       ? [
           {

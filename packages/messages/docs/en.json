@@ -20461,6 +20461,7 @@
       "related": {
         "title": "Related Running Calculators & Guides",
         "items": {
+          "altitudePace": "Altitude Pace Calculator",
           "runningPace": "Running Pace Calculator",
           "vdot": "VDOT Pace Calculator",
           "heartRateZones": "Heart Rate Zones Calculator",
@@ -21682,6 +21683,329 @@
           }
         },
         "invalidProfileNotice": "Enter valid peak wattages for 5s (150–2500 W), 1m (100–1500 W), and 5m (80–1000 W) alongside your FTP and body weight to see your full 4-duration power profile."
+      }
+    }
+  },
+  "altitudePaceCalculator": {
+    "metadata": {
+      "title": "Altitude Pace Calculator — Convert Running Pace & Race Time",
+      "description": "Calculate altitude-adjusted running pace or convert high-elevation race times to sea level (ft or meters). Includes Denver, Flagstaff & Mexico City presets.",
+      "keywords": [
+        "altitude pace calculator",
+        "altitude running pace calculator",
+        "convert race time to sea level",
+        "elevation pace calculator",
+        "how much does altitude slow down running",
+        "high altitude running pace adjustment"
+      ],
+      "openGraph": {
+        "title": "Altitude Pace Calculator — Convert Running Pace & Race Time",
+        "description": "Calculate altitude-adjusted running pace or convert high-elevation race times to sea level (ft or meters). Includes Denver, Flagstaff & Mexico City presets.",
+        "imageAlt": "Altitude Pace Calculator showing Denver 5,280 ft adjusting a 45:00 sea-level 10K by +3.7% to 46:40 (4:40/km)"
+      }
+    },
+    "hub": {
+      "title": "Altitude Pace Calculator",
+      "description": "Adjust running pace for high elevation or convert altitude race times (5K to Marathon) to sea-level equivalents and Daniels VDOT using the Péronnet / Daniels model.",
+      "signal": "ALTITUDE",
+      "bestFor": "Runners racing at elevation or converting high-altitude marks to sea level",
+      "output": "Adjusted pace, sea-level equivalent time, VO2max % & VDOT",
+      "question": "How much does altitude slow down my running pace or race time?",
+      "docsLabel": "Grade-adjusted pace guide"
+    },
+    "schema": {
+      "featureList": [
+        "Bidirectional Sea Level to Altitude and Altitude to Sea Level pace and race-time conversion",
+        "Race Time mode (5K, 10K, Half Marathon, Marathon) and Pace mode (min/km and min/mi) with Daniels-Gilbert VDOT",
+        "Péronnet / Daniels VO2max hypoxic attenuation model with distance-specific aerobic weighting (0.62 to 0.70)",
+        "Six one-click high-altitude race venue presets: Denver, Albuquerque, Flagstaff, Mexico City, Bogotá, and Leadville",
+        "Sea-Level Visitor (Unacclimated) vs. Altitude-Acclimated (2+ Weeks) toggle with ft / m elevation clamping",
+        "10-row altitude slowdown reference chart (1,000 ft to 10,000 ft) and downloadable 1200 x 900 PNG"
+      ]
+    },
+    "page": {
+      "title": "Altitude Pace Calculator (Elevation & Sea-Level Race Converter)",
+      "subtitle": "Use this altitude pace calculator and altitude running pace calculator to dial in high-elevation pacing or convert race time to sea level in feet or meters. Built on the Péronnet / Daniels hypoxic VO2max model, this elevation pace calculator isolates thin-air oxygen reduction—distinct from uphill grade-adjusted pace (GAP)—with Denver, Flagstaff, Mexico City, Bogotá, and Leadville presets.",
+      "breadcrumb": {
+        "ariaLabel": "Breadcrumb",
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Altitude Pace Calculator"
+      },
+      "chart": {
+        "title": "Altitude Running Pace Slowdown Chart (1,000 ft to 10,000 ft)",
+        "lead": "See exactly how much does altitude slow down running from 1,000 ft to 10,000 ft (305 m to 3,048 m). Slowdown percentages below use the 10K / Pace aerobic weighting (0.65) for Sea-Level Visitors (unacclimated) and Altitude-Acclimated runners (2+ weeks, restoring roughly 35% of the slowdown).",
+        "caption": "Altitude running pace slowdown chart from 1,000 ft to 10,000 ft showing VO2max retention, unacclimated and acclimated slowdown percentages, adjusted 8:00/mi and 5:00/km paces, and reference cities",
+        "colElevation": "Elevation (ft / m)",
+        "colVo2": "VO2max Retained",
+        "colSlowdownUnacc": "Unacclimated",
+        "colSlowdownAcc": "Acclimated (2+ wk)",
+        "colPaceMi": "8:00/mi Adjusted",
+        "colPaceKm": "5:00/km Adjusted",
+        "colCities": "Reference Cities",
+        "elevationCell": "{ft} ft ({m} m)",
+        "pctValue": "{value}%",
+        "slowdownValue": "+{value}%",
+        "paceMi": "{pace} /mi",
+        "paceKm": "{pace} /km",
+        "defaultBadge": "Mile High Band",
+        "extremeBadge": "High Altitude",
+        "pngAlt": "Altitude running pace slowdown chart from 1,000 ft to 10,000 ft comparing VO2max retention, unacclimated and acclimated slowdown percentages, and adjusted 8:00/mi and 5:00/km paces",
+        "pngCaption": "Altitude running pace slowdown reference chart (1,000–10,000 ft · Péronnet / Daniels model · 1200 × 900 PNG).",
+        "downloadPng": "Download Chart PNG",
+        "printChart": "Print / Save PDF",
+        "cities": {
+          "1000": "Austin · Atlanta (near sea level)",
+          "2000": "Madrid · Phoenix foothills",
+          "3000": "Calgary · Bend, OR",
+          "4000": "Salt Lake City · Boise foothills",
+          "5000": "Denver / Boulder (5,280 ft) · Albuquerque",
+          "6000": "Colorado Springs · Nairobi",
+          "7000": "Flagstaff (6,910 ft) · Mexico City (7,350 ft)",
+          "8000": "Iten, Kenya · Addis Ababa",
+          "9000": "Bogotá (8,660 ft) · Quito",
+          "10000": "Leadville (10,152 ft) · Cusco"
+        }
+      },
+      "science": {
+        "title": "How Much Does Altitude Slow Down Running Pace? (The Science)",
+        "lead": "Above roughly 1,000 ft (300 m), lower barometric pressure reduces the partial pressure of oxygen in every breath. Even though air remains 20.9% oxygen, arterial oxygen saturation falls—shrinking available VO2max and forcing slower aerobic running speeds.",
+        "cards": [
+          {
+            "title": "Péronnet / Daniels hypoxic VO2max attenuation",
+            "equation": "VO2frac(h) = clamp(1 - 0.003h - 0.0178h² - 0.0007h³, 0.55, 1.0)  [h in km]",
+            "body": "For elevations above 0.3 km, the cubic Péronnet et al. (1991) / Daniels attenuation curve tracks laboratory VO2max drops closely: 97.9% at 1,000 m, 94.6% in Denver (1,609 m / 5,280 ft), 90.8% in Flagstaff (2,106 m), 89.6% in Mexico City (2,240 m), and 80.0% in Leadville (3,094 m)."
+          },
+          {
+            "title": "Why longer races slow down slightly more than a 5K",
+            "equation": "slowdown = (1 / VO2frac - 1) × aerobicWeight  [5K 0.62 · 10K/Pace 0.65 · Half 0.68 · Marathon 0.70]",
+            "body": "Shorter events like the 5K retain a larger anaerobic fraction and benefit marginally from lower aerodynamic drag in thinner air. Half marathons and marathons rely almost entirely on sustained oxidative metabolism, so distance weighting scales smoothly from 0.62 (5K) up to 0.70 (Marathon)."
+          },
+          {
+            "title": "Altitude hypoxia vs. uphill Grade-Adjusted Pace (GAP)",
+            "body": "This elevation pace calculator models reduced oxygen availability at high elevation above sea level—not steep climbing grade. If you are running hills at sea level or setting treadmill incline, use Grade-Adjusted Pace (GAP) instead; on high-altitude mountain courses, both hypoxic slowdown and uphill grade stack together.",
+            "linkGapLabel": "Read the Grade-Adjusted Pace (GAP) Guide",
+            "linkHeatLabel": "Compare with Heat-Adjusted Pace Calculator"
+          }
+        ]
+      },
+      "acclimation": {
+        "title": "Altitude Acclimation Timeline: Racing 24 Hours vs. 2 Weeks After Arrival",
+        "lead": "When you arrive at altitude directly shapes how much slowdown you experience on race day. Choose between the Sea-Level Visitor and Altitude-Acclimated (2+ Weeks) modes to model your exact travel window.",
+        "cards": [
+          {
+            "title": "0–24 hours: Fly-in window before plasma volume drops",
+            "body": "Acute hypoxia hits VO2max immediately upon arrival, so apply the full Unacclimated (1.0×) slowdown. Many sea-level athletes choose to race within 18–24 hours of landing before altitude-induced diuresis, sleep disruption, and mild dehydration peak around days 2–4."
+          },
+          {
+            "title": "Days 3–10: Ventilatory adaptation and fragile recovery",
+            "body": "Resting ventilation rises to defend blood oxygen while plasma volume contracts, making heart rate spike earlier during threshold workouts. Keep easy mileage strictly conversational, cap intervals by perceived effort, and double down on fluids and iron-rich nutrition."
+          },
+          {
+            "title": "Weeks 2–3+: Hematological acclimation (~35% slowdown recovery)",
+            "body": "After 14+ days of living and training at altitude, erythropoietin-driven red blood cell expansion and acid-base buffering recover roughly 35% of the initial slowdown (0.65× unacclimated penalty). In Denver (5,280 ft), a 10K penalty drops from +3.7% to +2.4%."
+          }
+        ]
+      },
+      "faqTitle": "Frequently Asked Questions",
+      "faq": [
+        {
+          "question": "At what elevation does altitude start affecting running pace?",
+          "answer": "Measurable VO2max attenuation begins just above 1,000 ft (300 m), though most runners only feel a clear pace penalty starting around 3,000–4,000 ft (900–1,200 m), where unacclimated slowdown reaches roughly 1.2%–2.1%. By 5,000 ft (1,524 m), thin air slows steady aerobic running by about 3.3% (roughly 10 seconds per km or 16 seconds per mile at 5:00/km)."
+        },
+        {
+          "question": "How much slower do you run in Denver (5,280 ft) or Mexico City (7,350 ft)?",
+          "answer": "At Denver's Mile High elevation (5,280 ft / 1,609 m), unacclimated runners retain 94.6% of sea-level VO2max and slow down by about 3.7% in a 10K (a 45:00 sea-level 10K converts to 46:40, or +10 seconds per km). In Mexico City (7,350 ft / 2,240 m), VO2max drops to 89.6% and unacclimated 10K slowdown reaches 7.5% (+4.9% once acclimated for 2+ weeks)."
+        },
+        {
+          "question": "How do I convert an altitude race time to a sea-level equivalent?",
+          "answer": "Switch the calculator direction to Altitude → Sea Level, pick your race distance (5K, 10K, Half Marathon, or Marathon), enter the venue elevation and your finish time, and select whether you were acclimated. The calculator divides your altitude finish time by (1 + slowdownRatio) to return your exact sea-level equivalent time, pace, and Daniels-Gilbert VDOT."
+        },
+        {
+          "question": "Does altitude affect 5K races differently than marathons?",
+          "answer": "Yes. Because a 5K includes a slightly higher anaerobic energy contribution and benefits slightly from lower air resistance in thinner air, it carries a 0.62 aerobic weight in this model compared with 0.65 for 10K, 0.68 for half marathon, and 0.70 for marathon. At 6,910 ft (Flagstaff), unacclimated slowdown scales from +6.3% for a 5K to +7.1% for a marathon."
+        },
+        {
+          "question": "What is the difference between altitude-adjusted pace and grade-adjusted pace (GAP)?",
+          "answer": "Altitude-adjusted pace corrects for reduced oxygen pressure (hypoxia) at high elevations above sea level—even on a completely flat track or road in Denver or Flagstaff. Grade-adjusted pace (GAP) corrects for the mechanical work of running uphill or downhill gradients at any altitude. Mountain races require accounting for both."
+        }
+      ],
+      "related": {
+        "title": "Related Running Calculators & Guides",
+        "items": {
+          "heatAdjustedPace": "Heat-Adjusted Pace Calculator",
+          "runningPace": "Running Pace Calculator",
+          "vdot": "VDOT Pace Calculator",
+          "raceTimePredictor": "Race Time Predictor",
+          "vo2Max": "VO2 Max Calculator",
+          "gradeAdjustedPace": "Grade-Adjusted Pace (GAP) Guide",
+          "marathonPaceChart": "Marathon Pace Chart",
+          "allTools": "All Free Training Tools"
+        }
+      },
+      "promo": {
+        "title": "Analyze altitude training blocks, VDOT trends, and race readiness in one place.",
+        "lead": "See how high-elevation camps and return-to-sea-level races shift your effective VO2max, heart rate drift, and weekly training load.",
+        "actionTitle": "Turn elevation camps into sea-level PRs",
+        "actionBody": "Sync Garmin, COROS, Strava, or FIT workouts into Trainingload.ai to track aerobic efficiency, recovery load, and confirmable race-week plan adjustments.",
+        "steps": [
+          {
+            "title": "Calibrate elevation pace targets",
+            "body": "Set realistic high-altitude splits before travel so you avoid going anaerobic during the opening miles."
+          },
+          {
+            "title": "Convert altitude races to sea-level fitness",
+            "body": "Translate high-elevation race marks into sea-level equivalents and VDOT to keep training zones accurate."
+          },
+          {
+            "title": "Track acclimation and recovery load",
+            "body": "Monitor heart-rate drift, fatigue (ATL), and form (TSB) across your altitude block inside Trainingload.ai."
+          }
+        ]
+      }
+    },
+    "client": {
+      "panelTitle": "Elevation & Performance Inputs",
+      "directionLabel": "Conversion direction",
+      "directionAria": "Conversion direction",
+      "directionSeaToAlt": "Sea Level → Altitude",
+      "directionAltToSea": "Altitude → Sea Level",
+      "modeLabel": "Input type",
+      "modeAria": "Calculator input mode",
+      "modeRace": "Race Time",
+      "modePace": "Pace",
+      "presetsLabel": "Classic high-altitude venues",
+      "presets": {
+        "denver": {
+          "name": "Denver / Boulder",
+          "meta": "5,280 ft · 1,609 m"
+        },
+        "albuquerque": {
+          "name": "Albuquerque",
+          "meta": "5,312 ft · 1,619 m"
+        },
+        "flagstaff": {
+          "name": "Flagstaff",
+          "meta": "6,910 ft · 2,106 m"
+        },
+        "mexico-city": {
+          "name": "Mexico City",
+          "meta": "7,350 ft · 2,240 m"
+        },
+        "bogota": {
+          "name": "Bogotá",
+          "meta": "8,660 ft · 2,640 m"
+        },
+        "leadville": {
+          "name": "Leadville",
+          "meta": "10,152 ft · 3,094 m"
+        }
+      },
+      "fields": {
+        "elevationLabel": "Venue elevation",
+        "elevationUnitAria": "Elevation unit",
+        "elevationUnitFt": "ft",
+        "elevationUnitM": "m",
+        "elevationSliderAria": "Elevation slider",
+        "elevationNumberAria": "Elevation numeric value",
+        "elevationValueTextFt": "{value} feet",
+        "elevationValueTextM": "{value} meters",
+        "elevationHint": "Range: 0–15,000 ft (0–4,572 m). Elevations at or below 984 ft (300 m) have 0% hypoxic slowdown.",
+        "distanceLabel": "Race distance",
+        "distanceAria": "Race distance",
+        "distances": {
+          "5k": "5K",
+          "10k": "10K",
+          "half": "Half",
+          "marathon": "Marathon"
+        },
+        "raceTimeLabelSeaToAlt": "Sea-level race time",
+        "raceTimeLabelAltToSea": "Altitude race time",
+        "hoursAria": "Race hours",
+        "minutesAria": "Race minutes",
+        "secondsAria": "Race seconds",
+        "hoursSuffix": "hr",
+        "minutesSuffix": "min",
+        "secondsSuffix": "sec",
+        "raceTimeHint": "Enter finish time (hh:mm:ss). Switching distances scales your current pace automatically.",
+        "paceLabelSeaToAlt": "Sea-level target pace",
+        "paceLabelAltToSea": "Altitude running pace",
+        "paceUnitAria": "Pace unit",
+        "paceMinKm": "min/km",
+        "paceMinMi": "min/mi",
+        "paceMinutesAria": "Pace minutes",
+        "paceSecondsAria": "Pace seconds",
+        "paceHint": "Range: 2:30–20:00 /km (4:02–32:11 /mi). Uses the 0.65 aerobic weighting for steady/10K efforts.",
+        "acclimationLabel": "Altitude acclimation status",
+        "acclimationAria": "Altitude acclimation status",
+        "acclimationUnacclimated": "Sea-Level Visitor (Unacclimated)",
+        "acclimationAcclimated": "Altitude-Acclimated (2+ Weeks)",
+        "acclimationUnacclimatedHint": "Applies 100% of the Péronnet / Daniels unacclimated slowdown model for athletes arriving from sea level.",
+        "acclimationAcclimatedHint": "Applies 0.65× slowdown (recovers ~35% of the altitude penalty after 2+ weeks of acclimation)."
+      },
+      "errors": {
+        "elevation": "Enter an elevation between 0 and 15,000 ft (0 to 4,572 m).",
+        "raceTime": "Enter a valid finish time within realistic bounds for this distance (minutes and seconds 00–59).",
+        "pace": "Enter a pace between 2:30 and 20:00 /km (4:02 to 32:11 /mi) with seconds from 00 to 59."
+      },
+      "results": {
+        "primaryLabelSeaToAltRace": "Altitude-Adjusted {distance} Time",
+        "primaryLabelAltToSeaRace": "Sea-Level Equivalent {distance} Time",
+        "primaryLabelSeaToAltPace": "Altitude-Adjusted Pace",
+        "primaryLabelAltToSeaPace": "Sea-Level Equivalent Pace",
+        "paceValueKm": "{pace} /km",
+        "paceValueMi": "{pace} /mi",
+        "primarySubSeaToAltRace": "+{delta} slower than {base} · {paceKm} /km ({paceMi} /mi)",
+        "primarySubAltToSeaRace": "{delta} faster than {base} at altitude · {paceKm} /km ({paceMi} /mi)",
+        "primarySubSeaToAltPace": "+{deltaKm}s/km (+{deltaMi}s/mi) · Alt unit: {altPace}",
+        "primarySubAltToSeaPace": "-{deltaKm}s/km (-{deltaMi}s/mi) · Alt unit: {altPace}",
+        "slowdownLabel": "Altitude Slowdown",
+        "slowdownValue": "+{pct}%",
+        "slowdownSubUnacclimated": "Unacclimated (1.0×) · Weight {weight} · Acclimated +{accPct}%",
+        "slowdownSubAcclimated": "Acclimated (0.65×) · Unacclimated +{unaccPct}% · Weight {weight}",
+        "vo2Label": "Available VO2max",
+        "vo2Value": "{pct}%",
+        "vo2Sub": "-{loss}% vs. sea level at {ft} ft ({m} m)",
+        "vdotLabelRace": "Sea-Level Equivalent VDOT",
+        "vdotLabelPace": "Est. Sea-Level VDOT (10K eq)",
+        "vdotValue": "{vdot}",
+        "vdotSubRace": "Altitude performance VDOT: {altVdot} (Daniels-Gilbert)",
+        "vdotSubPace": "Based on sea-level pace over 10K (altitude eq: {altVdot})",
+        "vdotOutOfRange": "Outside VDOT 20–85 range",
+        "acclimationCompareLabel": "24h vs. 2+ Weeks",
+        "acclimationCompareSubRace": "Visitor {unacc} vs. Acclimated {acc}",
+        "acclimationCompareSubPace": "Visitor {unacc} vs. Acclimated {acc}",
+        "extremeBannerTitle": "Extreme Altitude Caution (> 8,500 ft / 2,600 m)",
+        "extremeBannerBody": "Above 8,500 ft, VO2max drops more than 14% and acute mountain sickness (AMS) risk increases. Allow extra warm-up, monitor symptoms closely, and avoid maximal efforts on day 1 without acclimation.",
+        "breakdownTitle": "How {ft} ft ({m} m) Affects Every Race Distance",
+        "breakdownLead": "Distance aerobic weights scale from 0.62 (5K) to 0.70 (Marathon). Times below project your current sea-level pace ({paceKm} /km · {paceMi} /mi) across all four standard distances.",
+        "breakdownCaption": "Distance-weighted altitude slowdown across 5K, 10K, Half Marathon, and Marathon at the selected elevation",
+        "colDistance": "Distance",
+        "colWeight": "Aerobic Wt.",
+        "colSlowdown": "Slowdown %",
+        "colSeaTime": "Sea Level",
+        "colAltTime": "At Altitude",
+        "colAltPace": "Altitude Pace",
+        "deltaBadge": "+{delta}",
+        "distanceNames": {
+          "5k": "5K (5.0 km)",
+          "10k": "10K (10.0 km)",
+          "half": "Half Marathon",
+          "marathon": "Marathon"
+        },
+        "vdotLinkCta": "Get full VDOT training paces",
+        "heatLinkCta": "Compare with Heat-Adjusted Pace",
+        "empty": "—"
+      },
+      "cta": {
+        "title": "Planning a goal race or training paces from this VDOT?",
+        "body": "Generate exact E / M / T / I / R workouts or race splits from your sea-level equivalent",
+        "action": "Open VDOT Calculator"
+      },
+      "actions": {
+        "copyLink": "Copy Share Link",
+        "copied": "Link Copied",
+        "copyError": "Copy failed"
       }
     }
   }

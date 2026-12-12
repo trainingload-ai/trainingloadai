@@ -476,6 +476,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate running pace, time, or distance; convert min/km, min/mile, km/h, and mph; and use goal-time pace charts and even splits for 5K, 10K, half marathon, and marathon. Times at the same pace are arithmetic conversions, not fitness-based race predictions. Includes formulas, examples, and print/share results.",
   },
   {
+    title: "Altitude Pace Calculator (Elevation & Sea-Level Race Converter)",
+    path: "/altitude-pace-calculator",
+    description:
+      "Calculate altitude-adjusted running pace or convert high-elevation 5K, 10K, half marathon, and marathon race times to sea-level equivalents and Daniels-Gilbert VDOT in ft or meters. Uses the Péronnet / Daniels VO2max hypoxic model with distance aerobic weights, unacclimated vs. 2+ week acclimation toggle, six high-altitude venue presets (Denver, Albuquerque, Flagstaff, Mexico City, Bogotá, Leadville), and a 1,000–10,000 ft slowdown chart.",
+  },
+  {
     title: "Heat Adjusted Pace Calculator (Temperature & Dew Point)",
     path: "/heat-adjusted-pace-calculator",
     description:

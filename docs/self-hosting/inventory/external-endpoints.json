@@ -730,11 +730,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 543
+          "line": 571
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 561
+          "line": 589
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3251,6 +3251,10 @@
           "line": 28
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/altitude-pace-calculator/page.tsx",
+          "line": 39
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/best-efforts/page.tsx",
           "line": 11
         },
@@ -3556,11 +3560,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 74
+          "line": 75
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 128
+          "line": 129
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",

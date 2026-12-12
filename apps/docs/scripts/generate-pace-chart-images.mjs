@@ -378,6 +378,130 @@ if (process.argv.includes("--heat-adjusted-pace")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--altitude-pace")) {
+  const { buildAltitudePaceChartRows } = await import(
+    "../src/lib/altitude-pace.ts"
+  );
+  const enMessages = JSON.parse(
+    fs.readFileSync(
+      path.resolve(process.cwd(), "../../packages/messages/docs/en.json"),
+      "utf8",
+    ),
+  );
+  const chartCopy = enMessages.altitudePaceCalculator.page.chart;
+  const rows = buildAltitudePaceChartRows();
+
+  const width = 1200;
+  const height = 900;
+  const padX = 48;
+  const tableW = width - padX * 2;
+  const headerH = 148;
+  const tableHeadH = 48;
+  const rowH = 54;
+  const tableH = tableHeadH + rows.length * rowH;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const colXs = [66, 328, 442, 558, 678, 804, 830];
+  const columns = [
+    "ELEVATION (FT / M)",
+    "VO2MAX",
+    "UNACC.",
+    "ACC. (2W+)",
+    "8:00/MI",
+    "5:00/KM",
+    "REFERENCE CITIES",
+  ];
+
+  const lines = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="altitudePaceClip"><rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="48" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="2" fill="#71717A">PÉRONNET / DANIELS HYPOXIC MODEL · 10K / STEADY WEIGHT (0.65)</text>`,
+    `<text x="${padX}" y="92" font-family="${sans}" font-size="34" font-weight="800" letter-spacing="-0.8" fill="#09090B">Altitude Running Pace Slowdown Chart</text>`,
+    `<text x="${padX}" y="124" font-family="${sans}" font-size="16" font-weight="500" fill="#52525B">VO2max retention, unacclimated vs. 2+ week acclimated slowdown %, and adjusted 8:00/mi &amp; 5:00/km paces (1,000–10,000 ft)</text>`,
+    `<g transform="translate(${width - padX - 204} 36) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="60" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<g clip-path="url(#altitudePaceClip)">`,
+    `  <rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableHeadH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${headerH + tableHeadH}" x2="${padX + tableW}" y2="${headerH + tableHeadH}" stroke="#D4D4D8" stroke-width="1"/>`,
+  ];
+
+  columns.forEach((col, i) => {
+    const align = i === 0 || i === 6 ? "start" : "end";
+    lines.push(
+      `  <text x="${colXs[i]}" y="${headerH + 30}" text-anchor="${align}" font-family="${sans}" font-size="12.5" font-weight="700" letter-spacing="0.4" fill="#3F3F46">${escapeXml(col)}</text>`,
+    );
+  });
+
+  rows.forEach((row, idx) => {
+    const y = headerH + tableHeadH + idx * rowH;
+    const isHighlight = row.isDefaultExampleRow;
+    const isWarning = row.isWarningRow;
+    const bg = isWarning
+      ? "#FEF2F2"
+      : isHighlight
+        ? "#ECFDF5"
+        : idx % 2 === 1
+          ? "#FAFAFA"
+          : "#FFFFFF";
+    lines.push(
+      `  <rect x="${padX}" y="${y}" width="${tableW}" height="${rowH}" fill="${bg}"/>`,
+      `  <line x1="${padX}" y1="${y + rowH}" x2="${padX + tableW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+    );
+    if (isHighlight) {
+      lines.push(
+        `  <rect x="${padX}" y="${y}" width="5" height="${rowH}" fill="#009689"/>`,
+      );
+    } else if (isWarning) {
+      lines.push(
+        `  <rect x="${padX}" y="${y}" width="5" height="${rowH}" fill="#DC2626"/>`,
+      );
+    }
+
+    const textY = y + 34;
+    const elevLabel = `${row.elevationFt.toLocaleString("en-US")} ft (${row.elevationM.toLocaleString("en-US")} m)`;
+    const vo2Label = `${row.vo2Pct.toFixed(1)}%`;
+    const unaccLabel = `+${row.slowdownUnacclimatedPct.toFixed(1)}%`;
+    const accLabel = `+${row.slowdownAcclimatedPct.toFixed(1)}%`;
+    const paceMi = `${row.adjusted8MinMiUnacclimated} /mi`;
+    const paceKm = `${row.adjusted5MinKmUnacclimated} /km`;
+    const cities = chartCopy.cities[row.id];
+
+    lines.push(
+      `  <text x="${colXs[0]}" y="${textY}" text-anchor="start" font-family="${mono}" font-size="15.5" font-weight="800" fill="${isWarning ? "#991B1B" : "#09090B"}">${escapeXml(elevLabel)}</text>`,
+      `  <text x="${colXs[1]}" y="${textY}" text-anchor="end" font-family="${mono}" font-size="15" font-weight="600" fill="#27272A">${escapeXml(vo2Label)}</text>`,
+      `  <text x="${colXs[2]}" y="${textY}" text-anchor="end" font-family="${mono}" font-size="15.5" font-weight="800" fill="${isWarning ? "#B91C1C" : "#09090B"}">${escapeXml(unaccLabel)}</text>`,
+      `  <text x="${colXs[3]}" y="${textY}" text-anchor="end" font-family="${mono}" font-size="15" font-weight="600" fill="#3F3F46">${escapeXml(accLabel)}</text>`,
+      `  <text x="${colXs[4]}" y="${textY}" text-anchor="end" font-family="${mono}" font-size="15" font-weight="${isHighlight || isWarning ? "800" : "600"}" fill="#18181B">${escapeXml(paceMi)}</text>`,
+      `  <text x="${colXs[5]}" y="${textY}" text-anchor="end" font-family="${mono}" font-size="15" font-weight="${isHighlight || isWarning ? "800" : "600"}" fill="#18181B">${escapeXml(paceKm)}</text>`,
+      `  <text x="${colXs[6]}" y="${textY}" text-anchor="start" font-family="${sans}" font-size="13.5" font-weight="${isWarning ? "700" : "500"}" fill="${isWarning ? "#991B1B" : "#3F3F46"}">${escapeXml(cities)}</text>`,
+    );
+  });
+
+  const noteY = headerH + tableH + 46;
+  lines.push(
+    `</g>`,
+    `<rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<text x="${padX}" y="${noteY}" font-family="${sans}" font-size="14.5" font-weight="600" fill="#27272A">Denver Example (5,280 ft / 1,609 m): 94.6% VO2max → +3.7% unacclimated 10K slowdown (45:00 → 46:40 · 4:40/km · VDOT 45.3).</text>`,
+    `<text x="${padX}" y="${noteY + 28}" font-family="${sans}" font-size="14" font-weight="500" fill="#52525B">Distance weights: 5K (0.62) · 10K / Pace (0.65) · Half Marathon (0.68) · Marathon (0.70). Acclimation (2+ weeks) restores ~35% of slowdown.</text>`,
+    `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="14" font-weight="600" fill="#52525B">trainingload.ai/altitude-pace-calculator</text>`,
+    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="14" font-weight="500" fill="#71717A">Péronnet / Daniels Altitude Model · Free printable chart</text>`,
+    `</svg>`,
+  );
+
+  await writePng("altitude-running-pace-slowdown-chart.png", lines.join("\n"));
+  process.exit(0);
+}
+
 if (process.argv.includes("--rpe-scale")) {
   const { RPE_BORG_BANDS } = await import("../src/lib/rpe-scale.ts");
   const enMessages = JSON.parse(

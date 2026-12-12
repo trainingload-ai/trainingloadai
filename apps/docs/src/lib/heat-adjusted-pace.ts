@@ -728,6 +728,7 @@ export function buildHeatPaceSearch(state: HeatPaceQueryState): string {
 }
 
 export const HEAT_ADJUSTED_PACE_RELATED_HREFS = [
+  { key: "altitudePace", href: "/altitude-pace-calculator" },
   { key: "runningPace", href: "/running-pace-calculator" },
   { key: "vdot", href: "/vdot-calculator" },
   { key: "heartRateZones", href: "/heart-rate-zones-calculator" },
