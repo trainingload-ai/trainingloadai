@@ -180,7 +180,14 @@
     "ai_coach_model_unavailable": "モデルが一時的に応答できません。モデルを切り替えて再試行してください。",
     "import_activity_start_in_future": "アクティビティの開始時刻が現在より24時間を超えて先に設定されています。時刻を確認して、もう一度インポートしてください。",
     "import_identity_conflict": "アクティビティの所有権が競合しています。インポートの解決についてサポートにお問い合わせください。",
-    "intervals_icu_athlete_identity_missing": "Intervals.icu アカウントの本人確認ができませんでした。再度認証してください。"
+    "intervals_icu_athlete_identity_missing": "Intervals.icu アカウントの本人確認ができませんでした。再度認証してください。",
+    "calendar_draft_changed": "下書きが別の場所で更新されました。最新版を読み込んでから続行してください。",
+    "calendar_draft_review_required": "確定する前にこの下書きを確認してください。",
+    "calendar_date_conflict_confirmation_required": "一部の変更日が休養日・体調・休暇・大会予定と重複しています。競合を確認してから適用してください。",
+    "calendar_coach_review_incomplete": "コーチの評価が完了するまで待ってから確定してください。",
+    "calendar_plan_changed": "この下書きの確認後に公開スケジュールが変更されました。下書きを破棄するか、最新スケジュールで再調整してください。",
+    "calendar_course_changed": "対象のワークアウトが変更されました。カレンダーを更新してから再試行してください。",
+    "calendar_draft_operation_in_progress": "別のカレンダー操作が進行中です。完了を待ってから再試行してください。"
   },
   "notification": {
     "rollingPlan": {

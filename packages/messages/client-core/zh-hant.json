@@ -7527,7 +7527,12 @@
       "proposalActivity": "活動",
       "proposalLinkedWorkout": "關聯課表",
       "proposalPreviousWorkout": "原關聯課表",
-      "proposalViewActivity": "查看活動詳情"
+      "proposalViewActivity": "查看活動詳情",
+      "reviewRequired": "目前草稿尚未完成核對，請重新核對或放棄後重試。",
+      "coachReviewIncomplete": "教練評估尚未完成，請等待回覆結束後再確認。",
+      "planChanged": "正式課表在草稿產生後已發生變化，請放棄目前草稿或讓教練依最新課表重新調整。",
+      "operationInProgress": "目前仍有處理中的課表操作，請稍候完成後再試。",
+      "conflictRefreshNeeded": "部分日期與休息日或賽事存在衝突，已載入最新衝突資訊，請核對後再確認。"
     }
   },
   "RollingPlan": {

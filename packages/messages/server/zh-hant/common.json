@@ -180,7 +180,14 @@
     "ai_coach_model_unavailable": "模型暫時無法回應，請嘗試切換模型後重試。",
     "import_activity_start_in_future": "活動開始時間比目前時間晚了超過 24 小時。請核對開始時間後重新匯入。",
     "import_identity_conflict": "活動歸屬存在衝突，請聯絡支援人員處理此次匯入。",
-    "intervals_icu_athlete_identity_missing": "無法確認 Intervals.icu 帳號身分，請重新授權。"
+    "intervals_icu_athlete_identity_missing": "無法確認 Intervals.icu 帳號身分，請重新授權。",
+    "calendar_draft_changed": "草稿已在其他位置更新，請載入最新版本後再繼續。",
+    "calendar_draft_review_required": "目前草稿尚未完成核對，請先核對或放棄後重試。",
+    "calendar_date_conflict_confirmation_required": "部分變更日期與休息日、健康狀態、休假或賽事重疊，請核對衝突後再確認套用。",
+    "calendar_coach_review_incomplete": "教練評估尚未完成，請等待回覆結束後再確認。",
+    "calendar_plan_changed": "正式課表在草稿產生後已發生變化，請放棄目前草稿或依最新課表重新調整。",
+    "calendar_course_changed": "目標課程已在正式課表中變更，請重新整理行事曆後重試。",
+    "calendar_draft_operation_in_progress": "目前仍有進行中的課表操作，請等待完成後再試。"
   },
   "notification": {
     "rollingPlan": {

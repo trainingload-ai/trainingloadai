@@ -7430,7 +7430,12 @@
       "proposalActivity": "Activité",
       "proposalLinkedWorkout": "Séance planifiée",
       "proposalPreviousWorkout": "Lien précédent",
-      "proposalViewActivity": "Voir l’activité"
+      "proposalViewActivity": "Voir l’activité",
+      "reviewRequired": "Ce brouillon n'a pas encore été vérifié. Vérifiez-le à nouveau ou abandonnez-le avant de confirmer.",
+      "coachReviewIncomplete": "Attendez la fin de l'analyse du coach avant de confirmer.",
+      "planChanged": "Le calendrier publié a changé après la création de ce brouillon. Abandonnez-le ou demandez au coach de le réajuster.",
+      "operationInProgress": "Une autre opération de calendrier est encore en cours. Patientez un instant puis réessayez.",
+      "conflictRefreshNeeded": "Certaines dates chevauchent des jours de repos ou des compétitions. Les conflits actuels ont été chargés ; vérifiez-les avant de confirmer."
     }
   },
   "RollingPlan": {

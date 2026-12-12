@@ -34,16 +34,18 @@ import {
   calendarWorkingDraftKey,
   calendarWorkingDraftQueryOptions,
   calendarWorkingDraftListQueryOptions,
+  workingDraftErrorMessageKey,
 } from "@/app/[locale]/(main)/calendar/components/use-calendar-working-draft";
 import {
   calendarWorkingChangeRows,
   canConfirmCalendarWorkingDraft,
 } from "@/app/[locale]/(main)/calendar/components/calendar-working-draft-model";
 import { cn } from "@/lib/utils";
-import type {
-  CalendarDateContext,
-  CalendarDraftLoadGuardrailWarning,
-  CalendarWorkingDraft,
+import {
+  classifyCalendarDraftError,
+  type CalendarDateContext,
+  type CalendarDraftLoadGuardrailWarning,
+  type CalendarWorkingDraft,
 } from "@shared/plan-calendar-draft";
 import {
   AlertDialog,
@@ -496,8 +498,12 @@ export function CoachPendingChangesBar({
       selection: ChangeSelection;
     }) => {
       let completedChanges = 0;
+      let failedDraftId: string | undefined;
+      let failedPlanId: string | undefined;
       try {
         for (const draft of selection.drafts) {
+          failedDraftId = draft.id;
+          failedPlanId = draft.planId;
           await queryClient.cancelQueries({
             queryKey: calendarWorkingDraftKey(draft.planId),
           });
@@ -506,13 +512,17 @@ export function CoachPendingChangesBar({
             action,
             undefined,
             undefined,
-            draft.calendarContext?.confirmationToken,
+            action === "confirm"
+              ? draft.calendarContext?.confirmationToken
+              : undefined,
           );
           queryClient.setQueryData(
             calendarWorkingDraftKey(draft.planId),
             ["APPLIED", "DISCARDED"].includes(next.stage) ? null : next,
           );
           completedChanges += draft.edits.length;
+          failedDraftId = undefined;
+          failedPlanId = undefined;
           if (action === "confirm")
             await invalidateAfterPlanMutation(queryClient, {
               planId: draft.planId,
@@ -541,23 +551,59 @@ export function CoachPendingChangesBar({
       } catch (error) {
         throw Object.assign(
           error instanceof Error ? error : new Error(String(error)),
-          { completedChanges },
+          { completedChanges, failedDraftId, failedPlanId },
         );
       }
     },
-    onError: (error, { action }) => {
-      const completed =
-        (error as Error & { completedChanges?: number }).completedChanges ?? 0;
-      toast.error(
-        completed
-          ? t(
-              action === "confirm" ? "partiallyApplied" : "partiallyCancelled",
-              { count: completed },
-            )
-          : error instanceof ApiFetchError && error.status === 409
-            ? t("changed")
-            : t("failed"),
-      );
+    onError: (error, { action, selection }) => {
+      const meta = error as Error & {
+        completedChanges?: number;
+        failedDraftId?: string;
+        failedPlanId?: string;
+      };
+      const completed = meta.completedChanges ?? 0;
+      if (completed > 0) {
+        toast.error(
+          t(
+            action === "confirm" ? "partiallyApplied" : "partiallyCancelled",
+            { count: completed },
+          ),
+        );
+        return;
+      }
+      const classified =
+        error instanceof ApiFetchError
+          ? classifyCalendarDraftError(error)
+          : { kind: "other" as const };
+      if (
+        action === "confirm" &&
+        classified.kind === "date_conflict" &&
+        classified.calendarContext?.conflicts.length
+      ) {
+        const freshContext = classified.calendarContext;
+        const nextSelection: ChangeSelection = {
+          ...selection,
+          drafts: selection.drafts.map((draft) =>
+            draft.id === meta.failedDraftId ||
+            draft.planId === meta.failedPlanId
+              ? { ...draft, calendarContext: freshContext }
+              : draft,
+          ),
+        };
+        if (meta.failedPlanId) {
+          queryClient.setQueryData<CalendarWorkingDraft | null>(
+            calendarWorkingDraftKey(meta.failedPlanId),
+            (current) =>
+              current ? { ...current, calendarContext: freshContext } : current,
+          );
+        }
+        setConflictReview({
+          selection: nextSelection,
+          context: freshContext,
+        });
+        return;
+      }
+      toast.error(t(workingDraftErrorMessageKey(classified.kind)));
     },
     onSettled: invalidatePendingQueries,
   });
@@ -595,11 +641,11 @@ export function CoachPendingChangesBar({
       );
     },
     onError: (error) => {
-      toast.error(
-        error instanceof ApiFetchError && error.status === 409
-          ? t("changed")
-          : t("failed"),
-      );
+      const classified =
+        error instanceof ApiFetchError
+          ? classifyCalendarDraftError(error)
+          : { kind: "other" as const };
+      toast.error(t(workingDraftErrorMessageKey(classified.kind)));
     },
     onSettled: invalidatePendingQueries,
   });

@@ -9,9 +9,11 @@ import {
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import type {
-  CalendarWorkingDraft,
-  CalendarWorkingEdit,
+import {
+  classifyCalendarDraftError,
+  type CalendarDraftErrorKind,
+  type CalendarWorkingDraft,
+  type CalendarWorkingEdit,
 } from "@shared/plan-calendar-draft";
 import {
   beginCalendarWorkingDraft,
@@ -47,6 +49,34 @@ export function calendarWorkingDraftQueryOptions(
     enabled,
     staleTime: 30_000,
   });
+}
+
+export function workingDraftErrorMessageKey(
+  kind: CalendarDraftErrorKind,
+):
+  | "changed"
+  | "conflictRefreshNeeded"
+  | "reviewRequired"
+  | "coachReviewIncomplete"
+  | "planChanged"
+  | "operationInProgress"
+  | "failed" {
+  switch (kind) {
+    case "draft_changed":
+      return "changed";
+    case "date_conflict":
+      return "conflictRefreshNeeded";
+    case "review_required":
+      return "reviewRequired";
+    case "coach_review_incomplete":
+      return "coachReviewIncomplete";
+    case "plan_changed":
+      return "planChanged";
+    case "operation_in_progress":
+      return "operationInProgress";
+    default:
+      return "failed";
+  }
 }
 
 export function useCalendarWorkingDraft(
@@ -105,11 +135,11 @@ export function useCalendarWorkingDraft(
       onSuccess?.(next, action);
     },
     onError: (error) => {
-      toast.error(
-        error instanceof ApiFetchError && error.status === 409
-          ? t("changed")
-          : t("failed"),
-      );
+      const classified =
+        error instanceof ApiFetchError
+          ? classifyCalendarDraftError(error)
+          : { kind: "other" as const };
+      toast.error(t(workingDraftErrorMessageKey(classified.kind)));
       void query.refetch();
     },
   });

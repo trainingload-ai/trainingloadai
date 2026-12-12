@@ -266,7 +266,14 @@
     "polar_webhook_raw_body_missing": "Unable to read raw request body for webhook signature verification",
     "import_activity_start_in_future": "활동 시작 시간이 현재보다 24시간 넘게 앞서 있습니다. 활동 시간을 확인한 후 다시 가져오세요.",
     "import_identity_conflict": "활동 소유권이 충돌합니다. 가져오기 문제를 해결하려면 지원팀에 문의하세요.",
-    "intervals_icu_athlete_identity_missing": "Intervals.icu 계정 신원을 확인할 수 없습니다. 다시 인증해 주세요."
+    "intervals_icu_athlete_identity_missing": "Intervals.icu 계정 신원을 확인할 수 없습니다. 다시 인증해 주세요.",
+    "calendar_draft_changed": "초안이 다른 위치에서 업데이트되었습니다. 최신 버전을 불러온 후 계속하세요.",
+    "calendar_draft_review_required": "확정하기 전에 이 초안을 먼저 검토해야 합니다.",
+    "calendar_date_conflict_confirmation_required": "일부 변경 날짜가 휴식일, 건강 상태, 휴가 또는 대회 일정과 겹칩니다. 충돌을 확인한 후 적용하세요.",
+    "calendar_coach_review_incomplete": "코치 평가가 완료될 때까지 기다린 후 확정하세요.",
+    "calendar_plan_changed": "초안 검토 이후 게시된 일정이 변경되었습니다. 초안을 폐기하거나 최신 일정 기준으로 다시 조정하세요.",
+    "calendar_course_changed": "일정의 워크아웃이 변경되었습니다. 캘린더를 새로고침한 후 다시 시도하세요.",
+    "calendar_draft_operation_in_progress": "다른 캘린더 작업이 아직 진행 중입니다. 완료된 후 다시 시도하세요."
   },
   "mail": {
     "brand": {

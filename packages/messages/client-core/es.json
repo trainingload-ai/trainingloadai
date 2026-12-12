@@ -7430,7 +7430,12 @@
       "proposalActivity": "Actividad",
       "proposalLinkedWorkout": "Sesión planificada",
       "proposalPreviousWorkout": "Vinculada antes",
-      "proposalViewActivity": "Ver actividad"
+      "proposalViewActivity": "Ver actividad",
+      "reviewRequired": "Este borrador aún no se ha revisado. Revísalo de nuevo o descártalo antes de confirmar.",
+      "coachReviewIncomplete": "Espera a que finalice la evaluación del entrenador antes de confirmar.",
+      "planChanged": "El calendario publicado cambió después de preparar este borrador. Descártalo o pide al entrenador que lo vuelva a ajustar.",
+      "operationInProgress": "Todavía hay otra operación de calendario en curso. Espera un momento e inténtalo de nuevo.",
+      "conflictRefreshNeeded": "Algunas fechas coinciden con días de descanso o competiciones. Se han cargado los conflictos actuales; revísalos antes de confirmar."
     }
   },
   "RollingPlan": {

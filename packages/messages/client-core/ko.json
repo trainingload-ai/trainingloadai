@@ -7429,7 +7429,12 @@
       "proposalActivity": "활동",
       "proposalLinkedWorkout": "계획 워크아웃",
       "proposalPreviousWorkout": "이전 연결",
-      "proposalViewActivity": "활동 상세 보기"
+      "proposalViewActivity": "활동 상세 보기",
+      "reviewRequired": "이 초안은 아직 검토되지 않았습니다. 다시 검토하거나 폐기한 후 재시도하세요.",
+      "coachReviewIncomplete": "코치 평가가 완료될 때까지 기다린 후 확정하세요.",
+      "planChanged": "이 초안 생성 이후 게시된 일정이 변경되었습니다. 초안을 폐기하거나 코치에게 최신 일정 기준으로 다시 조정을 요청하세요.",
+      "operationInProgress": "다른 캘린더 작업이 아직 진행 중입니다. 잠시 후 다시 시도하세요.",
+      "conflictRefreshNeeded": "일부 날짜가 휴식일 또는 대회 일정과 겹칩니다. 최신 충돌 정보를 불러왔으니 확인 후 확정하세요."
     }
   },
   "RollingPlan": {

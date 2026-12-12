@@ -82,6 +82,7 @@ export function canConfirmCalendarWorkingDraft(
 ) {
   return (
     draft?.stage === "READY" &&
+    (!draft.review || draft.review.revision === draft.revision) &&
     (!draft.review?.coaching || draft.review.coachAssessmentComplete === true)
   );
 }

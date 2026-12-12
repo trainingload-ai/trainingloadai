@@ -8,6 +8,8 @@ import {
 import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@/prisma/prisma.service';
+import { BusinessException } from '@/filters/business-exception/business.exception';
+import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { withSerializableRetry } from '@/prisma/prisma-transaction-errors';
 import { WorkoutService } from '@/api/workout/workout.service';
@@ -465,7 +467,10 @@ export class PlanCalendarDraftService {
     return this.transaction(userId, async (tx) => {
       const draft = await this.require(userId, planId, id, revision, tx);
       if (draft.stage === 'ARRANGING')
-        throw new ConflictException('A calendar operation is still running');
+        throw new ConflictException({
+          code: 'CALENDAR_DRAFT_OPERATION_IN_PROGRESS',
+          message: 'A calendar operation is still running',
+        });
       const plan = await this.storage.source(planId, tx);
       if (!plan || plan.userId !== userId)
         throw new NotFoundException('Plan not found');
@@ -503,9 +508,10 @@ export class PlanCalendarDraftService {
             typeof normalized.expectedRevision === 'number' &&
             course.revision !== normalized.expectedRevision
           )
-            throw new ConflictException(
-              'The course changed; refresh the calendar',
-            );
+            throw new ConflictException({
+              code: 'CALENDAR_COURSE_CHANGED',
+              message: 'The course changed; refresh the calendar',
+            });
           const resolvedRevision =
             typeof normalized.expectedRevision === 'number'
               ? normalized.expectedRevision
@@ -857,7 +863,10 @@ export class PlanCalendarDraftService {
     const checking = await this.transaction(userId, async (tx) => {
       const draft = await this.require(userId, planId, id, revision, tx);
       if (draft.stage === 'ARRANGING' || !draft.edits.length)
-        throw new ConflictException('Finish arranging courses before review');
+        throw new ConflictException({
+          code: 'CALENDAR_DRAFT_OPERATION_IN_PROGRESS',
+          message: 'Finish arranging courses before review',
+        });
       const checkingCoach =
         coaching ?? draft.checkingCoach ?? draft.review?.coaching;
       await this.invalidateReview(draft, tx);
@@ -977,9 +986,10 @@ export class PlanCalendarDraftService {
     return this.transaction(userId, async (tx) => {
       const draft = await this.require(userId, planId, id, revision, tx);
       if (['ARRANGING', 'CHECKING'].includes(draft.stage))
-        throw new ConflictException(
-          'Wait for the current operation before undoing changes',
-        );
+        throw new ConflictException({
+          code: 'CALENDAR_DRAFT_OPERATION_IN_PROGRESS',
+          message: 'Wait for the current operation before undoing changes',
+        });
       const ids = new Set(workoutIds);
       for (const workoutId of ids) {
         delete draft.afterWorkouts?.[workoutId];
@@ -1520,7 +1530,10 @@ export class PlanCalendarDraftService {
       if (old && this.view(old).stage === 'APPLIED') return this.view(old);
       const draft = await this.require(userId, planId, id, revision, tx);
       if (draft.stage !== 'READY' || draft.review?.revision !== revision)
-        throw new ConflictException('Review this draft before confirming');
+        throw new ConflictException({
+          code: 'CALENDAR_DRAFT_REVIEW_REQUIRED',
+          message: 'Review this draft before confirming',
+        });
       const context = await this.contextForDraft(userId, draft, tx);
       if (
         context.conflicts.length &&
@@ -1531,6 +1544,7 @@ export class PlanCalendarDraftService {
           message:
             'The proposed dates overlap current rest, health, vacation or competition records. Explain the exact conflicts and obtain separate explicit approval before applying.',
           calendarContext: context,
+          data: { calendarContext: context },
         });
       if (
         draft.review.coaching &&
@@ -1541,13 +1555,34 @@ export class PlanCalendarDraftService {
           message:
             'Wait for the coach assessment to complete in the conversation before confirming.',
         });
-      draft.receipt = await this.starts.confirmCalendarAdjustment(
-        userId,
-        planId,
-        draft.review.adjustmentId,
-        draft.review.versionId,
-        tx,
-      );
+      try {
+        draft.receipt = await this.starts.confirmCalendarAdjustment(
+          userId,
+          planId,
+          draft.review.adjustmentId,
+          draft.review.versionId,
+          tx,
+        );
+      } catch (error) {
+        if (
+          error instanceof BusinessException &&
+          (error.getResponse() as { code?: number })?.code ===
+            BUSINESS_ERROR_CODE.PLAN_PROPOSAL_CONFLICT
+        ) {
+          throw new ConflictException({
+            code: 'CALENDAR_PLAN_CHANGED',
+            message:
+              'The published calendar changed after this draft was reviewed. Discard or refresh the draft before applying.',
+          });
+        }
+        if (error instanceof NotFoundException) {
+          throw new ConflictException({
+            code: 'CALENDAR_DRAFT_REVIEW_REQUIRED',
+            message: 'Review this draft before confirming',
+          });
+        }
+        throw error;
+      }
       draft.stage = 'APPLIED';
       return this.save(draft, tx, true);
     });

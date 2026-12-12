@@ -266,7 +266,14 @@
     "polar_webhook_raw_body_missing": "Unable to read raw request body for webhook signature verification",
     "import_activity_start_in_future": "A atividade começa em mais de 24 horas. Confira o horário de início e importe novamente.",
     "import_identity_conflict": "Conflito de propriedade da atividade. Entre em contato com o suporte para resolver a importação.",
-    "intervals_icu_athlete_identity_missing": "Não foi possível verificar a identidade da conta Intervals.icu. Autorize novamente."
+    "intervals_icu_athlete_identity_missing": "Não foi possível verificar a identidade da conta Intervals.icu. Autorize novamente.",
+    "calendar_draft_changed": "O rascunho foi alterado em outro lugar. Carregue a versão mais recente antes de continuar.",
+    "calendar_draft_review_required": "Revise este rascunho antes de confirmar.",
+    "calendar_date_conflict_confirmation_required": "Algumas datas propostas coincidem com registros de descanso, saúde, férias ou competições. Revise os conflitos antes de aplicar.",
+    "calendar_coach_review_incomplete": "Aguarde a conclusão da avaliação do treinador antes de confirmar.",
+    "calendar_plan_changed": "O calendário publicado mudou após a revisão deste rascunho. Descarte-o ou peça ao treinador para reajustar com base no calendário atual.",
+    "calendar_course_changed": "Um treino no calendário foi alterado. Atualize o calendário antes de editar.",
+    "calendar_draft_operation_in_progress": "Outra operação de calendário ainda está em andamento. Aguarde a conclusão e tente novamente."
   },
   "mail": {
     "brand": {

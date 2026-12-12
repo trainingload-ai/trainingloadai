@@ -205,3 +205,86 @@ export function isCalendarDraftActivity(
     /^\d{4}-\d{2}-\d{2}$/.test(v.initialDate)
   );
 }
+
+export type CalendarDraftErrorKind =
+  | "draft_changed"
+  | "date_conflict"
+  | "review_required"
+  | "coach_review_incomplete"
+  | "plan_changed"
+  | "operation_in_progress"
+  | "other";
+
+function extractCalendarDateContext(value: unknown): CalendarDateContext | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const record = value as Record<string, unknown>;
+  const candidate =
+    record.calendarContext && typeof record.calendarContext === "object"
+      ? (record.calendarContext as Record<string, unknown>)
+      : record;
+  if (!Array.isArray(candidate.conflicts)) return undefined;
+  return {
+    markers: Array.isArray(candidate.markers)
+      ? (candidate.markers as CalendarDateContext["markers"])
+      : [],
+    competitions: Array.isArray(candidate.competitions)
+      ? (candidate.competitions as CalendarDateContext["competitions"])
+      : [],
+    conflicts: candidate.conflicts as CalendarDateContext["conflicts"],
+    ...(typeof candidate.confirmationToken === "string" &&
+    candidate.confirmationToken.trim().length > 0
+      ? { confirmationToken: candidate.confirmationToken }
+      : {}),
+  };
+}
+
+/**
+ * Classifies HTTP/API failures from calendar working draft commands so callers
+ * never misreport non-revision 409 conflicts (date conflict, stale plan,
+ * missing review, incomplete coach review) as "draft changed elsewhere".
+ */
+export function classifyCalendarDraftError(
+  error:
+    | {
+        status?: number;
+        errorCode?: string;
+        data?: unknown;
+      }
+    | null
+    | undefined,
+): {
+  kind: CalendarDraftErrorKind;
+  calendarContext?: CalendarDateContext;
+} {
+  if (!error) return { kind: "other" };
+  const code =
+    typeof error.errorCode === "string" ? error.errorCode.trim() : "";
+
+  if (code === "CALENDAR_DRAFT_CHANGED") {
+    return { kind: "draft_changed" };
+  }
+  if (code === "CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED") {
+    return {
+      kind: "date_conflict",
+      calendarContext: extractCalendarDateContext(error.data),
+    };
+  }
+  if (code === "CALENDAR_DRAFT_REVIEW_REQUIRED") {
+    return { kind: "review_required" };
+  }
+  if (code === "CALENDAR_COACH_REVIEW_INCOMPLETE") {
+    return { kind: "coach_review_incomplete" };
+  }
+  if (
+    code === "CALENDAR_PLAN_CHANGED" ||
+    code === "CALENDAR_COURSE_CHANGED" ||
+    code === "PLAN_PROPOSAL_CONFLICT" ||
+    code === "10018"
+  ) {
+    return { kind: "plan_changed" };
+  }
+  if (code === "CALENDAR_DRAFT_OPERATION_IN_PROGRESS") {
+    return { kind: "operation_in_progress" };
+  }
+  return { kind: "other" };
+}

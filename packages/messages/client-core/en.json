@@ -8048,7 +8048,12 @@
       "proposalActivity": "Activity",
       "proposalLinkedWorkout": "Planned workout",
       "proposalPreviousWorkout": "Previously linked",
-      "proposalViewActivity": "View activity"
+      "proposalViewActivity": "View activity",
+      "reviewRequired": "This draft has not been reviewed yet. Re-review or discard it before confirming.",
+      "coachReviewIncomplete": "Wait for the coach assessment to finish before confirming.",
+      "planChanged": "The published schedule changed after this draft was prepared. Discard this draft or ask the coach to re-adjust.",
+      "operationInProgress": "Another calendar operation is still running. Wait a moment and try again.",
+      "conflictRefreshNeeded": "Some dates overlap rest days or competitions. The latest conflicts have been loaded; review before confirming."
     }
   },
   "RollingPlan": {
