@@ -195,6 +195,21 @@ export default async function PlanCollectionPage({
       slug,
     ),
   );
+  const triathlonHubCard =
+    lang === "en"
+      ? ((
+          await getTranslations({
+            locale: "en",
+            namespace: "triathlonTrainingPlan.reciprocalLinks",
+          })
+        ).raw("planHubCard") as {
+          badge: string;
+          meta: string;
+          title: string;
+          description: string;
+          cta: string;
+        })
+      : null;
   const rpeCopy = await getRpeScaleContent(lang);
   const labels = catalogLabels(lang);
   const templateLocale = normalizePlanTemplateLocale(lang);
@@ -693,6 +708,46 @@ export default async function PlanCollectionPage({
             </p>
           </div>
           <div className="mt-9 grid gap-3 md:grid-cols-2">
+            {triathlonHubCard ? (
+              <TrackedLink
+                href="/triathlon-training-plan"
+                eventName="plan_card_click"
+                eventProperties={{
+                  distance: "Triathlon",
+                  level: "hub",
+                  slug: "triathlon-training-plan",
+                  layout: "hub",
+                }}
+                className="group flex flex-col rounded-overlay bg-brand-soft p-5 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-6 md:col-span-2"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="grid size-11 place-items-center rounded-surface bg-card text-foreground">
+                    <Workflow aria-hidden="true" className="size-5" />
+                  </div>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground"
+                  />
+                </div>
+                <div className="mt-6 flex flex-wrap items-center gap-2 text-xs font-semibold">
+                  <span className="rounded-control bg-card px-2.5 py-1 text-brand-strong">
+                    {triathlonHubCard.badge}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {triathlonHubCard.meta}
+                  </span>
+                </div>
+                <h3 className="mt-4 text-xl font-bold tracking-[-0.015em]">
+                  {triathlonHubCard.title}
+                </h3>
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+                  {triathlonHubCard.description}
+                </p>
+                <span className="mt-auto pt-5 text-xs font-bold uppercase tracking-[0.12em] text-foreground/75">
+                  {triathlonHubCard.cta}
+                </span>
+              </TrackedLink>
+            ) : null}
             {hubs.map((hub) => {
               const HubIcon =
                 hub.appIntent === "cycling"

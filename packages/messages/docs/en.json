@@ -15393,6 +15393,11 @@
         "relatedTitle": "Pages that support a 70.3 training plan",
         "relatedLinks": [
           [
+            "Compare all triathlon distances & plan requirements",
+            "/triathlon-training-plan",
+            "Use the interactive Triathlon Distance & Plan Matcher to compare Sprint, Olympic, 70.3, and Ironman 140.6 weekly hours, splits, and TSS."
+          ],
+          [
             "Ready for Full Distance? 24-Week Ironman 140.6 Training Plan",
             "/ironman-training-plan",
             "Step up from 70.3 to the full 2.4 mi swim, 112 mi bike, and 26.2 mi run with a 24-week countdown scheduler, 3 weekly volume tiers, and CTL targets."
@@ -15609,6 +15614,11 @@
         ],
         "relatedTitle": "Tools and hubs that complete the Olympic plan",
         "relatedLinks": [
+          [
+            "Compare all triathlon distances & plan requirements",
+            "/triathlon-training-plan",
+            "Use the interactive Triathlon Distance & Plan Matcher to compare Sprint, Olympic, 70.3, and Ironman 140.6 weekly hours, splits, and TSS."
+          ],
           [
             "Plan IRONMAN 70.3 load across three sports",
             "/ironman-70-3-training-plan",
@@ -22950,6 +22960,10 @@
         "title": "Related Triathlon Plans & Training Load Tools",
         "items": [
           {
+            "href": "/triathlon-training-plan",
+            "label": "Compare All Triathlon Training Plans (Sprint to 140.6)"
+          },
+          {
             "href": "/ironman-70-3-training-plan",
             "label": "Ironman 70.3 Training Plan (Half Distance)"
           },
@@ -23106,6 +23120,389 @@
           "ftp": "Set Bike FTP & IF Targets"
         },
         "invalidNotice": "Enter a valid future target race date above to calculate your 24-week Monday start date and Base/Build/Peak/Taper calendar blocks."
+      }
+    }
+  },
+  "triathlonTrainingPlan": {
+    "metadata": {
+      "title": "Triathlon Training Plans — Sprint, Olympic, 70.3 & Ironman",
+      "description": "Choose your triathlon training plan for Sprint, Olympic, 70.3, or Ironman 140.6. Compare weekly hours, swim-bike-run splits, brick workouts & free schedules.",
+      "keywords": [
+        "triathlon training plan",
+        "triathlon training program",
+        "triathlon training plans",
+        "beginner triathlon training plan",
+        "12 week sprint triathlon plan",
+        "sprint triathlon training plan",
+        "olympic triathlon training plan",
+        "ironman 70.3 training plan"
+      ],
+      "openGraph": {
+        "title": "Triathlon Training Plans — Sprint, Olympic, 70.3 & Ironman",
+        "description": "Match your race distance and weekly hours to a balanced swim-bike-run triathlon training program, compare all 4 distances, and follow a beginner Sprint week.",
+        "imageAlt": "TrainingLoad.ai Triathlon Training Plans & Programs hub showing Sprint, Olympic, 70.3, and Ironman 140.6 comparison and matcher"
+      }
+    },
+    "schema": {
+      "featureList": [
+        "Interactive Triathlon Distance & Plan Matcher for Sprint, Olympic, Half Ironman 70.3, and Full Ironman 140.6",
+        "Physiological weekly swim, bike, and run hours and session splits adjusted for personal limiters",
+        "Weekly TSS range, Peak CTL target, brick workout prescription, and readiness check",
+        "Complete 4-distance triathlon comparison chart and beginner 8-week Sprint sample week"
+      ]
+    },
+    "reciprocalLinks": {
+      "brickWorkout": "Compare Sprint, Olympic, 70.3 & Ironman triathlon training plans",
+      "planHubCard": {
+        "badge": "Pillar Hub",
+        "meta": "Sprint · Olympic · 70.3 · 140.6",
+        "title": "Triathlon Training Plans & Distance Matcher",
+        "description": "Compare all four triathlon distances, match your weekly hours to a balanced swim-bike-run split, and jump straight into Sprint, Olympic, or 70.3 schedules.",
+        "cta": "Open triathlon hub"
+      }
+    },
+    "page": {
+      "breadcrumb": {
+        "ariaLabel": "Breadcrumb",
+        "home": "Home",
+        "plans": "Training Plans",
+        "current": "Triathlon Training Plans"
+      },
+      "title": "Triathlon Training Plans & Programs (Sprint to Ironman 140.6)",
+      "subtitle": "Pick a realistic triathlon training plan before you commit to a race calendar. Match your target distance, weekly hours, and biggest limiter to a balanced triathlon training program with swim-bike-run splits, weekly TSS targets, and direct links to deeper Olympic and 70.3 frameworks.",
+      "comparison": {
+        "title": "Compare All 4 Triathlon Distances & Training Requirements",
+        "lead": "Different triathlon training plans demand very different aerobic durability and weekly time budgets. Use this side-by-side matrix to check race distances, typical build length, weekly hours, and weekly TSS before picking your program.",
+        "caption": "Comparison of Sprint, Olympic, Half Ironman 70.3, and Full Ironman 140.6 distances, plan lengths, weekly hours, weekly TSS targets, and recommended guides",
+        "colDistance": "Distance",
+        "colSwim": "Swim",
+        "colBike": "Bike",
+        "colRun": "Run",
+        "colLength": "Plan Length",
+        "colHours": "Weekly Hours",
+        "colTss": "Target Weekly TSS",
+        "colLink": "Recommended Guide",
+        "defaultBadge": "Popular",
+        "weeksRange": "{min}–{max} wks",
+        "hoursRange": "{min}–{max} hrs",
+        "tssRange": "{min}–{max} TSS",
+        "rows": {
+          "sprint": {
+            "name": "Sprint",
+            "swim": "750 m",
+            "bike": "20 km (12.4 mi)",
+            "run": "5 km (3.1 mi)",
+            "primaryLink": "8-Week Sprint Sample",
+            "secondaryLink": "5K Run Plan"
+          },
+          "olympic": {
+            "name": "Olympic",
+            "swim": "1.5 km",
+            "bike": "40 km (24.8 mi)",
+            "run": "10 km (6.2 mi)",
+            "primaryLink": "Olympic Triathlon Plan"
+          },
+          "half_70_3": {
+            "name": "Half (70.3)",
+            "swim": "1.9 km",
+            "bike": "90 km (56 mi)",
+            "run": "21.1 km (13.1 mi)",
+            "primaryLink": "Ironman 70.3 Plan"
+          },
+          "full_140_6": {
+            "name": "Full (140.6)",
+            "swim": "3.8 km",
+            "bike": "180 km (112 mi)",
+            "run": "42.2 km (26.2 mi)",
+            "primaryLink": "Ironman 140.6 Plan"
+          }
+        }
+      },
+      "volumeBalance": {
+        "title": "How to Balance Swim, Bike & Run Volume Each Week",
+        "lead": "Many beginners split training time by race distance ratio—which puts far too much stress on running or neglects technique in the pool. A sustainable triathlon training program budgets weekly time by physiological return and impact cost: roughly 20% Swim, 45–50% Bike, and 30–35% Run.",
+        "barAriaLabel": "Recommended weekly triathlon training time split",
+        "bands": {
+          "swim": {
+            "label": "Swim",
+            "share": "~20% of weekly hours",
+            "title": "Frequency & Economy Over Junk Yards",
+            "body": "Swim speed responds faster to crisp technique and consistent water feel than marathon pool sessions. Two to three focused 35–50 minute sessions anchored to your Critical Swim Speed (CSS) build efficiency with near-zero musculoskeletal fatigue."
+          },
+          "bike": {
+            "label": "Bike",
+            "share": "~45–50% of weekly hours",
+            "title": "Your Primary Aerobic Engine",
+            "body": "Cycling is non-weight-bearing, making it the safest place to accumulate high Zone 2 aerobic volume and race-specific muscular endurance. Strong bike fitness also protects your legs so you enter T2 able to run near your open pace."
+          },
+          "run": {
+            "label": "Run",
+            "share": "~30–35% of weekly hours",
+            "title": "Consistent Durability Without Breakdown",
+            "body": "Running carries the highest eccentric impact per hour. Keeping run volume around a third of total time—mostly easy Zone 2 miles plus one weekly brick transition—builds tendon resilience while letting your bike volume drive aerobic gains."
+          }
+        },
+        "calloutTitle": "When to Shift the Default Split",
+        "calloutBody": "Use the matcher above to tilt 5–7% of weekly hours toward your primary limiter—for example, adding a third short technique swim if you are new to open-water swimming, or shifting extra aerobic ride time if 90 km bike legs leave your quads cramping off the bike."
+      },
+      "sprintProgram": {
+        "title": "Beginner 8-Week Sprint Triathlon Training Program (Sample Week)",
+        "lead": "Looking for a beginner triathlon training plan you can actually stick to? A first-time Sprint build needs 4–5 hours per week across six short sessions and one full rest day. Have three months before race day? Repeat this base-build-peak rhythm across a 12 week sprint triathlon plan with an easy recovery week every fourth week.",
+        "caption": "Sample Week 4 schedule from a beginner 8-week Sprint triathlon training program totaling 4 hours 20 minutes and 270 TSS",
+        "colDay": "Day",
+        "colDiscipline": "Discipline",
+        "colWorkout": "Workout Focus",
+        "colDuration": "Duration",
+        "colTarget": "Intensity / Zone",
+        "colTss": "Est. TSS",
+        "brickBadge": "Brick",
+        "restLabel": "Rest",
+        "minutesValue": "{min} min",
+        "tssValue": "{tss} TSS",
+        "summaryLabel": "Weekly Total: 4 hr 20 min · 2 Swims · 2 Bikes · 2 Runs (1 Brick) · ~270 TSS",
+        "fiveKCtaLabel": "Need a structured standalone 5K build? Open our free 8-Week 5K Training Plan",
+        "days": {
+          "mon": {
+            "day": "Monday",
+            "discipline": "Rest / Mobility",
+            "workout": "Full recovery day — light walking or 15 min shoulder & hip mobility",
+            "target": "Zone 1 / Off"
+          },
+          "tue": {
+            "day": "Tuesday",
+            "discipline": "Swim",
+            "workout": "Technique & aerobic build: 4 × 100 m drill/swim + 6 × 100 m steady (20s rest)",
+            "target": "Easy–Moderate (RPE 4–5)"
+          },
+          "wed": {
+            "day": "Wednesday",
+            "discipline": "Bike",
+            "workout": "Aerobic endurance ride with high-cadence spin-ups (4 × 1 min @ 95+ rpm)",
+            "target": "Zone 2 (65–75% FTP)"
+          },
+          "thu": {
+            "day": "Thursday",
+            "discipline": "Run",
+            "workout": "Conversational aerobic run finishing with 4 × 20s relaxed strides",
+            "target": "Zone 2 Heart Rate"
+          },
+          "fri": {
+            "day": "Friday",
+            "discipline": "Swim",
+            "workout": "Continuous sighting practice: 3 × 250 m steady freestyle focusing on bilateral breathing",
+            "target": "CSS + 8–10s / 100 m"
+          },
+          "sat": {
+            "day": "Saturday",
+            "discipline": "Bike + Run Brick",
+            "workout": "45 min steady aerobic ride immediately followed by a 15 min easy transition run off the bike",
+            "target": "Bike Z2 → Run Easy Z2"
+          },
+          "sun": {
+            "day": "Sunday",
+            "discipline": "Run (Long Easy)",
+            "workout": "Relaxed aerobic run on flat terrain to build 5K endurance without heavy fatigue",
+            "target": "Zone 2 (Talk-test pace)"
+          }
+        }
+      },
+      "methodology": {
+        "title": "Brick Workouts, Zone 2 & Training Load (CTL/TSB) for Triathletes",
+        "lead": "Triathlon plans succeed when all three sports are managed as one unified stress budget instead of three competing schedules. Combine weekly transition bricks, disciplined Zone 2 volume, and combined PMC tracking so fatigue never ambushes race week.",
+        "cards": [
+          {
+            "id": "bricks",
+            "title": "1. Bike-to-Run Brick Workouts",
+            "body": "Running immediately off the bike teaches your neuromuscular system to shift cadence from 85–90 rpm pedaling to an efficient running stride. Keep most bricks short (15–30 minutes off the bike) once per week so you adapt without piling on junk run fatigue.",
+            "linkLabel": "Read the Brick Workout Guide",
+            "linkHref": "/brick-workout"
+          },
+          {
+            "id": "zone2",
+            "title": "2. 80/20 Aerobic Zone 2 Base",
+            "body": "Stacking hard bike intervals and hard runs in the same week is the fastest path to burnout. Anchor roughly 80% of your weekly triathlon training plan in conversational Zone 2 heart rate and save threshold intensity for one bike and one run quality session.",
+            "linkLabel": "Calculate Your Zone 2 Heart Rate",
+            "linkHref": "/zone-2-heart-rate-calculator"
+          },
+          {
+            "id": "bikePower",
+            "title": "3. Power & W/kg Pacing Discipline",
+            "body": "Over-biking by even 10–15 watts destroys your run split. Test your Functional Threshold Power (FTP) every 6–8 weeks, pace race legs by Intensity Factor (0.70–0.85 depending on distance), and benchmark climbing efficiency in watts per kilogram.",
+            "linkLabel": "Calculate FTP & Zones",
+            "linkHref": "/ftp-calculator",
+            "secondaryLinkLabel": "Check Your W/kg Category",
+            "secondaryLinkHref": "/watts-per-kg-calculator"
+          },
+          {
+            "id": "pmc",
+            "title": "4. Unified Multi-Sport TSS, CTL & TSB",
+            "body": "Your heart and nervous system do not separate swim, bike, and run stress. Track combined weekly TSS across all three sports and monitor Chronic Training Load (CTL) and Form (TSB) on a Performance Management Chart so your ramp stays steady (+3 to +7 CTL/week) and taper peaks around +5 to +15 TSB.",
+            "linkLabel": "Estimate Session TSS",
+            "linkHref": "/tss-calculator",
+            "secondaryLinkLabel": "Explore the PMC Fitness Chart",
+            "secondaryLinkHref": "/features/pmc-fitness-chart"
+          }
+        ]
+      },
+      "faqTitle": "Frequently Asked Questions",
+      "faq": [
+        {
+          "question": "Which triathlon training plan should a complete beginner start with?",
+          "answer": "Most first-time triathletes thrive starting with an 8- to 12-week Sprint triathlon training plan (750 m swim, 20 km bike, 5 km run) requiring 4–6 hours per week. If you already run 10K comfortably and ride 90 minutes without issue, a 12- to 16-week Olympic triathlon training plan at 6–9 hours per week is also a realistic entry point."
+        },
+        {
+          "question": "How many hours per week do I need for Sprint, Olympic, 70.3, and Ironman?",
+          "answer": "Plan for 4–6 hours/week for Sprint, 6–9 hours/week for Olympic, 8–12 hours/week for Half Ironman 70.3, and 12–18 hours/week for Full Ironman 140.6 (with 10 hours/week as a strict minimum floor for a finish-focused 140.6). If your schedule falls below the floor for a longer distance, stepping down one distance or extending your build timeline lowers injury risk."
+        },
+        {
+          "question": "How does an 8-week vs. 12 week sprint triathlon plan differ?",
+          "answer": "An 8-week Sprint program assumes you can already swim 200–300 m continuously and jog 20–25 minutes, moving quickly into combined bike-run bricks. A 12 week sprint triathlon plan adds a four-week foundation block to build pool comfort, Zone 2 endurance, and a scheduled recovery week every fourth week before race-pace work begins."
+        },
+        {
+          "question": "How often should I do brick workouts in a triathlon training program?",
+          "answer": "One bike-to-run brick workout per week during the build and peak phases is ideal for almost every distance. For Sprint and Olympic athletes, 10–25 minutes of controlled running right off the bike is plenty; 70.3 and 140.6 athletes extend race-simulation bricks to 30–45 minutes while keeping pacing strictly aerobic."
+        },
+        {
+          "question": "Why should cycling take nearly half of my weekly triathlon training hours?",
+          "answer": "Cycling is the longest leg by time in every triathlon and carries far less joint impact than running. Allocating roughly 45–50% of your weekly hours to the bike, 30–35% to running, and 20% to swimming builds a massive aerobic engine while keeping your legs fresh enough to run well off the bike."
+        }
+      ],
+      "related": {
+        "title": "Explore Dedicated Triathlon Plans & Calculators",
+        "items": {
+          "olympic": "Olympic Triathlon Training Plan (12–16 Wks)",
+          "half703": "Ironman 70.3 Training Plan (16–20 Wks)",
+          "full1406": "24-Week Ironman 140.6 Training Plan",
+          "brickWorkout": "Triathlon Brick Workout Guide",
+          "fiveK": "Free 8-Week 5K Training Plan",
+          "ftp": "Cycling FTP Calculator & Power Zones",
+          "zone2": "Zone 2 Heart Rate Calculator",
+          "tss": "TSS Calculator (Training Stress Score)",
+          "pmc": "PMC Fitness Chart (CTL / ATL / TSB)",
+          "wattsPerKg": "Cycling Watts per Kg (W/kg) Calculator",
+          "css": "Critical Swim Speed (CSS) Calculator"
+        }
+      },
+      "promo": {
+        "title": "Turn your triathlon hours into an adaptive multi-sport calendar",
+        "lead": "Sync Garmin, Strava, Wahoo, or Coros workouts into one unified PMC, track combined swim-bike-run TSS, and let AI Coach adjust your weekly schedule when fatigue spikes.",
+        "actionTitle": "Build your personalized triathlon plan",
+        "actionBody": "Set your race date, available hours, and current fitness to preview weekly load and confirmable AI adjustments.",
+        "steps": [
+          {
+            "title": "Pick distance & weekly hours",
+            "body": "Choose Sprint, Olympic, 70.3, or 140.6 and map your realistic weekly training budget."
+          },
+          {
+            "title": "Unify swim, bike & run load",
+            "body": "Every synced workout updates your combined CTL, ATL, and TSB so bike fatigue informs tomorrow’s run."
+          },
+          {
+            "title": "Review & confirm adjustments",
+            "body": "Missed a swim or crushed a long brick? Approve evidence-backed tweaks before anything changes on your calendar."
+          }
+        ]
+      }
+    },
+    "client": {
+      "panelTitle": "Triathlon Distance & Plan Matcher",
+      "fields": {
+        "distanceLabel": "Target Race Distance",
+        "distanceAria": "Target triathlon distance",
+        "distances": {
+          "sprint": {
+            "name": "Sprint",
+            "meta": "750m / 20km / 5km"
+          },
+          "olympic": {
+            "name": "Olympic",
+            "meta": "1.5km / 40km / 10km"
+          },
+          "half_70_3": {
+            "name": "Half Ironman 70.3",
+            "meta": "1.9km / 90km / 21.1km"
+          },
+          "full_140_6": {
+            "name": "Full Ironman 140.6",
+            "meta": "3.8km / 180km / 42.2km"
+          }
+        },
+        "weeklyHoursLabel": "Weekly Available Hours",
+        "weeklyHoursUnit": "hrs/wk",
+        "weeklyHoursHint": "Include all swim, bike, and run sessions (3–22 hrs/wk). Recommended for {distance}: {min}–{max} hrs/wk.",
+        "weeklyHoursSliderAria": "Weekly available training hours slider",
+        "weeklyHoursValueText": "{hours} hours per week",
+        "weeklyHoursTicks": {
+          "min": "3 hrs",
+          "midLow": "8 hrs",
+          "midHigh": "14 hrs",
+          "max": "22 hrs"
+        },
+        "limiterLabel": "Current Limiter / Background",
+        "limiterAria": "Current triathlon limiter or athletic background",
+        "limiters": {
+          "balanced": "Balanced",
+          "swim": "New to Swimming",
+          "bike": "Need Bike Endurance",
+          "run": "Need Run Durability"
+        }
+      },
+      "errors": {
+        "weeklyHours": "Enter between 3 and 22 hours per week."
+      },
+      "results": {
+        "readinessLabel": "Readiness Check",
+        "statusOnTarget": "On Target",
+        "statusStretch": "Stretch — Consider Stepping Down or Extending Timeline",
+        "stretchBannerTitle": "Weekly Hours Below Recommended Floor ({floor}+ hrs/wk)",
+        "stretchBannerBodyStepDown": "{hours} hrs/wk is tight for {distance} ({min}–{max} hrs/wk typical). Consider stepping down to {stepDown} or extending your build to {weeks} weeks with strict Zone 2 discipline.",
+        "stretchBannerBodyExtend": "{hours} hrs/wk is below the typical 4–6 hrs/wk Sprint window. Extend your build to {weeks} weeks and prioritize consistent short sessions over intensity.",
+        "planDurationLabel": "Recommended Plan Length",
+        "planDurationValue": "{min}–{max} weeks",
+        "planDurationSub": "Suggested build at {hours} hrs/wk: ~{recommended} weeks",
+        "weeklyTssLabel": "Est. Weekly TSS",
+        "weeklyTssValue": "{min}–{max}",
+        "weeklyTssSub": "At ~50–66 TSS/hr across Z2 + quality",
+        "peakCtlLabel": "Projected Peak CTL",
+        "peakCtlValue": "{ctl} CTL",
+        "peakCtlSub": "{distance} benchmark: {min}–{max} CTL",
+        "totalSessionsLabel": "Weekly Sessions",
+        "totalSessionsValue": "{count} / wk",
+        "totalSessionsSub": "Includes 1 bike-to-run brick day",
+        "splitTitle": "Weekly Swim / Bike / Run Allocation ({hours} hrs total)",
+        "splitLead": "Balanced around ~20% Swim / ~45–50% Bike / ~30–35% Run and tuned for your selected background.",
+        "splitSwim": "Swim",
+        "splitBike": "Bike",
+        "splitRun": "Run",
+        "splitHoursValue": "{hours} hrs",
+        "splitMeta": "{sessions} sessions · {pct}%",
+        "brickTitle": "Weekly Brick Workout Prescription",
+        "brickCta": "Open Brick Workout Guide",
+        "brickFormats": {
+          "sprint_short": "{bike} min steady Z2 ride + {run} min easy run off the bike once per week to dial in T2 leg turnover.",
+          "olympic_race_pace": "{bike} min aerobic ride (final 15 min @ Olympic effort) + {run} min controlled transition run once per week.",
+          "half_aerobic_transition": "{bike} min steady Z2–Z3 endurance ride + {run} min aerobic run off the bike to practice race fueling and cadence.",
+          "full_endurance_brick": "{bike} min long aerobic ride practicing 60–90g carbs/hr + {run} min relaxed Zone 2 transition run (no marathon-pace hammering)."
+        },
+        "ctaTitle": "Next Step for Your {distance} Build",
+        "ctaBodies": {
+          "sprint": "Jump straight to the complete 8-week Sprint sample week below or reinforce your 5K leg.",
+          "olympic": "Open the dedicated Olympic triathlon plan hub for phase structure, CSS/FTP anchors, and weekly bricks.",
+          "half_70_3": "Open the dedicated Ironman 70.3 training plan hub for 16–20 week phase blocks and combined load targets.",
+          "full_140_6": "Open the dedicated 24-week Ironman 140.6 training plan with 3 weekly volume tiers, peak week schedule, and CTL/TSB taper targets."
+        },
+        "ctaLabels": {
+          "sprint": "View 8-Week Sprint Sample",
+          "olympic": "Open Olympic Plan Hub",
+          "half_70_3": "Open Ironman 70.3 Plan Hub",
+          "full_140_6": "Open 24-Week Ironman Plan"
+        },
+        "actions": {
+          "copyLink": "Copy Share Link",
+          "copied": "Link Copied",
+          "copyError": "Copy failed"
+        },
+        "empty": "—"
       }
     }
   }

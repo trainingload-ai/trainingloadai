@@ -238,8 +238,8 @@ describe("/ironman-training-plan page, SEO, i18n, style, and ecosystem guardrail
       hrefs.add(match[1]);
     }
 
-    // Deferred routes MUST NOT be linked until they exist on main
-    expect(hrefs.has("/triathlon-training-plan")).toBe(false);
+    // Verified reciprocal hub link & deferred routes guard
+    expect(hrefs.has("/triathlon-training-plan")).toBe(true);
     expect(hrefs.has("/blog/running-electrolytes")).toBe(false);
 
     // Verified required outbound targets

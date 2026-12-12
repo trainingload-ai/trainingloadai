@@ -364,11 +364,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/brick-workout/page.tsx",
-          "line": 122
+          "line": 131
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/brick-workout/page.tsx",
-          "line": 310
+          "line": 327
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
@@ -483,6 +483,20 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-training-plan/client.tsx",
           "line": 184
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "app.trainingload.ai",
+      "url": "https://app.trainingload.ai/en/plans/create?source=triathlon-training-plan&sport=triathlon&placement=final",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/triathlon-training-plan/page.tsx",
+          "line": 571
         }
       ],
       "capability": "product-internal",
@@ -3725,6 +3739,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
           "line": 231
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/triathlon-training-plan/page.tsx",
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",

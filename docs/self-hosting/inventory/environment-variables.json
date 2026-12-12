@@ -4103,6 +4103,10 @@
           "line": 231
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/triathlon-training-plan/page.tsx",
+          "line": 39
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",
           "line": 89
         },

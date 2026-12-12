@@ -546,6 +546,17 @@ const assets = {
     preview: "zones",
     tabs: ["8–12H", "12–16H", "16–20H"],
   },
+  "triathlon-training-plan": {
+    kicker: "TRIATHLON HUB",
+    title: ["Triathlon Training", "Plans & Programs"],
+    description: "Sprint, Olympic, 70.3 & Ironman 140.6 matcher and schedules",
+    screenTitle: "Olympic · 7 hrs/wk · Balanced split",
+    metric: "12–16",
+    unit: "WEEKS",
+    detail: "20% Swim · 48% Bike · 32% Run · 350–460 TSS/wk",
+    preview: "zones",
+    tabs: ["SPRINT", "OLYMPIC", "70.3 / 140.6"],
+  },
 };
 
 const escapeXml = (value) =>
