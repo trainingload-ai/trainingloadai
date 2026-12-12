@@ -742,8 +742,12 @@ export function CoachPlanDraftWorkoutDialog({
         desktopLayout="workspace"
         showFallbackTitle={false}
         onCloseAutoFocus={onCloseAutoFocus}
-        className="flex max-h-[85dvh] w-full flex-col gap-0 overflow-hidden rounded-overlay bg-popover p-0 pc:max-w-[560px] pc:p-0"
+        className="flex max-h-[85dvh] w-full flex-col gap-0 overflow-hidden rounded-t-popover bg-popover p-0 pb-safe pc:max-w-[560px] pc:rounded-overlay pc:p-0 pc:pb-0"
       >
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-1 mt-3 h-1 w-9 shrink-0 rounded-full bg-muted-foreground/25 pc:hidden"
+        />
         {inspectorBody}
       </DialogContent>
     </Dialog>

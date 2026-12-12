@@ -8,6 +8,7 @@ import { getActivePlan } from "@/api/plans";
 import { Button } from "@/components/ui/button";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useRouter } from "@/i18n/navigation";
+import { usePcViewport } from "@/hooks/use-mobile";
 import { resolveActivityDetailSectionParam } from "@/lib/activity-detail-policy";
 import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import { queryKeys } from "@/lib/query-keys";
@@ -25,9 +26,11 @@ import {
   CoachInternalLinkContext,
   CoachPlanDraftPreviewContext,
   CoachPlanGenerationPreviewContext,
+  CoachPreviewBottomSheet,
   CoachPreviewPanel,
   CoachSchedulePreviewContext,
   type CoachDetailHostContextValue,
+  type PreviewTab,
 } from "./coach-preview-panel";
 import {
   calendarAdjustmentArtifact,
@@ -155,6 +158,7 @@ export function CoachConversationWorkspace({
   const workspaceT = useTranslations("AiCoachPage.workspace");
   const activityDetailT = useTranslations("ActivityDetail");
   const router = useRouter();
+  const isPc = usePcViewport();
   const artifacts = useCoachCalendarArtifacts();
   const { data: activePlan } = useQuery({
     queryKey: queryKeys.plans.active(),
@@ -187,7 +191,9 @@ export function CoachConversationWorkspace({
     if (adjustment) list.push(adjustment);
     return list;
   }, [activePlan?.plan, adjustment, artifacts, workspaceT]);
-  const workspace = useCoachCalendarTabs(allArtifacts);
+  const workspace = useCoachCalendarTabs(allArtifacts, [], {
+    autoOpen: isPc === true,
+  });
   const read = useCoachReadTabs(sid, workspace);
   const activeCalendarKey = workspace.active
     ? calendarArtifactKey(workspace.active)
@@ -315,6 +321,86 @@ export function CoachConversationWorkspace({
     [activityDetailT, calendarTarget, openSplitCalendar, read, router],
   );
 
+  const handleClosePreview = () =>
+    !read.activeId && closeEditor.current
+      ? closeEditor.current()
+      : read.close();
+
+  const previewTabs: PreviewTab[] =
+    workspace.visible && activeKey
+      ? [
+          ...workspace.tabs.map((artifact) => {
+            const key = calendarArtifactKey(artifact);
+            const focus = workspace.focusDates[key];
+            const artifactDate =
+              focus?.date ??
+              (artifact.kind === "schedule-calendar"
+                ? (artifact.presentation.rows.find(
+                    (row) => row.changeKind === "CHANGED",
+                  )?.scheduledDate ??
+                  artifact.presentation.range?.from)
+                : artifact.kind === "published-calendar" ||
+                    artifact.kind === "calendar-adjustment"
+                  ? artifact.initialDate
+                  : artifact.kind === "plan-draft-calendar"
+                    ? artifact.draft.qualityContract?.startDate
+                    : undefined);
+            const normalizedDate =
+              typeof artifactDate === "string"
+                ? artifactDate.trim().slice(0, 10)
+                : undefined;
+            const validDate = isCalendarDate(normalizedDate)
+              ? normalizedDate
+              : undefined;
+            return {
+              id: key,
+              kind: artifact.kind,
+              fillHeight: artifact.kind === "plan-generation-calendar",
+              fullPageHref: buildCalendarDateHref(validDate),
+              onFullPageClick: validDate
+                ? () => coachWorkspaceBridge.setFocusDate(validDate)
+                : undefined,
+              label:
+                artifact.kind === "plan-generation-calendar"
+                  ? generationT("title")
+                  : artifact.kind === "plan-draft-calendar"
+                    ? artifact.draft.title
+                    : artifact.kind === "published-calendar"
+                      ? artifact.title
+                      : artifact.presentation.title,
+              content:
+                artifact.kind === "plan-generation-calendar" ? (
+                  <CoachPlanGenerationCalendar
+                    generation={artifact.generation}
+                    status={artifact.status}
+                  />
+                ) : artifact.kind === "plan-draft-calendar" ? (
+                  <CoachDraftCalendar artifact={artifact} />
+                ) : (
+                  <CoachEditableCalendar
+                    artifact={artifact}
+                    followDate={focus?.date}
+                    followDateSeq={focus?.seq}
+                    closeRef={
+                      !read.activeId && key === activeCalendarKey
+                        ? closeEditor
+                        : undefined
+                    }
+                    onClose={workspace.close}
+                    draft={workspace.drafts[calendarDraftKey(artifact)] ?? null}
+                    onDraftChange={(update) =>
+                      workspace.updateDraft(calendarDraftKey(artifact), update)
+                    }
+                  />
+                ),
+            };
+          }),
+          ...read.tabs,
+        ]
+      : [];
+  const activePreviewTab =
+    activeKey ? (previewTabs.find((tab) => tab.id === activeKey) ?? null) : null;
+
   return (
     <CoachDetailHostContext.Provider value={detailHostValue}>
     <CoachInternalLinkContext.Provider value={navigateInternal}>
@@ -377,94 +463,23 @@ export function CoachConversationWorkspace({
               onMobileViewChange={workspace.setMobileView}
               previewLabel={read.activeLabel}
               preview={
-                workspace.visible && activeKey ? (
+                isPc === true && workspace.visible && activeKey ? (
                   <CoachPreviewPanel
-                    onClose={() =>
-                      !read.activeId && closeEditor.current
-                        ? closeEditor.current()
-                        : read.close()
-                    }
+                    onClose={handleClosePreview}
                     onTabClose={workspace.closeTab}
                     tabOrder={workspace.openedIds}
                     value={activeKey}
                     onValueChange={workspace.setSelection}
-                    tabs={[
-                      ...workspace.tabs.map((artifact) => {
-                        const key = calendarArtifactKey(artifact);
-                        const focus = workspace.focusDates[key];
-                        const artifactDate =
-                          focus?.date ??
-                          (artifact.kind === "schedule-calendar"
-                            ? (artifact.presentation.rows.find(
-                                (row) => row.changeKind === "CHANGED",
-                              )?.scheduledDate ??
-                              artifact.presentation.range?.from)
-                            : artifact.kind === "published-calendar" ||
-                                artifact.kind === "calendar-adjustment"
-                              ? artifact.initialDate
-                              : artifact.kind === "plan-draft-calendar"
-                                ? artifact.draft.qualityContract?.startDate
-                                : undefined);
-                        const normalizedDate =
-                          typeof artifactDate === "string"
-                            ? artifactDate.trim().slice(0, 10)
-                            : undefined;
-                        const validDate = isCalendarDate(normalizedDate)
-                          ? normalizedDate
-                          : undefined;
-                        return {
-                          id: key,
-                          kind: artifact.kind,
-                          fillHeight:
-                            artifact.kind === "plan-generation-calendar",
-                          fullPageHref: buildCalendarDateHref(validDate),
-                          onFullPageClick: validDate
-                            ? () => coachWorkspaceBridge.setFocusDate(validDate)
-                            : undefined,
-                          label:
-                            artifact.kind === "plan-generation-calendar"
-                              ? generationT("title")
-                              : artifact.kind === "plan-draft-calendar"
-                                ? artifact.draft.title
-                                : artifact.kind === "published-calendar"
-                                  ? artifact.title
-                                  : artifact.presentation.title,
-                          content:
-                            artifact.kind === "plan-generation-calendar" ? (
-                              <CoachPlanGenerationCalendar
-                                generation={artifact.generation}
-                                status={artifact.status}
-                              />
-                            ) : artifact.kind === "plan-draft-calendar" ? (
-                              <CoachDraftCalendar artifact={artifact} />
-                            ) : (
-                              <CoachEditableCalendar
-                                artifact={artifact}
-                                followDate={focus?.date}
-                                followDateSeq={focus?.seq}
-                                closeRef={
-                                  !read.activeId && key === activeCalendarKey
-                                    ? closeEditor
-                                    : undefined
-                                }
-                                onClose={workspace.close}
-                                draft={
-                                  workspace.drafts[
-                                    calendarDraftKey(artifact)
-                                  ] ?? null
-                                }
-                                onDraftChange={(update) =>
-                                  workspace.updateDraft(
-                                    calendarDraftKey(artifact),
-                                    update,
-                                  )
-                                }
-                              />
-                            ),
-                        };
-                      }),
-                      ...read.tabs,
-                    ]}
+                    tabs={previewTabs}
+                  />
+                ) : null
+              }
+              mobileSheet={
+                isPc === false ? (
+                  <CoachPreviewBottomSheet
+                    open={Boolean(workspace.visible && activePreviewTab)}
+                    onClose={handleClosePreview}
+                    tab={activePreviewTab}
                   />
                 ) : null
               }

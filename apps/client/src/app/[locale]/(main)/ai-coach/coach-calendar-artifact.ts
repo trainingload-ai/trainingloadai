@@ -310,7 +310,9 @@ export const calendarArtifactKey = (artifact: CoachCalendarArtifact) =>
 export function useCoachCalendarTabs(
   artifacts: CoachCalendarArtifact[],
   excludedIds: readonly string[] = [],
+  options?: { autoOpen?: boolean },
 ) {
+  const autoOpen = options?.autoOpen ?? true;
   const [ids, setIds] = useState<string[]>([]);
   const [selection, setSelection] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
@@ -376,10 +378,11 @@ export function useCoachCalendarTabs(
     setVisible(true);
   }, []);
   useEffect(() => {
-    if (!autoKey || !autoToken || autoOpened.current?.has(autoToken)) return;
+    if (!autoOpen || !autoKey || !autoToken || autoOpened.current?.has(autoToken))
+      return;
     autoOpened.current?.add(autoToken);
     open(autoKey);
-  }, [autoKey, autoToken, open]);
+  }, [autoKey, autoOpen, autoToken, open]);
   const openTab = (id: string) => {
     const trigger = document.activeElement;
     if (trigger instanceof HTMLElement && trigger !== document.body)

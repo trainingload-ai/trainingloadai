@@ -152,7 +152,7 @@ export function CoachScheduleComparison({
         <DialogContent
           desktopLayout="workspace"
           aria-labelledby={titleId}
-          className="flex max-h-[85dvh] max-w-3xl flex-col gap-0 overflow-hidden rounded-overlay bg-popover p-0 pc:p-0"
+          className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-t-popover bg-popover p-0 pb-safe pc:max-w-3xl pc:rounded-overlay pc:p-0 pc:pb-0"
           onCloseAutoFocus={(event) => {
             if (!invoker.current?.isConnected) return;
             event.preventDefault();

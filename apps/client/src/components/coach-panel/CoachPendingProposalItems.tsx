@@ -800,8 +800,12 @@ export function CoachPendingProposalList({
           desktopLayout="workspace"
           aria-describedby={undefined}
           data-coach-proposal-dialog=""
-          className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-overlay bg-popover p-0 shadow-popover sm:max-w-lg"
+          className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-t-popover bg-popover p-0 pb-safe shadow-popover pc:max-w-lg pc:rounded-overlay pc:pb-0"
         >
+          <div
+            aria-hidden="true"
+            className="mx-auto mb-1 mt-3 h-1 w-9 shrink-0 rounded-full bg-muted-foreground/25 pc:hidden"
+          />
           {activeDialogProposal && activeDialogInfo ? (
             <>
               <DialogHeader className="shrink-0 px-5 pb-3 pt-4 pr-12 text-left">

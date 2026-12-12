@@ -223,6 +223,7 @@ export default defineConfig({
       "src/app/[locale]/(main)/ai-coach/ai-coach-client-loader.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-turn-error-model.test.ts",
       "src/app/[locale]/(main)/ai-coach/coach-turn-error-card.test.tsx",
+      "src/app/[locale]/(main)/ai-coach/coach-item154-mobile-sheet.test.tsx",
       "src/app/[locale]/(main)/account/page.test.tsx",
       "src/app/[locale]/(main)/account/component/AccountPrivacyDataLinks.test.tsx",
       "src/app/[locale]/(main)/account/component/UserZonePreviewTable.test.tsx",

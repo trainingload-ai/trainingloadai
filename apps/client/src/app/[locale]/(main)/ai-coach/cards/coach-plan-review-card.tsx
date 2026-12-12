@@ -86,7 +86,7 @@ export function CoachReviewCard({ title: heading, summary, status, icon, cardKin
       <DialogContent
         desktopLayout="workspace"
         aria-labelledby={titleId}
-        className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-overlay bg-popover p-0 pc:max-w-3xl pc:p-0"
+        className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-t-popover bg-popover p-0 pc:max-w-3xl pc:rounded-overlay pc:p-0"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           title.current?.focus();

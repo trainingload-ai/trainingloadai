@@ -844,6 +844,7 @@ export function CalendarMoveWorkspace({
                 conversationRef={workspace.conversationRef}
                 mobileView={workspace.mobileView}
                 onMobileViewChange={workspace.setMobileView}
+                mobilePreviewPresentation="tabs"
                 previewLabel={read.activeLabel}
                 conversation={
                   <>

@@ -234,8 +234,12 @@ export function CoachCourseDetailProvider({
           showFallbackTitle={false}
           showCloseButton={!query.data?.readOnly}
           aria-describedby={undefined}
-          className="@container/workout-inspector flex h-[46rem] max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-overlay bg-popover p-0 shadow-popover pc:w-[400px] pc:max-w-[calc(100vw-2rem)] pc:p-0"
+          className="@container/workout-inspector flex h-[46rem] max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-t-popover bg-popover p-0 pb-safe shadow-popover pc:w-[400px] pc:max-w-[calc(100vw-2rem)] pc:rounded-overlay pc:p-0 pc:pb-0"
         >
+          <div
+            aria-hidden="true"
+            className="mx-auto mb-1 mt-3 h-1 w-9 shrink-0 rounded-full bg-muted-foreground/25 pc:hidden"
+          />
           <DialogTitle className="sr-only">
             {query.data?.workout.name || t("workoutDetails")}
           </DialogTitle>

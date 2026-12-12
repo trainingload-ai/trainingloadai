@@ -1,12 +1,9 @@
 "use client";
 
-import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
-
 import { useContext, useMemo } from "react";
 import { useCoachActions, useCoachThread } from "./coach-chat-provider";
 import {
   CalendarAdd01Icon,
-  CheckmarkCircle02Icon,
   Compass01Icon,
   HealthIcon,
   Idea01Icon,
@@ -15,14 +12,11 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { CoachAccessExtension, useGuestAccessText } from "@deployment/managed-ui";
 import { cn } from "@/lib/utils";
-import { fetchCoachActions, type CoachActionListItem } from "@/api/ai-coach";
-import { MutationAppliedCard } from "./cards/MutationAppliedCard";
 import {
   getCoachDisplayName,
   getCoachHeroTitle,
@@ -56,62 +50,6 @@ import {
 
 export type CoachContainerSurface = "background" | "sidebar";
 
-function MobileCoachActionsPanel() {
-  const t = useTranslations("AiCoachPage");
-  const queryClient = useQueryClient();
-  const actionsQuery = useQuery({
-    queryKey: ["ai-coach", "actions", "mobile-recent"],
-    queryFn: () => fetchCoachActions({ take: 3 }),
-    staleTime: 15_000,
-  });
-  const actions = actionsQuery.data ?? [];
-
-  if (!actionsQuery.isLoading && actions.length === 0) return null;
-
-  const refreshActions = () => {
-    void queryClient.invalidateQueries({
-      queryKey: ["ai-coach", "actions"],
-    });
-  };
-
-  return (
-    <section className="mb-3 rounded-card bg-surface p-4">
-      <div className={sectionHeaderInsetClassName}>
-        <span className="grid size-7 place-items-center rounded-control bg-card text-success">
-          <HugeIcon icon={CheckmarkCircle02Icon} className="size-4" />
-        </span>
-        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-          {t("recentActions")}
-        </h2>
-        {actionsQuery.isLoading ? (
-          <HugeIcon icon={Loading03Icon} className="size-4 animate-spin text-muted-foreground" />
-        ) : null}
-      </div>
-      {actions.length > 0 ? (
-        <div className="space-y-2">
-          {actions.map((action: CoachActionListItem) => (
-            <MutationAppliedCard
-              key={action.id}
-              dense
-              result={{
-                kind: "mutation_applied",
-                ok: true,
-                actionId: action.id,
-                type: action.type,
-                riskTier: action.riskTier,
-                summary: action.summary,
-                undoUntil: action.undoneAt ? null : action.undoUntil,
-                payload: null,
-              }}
-              onUndone={refreshActions}
-            />
-          ))}
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
 function MobileCoachEmptyState() {
   const t = useTranslations("AiCoachPage");
 
@@ -119,7 +57,6 @@ function MobileCoachEmptyState() {
     <div className="flex h-full min-h-0 flex-col justify-between pb-2 pt-1 pc:hidden">
       <CoachAccessExtension />
       <div>
-        <MobileCoachActionsPanel />
         <p className="text-sm leading-5 text-muted-foreground">
           {t("emptyChatHint")}
         </p>
@@ -373,7 +310,6 @@ export function CoachThread({
       calendarMove?.state === PlanCalendarMoveState.Expired ||
       calendarMove?.state === PlanCalendarMoveState.Invalidated ||
       calendarMove?.requiresCoachConfirmation);
-  const isMobile = useIsMobile();
   const embedded = variant === "embedded";
   const publicDemo = usePublicDemo();
   const pendingChangesEnabled = useContext(CoachPendingChangesEnabledContext);
@@ -455,9 +391,6 @@ export function CoachThread({
                     >
                       {turnError}
                     </div>
-                  ) : null}
-                  {isMobile && !isEmpty && !embedded ? (
-                    <MobileCoachActionsPanel />
                   ) : null}
                 </ConversationContent>
                 <ConversationScrollButton

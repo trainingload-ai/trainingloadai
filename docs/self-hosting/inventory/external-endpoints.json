@@ -1500,7 +1500,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/coach-conversation-workspace.tsx",
-          "line": 286
+          "line": 292
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/coach-markdown.tsx",

@@ -26,12 +26,19 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
+import { BELOW_PC_MEDIA_QUERY, useMobileOnlyOpen } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import type { CoachCalendarArtifact } from "./coach-calendar-artifact";
 import styles from "./coach-preview-panel.module.css";
@@ -167,25 +174,30 @@ export function CoachConversationLayout({
   conversation,
   conversationHeaderAction,
   preview,
+  mobileSheet,
   mobileView,
   onMobileViewChange,
+  mobilePreviewPresentation = "bottom-sheet",
   previewLabel,
   conversationRef,
 }: {
   conversation: ReactNode;
   conversationHeaderAction?: ReactNode;
   preview: ReactNode;
+  mobileSheet?: ReactNode;
   mobileView: "conversation" | "preview";
   onMobileViewChange: (view: "conversation" | "preview") => void;
+  mobilePreviewPresentation?: "bottom-sheet" | "tabs";
   previewLabel?: string;
   conversationRef: Ref<HTMLDivElement>;
 }) {
   const id = useId();
   const t = useTranslations("AiCoachPage.workspace");
+  const usesMobileTabs = mobilePreviewPresentation === "tabs";
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-      {preview ? (
-        <div className="flex shrink-0 gap-2 bg-surface px-3 py-2 min-[1080px]:hidden">
+      {usesMobileTabs && preview ? (
+        <div className="flex shrink-0 gap-2 bg-surface px-3 py-2 pc:hidden">
           <Button
             size="sm"
             variant={mobileView === "conversation" ? "secondary" : "ghost"}
@@ -206,7 +218,7 @@ export function CoachConversationLayout({
       ) : null}
       <ResizablePanelGroup
         orientation="horizontal"
-        className="min-h-0 flex-1 max-[1079px]:!block max-[1079px]:[&>[data-panel]]:!contents"
+        className="min-h-0 flex-1 max-[1023px]:!block max-[1023px]:[&>[data-panel]]:!contents"
       >
         <ResizablePanel
           id={`${id}-conversation`}
@@ -216,7 +228,7 @@ export function CoachConversationLayout({
           minSize="28%"
           className={cn(
             "flex h-full min-h-0 min-w-0 flex-col",
-            preview && mobileView === "preview" && "hidden min-[1080px]:flex",
+            usesMobileTabs && preview && mobileView === "preview" && "hidden pc:flex",
           )}
         >
           <div
@@ -224,7 +236,7 @@ export function CoachConversationLayout({
             className="flex h-full min-h-0 min-w-0 flex-1 flex-col"
           >
             {conversationHeaderAction ? (
-              <div className="flex shrink-0 items-center justify-end px-3 pt-2 sm:px-5">
+              <div className="hidden shrink-0 items-center justify-end px-3 pt-2 pc:flex sm:px-5">
                 {conversationHeaderAction}
               </div>
             ) : null}
@@ -235,7 +247,7 @@ export function CoachConversationLayout({
           <>
             <ResizableHandle
               aria-label={t("resizePreview")}
-              className="hidden min-[1080px]:flex"
+              className="hidden pc:flex"
             />
             <ResizablePanel
               id={`${id}-preview`}
@@ -244,7 +256,7 @@ export function CoachConversationLayout({
               maxSize="960px"
               className={cn(
                 "flex h-full min-h-0 min-w-0 flex-col",
-                mobileView !== "preview" && "hidden min-[1080px]:flex",
+                (!usesMobileTabs || mobileView !== "preview") && "hidden pc:flex",
               )}
             >
               {preview}
@@ -252,11 +264,12 @@ export function CoachConversationLayout({
           </>
         ) : null}
       </ResizablePanelGroup>
+      {mobileSheet}
     </div>
   );
 }
 
-type PreviewTab = {
+export type PreviewTab = {
   id: string;
   label: string;
   kind?: CoachCalendarArtifact["kind"];
@@ -267,6 +280,110 @@ type PreviewTab = {
   lazy?: boolean;
   fillHeight?: boolean;
 };
+
+export function CoachPreviewBottomSheet({
+  open,
+  onClose,
+  tab,
+}: {
+  open: boolean;
+  onClose: () => void;
+  tab: PreviewTab | null;
+}) {
+  const t = useTranslations();
+  const sheetOpen = useMobileOnlyOpen(
+    open && Boolean(tab),
+    (next) => {
+      if (!next) onClose();
+    },
+    BELOW_PC_MEDIA_QUERY,
+  );
+  const openFullPageLabel = t("AiCoachPage.workspace.openFullPage");
+  const sheetTitle = tab?.label?.trim() || t("AiCoachPage.workspace.preview");
+
+  return (
+    <Drawer
+      open={sheetOpen}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      shouldScaleBackground={false}
+    >
+      <DrawerContent
+        data-coach-preview-sheet=""
+        className="mt-0 flex h-[88dvh] max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-t-popover bg-background p-0 pb-safe text-foreground shadow-popover"
+      >
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-1 mt-3 h-1 w-9 shrink-0 rounded-full bg-muted-foreground/25"
+        />
+        <div className="flex shrink-0 items-center gap-2 px-4 pb-2 pt-1">
+          <DrawerTitle className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">
+            {sheetTitle}
+          </DrawerTitle>
+          <DrawerDescription className="sr-only">
+            {sheetTitle}
+          </DrawerDescription>
+          <div className="flex shrink-0 items-center gap-1">
+            {tab?.fullPageHref ? (
+              <Button
+                asChild
+                type="button"
+                variant="ghost"
+                size="sm"
+                data-vaul-no-drag
+                className="h-8 shrink-0 gap-2 rounded-control px-2 text-caption text-muted-foreground hover:text-foreground"
+              >
+                <Link
+                  href={tab.fullPageHref}
+                  title={openFullPageLabel}
+                  aria-label={openFullPageLabel}
+                  data-coach-preview-open-full-page=""
+                  onClick={() => {
+                    tab.onFullPageClick?.();
+                    onClose();
+                  }}
+                >
+                  <HugeIcon
+                    icon={ArrowUpRight01Icon}
+                    className="size-3.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{openFullPageLabel}</span>
+                </Link>
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              data-vaul-no-drag
+              className="shrink-0 text-muted-foreground hover:text-foreground"
+              aria-label={t("AiCoachPage.workspace.closePreview")}
+              title={t("AiCoachPage.workspace.closePreview")}
+              onClick={onClose}
+            >
+              <HugeIcon icon={Cancel01Icon} className="size-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+        {tab ? (
+          <>
+            <div
+              className={cn(
+                "min-h-0 flex-1 overscroll-contain px-3 pb-3 pt-1",
+                tab.fillHeight ? "flex flex-col" : "overflow-y-auto",
+              )}
+            >
+              {tab.content}
+            </div>
+            {tab.footer}
+          </>
+        ) : null}
+      </DrawerContent>
+    </Drawer>
+  );
+}
 
 export function CoachPreviewPanel({
   onClose,

@@ -8,6 +8,18 @@ import { CoachHistoryFullPage } from "./coach-history-full-page";
 
 const threadState = vi.hoisted(() => ({
   isRunning: false,
+  isMobile: false,
+  fetchCoachActions: vi.fn().mockResolvedValue([
+    {
+      id: "act-recent-1",
+      type: "ACTIVITY_LINK",
+      riskTier: "LOW",
+      summary: "已关联活动",
+      undoUntil: null,
+      undoneAt: null,
+      createdAt: "2026-12-08T10:00:00Z",
+    },
+  ]),
   messages: [] as Array<{
     id: string;
     role: "user" | "assistant";
@@ -43,7 +55,7 @@ vi.mock("@/public-demo/public-demo-provider", () => ({
   usePublicDemo: () => ({ active: false }),
 }));
 vi.mock("@/hooks/use-mobile", () => ({
-  useIsMobile: () => false,
+  useIsMobile: () => threadState.isMobile,
 }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -61,7 +73,7 @@ vi.mock("@/api/ai-coach", () => ({
   deleteCoachSession: vi.fn(),
   patchCoachSession: vi.fn(),
   invalidateCoachSessionLists: vi.fn(),
-  fetchCoachActions: vi.fn().mockResolvedValue([]),
+  fetchCoachActions: (...args: unknown[]) => threadState.fetchCoachActions(...args),
 }));
 
 function renderWithProviders(node: React.ReactNode) {
@@ -80,6 +92,7 @@ function renderWithProviders(node: React.ReactNode) {
 beforeEach(() => {
   threadState.messages = [];
   threadState.isRunning = false;
+  threadState.isMobile = false;
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -271,6 +284,47 @@ describe("CoachThread container surface alignment", () => {
 
       view.unmount();
     }
+  });
+
+  it("never renders the removed Recent Actions block or fetches /ai-coach/actions on mobile empty or active threads", () => {
+    threadState.isMobile = true;
+
+    const emptyView = renderWithProviders(
+      <CoachThread
+        sessionId="sid-mobile-empty"
+        isLoading={false}
+        turnError={null}
+        thinkingEnabled={false}
+        onThinkingEnabledChange={vi.fn()}
+        variant="page"
+      />,
+    );
+    expect(emptyView.queryByText(messages.AiCoachPage.recentActions)).toBeNull();
+    expect(threadState.fetchCoachActions).not.toHaveBeenCalled();
+    emptyView.unmount();
+
+    threadState.messages = [
+      {
+        id: "m-mobile-1",
+        role: "user",
+        content: [{ type: "text", text: "回顾本周训练" }],
+        ui: { id: "m-mobile-1", role: "user", parts: [] },
+      },
+    ];
+
+    const activeView = renderWithProviders(
+      <CoachThread
+        sessionId="sid-mobile-active"
+        isLoading={false}
+        turnError={null}
+        thinkingEnabled={false}
+        onThinkingEnabledChange={vi.fn()}
+        variant="page"
+      />,
+    );
+    expect(activeView.queryByText(messages.AiCoachPage.recentActions)).toBeNull();
+    expect(threadState.fetchCoachActions).not.toHaveBeenCalled();
+    activeView.unmount();
   });
 });
 

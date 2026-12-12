@@ -205,7 +205,7 @@ function isInsideTopLayerOrDialog(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   return Boolean(
     target.closest(
-      '[role="dialog"], [role="alertdialog"], [data-slot="dialog-content"], [data-slot="dialog-overlay"], [data-radix-popper-content-wrapper], [data-sonner-toaster]',
+      '[role="dialog"], [role="alertdialog"], [data-slot="dialog-content"], [data-slot="dialog-overlay"], [data-vaul-drawer], [data-vaul-overlay], [data-coach-preview-sheet], [data-radix-popper-content-wrapper], [data-sonner-toaster]',
     ),
   );
 }

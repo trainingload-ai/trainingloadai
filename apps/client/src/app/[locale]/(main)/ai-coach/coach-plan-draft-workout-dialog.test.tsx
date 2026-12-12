@@ -113,7 +113,11 @@ describe("CoachPlanDraftWorkoutDialog", () => {
     );
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveClass("bg-popover", "rounded-overlay");
+    expect(dialog).toHaveClass(
+      "bg-popover",
+      "rounded-t-popover",
+      "pc:rounded-overlay",
+    );
     expect(screen.getByText("节奏阈值跑")).toBeInTheDocument();
 
     // Only Overview & Workout tabs
