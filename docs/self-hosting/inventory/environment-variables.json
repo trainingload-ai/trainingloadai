@@ -4144,7 +4144,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 35
+          "line": 36
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
