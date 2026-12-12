@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
 import { Add01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import type { Activity, SportType } from "@/api/activities";
@@ -64,20 +64,20 @@ export function MobileDayPage({ dateKey }: { dateKey: string }) {
   );
   const activities = useMonthlyActivities(key, key);
   const events = useQuery({
-    queryKey: queryKeys.competitionEvents.range(key, key),
-    queryFn: () => getCompetitionEvents(key, key),
+    queryKey: queryKeys.competitionEvents.range(
+      key,
+      key,
+      "ALL_WITH_CANCELLED",
+    ),
+    queryFn: () =>
+      getCompetitionEvents(key, key, undefined, { includeCancelled: true }),
     meta: { errorSurface: "inline" },
-  });
-  const cancelledEvents = useQuery({
-    queryKey: queryKeys.competitionEvents.range(key, key, "CANCELLED"),
-    queryFn: () => getCompetitionEvents(key, key, "CANCELLED"),
-    meta: { errorSurface: "inline" },
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
+    placeholderData: keepPreviousData,
   });
   const workouts = workoutsByDate[key] ?? [];
-  const competitionEvents = [
-    ...(events.data ?? []),
-    ...(cancelledEvents.data ?? []),
-  ];
+  const competitionEvents = events.data ?? [];
   const editing = useCalendarEditing();
   const [workoutId, setWorkoutId] = useState<string | null>(openedWorkoutId);
   useEffect(() => setWorkoutId(openedWorkoutId), [openedWorkoutId]);
@@ -116,13 +116,11 @@ export function MobileDayPage({ dateKey }: { dateKey: string }) {
   const loading =
     scheduleQuery.isPending ||
     activities.isPending ||
-    events.isPending ||
-    cancelledEvents.isPending;
+    events.isPending;
   const failed =
     scheduleQuery.isError ||
     activities.isError ||
-    events.isError ||
-    cancelledEvents.isError;
+    events.isError;
   const empty =
     !workouts.length &&
     !activities.data?.activities.length &&
@@ -139,7 +137,6 @@ export function MobileDayPage({ dateKey }: { dateKey: string }) {
               void scheduleQuery.refetch();
               void activities.refetch();
               void events.refetch();
-              void cancelledEvents.refetch();
             }}
           />
         ) : null}

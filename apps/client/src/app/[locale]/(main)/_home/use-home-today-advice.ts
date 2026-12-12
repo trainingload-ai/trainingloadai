@@ -33,7 +33,11 @@ export function useHomeTodayAdvice({
   serverTodayAdvice?: V2HomeTodayAdvice | AiTodaySuggestionResponse | null;
   serverConsent?: AiDataConsentStatus | null;
 }) {
-  const aiConsent = useAiDataConsent({ enabled: !publicDemoActive });
+  const aiConsent = useAiDataConsent({
+    enabled: !publicDemoActive,
+    initialData: serverConsent ?? undefined,
+    staleTime: 5 * 60_000,
+  });
   const effectiveConsent = publicDemoActive
     ? null
     : (aiConsent.data ?? serverConsent ?? null);

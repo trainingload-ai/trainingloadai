@@ -28,6 +28,8 @@ export const useIsNewUser = (enabled = true) => {
   return useQuery({
     queryKey: queryKeys.user.isNewUser(),
     queryFn: () => getIsNewUser(),
+    staleTime: 10 * 60_000,
+    gcTime: 30 * 60_000,
     enabled,
   });
 };

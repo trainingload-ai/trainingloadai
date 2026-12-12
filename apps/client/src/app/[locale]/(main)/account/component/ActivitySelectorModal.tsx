@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
   ArrowLeft01Icon,
@@ -90,6 +90,7 @@ export function ActivitySelectorModal({
     queryKey: queryKeys.calibration.activitySelector(page, filters),
     queryFn: () => fetchActivities(page, filters, "startTime", "desc"),
     enabled: open,
+    placeholderData: keepPreviousData,
   });
 
   const handleSearch = () => {

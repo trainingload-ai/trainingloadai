@@ -37,6 +37,7 @@ import {
 } from "@/components/mobile-app/components/MobilePushSidePage";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
+import { clearActivityFeedCaches } from "@/api/v2-activities";
 import { CoachPanelProvider } from "@/components/coach-panel/CoachPanelProvider";
 import { CoachCourseChangeSync } from "@/components/coach-panel/CoachCourseChangeSync";
 import {
@@ -58,6 +59,7 @@ function QuerySessionCacheGuard() {
       prevUserIdRef.current !== currentUserId
     ) {
       queryClient.clear();
+      clearActivityFeedCaches();
     }
     prevUserIdRef.current = currentUserId;
   }, [isPending, queryClient, viewer?.user?.id]);
@@ -280,7 +282,7 @@ export function MainAppShell({
               : undefined,
           }}
         >
-          <MobileNavigationHeader />
+          {isMobileViewport === true ? <MobileNavigationHeader /> : null}
           <div
             className={cn(
               "flex min-h-0 w-full flex-1 overflow-hidden tablet:bg-sidebar",

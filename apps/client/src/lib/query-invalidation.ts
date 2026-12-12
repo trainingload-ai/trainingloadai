@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { clearActivityFeedCaches } from "@/api/v2-activities";
 import { queryKeys } from "./query-keys";
 import { invalidateActivityAnalysisCaches } from "./activity-analysis-cache";
 
@@ -9,6 +10,7 @@ import { invalidateActivityAnalysisCaches } from "./activity-analysis-cache";
  * 再出现 `/pmc/status`；服务端对应 mutation 已 `await recalculatePMC`，避免抢先 refetch 读到全 0。
  */
 export async function invalidateActivityDerivedCaches(qc: QueryClient) {
+  clearActivityFeedCaches();
   await Promise.all([
     qc.invalidateQueries({ queryKey: queryKeys.root.activities }),
     qc.invalidateQueries({ queryKey: queryKeys.root.activityStats }),
@@ -126,7 +128,11 @@ export function subscribePlanMutationBroadcast(qc: QueryClient): () => void {
         planId: event.data.planId,
         skipBroadcast: true,
       });
-      void qc.invalidateQueries({ queryKey: ["ai-coach-messages"] });
+      // Mark coach conversation caches stale without immediately refetching inactive threads.
+      void qc.invalidateQueries({
+        queryKey: ["ai-coach-messages"],
+        refetchType: "none",
+      });
     };
     return () => {
       channel.close();
@@ -146,8 +152,10 @@ export async function invalidateAfterPlanMutation(
     workout?: { planId: string; workoutId: string };
     /** Defaults to true only when no specific planId/workout target is passed. */
     includePlanDetailTrees?: boolean;
-    /** 内部用：避免跨标签广播回环 */
+    /** Internal: avoid cross-tab broadcast loops. */
     skipBroadcast?: boolean;
+    /** Internal: avoid double-invalidating home queries when caller already did. */
+    skipHomeInvalidation?: boolean;
   },
 ) {
   const hasSpecificTarget = Boolean(options?.planId || options?.workout);
@@ -161,13 +169,14 @@ export async function invalidateAfterPlanMutation(
     qc.invalidateQueries({ queryKey: queryKeys.activity.planLink() }),
     qc.invalidateQueries({ queryKey: queryKeys.root.planAutomation }),
     qc.invalidateQueries({ queryKey: ["ai-plan-execution-advice"] }),
-    qc.invalidateQueries({ queryKey: queryKeys.account.intervalsIcu() }),
-    qc.invalidateQueries({ queryKey: ["personal-connection"] }),
-    qc.invalidateQueries({ queryKey: ["account-external-provider"] }),
     qc.invalidateQueries({ queryKey: queryKeys.ai.pendingDecisions() }),
     qc.invalidateQueries({ queryKey: ["coach-pending-entity-proposals"] }),
-    qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
-    qc.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),
+    ...(options?.skipHomeInvalidation
+      ? []
+      : [
+          qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
+          qc.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),
+        ]),
     qc.invalidateQueries({ queryKey: queryKeys.plans.list() }),
     qc.invalidateQueries({ queryKey: queryKeys.plans.active() }),
     qc.invalidateQueries({ queryKey: queryKeys.pmc.projections() }),
@@ -218,30 +227,43 @@ export async function invalidateAfterCoachActionUndo(
   qc: QueryClient,
   actionType: string,
 ) {
+  const isActivityAction = [
+    "ACTIVITY_META_UPDATE",
+    "ACTIVITY_SESSION_RPE",
+    "ACTIVITY_DELETE",
+    "ACTIVITY_LINK",
+    "ACTIVITY_UNLINK",
+  ].includes(actionType);
+  const isActivityPlanLinkAction =
+    actionType === "ACTIVITY_LINK" || actionType === "ACTIVITY_UNLINK";
+  const isPlanAction = actionType.startsWith("PLAN_");
+  const delegatesHomeInvalidation = isActivityAction || isPlanAction;
+
   const tasks: Promise<unknown>[] = [
     qc.invalidateQueries({ queryKey: ["ai-coach", "actions"] }),
-    qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
-    qc.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),
     qc.invalidateQueries({ queryKey: ["athlete-memory", "document"] }),
   ];
 
-  if (
-    [
-      "ACTIVITY_META_UPDATE",
-      "ACTIVITY_SESSION_RPE",
-      "ACTIVITY_DELETE",
-      "ACTIVITY_LINK",
-      "ACTIVITY_UNLINK",
-    ].includes(actionType)
-  ) {
+  if (!delegatesHomeInvalidation) {
+    tasks.push(
+      qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
+      qc.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),
+    );
+  }
+
+  if (isActivityAction) {
     tasks.push(
       invalidateActivityDerivedCaches(qc),
       qc.invalidateQueries({ queryKey: queryKeys.root.activity }),
-      qc.invalidateQueries({ queryKey: queryKeys.activity.cards() }),
-      qc.invalidateQueries({ queryKey: queryKeys.activity.planLink() }),
     );
-    if (actionType === "ACTIVITY_LINK" || actionType === "ACTIVITY_UNLINK") {
-      tasks.push(invalidateAfterPlanMutation(qc));
+    if (isActivityPlanLinkAction) {
+      // invalidateAfterPlanMutation already invalidates activity.cards() and activity.planLink().
+      tasks.push(invalidateAfterPlanMutation(qc, { skipHomeInvalidation: true }));
+    } else {
+      tasks.push(
+        qc.invalidateQueries({ queryKey: queryKeys.activity.cards() }),
+        qc.invalidateQueries({ queryKey: queryKeys.activity.planLink() }),
+      );
     }
   } else if (actionType === "USER_BODY_METRIC_UPDATE") {
     tasks.push(
@@ -266,7 +288,7 @@ export async function invalidateAfterCoachActionUndo(
       qc.invalidateQueries({ queryKey: queryKeys.root.competitionEvents }),
       qc.invalidateQueries({ queryKey: queryKeys.competitionImpact.all() }),
     );
-  } else if (actionType.startsWith("PLAN_")) {
+  } else if (isPlanAction) {
     tasks.push(invalidateAfterPlanMutation(qc));
   }
 

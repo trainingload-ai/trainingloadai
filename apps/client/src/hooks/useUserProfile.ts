@@ -31,6 +31,8 @@ export function useUserProfile(sport?: SportType, enabled = true) {
         ? { ...response, timezone: initialized.timezone }
         : response;
     },
+    staleTime: 10 * 60_000,
+    gcTime: 30 * 60_000,
     refetchOnWindowFocus: false,
     retry: 2,
     enabled,

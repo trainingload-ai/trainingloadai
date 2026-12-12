@@ -113,8 +113,6 @@ export const queryKeys = {
   plans: {
     automation: (planId?: string) => ["plan-automation", planId] as const,
     list: () => ["plans-list"] as const,
-    /** plan-workout-activity-link-control 等使用的历史 key */
-    legacyPlans: () => ["plans"] as const,
     active: () => ["active-plan"] as const,
     detail: (planId?: string) => ["plan-detail", planId] as const,
     workoutDetail: (planId?: string, workoutId?: string) =>
@@ -250,7 +248,6 @@ export const queryKeys = {
 
   /** /me 聚合页 */
   me: {
-    userSettings: () => ["v2-me-user-settings"] as const,
     accounts: () => ["v2-me-accounts"] as const,
   },
 

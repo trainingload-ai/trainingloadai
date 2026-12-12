@@ -1,7 +1,13 @@
 import { create } from "zustand";
 import { Time } from "@/components/DateSelector/types";
 import dayjs from "dayjs";
-import { getUserSettings, updateUserSetting } from "@/api/settings";
+import {
+  getUserSettings,
+  updateUserSetting,
+  type UserSettings,
+} from "@/api/settings";
+import { queryKeys } from "@/lib/query-keys";
+import { getActiveQueryClient } from "@/providers/QueryProvider";
 import { isCalendarWeekStart } from "@shared/calendar-week";
 import {
   normalizeSwimPoolLengthUnit,
@@ -128,7 +134,10 @@ type Store = {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   // API methods for settings
-  loadSettings: (options?: { throwOnError?: boolean }) => Promise<void>;
+  loadSettings: (options?: {
+    throwOnError?: boolean;
+    prefetchedSettings?: UserSettings;
+  }) => Promise<void>;
   updateSetting: (category: string, value: string) => Promise<void>;
 };
 
@@ -528,6 +537,15 @@ export const useStore = create<Store>((set) => ({
       updateUserSetting("SWIM_POOL_LENGTH", String(parsedLength)),
       updateUserSetting("SWIM_POOL_LENGTH_UNIT", parsedUnit),
     ]);
+    const activeClient = getActiveQueryClient();
+    activeClient?.setQueryData<UserSettings>(
+      queryKeys.user.settings(),
+      (prev) => ({
+        ...(prev ?? {}),
+        SWIM_POOL_LENGTH: String(parsedLength),
+        SWIM_POOL_LENGTH_UNIT: parsedUnit,
+      }),
+    );
     set({
       swimPoolLength: parsedLength,
       swimPoolLengthUnit: parsedUnit,
@@ -537,7 +555,17 @@ export const useStore = create<Store>((set) => ({
   loadSettings: async (options) => {
     const revision = calendarPreferenceRevision;
     try {
-      const settings = await getUserSettings();
+      const settings =
+        options?.prefetchedSettings !== undefined
+          ? options.prefetchedSettings
+          : await getUserSettings();
+      const activeClient = getActiveQueryClient();
+      if (settings && activeClient) {
+        activeClient.setQueryData<UserSettings>(
+          queryKeys.user.settings(),
+          settings,
+        );
+      }
       // A newer calendar setting write owns the browser snapshot.
       if (revision === calendarPreferenceRevision) {
         if (isCalendarWeekStart(settings?.CALENDAR_WEEK_START)) {
@@ -546,6 +574,12 @@ export const useStore = create<Store>((set) => ({
           // Preserve the pre-account browser preference on the first upgrade.
           await updateUserSetting("calendar_week_start", "sunday", { onlyIfUnset: true });
           const current = await getUserSettings();
+          if (current && activeClient) {
+            activeClient.setQueryData<UserSettings>(
+              queryKeys.user.settings(),
+              current,
+            );
+          }
           if (revision === calendarPreferenceRevision && isCalendarWeekStart(current?.CALENDAR_WEEK_START)) {
             saveCalendarWeekStart(current.CALENDAR_WEEK_START);
           }
@@ -575,6 +609,14 @@ export const useStore = create<Store>((set) => ({
     if (calendarWrite) calendarPreferenceRevision++;
     try {
       await updateUserSetting(category, value);
+      const activeClient = getActiveQueryClient();
+      activeClient?.setQueryData<UserSettings>(
+        queryKeys.user.settings(),
+        (prev) => ({
+          ...(prev ?? {}),
+          [category.toUpperCase()]: value,
+        }),
+      );
       // Update local state based on category
       if (category === "power_unit") {
         set({ powerUnit: value as PowerUnit });

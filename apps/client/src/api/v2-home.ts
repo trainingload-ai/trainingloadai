@@ -152,15 +152,7 @@ function toHomeUrl(locale?: string): string {
   return `${V2_HOME_API_PATH}?${params.toString()}`;
 }
 
-function internalAppOrigin() {
-  const configured = process.env.CLIENT_INTERNAL_ORIGIN?.trim();
-  if (configured) return configured.replace(/\/+$/, "");
-
-  const port = process.env.PORT?.trim() || "3002";
-  return `http://127.0.0.1:${port}`;
-}
-
-function emptyV2HomeResponse(): V2HomeResponse {
+export function emptyV2HomeResponse(): V2HomeResponse {
   return {
     activePlan: null,
     recentActivity: null,
@@ -171,14 +163,6 @@ function emptyV2HomeResponse(): V2HomeResponse {
     aiTodaySuggestion: null,
     aiDataConsent: null,
   };
-}
-
-function logHomeServerError(
-  stage: string,
-  details: Record<string, unknown>,
-  error?: unknown,
-) {
-  console.error(`[home:ssr] ${stage}`, details, error ?? "");
 }
 
 export async function getV2Home(locale?: string): Promise<V2HomeResponse> {
@@ -206,73 +190,6 @@ export async function getV2Home(locale?: string): Promise<V2HomeResponse> {
   }
 
   return (await response.json()) as V2HomeResponse;
-}
-
-export async function getV2HomeServer(
-  requestHeaders: Pick<Headers, "get"> | null,
-): Promise<V2HomeResponse> {
-  const locale = requestHeaders?.get("x-lang") ?? "en";
-  const homePath = toHomeUrl(locale);
-  let homeUrl: string;
-  try {
-    homeUrl = new URL(homePath, internalAppOrigin()).toString();
-  } catch (error) {
-    logHomeServerError(
-      "invalid internal app origin",
-      { origin: internalAppOrigin(), homePath },
-      error,
-    );
-    return emptyV2HomeResponse();
-  }
-
-  let response: Response;
-  try {
-    response = await fetch(homeUrl, {
-      method: "GET",
-      cache: "no-store",
-      headers: {
-        cookie: requestHeaders?.get("cookie") ?? "",
-        "x-lang": requestHeaders?.get("x-lang") ?? "en",
-        "x-region": requestHeaders?.get("x-region") ?? "international",
-      },
-    });
-  } catch (error) {
-    logHomeServerError("home request failed", { homePath }, error);
-    return emptyV2HomeResponse();
-  }
-
-  if (!response.ok) {
-    if (response.status >= 500) {
-      logHomeServerError("home returned an error", {
-        homePath,
-        status: response.status,
-        contentType: response.headers.get("content-type"),
-      });
-    }
-    return emptyV2HomeResponse();
-  }
-
-  const raw = await response.text().catch((error) => {
-    logHomeServerError("home body read failed", { homePath }, error);
-    return "";
-  });
-  if (!raw.trim()) return emptyV2HomeResponse();
-
-  try {
-    return JSON.parse(raw) as V2HomeResponse;
-  } catch (error) {
-    logHomeServerError(
-      "home returned invalid JSON",
-      {
-        homePath,
-        status: response.status,
-        contentType: response.headers.get("content-type"),
-        bodyLength: raw.length,
-      },
-      error,
-    );
-    return emptyV2HomeResponse();
-  }
 }
 
 export function emptyHomeWeatherContext(): V2HomeWeatherContext {

@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { HelpCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
@@ -26,34 +27,29 @@ export const InfoHelp: React.FC<InfoHelpProps> = ({
 }) => {
   const t = useTranslations("SharedUI");
   const [open, setOpen] = React.useState(false);
-  const [html, setHtml] = React.useState<string>("");
-  const [loading, setLoading] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (!open || html) return;
-    let alive = true;
-    (async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const res = await fetch(`/metrics/${slug}.md`);
-        if (!res.ok) throw new Error(`Failed to load ${slug}.md`);
-        const md = await res.text();
-        const parsed = marked.parse(md, { async: false }) as string;
-        const safe = await sanitizeHtmlForBrowser(parsed);
-        if (alive) setHtml(safe);
-      } catch (e: unknown) {
-        const message = e instanceof Error ? e.message : "Load failed";
-        if (alive) setError(message);
-      } finally {
-        if (alive) setLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [open, slug, html]);
+  const helpQuery = useQuery<string>({
+    queryKey: ["metric-help-md", slug],
+    enabled: open,
+    staleTime: Infinity,
+    gcTime: 30 * 60_000,
+    queryFn: async ({ signal }) => {
+      const res = await fetch(`/metrics/${slug}.md`, { signal });
+      if (!res.ok) throw new Error(`Failed to load ${slug}.md`);
+      const md = await res.text();
+      const parsed = marked.parse(md, { async: false }) as string;
+      return sanitizeHtmlForBrowser(parsed);
+    },
+  });
+
+  const loading = helpQuery.isLoading;
+  const error =
+    helpQuery.error instanceof Error
+      ? helpQuery.error.message
+      : helpQuery.isError
+        ? "Load failed"
+        : null;
+  const html = helpQuery.data ?? "";
 
   const iconClass =
     size === "sm"

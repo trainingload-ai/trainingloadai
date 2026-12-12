@@ -4,7 +4,7 @@ import { sectionHeaderClassName, sectionTitleSpacingClassName } from "@/componen
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   Add01Icon,
   ArrowLeft01Icon,
@@ -70,20 +70,20 @@ function CompetitionsPageContent() {
   useSetPageTitle(t("page.title"));
 
   const eventsQuery = useQuery({
-    queryKey: [
-      ...queryKeys.competitionEvents.range(startDate, endDate),
-      "ALL_STATUSES",
-    ],
+    queryKey: queryKeys.competitionEvents.range(
+      startDate,
+      endDate,
+      "ALL_WITH_CANCELLED",
+    ),
     queryFn: async () => {
-      const [active, cancelled] = await Promise.all([
-        getCompetitionEvents(startDate, endDate),
-        getCompetitionEvents(startDate, endDate, "CANCELLED"),
-      ]);
-      return [...active, ...cancelled].sort((a, b) =>
-        a.startDate.localeCompare(b.startDate),
-      );
+      const all = await getCompetitionEvents(startDate, endDate, undefined, {
+        includeCancelled: true,
+      });
+      return [...all].sort((a, b) => a.startDate.localeCompare(b.startDate));
     },
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
+    placeholderData: keepPreviousData,
   });
   const events = eventsQuery.data ?? [];
   useEffect(() => {

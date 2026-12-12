@@ -49,8 +49,10 @@ export function MobileNavigationHeader() {
   const router = useRouter();
   const t = useTranslations("MobileApp");
   const registered = useRegisteredMobileNavigation();
-  const { count } = useUnreadNotificationCount();
   const root = getRouteRoot(pathname);
+  const { count } = useUnreadNotificationCount({
+    enabled: root === "me" && !registered?.hidden && !registered?.trailing,
+  });
   if (registered?.hidden) return null;
   const isRoot = isMobileTabRoot(pathname);
   const fallbackTitle = t(`titles.${TITLES[root] ?? "default"}`);

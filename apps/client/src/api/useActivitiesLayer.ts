@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -52,5 +52,8 @@ export function useActivitiesLayer(filters?: {
       // 后端已经完成编码和裁剪，前端直接把 maps 交给地图组件。
       return data ?? { maps: [] };
     },
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
+    placeholderData: keepPreviousData,
   });
 }

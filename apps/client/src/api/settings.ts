@@ -17,7 +17,12 @@ export interface UserSettings {
   HOME_WORKBENCH_LAYOUT?: string;
   AI_REVIEW_MODE?: string;
   ATHLETE_STATE_AUTO_ENABLED?: string;
+  PREFERRED_LOCALE?: string;
+  preferredLocale?: string;
 }
+
+export const USER_SETTINGS_QUERY_STALE_TIME_MS = 10 * 60_000;
+export const USER_SETTINGS_QUERY_GC_TIME_MS = 30 * 60_000;
 
 export const PUBLIC_DEMO_USER_SETTINGS: Readonly<UserSettings> = {
   UNIT_SYSTEM: "metric",
@@ -72,6 +77,16 @@ export type DefaultVdotSource =
  */
 export async function getUserSettings() {
   return await apiFetch<UserSettings>("/users/settings");
+}
+
+export function useUserSettingsQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: queryKeys.user.settings(),
+    queryFn: () => getUserSettings(),
+    staleTime: USER_SETTINGS_QUERY_STALE_TIME_MS,
+    gcTime: USER_SETTINGS_QUERY_GC_TIME_MS,
+    enabled: options?.enabled ?? true,
+  });
 }
 
 /**
@@ -199,7 +214,8 @@ export type TrainingSettingSourceInfo = {
 export async function getUserProfile(sport?: SportType) {
   const params = new URLSearchParams();
   if (sport) params.append("sport", sport);
-  return await apiFetch<UserProfile>(`/users/profile?${params.toString()}`);
+  const qs = params.toString();
+  return await apiFetch<UserProfile>(qs ? `/users/profile?${qs}` : "/users/profile");
 }
 
 /**

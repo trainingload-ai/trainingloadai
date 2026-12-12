@@ -226,17 +226,28 @@ export function ActivitiesSearchPageClient() {
 
   const virtualItems = virtualizer.getVirtualItems();
 
+  const requestEpochRef = React.useRef(0);
+  const loadMoreAbortRef = React.useRef<AbortController | null>(null);
+
   React.useEffect(() => {
-    let cancelled = false;
+    const epoch = ++requestEpochRef.current;
+    loadMoreAbortRef.current?.abort();
+    loadMoreAbortRef.current = null;
+    const controller = new AbortController();
     setIsInitialLoading(true);
     setIsFetchingMore(false);
-    void getV2ActivitiesFeed({
-      ...queryModel,
-      page: 1,
-      perPage: V2_ACTIVITIES_FEED_PAGE_SIZE,
-    })
+    void getV2ActivitiesFeed(
+      {
+        ...queryModel,
+        page: 1,
+        perPage: V2_ACTIVITIES_FEED_PAGE_SIZE,
+      },
+      { signal: controller.signal },
+    )
       .then((res) => {
-        if (cancelled) return;
+        if (controller.signal.aborted || requestEpochRef.current !== epoch) {
+          return;
+        }
         setItems(res.items);
         setNextPage(res.nextPage);
         setTotal(res.summary.count);
@@ -246,31 +257,65 @@ export function ActivitiesSearchPageClient() {
           activityListRef.current?.scrollTo({ top: 0 });
         }
       })
+      .catch((error) => {
+        if (
+          controller.signal.aborted ||
+          (error instanceof Error && error.name === "AbortError")
+        ) {
+          return;
+        }
+        console.error("Failed to fetch search activities:", error);
+      })
       .finally(() => {
-        if (!cancelled) {
+        if (!controller.signal.aborted && requestEpochRef.current === epoch) {
           setIsInitialLoading(false);
           setIsFilterSwitching(false);
         }
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
+      loadMoreAbortRef.current?.abort();
+      loadMoreAbortRef.current = null;
     };
   }, [queryModel]);
 
   const loadMore = React.useCallback(async () => {
     if (isInitialLoading || !nextPage || isFetchingMore) return;
+    const epoch = requestEpochRef.current;
+    loadMoreAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadMoreAbortRef.current = controller;
     setIsFetchingMore(true);
     try {
-      const res = await getV2ActivitiesFeed({
-        ...queryModel,
-        page: nextPage,
-        perPage: V2_ACTIVITIES_FEED_PAGE_SIZE,
-      });
+      const res = await getV2ActivitiesFeed(
+        {
+          ...queryModel,
+          page: nextPage,
+          perPage: V2_ACTIVITIES_FEED_PAGE_SIZE,
+        },
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted || requestEpochRef.current !== epoch) {
+        return;
+      }
       setItems((prev) => appendUniqueActivities(prev, res.items));
       setNextPage(res.nextPage);
+    } catch (error) {
+      if (
+        controller.signal.aborted ||
+        (error instanceof Error && error.name === "AbortError")
+      ) {
+        return;
+      }
+      throw error;
     } finally {
-      setIsFetchingMore(false);
+      if (loadMoreAbortRef.current === controller) {
+        loadMoreAbortRef.current = null;
+      }
+      if (!controller.signal.aborted && requestEpochRef.current === epoch) {
+        setIsFetchingMore(false);
+      }
     }
   }, [isFetchingMore, isInitialLoading, nextPage, queryModel]);
 

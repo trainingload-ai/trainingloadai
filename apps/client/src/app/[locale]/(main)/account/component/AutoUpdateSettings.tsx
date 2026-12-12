@@ -35,6 +35,8 @@ export function AutoUpdateSettings() {
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.user.autoUpdateConfig(),
     queryFn: getAutoUpdateConfigs,
+    staleTime: 10 * 60_000,
+    gcTime: 30 * 60_000,
   });
 
   const configMap = useMemo(() => {

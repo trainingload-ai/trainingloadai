@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 293 |
+| Environment variables | 292 |
 | External URL literals | 212 |
 | Filesystem write sites | 228 |
-| Runtime variables missing from configuration docs | 229 |
+| Runtime variables missing from configuration docs | 228 |
 
 ## Undocumented runtime variables
 
@@ -98,7 +98,6 @@
 - `AUTH_SECRET` — apps
 - `BETTER_AUTH_URL` — apps
 - `CLIENT_INTERNAL_API_URL` — apps
-- `CLIENT_INTERNAL_ORIGIN` — apps
 - `CLIENT_PUBLIC_URL` — apps
 - `COACH_ASSESSMENT_CASE_ENABLED` — apps
 - `COACH_ASSESSMENT_FOLLOWUP_ENABLED` — apps

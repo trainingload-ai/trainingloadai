@@ -37,7 +37,7 @@ import {
 import { HugeIcon } from "@/components/ui/huge-icon";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
 import { PlanCreateLauncher } from "@/components/plan/plan-create-launcher";
@@ -1769,14 +1769,43 @@ export default function V2HomePageClient({
     !initialData.recentActivity &&
     !initialData.fitnessStatus &&
     !initialData.profile;
+  const initialDataUpdatedAt = useRef(Date.now()).current;
   const { data: latestHomeData } = useQuery({
     queryKey: [...queryKeys.home.v2(), locale] as const,
     queryFn: () => getV2Home(locale),
     initialData,
+    initialDataUpdatedAt: shouldVerifyEmptyInitialData
+      ? undefined
+      : initialDataUpdatedAt,
     refetchOnMount: shouldVerifyEmptyInitialData ? "always" : true,
     refetchOnWindowFocus: true,
   });
   const sourceData = latestHomeData ?? initialData;
+  useEffect(() => {
+    if (sourceData.fitnessStatus) {
+      queryClient.setQueryData(
+        queryKeys.pmc.fitnessStatus(),
+        sourceData.fitnessStatus,
+      );
+    }
+    if (sourceData.pmcExtremes) {
+      queryClient.setQueryData(
+        queryKeys.pmc.extremes(),
+        sourceData.pmcExtremes,
+      );
+    }
+    if (sourceData.aiDataConsent) {
+      queryClient.setQueryData(
+        queryKeys.ai.dataConsent(),
+        sourceData.aiDataConsent,
+      );
+    }
+  }, [
+    queryClient,
+    sourceData.aiDataConsent,
+    sourceData.fitnessStatus,
+    sourceData.pmcExtremes,
+  ]);
   const workbench = useHomeWorkbenchConfig({
     fallbackPreferredSports: sourceData.profile?.preferredSports,
   });

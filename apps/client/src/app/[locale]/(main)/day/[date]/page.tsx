@@ -20,7 +20,7 @@ import {
 import { HugeIcon } from "@/components/ui/huge-icon";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -788,28 +788,21 @@ function DesktopDayPage() {
   const [competitionDialogOpen, setCompetitionDialogOpen] = useState(false);
   const [selectedCompetitionEvent, setSelectedCompetitionEvent] =
     useState<CompetitionEvent | null>(null);
-  const { data: activeCompetitionEvents = [] } = useQuery({
+  const { data: competitionEvents = [] } = useQuery({
     queryKey: queryKeys.competitionEvents.range(
       selectedDateKey,
       selectedDateKey,
-    ),
-    queryFn: () => getCompetitionEvents(selectedDateKey!, selectedDateKey!),
-    enabled: Boolean(selectedDateKey),
-  });
-  const { data: cancelledCompetitionEvents = [] } = useQuery({
-    queryKey: queryKeys.competitionEvents.range(
-      selectedDateKey,
-      selectedDateKey,
-      "CANCELLED",
+      "ALL_WITH_CANCELLED",
     ),
     queryFn: () =>
-      getCompetitionEvents(selectedDateKey!, selectedDateKey!, "CANCELLED"),
+      getCompetitionEvents(selectedDateKey!, selectedDateKey!, undefined, {
+        includeCancelled: true,
+      }),
     enabled: Boolean(selectedDateKey),
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
+    placeholderData: keepPreviousData,
   });
-  const competitionEvents = useMemo(
-    () => [...activeCompetitionEvents, ...cancelledCompetitionEvents],
-    [activeCompetitionEvents, cancelledCompetitionEvents],
-  );
   const dayPlanData = useMemo(() => {
     const emptyData = buildEmptyDayPlanData(t, selectedDateKey);
     if (!selectedDateKey || !activePlan || !startDate) return emptyData;

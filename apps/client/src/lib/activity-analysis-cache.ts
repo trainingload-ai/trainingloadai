@@ -5,8 +5,8 @@ import { queryKeys } from "./query-keys";
 // Raw analysis data is stable between processing revisions. Keep this policy
 // local to activity data; editable segments retain their revision/refetch rules.
 export const ACTIVITY_ANALYSIS_CACHE = {
-  staleTime: 60_000,
-  gcTime: 5 * 60_000,
+  staleTime: 5 * 60_000,
+  gcTime: 15 * 60_000,
   refetchOnWindowFocus: false,
 } as const;
 

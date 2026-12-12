@@ -61,6 +61,7 @@ export function splitActivityDateRange(
 export function useGetActivity(id: string, meta?: { errorSurface: "inline" }) {
   const client = useQueryClient();
   return useQuery({
+    staleTime: ACTIVITY_ANALYSIS_CACHE.staleTime,
     gcTime: ACTIVITY_ANALYSIS_CACHE.gcTime,
     queryKey: queryKeys.activity.detail(id),
     meta,
@@ -81,6 +82,9 @@ export function useGetActivityStats(year?: number) {
   return useQuery({
     queryKey: queryKeys.activity.stats(year),
     queryFn: () => fetchActivityStats(year),
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -134,6 +138,8 @@ export function useMonthlyActivities(
       };
     },
     enabled: enabled && Boolean(startDate && endDate),
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
     placeholderData: keepPrevious ? keepPreviousData : undefined,
     refetchOnWindowFocus: false,
   });

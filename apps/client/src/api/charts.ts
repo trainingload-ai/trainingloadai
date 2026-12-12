@@ -1,8 +1,13 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import { SportType } from "@/lib/store";
 import dayjs from "dayjs";
+
+const CHART_META_STALE_TIME_MS = 30 * 60_000;
+const CHART_META_GC_TIME_MS = 60 * 60_000;
+const CHART_SUMMARY_STALE_TIME_MS = 5 * 60_000;
+const CHART_SUMMARY_GC_TIME_MS = 15 * 60_000;
 
 export interface ChartConfig {
   id: string;
@@ -128,6 +133,9 @@ export function useActivityMetricSummary(
     queryFn: () => getActivityMetricSummary(key, params),
     enabled: options?.enabled,
     initialData: options?.initialData,
+    staleTime: CHART_SUMMARY_STALE_TIME_MS,
+    gcTime: CHART_SUMMARY_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -160,6 +168,9 @@ export function useChartSummaryMetadata(
       );
       return res as ChartSummaryMetaDataResponse;
     },
+    staleTime: CHART_SUMMARY_STALE_TIME_MS,
+    gcTime: CHART_SUMMARY_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -195,6 +206,9 @@ export function useChartSummaryRows(
       );
       return res;
     },
+    staleTime: CHART_SUMMARY_STALE_TIME_MS,
+    gcTime: CHART_SUMMARY_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -241,6 +255,9 @@ export function useWeeklySummaryPair(
       );
       return res ?? null;
     },
+    staleTime: CHART_SUMMARY_STALE_TIME_MS,
+    gcTime: CHART_SUMMARY_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -284,6 +301,9 @@ export function useStrengthSummary(days: 7 | 14 | 30 = 7, enabled = true) {
       );
       return res ?? null;
     },
+    staleTime: CHART_SUMMARY_STALE_TIME_MS,
+    gcTime: CHART_SUMMARY_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -320,7 +340,8 @@ export function useGetMetrics() {
   return useQuery({
     queryKey: queryKeys.charts.metrics(),
     queryFn: () => apiFetch<unknown>("/charts/metrics"),
-    // Metrics data rarely changes, can cache longer
+    staleTime: CHART_META_STALE_TIME_MS,
+    gcTime: CHART_META_GC_TIME_MS,
   });
 }
 
@@ -329,7 +350,8 @@ export function useGetDimensions() {
   return useQuery({
     queryKey: queryKeys.charts.dimensions(),
     queryFn: () => apiFetch<unknown>("/charts/dimensions"),
-    // Dimensions data rarely changes, can cache longer
+    staleTime: CHART_META_STALE_TIME_MS,
+    gcTime: CHART_META_GC_TIME_MS,
   });
 }
 
@@ -338,5 +360,7 @@ export function useGetChartTemplates() {
   return useQuery({
     queryKey: queryKeys.charts.templates(),
     queryFn: () => apiFetch<unknown>("/charts/templates"),
+    staleTime: CHART_META_STALE_TIME_MS,
+    gcTime: CHART_META_GC_TIME_MS,
   });
 }

@@ -93,6 +93,42 @@ export interface PMCExtremes {
 
 export type { TsbZone, ACRatioZone, MonotonyZone, IntensityZone };
 
+const PMC_STALE_TIME_MS = 5 * 60_000;
+const PMC_GC_TIME_MS = 15 * 60_000;
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export function normalizePmcDateOnly(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (DATE_ONLY_PATTERN.test(trimmed)) return trimmed;
+  const parsed = dayjs(trimmed);
+  return parsed.isValid() ? parsed.format("YYYY-MM-DD") : trimmed;
+}
+
+export function slicePmcSeries(
+  rows: PMCData[] | undefined,
+  startDate?: string,
+  endDate?: string,
+): PMCData[] | undefined {
+  if (!rows) return rows;
+  if (!startDate && !endDate) return rows;
+  return rows.filter((row) => {
+    const key = String(row.date).slice(0, 10);
+    if (startDate && key < startDate) return false;
+    if (endDate && key > endDate) return false;
+    return true;
+  });
+}
+
+function getSharedRecentPmcWindow() {
+  const today = dayjs();
+  return {
+    startDate: today.subtract(30, "day").format("YYYY-MM-DD"),
+    endDate: today.add(6, "day").format("YYYY-MM-DD"),
+  };
+}
+
 /**
  * FitnessStatus 专用：获取 PMC 概览数据 + 相关派生状态
  * 把 /pmc/status、/pmc/extremes 以及一些百分比/区间判断集中在一个 hook 里
@@ -101,12 +137,16 @@ export function useDashboardPMC() {
   const fitnessQuery = useQuery({
     queryKey: queryKeys.pmc.fitnessStatus(),
     queryFn: () => apiFetch<FitnessStatusData>("/pmc/status"),
+    staleTime: PMC_STALE_TIME_MS,
+    gcTime: PMC_GC_TIME_MS,
     placeholderData: keepPreviousData,
   });
 
   const extremesQuery = useQuery({
     queryKey: queryKeys.pmc.extremes(),
     queryFn: () => apiFetch<PMCExtremes>("/pmc/extremes"),
+    staleTime: PMC_STALE_TIME_MS,
+    gcTime: PMC_GC_TIME_MS,
     placeholderData: keepPreviousData,
   });
 
@@ -118,15 +158,7 @@ export function useDashboardPMC() {
     [],
   );
 
-  const recentPmcQuery = useQuery<PMCData[] | undefined>({
-    queryKey: queryKeys.pmc.series(trendRange),
-    queryFn: () =>
-      apiFetch<PMCData[]>(
-        `/pmc/data?startDate=${trendRange.startDate}&endDate=${trendRange.endDate}`,
-      ),
-    placeholderData: keepPreviousData,
-    refetchOnWindowFocus: false,
-  });
+  const recentPmcQuery = usePMCData(trendRange);
 
   const fitnessData = fitnessQuery.data;
   const pmcExtremes = extremesQuery.data;
@@ -229,26 +261,56 @@ export function usePMCData(
   params?: PMCDataParams,
   options?: { enabled?: boolean },
 ) {
+  const normalizedStart = normalizePmcDateOnly(params?.startDate);
+  const normalizedEnd = normalizePmcDateOnly(params?.endDate);
+  const normalizedSport =
+    params?.sportType && params.sportType !== "all"
+      ? params.sportType
+      : undefined;
+
+  const sharedWindow = useMemo(() => getSharedRecentPmcWindow(), []);
+  const canShareRecentWindow =
+    !normalizedSport &&
+    Boolean(normalizedStart && normalizedEnd) &&
+    normalizedStart! >= sharedWindow.startDate &&
+    normalizedEnd! <= sharedWindow.endDate;
+
+  const fetchParams: PMCDataParams | undefined = canShareRecentWindow
+    ? sharedWindow
+    : params
+      ? {
+          ...(normalizedStart ? { startDate: normalizedStart } : {}),
+          ...(normalizedEnd ? { endDate: normalizedEnd } : {}),
+          ...(normalizedSport ? { sportType: normalizedSport } : {}),
+        }
+      : undefined;
+
   return useQuery<PMCData[] | undefined>({
-    queryKey: queryKeys.pmc.series(params),
+    queryKey: queryKeys.pmc.series(fetchParams),
     queryFn: async () => {
       const searchParams = new URLSearchParams();
 
-      if (params?.startDate) {
-        searchParams.append("startDate", params.startDate);
+      if (fetchParams?.startDate) {
+        searchParams.append("startDate", fetchParams.startDate);
       }
-      if (params?.endDate) {
-        searchParams.append("endDate", params.endDate);
+      if (fetchParams?.endDate) {
+        searchParams.append("endDate", fetchParams.endDate);
       }
-      if (params?.sportType && params.sportType !== "all") {
-        searchParams.append("sportType", params.sportType);
+      if (fetchParams?.sportType && fetchParams.sportType !== "all") {
+        searchParams.append("sportType", fetchParams.sportType);
       }
 
-      const url = `/pmc/data${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
+      const qs = searchParams.toString();
+      const url = qs ? `/pmc/data?${qs}` : "/pmc/data";
       const data = await apiFetch<PMCData[]>(url);
       return data;
     },
+    select: canShareRecentWindow
+      ? (rows) => slicePmcSeries(rows, normalizedStart, normalizedEnd)
+      : undefined,
     enabled: options?.enabled ?? true,
+    staleTime: PMC_STALE_TIME_MS,
+    gcTime: PMC_GC_TIME_MS,
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
   });

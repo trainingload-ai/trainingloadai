@@ -1937,27 +1937,6 @@
       ]
     },
     {
-      "name": "CLIENT_INTERNAL_ORIGIN",
-      "capability": "core-runtime",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/client/src/api/v2-home.ts",
-          "line": 156
-        },
-        {
-          "file": "apps/client/src/app/[locale]/(main)/activities/activities-data.ts",
-          "line": 63
-        }
-      ]
-    },
-    {
       "name": "CLIENT_PUBLIC_URL",
       "capability": "core-runtime",
       "mode": "core-or-feature",
@@ -3627,7 +3606,7 @@
       "references": [
         {
           "file": "apps/client/src/components/layout/MainAppShell.tsx",
-          "line": 265
+          "line": 267
         },
         {
           "file": "apps/client/src/lib/tiptap-utils.ts",
@@ -4270,7 +4249,7 @@
       "references": [
         {
           "file": "apps/client/src/api/runtime-capabilities.ts",
-          "line": 137
+          "line": 138
         }
       ]
     },
@@ -4375,7 +4354,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/onboarding/OnboardingPageClient.tsx",
-          "line": 1196
+          "line": 1198
         },
         {
           "file": "apps/client/src/hooks/use-runtime-environment.ts",
@@ -4946,14 +4925,6 @@
         "apps"
       ],
       "references": [
-        {
-          "file": "apps/client/src/api/v2-home.ts",
-          "line": 159
-        },
-        {
-          "file": "apps/client/src/app/[locale]/(main)/activities/activities-data.ts",
-          "line": 66
-        },
         {
           "file": "apps/server/src/auth.ts",
           "line": 44

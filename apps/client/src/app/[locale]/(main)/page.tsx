@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
-import { getV2HomeServer } from "@/api/v2-home";
+import { getV2HomeServer } from "@/server/v2-home-server";
 import V2HomePageClient from "./home/V2HomePageClient";
 import { HomePageSkeleton } from "./_home/HomePageSkeleton";
 

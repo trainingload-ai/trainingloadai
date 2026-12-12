@@ -22,15 +22,16 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { useActivePlan } from "@/api/usePlans";
-import { getUserSettings, PUBLIC_DEMO_USER_SETTINGS } from "@/api/settings";
+import {
+  PUBLIC_DEMO_USER_SETTINGS,
+  useUserSettingsQuery,
+} from "@/api/settings";
 import { useAuthAccounts } from "@/hooks/useAuthAccounts";
 import { useUserBasicInfo, useUserProfile } from "@/hooks/useUserProfile";
 import { MainScrollPageShell } from "@/components/layout/MainScrollPageShell";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
-import { queryKeys } from "@/lib/query-keys";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { Link } from "@/i18n/navigation";
 
@@ -96,9 +97,7 @@ export function MeDesktopDashboard() {
   const session = useViewerSession();
   const publicDemo = usePublicDemo();
   const { data: activePlan } = useActivePlan();
-  const settingsQuery = useQuery({
-    queryKey: queryKeys.me.userSettings(),
-    queryFn: () => getUserSettings(),
+  const settingsQuery = useUserSettingsQuery({
     enabled: !publicDemo.active,
   });
   const userSettings = publicDemo.active

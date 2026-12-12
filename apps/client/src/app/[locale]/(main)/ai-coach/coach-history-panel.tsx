@@ -347,10 +347,12 @@ function CoachMobileHistoryPanel({
   activeSid,
   onSelectSession,
   showHeader = true,
+  enabled = true,
 }: {
   activeSid: string;
   onSelectSession: (sid: string) => void;
   showHeader?: boolean;
+  enabled?: boolean;
 }) {
   const t = useTranslations("AiCoachPage.history");
   const locale = useLocale();
@@ -365,6 +367,7 @@ function CoachMobileHistoryPanel({
       );
       return page ?? { items: [], nextOffset: null };
     },
+    enabled,
     initialPageParam: 0,
     getNextPageParam: (last) =>
       last.nextOffset != null ? last.nextOffset : undefined,
@@ -538,11 +541,14 @@ export function CoachHistoryMobileSheet({
 
   return (
     <MobileSidePage open={open} onOpenChange={onOpenChange} title={t("title")} contentClassName="p-0">
-      <CoachMobileHistoryPanel
-        activeSid={activeSid}
-        onSelectSession={handleSelect}
-        showHeader={false}
-      />
+      {open ? (
+        <CoachMobileHistoryPanel
+          activeSid={activeSid}
+          onSelectSession={handleSelect}
+          showHeader={false}
+          enabled={open}
+        />
+      ) : null}
     </MobileSidePage>
   );
 }

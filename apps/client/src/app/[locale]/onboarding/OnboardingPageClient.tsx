@@ -28,6 +28,8 @@ import { track } from "@/lib/analytics";
 import {
   BodyMetricTypes,
   getUserSettings,
+  USER_SETTINGS_QUERY_GC_TIME_MS,
+  USER_SETTINGS_QUERY_STALE_TIME_MS,
   replaceUserBodyMetrics,
   replaceUserFitnessMetricManualHistory,
   updateUserProfile,
@@ -1208,8 +1210,10 @@ export function OnboardingPageClient() {
     step >= 6,
   );
   const settingsQuery = useQuery({
-    queryKey: queryKeys.me.userSettings(),
+    queryKey: queryKeys.user.settings(),
     queryFn: getUserSettings,
+    staleTime: USER_SETTINGS_QUERY_STALE_TIME_MS,
+    gcTime: USER_SETTINGS_QUERY_GC_TIME_MS,
     enabled: step >= 3,
   });
   const {
@@ -1569,7 +1573,7 @@ export function OnboardingPageClient() {
       updateSetting("time_format", timeFormat),
     ]);
     await queryClient.invalidateQueries({
-      queryKey: queryKeys.me.userSettings(),
+      queryKey: queryKeys.user.settings(),
     });
   };
 

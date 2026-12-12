@@ -40,10 +40,15 @@ export function resolveUserZoneSetting(
   return undefined;
 }
 
+const USER_ZONES_STALE_TIME_MS = 10 * 60_000;
+const USER_ZONES_GC_TIME_MS = 30 * 60_000;
+
 export function useUserZones(enabled = true) {
   return useQuery({
     queryKey: USER_ZONES_QUERY_KEY,
     queryFn: () => getAllUserZones(),
+    staleTime: USER_ZONES_STALE_TIME_MS,
+    gcTime: USER_ZONES_GC_TIME_MS,
     enabled,
   });
 }
@@ -52,6 +57,8 @@ export function useUserZone(sportType: string, zoneType: string) {
   return useQuery({
     queryKey: USER_ZONES_QUERY_KEY,
     queryFn: () => getAllUserZones(),
+    staleTime: USER_ZONES_STALE_TIME_MS,
+    gcTime: USER_ZONES_GC_TIME_MS,
     select: (data) =>
       data?.find((z) => z.sportType === sportType && z.zoneType === zoneType),
   });
@@ -61,6 +68,8 @@ export function useResolvedUserZone(sportType: string, zoneType: string) {
   return useQuery({
     queryKey: USER_ZONES_QUERY_KEY,
     queryFn: () => getAllUserZones(),
+    staleTime: USER_ZONES_STALE_TIME_MS,
+    gcTime: USER_ZONES_GC_TIME_MS,
     select: (data) => resolveUserZoneSetting(data, sportType, zoneType),
   });
 }

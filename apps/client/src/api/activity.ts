@@ -269,16 +269,29 @@ export const getAiInfoStream = async (
     }
   };
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("\n");
-    buffer = lines.pop() || "";
+  let streamFinished = false;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        streamFinished = true;
+        break;
+      }
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
 
-    for (const line of lines) processLine(line);
+      for (const line of lines) processLine(line);
+    }
+    processLine(buffer + decoder.decode());
+  } catch (err) {
+    if (!streamFinished) {
+      await reader.cancel().catch(() => {});
+    }
+    throw err;
+  } finally {
+    reader.releaseLock();
   }
-  processLine(buffer + decoder.decode());
 };
 
 /**

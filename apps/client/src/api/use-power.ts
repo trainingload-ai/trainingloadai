@@ -2,9 +2,14 @@ import { Time } from "@/components/DateSelector/types";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import { timeToRange } from "@/lib/timeRange";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { SportType } from "@/lib/store";
 import dayjs from "dayjs";
+
+const POWER_ANALYTICS_STALE_TIME_MS = 5 * 60_000;
+const POWER_ANALYTICS_GC_TIME_MS = 15 * 60_000;
+const POWER_ZONES_STALE_TIME_MS = 10 * 60_000;
+const POWER_ZONES_GC_TIME_MS = 30 * 60_000;
 
 export interface PowerBasicResponse {
   avg?: number; // 平均功率
@@ -92,8 +97,9 @@ const fetchPowerZones = async (
   const params = new URLSearchParams();
   if (activityId) params.append("activityId", activityId);
   if (sportType && sportType !== "all") params.append("sportType", sportType);
+  const qs = params.toString();
   const response = await apiFetch<PowerZoneResponse>(
-    `/power/zones?${params.toString()}`,
+    qs ? `/power/zones?${qs}` : "/power/zones",
   );
   return normalizePowerZoneResponse(response);
 };
@@ -107,6 +113,8 @@ export function useActivityPowerBase(activityId: string | null) {
   return useQuery({
     queryKey: queryKeys.power.activityBase(activityId),
     queryFn: () => fetchActivityPowerBase(activityId!),
+    staleTime: POWER_ANALYTICS_STALE_TIME_MS,
+    gcTime: POWER_ANALYTICS_GC_TIME_MS,
     enabled: !!activityId,
   });
 }
@@ -115,6 +123,8 @@ export const useActivityPowerZones = (activityId: string | null) => {
   return useQuery({
     queryKey: queryKeys.power.activityZones(activityId),
     queryFn: () => fetchActivityPowerZones(activityId!),
+    staleTime: POWER_ANALYTICS_STALE_TIME_MS,
+    gcTime: POWER_ANALYTICS_GC_TIME_MS,
     enabled: !!activityId,
   });
 };
@@ -126,6 +136,8 @@ export const usePowerZones = (
   return useQuery({
     queryKey: queryKeys.power.zones(activityId, sportType),
     queryFn: () => fetchPowerZones(activityId, sportType),
+    staleTime: POWER_ZONES_STALE_TIME_MS,
+    gcTime: POWER_ZONES_GC_TIME_MS,
     enabled: Boolean(activityId || (sportType && sportType !== "all")),
   });
 };
@@ -141,8 +153,9 @@ export function usePowerDurationCurve(
     queryKey: queryKeys.power.durationCurve(timeRanges, sportType),
     queryFn: () => getPowerDurationCurveByTimeRanges(timeRanges!, sportType),
     enabled: !!timeRanges && timeRanges.length > 0,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 10 * 60 * 1000, // 10 minutes
+    staleTime: POWER_ANALYTICS_STALE_TIME_MS,
+    gcTime: POWER_ANALYTICS_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -271,8 +284,9 @@ export function usePowerMmpHistory(
         duration,
       }),
     enabled: !!time,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
+    staleTime: POWER_ANALYTICS_STALE_TIME_MS,
+    gcTime: POWER_ANALYTICS_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -317,8 +331,9 @@ export function usePowerZonesDistribution(
     queryFn: () =>
       getPowerZonesDistributionByTimeRanges(timeRanges!, sportType),
     enabled: !!timeRanges && timeRanges.length > 0,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
+    staleTime: POWER_ANALYTICS_STALE_TIME_MS,
+    gcTime: POWER_ANALYTICS_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -356,8 +371,9 @@ export function usePowerDurationCurvePoints(
     queryFn: () =>
       getPowerDurationCurvePointsByTimeRanges(timeRanges!, sportType),
     enabled: !!timeRanges && timeRanges.length > 0,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
+    staleTime: POWER_ANALYTICS_STALE_TIME_MS,
+    gcTime: POWER_ANALYTICS_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -410,6 +426,7 @@ export function useActivityPowerDurationCurve(activityId: string | null) {
     queryKey: queryKeys.power.activityDurationCurve(activityId),
     queryFn: () => getPowerDurationCurveByActivity(activityId!),
     enabled: !!activityId,
-    // staleTime: 5 * 60 * 1000, // 5 minutes cache
+    staleTime: POWER_ANALYTICS_STALE_TIME_MS,
+    gcTime: POWER_ANALYTICS_GC_TIME_MS,
   });
 }

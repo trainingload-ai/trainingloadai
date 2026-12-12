@@ -133,6 +133,8 @@ export function useCalendarSchedule(
     queryKey: queryKeys.plans.scheduled(fetchStart, fetchEnd),
     queryFn: () => getScheduledWorkouts(fetchStart!, fetchEnd!),
     enabled: enabled && Boolean(fetchStart && fetchEnd),
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
     placeholderData: keepPreviousData,
     meta,
   });
@@ -256,6 +258,8 @@ export function useCalendarViewModel(
         includeCancelled: true,
       }),
     enabled: enabled && Boolean(fetchStart && fetchEnd),
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
     placeholderData: keepPreviousData,
   });
   const competitionEventsByDate = React.useMemo(() => {

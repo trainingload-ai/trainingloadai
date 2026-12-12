@@ -186,11 +186,67 @@ type TimelineCacheEntry = {
 
 type FeedFetchOptions = {
   forceRefresh?: boolean;
+  signal?: AbortSignal;
 };
 
 const FEED_CACHE_TTL_MS = 8_000;
+export const MAX_ACTIVITY_FEED_CACHE_ENTRIES = 50;
 const feedCache = new Map<string, FeedCacheEntry>();
 const timelineCache = new Map<string, TimelineCacheEntry>();
+
+function touchCacheEntry<T extends { expiresAt: number }>(
+  cache: Map<string, T>,
+  key: string,
+  now: number,
+): T | undefined {
+  const existing = cache.get(key);
+  if (!existing) return undefined;
+  if (existing.expiresAt <= now) {
+    cache.delete(key);
+    return undefined;
+  }
+  cache.delete(key);
+  cache.set(key, existing);
+  return existing;
+}
+
+function setBoundedCacheEntry<T extends { expiresAt: number }>(
+  cache: Map<string, T>,
+  key: string,
+  entry: T,
+  now: number,
+) {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= MAX_ACTIVITY_FEED_CACHE_ENTRIES) {
+    for (const [k, existing] of cache) {
+      if (existing.expiresAt <= now) {
+        cache.delete(k);
+      }
+    }
+    while (cache.size >= MAX_ACTIVITY_FEED_CACHE_ENTRIES) {
+      const oldestKey = cache.keys().next().value;
+      if (oldestKey === undefined) break;
+      cache.delete(oldestKey);
+    }
+  }
+  cache.set(key, entry);
+}
+
+export function clearActivityFeedCaches(): void {
+  feedCache.clear();
+  timelineCache.clear();
+}
+
+export function getActivityFeedCacheSizesForTests(): {
+  feed: number;
+  timeline: number;
+} {
+  return {
+    feed: feedCache.size,
+    timeline: timelineCache.size,
+  };
+}
 
 function buildQueryString(query?: V2ActivitiesFeedQuery): string {
   if (!query) return "";
@@ -273,15 +329,16 @@ export async function getActivityTimeline(
   if (pendingAuthFailure) return pendingAuthFailure;
 
   const forceRefresh = options?.forceRefresh === true;
+  const signal = options?.signal;
   const effectiveQuery = resolveTimelineQuery(query);
   const queryString = buildTimelineQueryString(effectiveQuery);
   const cacheKey = queryString || "?";
   const now = Date.now();
   if (!forceRefresh) {
-    const cached = timelineCache.get(cacheKey);
-    if (cached && cached.expiresAt > now) {
+    const cached = touchCacheEntry(timelineCache, cacheKey, now);
+    if (cached) {
       if (cached.data) return cached.data;
-      if (cached.promise) return cached.promise;
+      if (!signal && cached.promise) return cached.promise;
     }
   }
 
@@ -289,6 +346,7 @@ export async function getActivityTimeline(
     method: "GET",
     credentials: "include",
     cache: "no-store",
+    signal,
   }).then(async (response) => {
     if (response.status === 401) {
       const error = new ApiFetchError("Unauthorized", 401, "UNAUTHORIZED");
@@ -308,23 +366,34 @@ export async function getActivityTimeline(
     return JSON.parse(raw) as ActivityTimelineResponse;
   });
 
-  if (!forceRefresh) {
-    timelineCache.set(cacheKey, {
-      expiresAt: now + FEED_CACHE_TTL_MS,
-      promise: request,
-    });
+  if (!forceRefresh && !signal) {
+    setBoundedCacheEntry(
+      timelineCache,
+      cacheKey,
+      {
+        expiresAt: now + FEED_CACHE_TTL_MS,
+        promise: request,
+      },
+      now,
+    );
   }
   try {
     const data = await request;
-    if (!forceRefresh) {
-      timelineCache.set(cacheKey, {
-        expiresAt: Date.now() + FEED_CACHE_TTL_MS,
-        data,
-      });
+    if (!forceRefresh && !signal?.aborted) {
+      const completedAt = Date.now();
+      setBoundedCacheEntry(
+        timelineCache,
+        cacheKey,
+        {
+          expiresAt: completedAt + FEED_CACHE_TTL_MS,
+          data,
+        },
+        completedAt,
+      );
     }
     return data;
   } catch (error) {
-    if (!forceRefresh) timelineCache.delete(cacheKey);
+    if (!forceRefresh && !signal) timelineCache.delete(cacheKey);
     throw error;
   }
 }
@@ -338,15 +407,16 @@ export async function getV2ActivitiesFeed(
   if (pendingAuthFailure) return pendingAuthFailure;
 
   const forceRefresh = options?.forceRefresh === true;
+  const signal = options?.signal;
   const effectiveQuery = resolveFeedQuery(query);
   const cacheKey = getFeedCacheKey(effectiveQuery);
   const now = Date.now();
 
   if (!forceRefresh) {
-    const cached = feedCache.get(cacheKey);
-    if (cached && cached.expiresAt > now) {
+    const cached = touchCacheEntry(feedCache, cacheKey, now);
+    if (cached) {
       if (cached.data) return cached.data;
-      if (cached.promise) return cached.promise;
+      if (!signal && cached.promise) return cached.promise;
     }
   }
 
@@ -356,6 +426,7 @@ export async function getV2ActivitiesFeed(
       method: "GET",
       credentials: "include",
       cache: "no-store",
+      signal,
     },
   ).then(async (response) => {
     if (response.status === 401) {
@@ -381,24 +452,35 @@ export async function getV2ActivitiesFeed(
     return JSON.parse(raw) as V2ActivitiesFeedResponse;
   });
 
-  if (!forceRefresh) {
-    feedCache.set(cacheKey, {
-      expiresAt: now + FEED_CACHE_TTL_MS,
-      promise: request,
-    });
+  if (!forceRefresh && !signal) {
+    setBoundedCacheEntry(
+      feedCache,
+      cacheKey,
+      {
+        expiresAt: now + FEED_CACHE_TTL_MS,
+        promise: request,
+      },
+      now,
+    );
   }
 
   try {
     const data = await request;
-    if (!forceRefresh) {
-      feedCache.set(cacheKey, {
-        expiresAt: Date.now() + FEED_CACHE_TTL_MS,
-        data,
-      });
+    if (!forceRefresh && !signal?.aborted) {
+      const completedAt = Date.now();
+      setBoundedCacheEntry(
+        feedCache,
+        cacheKey,
+        {
+          expiresAt: completedAt + FEED_CACHE_TTL_MS,
+          data,
+        },
+        completedAt,
+      );
     }
     return data;
   } catch (error) {
-    if (!forceRefresh) {
+    if (!forceRefresh && !signal) {
       feedCache.delete(cacheKey);
     }
     throw error;

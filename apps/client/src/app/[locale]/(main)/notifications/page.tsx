@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { sectionStackClassName, sectionTitleSpacingClassName } from "@/components/ui/section-header";
 import * as React from "react";
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQueryClient,
@@ -61,6 +62,7 @@ function DesktopNotificationsPage() {
       }),
     initialPageParam: 0,
     enabled: !publicDemo.active,
+    placeholderData: keepPreviousData,
     getNextPageParam: (lastPage) => {
       const nextOffset = lastPage.offset + lastPage.items.length;
       if (nextOffset < lastPage.total) return nextOffset;

@@ -7,14 +7,16 @@ import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSimpleApiQuery } from "@/hooks/useApiQuery";
 import {
   type FitnessStatusMetricKey,
   useFitnessStatusConfig,
 } from "@/hooks/useFitnessStatusConfig";
 import type { FitnessStatCard } from "./components/SortableFitnessStatCard";
 import { FitnessStatusStatCard } from "./components/FitnessStatusStatCard";
-import { getUserSettings, PUBLIC_DEMO_USER_SETTINGS } from "@/api/settings";
+import {
+  PUBLIC_DEMO_USER_SETTINGS,
+  useUserSettingsQuery,
+} from "@/api/settings";
 import { useStore } from "@/lib/store";
 import { formatValue } from "@/hooks/useFormatterBySettings";
 import {
@@ -84,12 +86,8 @@ const FitnessStatus = () => {
   const { layout, setLayout } = useFitnessStatusConfig();
   const { isEditing } = useDashboardEditMode();
 
-  // 用户设置
-  const settingsQuery = useSimpleApiQuery(
-    ["user-settings"],
-    () => getUserSettings(),
-    { enabled: !publicDemo.active },
-  );
+  // User settings
+  const settingsQuery = useUserSettingsQuery({ enabled: !publicDemo.active });
   const userSettings = publicDemo.active
     ? PUBLIC_DEMO_USER_SETTINGS
     : settingsQuery.data;
