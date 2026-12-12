@@ -125,6 +125,9 @@ export const MAIN_SHELL_INTL_PATHS = withDeploymentPaths("main", [
   "PmcProjection",
   "VdotForecast",
   "V2ActivitiesPage",
+  // Mobile home header slot controls render inside (main)/layout's MobileNavigationHeader
+  // outside (main)/page's HOME_INTL_PATHS provider.
+  "V2HomePage.workbenchConfigurator",
   "ColorPicker",
   "sportType",
 ]);

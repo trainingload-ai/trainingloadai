@@ -1,4 +1,6 @@
 import React from "react";
+import { renderToString } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -318,5 +320,139 @@ describe("useHomeWorkbenchConfig", () => {
     expect(second.result.current.isCurrentPresetCustomized).toBe(false);
     expect(Array.from(second.result.current.customizedPresetIds)).toEqual([]);
     expect(mockUpdateUserSetting).not.toHaveBeenCalled();
+  });
+
+  it("hydrates without React #418 mismatch even when user.settings is pre-populated before Suspense hydrates", async () => {
+    const baseRunning = buildHomeWorkbenchPreset("running", "zh");
+    const customRunning = saveHomeWorkbenchConfig(
+      {
+        ...baseRunning,
+        leftSections: baseRunning.leftSections.filter(
+          (section) => section.id !== "sec-run-ability",
+        ),
+      },
+      "zh",
+    );
+    const serializedCustom = JSON.stringify(customRunning);
+    mockGetUserSettings.mockResolvedValue({
+      HOME_WORKBENCH_LAYOUT: serializedCustom,
+    });
+    mockGetUserProfile.mockResolvedValue({ preferredSports: ["RUN"] });
+
+    function SectionHeadingsProbe({
+      initialWorkbenchLayout,
+    }: {
+      initialWorkbenchLayout?: string | null;
+    }) {
+      const workbench = useHomeWorkbenchConfig({
+        fallbackPreferredSports: ["RUN"],
+        initialWorkbenchLayout,
+      });
+      return (
+        <div>
+          {workbench.config.leftSections
+            .filter((s) => !s.lockedPreset)
+            .map((s) => (
+              <h2 key={s.id}>{s.titleKey ?? s.title}</h2>
+            ))}
+        </div>
+      );
+    }
+
+    // Case 1: SSR had no initialWorkbenchLayout (default preset: runningAbility first),
+    // while SettingsBootstrap already cached HOME_WORKBENCH_LAYOUT (zoneDistribution first)
+    // in the client QueryClient before the Suspense subtree hydrated.
+    const serverClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const ssrHtml = renderToString(
+      <QueryClientProvider client={serverClient}>
+        <SectionHeadingsProbe />
+      </QueryClientProvider>,
+    );
+    expect(ssrHtml).toContain("<h2>runningAbility</h2>");
+
+    const clientQueryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    clientQueryClient.setQueryData(queryKeys.user.settings(), {
+      HOME_WORKBENCH_LAYOUT: serializedCustom,
+    });
+
+    const container = document.createElement("div");
+    container.innerHTML = ssrHtml;
+    document.body.appendChild(container);
+    const recoverableErrors: unknown[] = [];
+
+    let root: ReturnType<typeof hydrateRoot> | null = null;
+    try {
+      await act(async () => {
+        root = hydrateRoot(
+          container,
+          <QueryClientProvider client={clientQueryClient}>
+            <SectionHeadingsProbe />
+          </QueryClientProvider>,
+          {
+            onRecoverableError: (error) => {
+              recoverableErrors.push(error);
+            },
+          },
+        );
+      });
+
+      expect(recoverableErrors).toEqual([]);
+      const headingsAfterHydrate = Array.from(
+        container.querySelectorAll("h2"),
+      ).map((el) => el.textContent);
+      expect(headingsAfterHydrate[0]).toBe("zoneDistribution");
+    } finally {
+      await act(async () => {
+        root?.unmount();
+      });
+      container.remove();
+    }
+
+    // Case 2: SSR receives initialWorkbenchLayout directly so SSR HTML already matches
+    // the custom layout with zero layout jump and zero hydration errors.
+    const ssrCustomHtml = renderToString(
+      <QueryClientProvider client={serverClient}>
+        <SectionHeadingsProbe initialWorkbenchLayout={serializedCustom} />
+      </QueryClientProvider>,
+    );
+    expect(ssrCustomHtml).not.toContain("<h2>runningAbility</h2>");
+    expect(ssrCustomHtml).toContain("<h2>zoneDistribution</h2>");
+
+    const customContainer = document.createElement("div");
+    customContainer.innerHTML = ssrCustomHtml;
+    document.body.appendChild(customContainer);
+    const customRecoverableErrors: unknown[] = [];
+
+    let customRoot: ReturnType<typeof hydrateRoot> | null = null;
+    try {
+      await act(async () => {
+        customRoot = hydrateRoot(
+          customContainer,
+          <QueryClientProvider client={clientQueryClient}>
+            <SectionHeadingsProbe initialWorkbenchLayout={serializedCustom} />
+          </QueryClientProvider>,
+          {
+            onRecoverableError: (error) => {
+              customRecoverableErrors.push(error);
+            },
+          },
+        );
+      });
+
+      expect(customRecoverableErrors).toEqual([]);
+      const headings = Array.from(customContainer.querySelectorAll("h2")).map(
+        (el) => el.textContent,
+      );
+      expect(headings[0]).toBe("zoneDistribution");
+    } finally {
+      await act(async () => {
+        customRoot?.unmount();
+      });
+      customContainer.remove();
+    }
   });
 });

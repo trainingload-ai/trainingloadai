@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { sectionHeaderRowClassName } from "@/components/ui/section-header";
 
 import { ChartContainer, ChartTooltipFrame } from "@/components/ui/chart";
@@ -11,6 +12,7 @@ import {
   activitiesStatsChartConfig,
   formatActivityTooltipValue,
   formatActivityYAxisTick,
+  getActivityMetricLabel,
   type SupportedMetricKey,
 } from "./activities-stats-model";
 
@@ -87,8 +89,10 @@ export function ActivityMetricBarChartBody({
   systemUnit: "metric" | "imperial";
   xAxisKey: string;
 }) {
+  const tActivities = useTranslations("activities");
+  const tDashboard = useTranslations("dashboard");
   const seriesColor = activitiesStatsChartConfig[metricKey].color;
-  const seriesLabel = String(activitiesStatsChartConfig[metricKey].label);
+  const seriesLabel = getActivityMetricLabel(tActivities, tDashboard, metricKey);
   const xValues = React.useMemo(
     () => chartData.map((_, idx) => idx),
     [chartData],

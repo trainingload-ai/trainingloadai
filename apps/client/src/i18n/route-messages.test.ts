@@ -653,4 +653,162 @@ describe("route-level i18n zero MISSING_MESSAGE coverage", () => {
     const rootBytes = Buffer.byteLength(JSON.stringify(rootCatalog), "utf8");
     expect(rootBytes).toBeLessThan(fullBytes * 0.1);
   });
+
+  it("covers every useTranslations namespace inside JSX slot components registered via useMobileNavigation", () => {
+    const fullCatalog = loadCoreMessages();
+    const allNamespaces = new Set(Object.keys(fullCatalog));
+    const mainShellCatalog = pickMessages(
+      fullCatalog as AbstractIntlMessages,
+      [...routeMessages.ROOT_INTL_PATHS, ...routeMessages.MAIN_SHELL_INTL_PATHS],
+    ) as Record<string, unknown>;
+
+    const sourceFiles: string[] = [];
+    const walkTsFiles = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walkTsFiles(full);
+        } else if (
+          /\.(?:ts|tsx)$/.test(entry.name) &&
+          !/\.test\.(?:ts|tsx)$/.test(entry.name)
+        ) {
+          sourceFiles.push(full);
+        }
+      }
+    };
+    walkTsFiles(CLIENT_SRC_ROOT);
+
+    const failures: string[] = [];
+    let inspectedHookCalls = 0;
+
+    for (const file of sourceFiles) {
+      const text = fs.readFileSync(file, "utf8");
+      if (!text.includes("useMobileNavigation")) continue;
+
+      const sf = ts.createSourceFile(
+        file,
+        text,
+        ts.ScriptTarget.Latest,
+        true,
+        file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+      );
+
+      const localDecls = new Map<string, ts.Node>();
+      const importedSymbols = new Map<string, { spec: string; importedName: string }>();
+
+      for (const stmt of sf.statements) {
+        if (
+          ts.isImportDeclaration(stmt) &&
+          !stmt.importClause?.isTypeOnly &&
+          ts.isStringLiteral(stmt.moduleSpecifier)
+        ) {
+          const spec = stmt.moduleSpecifier.text;
+          const clause = stmt.importClause;
+          if (clause?.name) {
+            importedSymbols.set(clause.name.text, { spec, importedName: "default" });
+          }
+          if (clause?.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+            for (const el of clause.namedBindings.elements) {
+              if (!el.isTypeOnly) {
+                importedSymbols.set(el.name.text, {
+                  spec,
+                  importedName: (el.propertyName ?? el.name).text,
+                });
+              }
+            }
+          }
+        } else if (ts.isFunctionDeclaration(stmt) && stmt.name) {
+          localDecls.set(stmt.name.text, stmt);
+        } else if (ts.isVariableStatement(stmt)) {
+          for (const decl of stmt.declarationList.declarations) {
+            if (ts.isIdentifier(decl.name)) {
+              localDecls.set(decl.name.text, decl);
+            }
+          }
+        }
+      }
+
+      const collectTranslationsFromNode = (
+        rootNode: ts.Node,
+        seenLocals: Set<string>,
+        outNamespaces: Set<string>,
+        outExternalTargets: Array<{ file: string; symbols: Set<string> | "*" }>,
+      ) => {
+        const walk = (n: ts.Node) => {
+          if (
+            ts.isCallExpression(n) &&
+            ts.isIdentifier(n.expression) &&
+            n.expression.text === "useTranslations" &&
+            n.arguments[0] &&
+            ts.isStringLiteral(n.arguments[0])
+          ) {
+            outNamespaces.add(n.arguments[0].text);
+          }
+          if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) {
+            if (ts.isIdentifier(n.tagName) && /^[A-Z]/.test(n.tagName.text)) {
+              const name = n.tagName.text;
+              if (localDecls.has(name) && !seenLocals.has(name)) {
+                seenLocals.add(name);
+                collectTranslationsFromNode(
+                  localDecls.get(name)!,
+                  seenLocals,
+                  outNamespaces,
+                  outExternalTargets,
+                );
+              } else if (importedSymbols.has(name)) {
+                const imp = importedSymbols.get(name)!;
+                for (const target of resolveClientImport(file, imp.spec)) {
+                  outExternalTargets.push({
+                    file: target,
+                    symbols: new Set([imp.importedName]),
+                  });
+                }
+              }
+            }
+          }
+          ts.forEachChild(n, walk);
+        };
+        walk(rootNode);
+      };
+
+      const findMobileNavCalls = (node: ts.Node) => {
+        if (
+          ts.isCallExpression(node) &&
+          ts.isIdentifier(node.expression) &&
+          node.expression.text === "useMobileNavigation"
+        ) {
+          inspectedHookCalls += 1;
+          const usedNamespaces = new Set<string>();
+          const externalTargets: Array<{ file: string; symbols: Set<string> | "*" }> = [];
+          const seenLocals = new Set<string>();
+          for (const arg of node.arguments) {
+            collectTranslationsFromNode(
+              arg,
+              seenLocals,
+              usedNamespaces,
+              externalTargets,
+            );
+          }
+          for (const ext of externalTargets) {
+            for (const ns of traceRouteTranslations([ext.file], allNamespaces)) {
+              usedNamespaces.add(ns);
+            }
+          }
+          for (const usedPath of usedNamespaces) {
+            if (!hasPathInMessages(fullCatalog, usedPath)) continue;
+            if (!hasPathInMessages(mainShellCatalog, usedPath)) {
+              failures.push(
+                `${path.relative(CLIENT_SRC_ROOT, file)} (useMobileNavigation slot) -> missing "${usedPath}" in MAIN_SHELL_INTL_PATHS`,
+              );
+            }
+          }
+        }
+        ts.forEachChild(node, findMobileNavCalls);
+      };
+      findMobileNavCalls(sf);
+    }
+
+    expect(inspectedHookCalls).toBeGreaterThanOrEqual(7);
+    expect(failures).toEqual([]);
+  });
 });

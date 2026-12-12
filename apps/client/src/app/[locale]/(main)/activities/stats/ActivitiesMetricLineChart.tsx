@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useActivityMetricSummary } from "@/api/charts";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChartContainer, ChartTooltipFrame } from "@/components/ui/chart";
@@ -14,6 +14,7 @@ import {
   activitiesStatsChartConfig,
   formatActivityTooltipValue,
   formatActivityYAxisTick,
+  getActivityMetricLabel,
   isAverageMetric,
   toActivityChartValue,
   type SupportedMetricKey,
@@ -105,6 +106,8 @@ export function ActivitiesMetricLineChart({
   year: number;
 }) {
   const locale = useLocale();
+  const tActivities = useTranslations("activities");
+  const tDashboard = useTranslations("dashboard");
   const { activitiesFilters, systemUnit } = useStore();
   const selectedSportType = activitiesFilters.selectedSportType;
   const start = React.useMemo(
@@ -137,6 +140,7 @@ export function ActivitiesMetricLineChart({
   const metricUnit =
     metricKey === "duration" ? "" : getUnit(metricKey, systemUnit);
   const seriesColor = activitiesStatsChartConfig[metricKey].color;
+  const seriesLabel = getActivityMetricLabel(tActivities, tDashboard, metricKey);
   const xValues = React.useMemo(
     () => chartRows.map((_, index) => index),
     [chartRows],
@@ -149,7 +153,7 @@ export function ActivitiesMetricLineChart({
     () => [
       {
         key: metricKey,
-        label: String(activitiesStatsChartConfig[metricKey].label),
+        label: seriesLabel,
         values: chartRows.map((row) => {
           const val = Number(row[metricKey]);
           return Number.isFinite(val) ? val : null;
@@ -162,7 +166,7 @@ export function ActivitiesMetricLineChart({
         spline: true,
       },
     ],
-    [chartRows, metricKey, seriesColor],
+    [chartRows, metricKey, seriesColor, seriesLabel],
   );
 
   return (
@@ -206,7 +210,7 @@ export function ActivitiesMetricLineChart({
                           className="h-2 w-2 rounded-full"
                           style={{ backgroundColor: seriesColor }}
                         />
-                        {String(activitiesStatsChartConfig[metricKey].label)}
+                        {seriesLabel}
                       </span>
                       <span className="font-mono font-medium tabular-nums text-foreground">
                         {formatActivityTooltipValue(

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
+import { getLocale } from "next-intl/server";
 import { RouteIntlProvider } from "@/components/i18n/RouteIntlProvider";
 import { HOME_INTL_PATHS } from "@/i18n/route-messages";
 import { getV2HomeServer } from "@/server/v2-home-server";
@@ -18,8 +19,11 @@ export default function LocaleHomePage() {
 
 async function HomeWithServerData() {
   try {
-    const requestHeaders = await headers();
-    const initialData = await getV2HomeServer(requestHeaders);
+    const [requestHeaders, locale] = await Promise.all([
+      headers(),
+      getLocale(),
+    ]);
+    const initialData = await getV2HomeServer(requestHeaders, locale);
 
     return <V2HomePageClient initialData={initialData} />;
   } catch (error) {

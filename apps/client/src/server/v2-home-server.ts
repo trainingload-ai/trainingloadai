@@ -3,7 +3,7 @@ import type {
   ScheduledWorkoutsResponse,
 } from "@/api/plans";
 import type { FitnessStatusData, PMCExtremes } from "@/api/usePMC";
-import type { UserProfile } from "@/api/settings";
+import type { UserProfile, UserSettings } from "@/api/settings";
 import type { AiTodaySuggestionResponse } from "@/api/ai-today-suggestion";
 import type { AiDataConsentStatus } from "@/api/ai-data-consent";
 import {
@@ -184,6 +184,12 @@ export async function fetchV2HomeDirect(
       if (error instanceof UpstreamUnauthorizedError) throw error;
       return null;
     }),
+    fetchServerData<UserSettings>(sourceHeaders, "/users/settings").catch(
+      (error) => {
+        if (error instanceof UpstreamUnauthorizedError) throw error;
+        return null;
+      },
+    ),
   ] as const);
 
   const [
@@ -196,6 +202,7 @@ export async function fetchV2HomeDirect(
     swimProfile,
     cachedTodaySuggestion,
     aiDataConsent,
+    userSettings,
   ] = homeSources;
 
   const profileForDate = cyclingProfile ?? runProfile ?? swimProfile ?? null;
@@ -264,14 +271,16 @@ export async function fetchV2HomeDirect(
     weather: emptyHomeWeatherContext(),
     aiTodaySuggestion: cachedTodaySuggestion,
     aiDataConsent,
+    workbenchLayout: userSettings?.HOME_WORKBENCH_LAYOUT ?? null,
   };
 }
 
 export async function getV2HomeServer(
   requestHeaders: Headers | Pick<Headers, "get"> | null,
+  explicitLocale?: string | null,
 ): Promise<V2HomeResponse> {
   try {
-    return await fetchV2HomeDirect(requestHeaders);
+    return await fetchV2HomeDirect(requestHeaders, explicitLocale);
   } catch (error) {
     if (!(error instanceof UpstreamUnauthorizedError)) {
       console.error("[home:ssr] direct home fetch failed", error);

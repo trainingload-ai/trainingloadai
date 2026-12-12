@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -29,11 +29,17 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 
+const subscribeNoop = () => () => {};
+const getClientHydratedSnapshot = () => true;
+const getServerHydratedSnapshot = () => false;
+
 export type HomeWorkbenchColumn = "left" | "right";
 
 export type UseHomeWorkbenchConfigOptions = {
   /** Initial SSR/home-payload preferredSports used until the profile query settles. */
   fallbackPreferredSports?: readonly string[] | null;
+  /** Initial SSR/home-payload HOME_WORKBENCH_LAYOUT JSON string for hydration consistency. */
+  initialWorkbenchLayout?: string | null;
 };
 
 export function useHomeWorkbenchConfig(
@@ -62,18 +68,31 @@ export function useHomeWorkbenchConfig(
     enabled: !publicDemo.active,
   });
 
+  // Streaming SSR shell components (e.g. SettingsBootstrap) can populate the
+  // shared QueryClient cache before (main)/page's <Suspense> subtree hydrates.
+  // Keep SSR and the initial hydration pass locked to server-supplied props so
+  // client hydration never diverges from SSR HTML (React #418).
+  const isClientHydrated = useSyncExternalStore(
+    subscribeNoop,
+    getClientHydratedSnapshot,
+    getServerHydratedSnapshot,
+  );
+
   // Prevent editing a fallback layout before the user's saved presets arrive.
-  const isHydrated = publicDemo.active || (settings != null && !loadingProfile);
+  const isHydrated =
+    publicDemo.active || (isClientHydrated && settings != null && !loadingProfile);
   const settingsUnavailable = !publicDemo.active && settingsError && settings == null;
   const preferredSports =
-    profile !== undefined
+    isClientHydrated && profile !== undefined
       ? (profile.preferredSports ?? null)
       : (options?.fallbackPreferredSports ?? null);
 
   // Cloud HOME_WORKBENCH_LAYOUT is the single source of truth; never read or write localStorage.
   const remoteRaw = publicDemo.active
     ? null
-    : (settings?.HOME_WORKBENCH_LAYOUT ?? null);
+    : isClientHydrated && settings !== undefined
+      ? (settings.HOME_WORKBENCH_LAYOUT ?? null)
+      : (options?.initialWorkbenchLayout ?? null);
 
   const resolvedDefault = useMemo(
     () =>

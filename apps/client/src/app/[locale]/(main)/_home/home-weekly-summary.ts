@@ -49,15 +49,17 @@ export function buildHomeWeeklyActualSummary(
 }
 
 export function formatHomeWeekday(locale: string, dateKey: string) {
-  return new Intl.DateTimeFormat(locale, { weekday: "long" }).format(
-    homeDate(dateKey),
-  );
+  return new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    timeZone: "UTC",
+  }).format(homeDate(dateKey));
 }
 
 export function formatHomeMonthDay(locale: string, dateKey: string) {
   return new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   }).format(homeDate(dateKey));
 }
 
@@ -66,7 +68,7 @@ function homeDate(dateKey: string) {
     .slice(0, 10)
     .split("-")
     .map((value) => Number(value));
-  return new Date(year, month - 1, day, 12);
+  return new Date(Date.UTC(year, month - 1, day, 12));
 }
 
 /**

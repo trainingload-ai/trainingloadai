@@ -141,6 +141,7 @@ export type V2HomeResponse = {
   weather: V2HomeWeatherContext;
   aiTodaySuggestion: V2HomeTodayAdvice | AiTodaySuggestionResponse | null;
   aiDataConsent?: AiDataConsentStatus | null;
+  workbenchLayout?: string | null;
 };
 
 /** Next Route：`app/api/v2/home/route.ts` */

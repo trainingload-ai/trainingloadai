@@ -1843,6 +1843,7 @@ export default function V2HomePageClient({
   ]);
   const workbench = useHomeWorkbenchConfig({
     fallbackPreferredSports: sourceData.profile?.preferredSports,
+    initialWorkbenchLayout: sourceData.workbenchLayout,
   });
   const tFitness = useTranslations("dashboard.fitnessStatus");
   const tError = useTranslations("ErrorBoundary");
