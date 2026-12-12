@@ -513,6 +513,17 @@ const assets = {
     preview: "file",
     tabs: ["CRC FIX", "SPIKES", "SESSION"],
   },
+  "combine-gpx-files": {
+    kicker: "GPX MERGER",
+    title: ["Combine GPX Files", "Online"],
+    description: "Merge GPX tracks & routes with HR, power & elevation intact",
+    screenTitle: "Combined route preview · GPX 1.1",
+    metric: "2+ GPX",
+    unit: "IN BROWSER",
+    detail: "HR, power, cadence & elevation · Zero upload",
+    preview: "route",
+    tabs: ["STRAVA", "GARMIN", "ROUTES"],
+  },
 };
 
 const escapeXml = (value) =>

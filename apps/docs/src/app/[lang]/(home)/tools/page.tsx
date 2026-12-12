@@ -144,6 +144,13 @@ export default async function ToolsPage({
     locale: lang,
     namespace: "combineFitFiles",
   });
+  const tCombineGpxFiles =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "combineGpxFiles",
+        })
+      : null;
   const tFitFileRepair =
     lang === "en"
       ? await getTranslations({
@@ -598,6 +605,26 @@ export default async function ToolsPage({
             docsLabel: tCombineFitFiles("hub.docsLabel"),
             featured: false,
           },
+          ...(tCombineGpxFiles
+            ? [
+                {
+                  key: "combineGpxFiles",
+                  title: tCombineGpxFiles("hub.title"),
+                  description: tCombineGpxFiles("hub.description"),
+                  href: "/combine-gpx-files",
+                  icon: GitMerge,
+                  tone: toolTones.routes,
+                  signal: tCombineGpxFiles("hub.signal"),
+                  type: ui.utility,
+                  bestFor: tCombineGpxFiles("hub.bestFor"),
+                  output: tCombineGpxFiles("hub.output"),
+                  question: tCombineGpxFiles("hub.question"),
+                  docsHref: "https://www.topografix.com/gpx/1/1/",
+                  docsLabel: tCombineGpxFiles("hub.docsLabel"),
+                  featured: false,
+                },
+              ]
+            : []),
           ...(tFitFileRepair
             ? [
                 {

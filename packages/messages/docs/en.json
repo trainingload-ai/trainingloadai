@@ -17696,6 +17696,7 @@
       ],
       "relatedTitle": "Related FIT & Activity File Tools",
       "related": {
+        "combineGpxFiles": "Combine GPX Files Online — Merge multiple .GPX tracks & routes in your browser",
         "fitFileViewer": "FIT File Viewer — Inspect decoded FIT records, laps & CRC integrity",
         "fitFileRepair": "FIT File Repair Tool — Fix corrupt, truncated & bad-CRC Garmin .FIT files",
         "fitToCsv": "FIT to CSV Converter — Export Garmin .FIT records, laps & session data to CSV",
@@ -17786,6 +17787,253 @@
         "removedFile": "Removed {fileName}.",
         "clearedAll": "Cleared all FIT files.",
         "downloadedFile": "Downloaded {fileName} ({records} records, verified Header and File CRC)."
+      }
+    }
+  },
+  "combineGpxFiles": {
+    "metadata": {
+      "title": "Combine GPX Files Online — Free GPX Merger for Strava",
+      "description": "Merge multiple GPX tracks into one file online for free. Preserves heart rate, power, elevation & timestamps for Strava and Garmin—100% private in browser.",
+      "ogTitle": "Combine GPX Files Online — Free GPX Merger for Strava",
+      "ogDescription": "Merge multiple GPX tracks into one file online for free. Preserves heart rate, power, elevation & timestamps for Strava and Garmin—100% private in browser.",
+      "ogImageAlt": "Combine GPX Files Online — browser-based GPX merger with route preview for Strava and Garmin",
+      "keywords": [
+        "combine gpx files",
+        "merge gpx files",
+        "gpx file combiner",
+        "combine gpx files into one",
+        "combine gpx files for strava",
+        "combine gpx files online"
+      ]
+    },
+    "jsonLd": {
+      "name": "Combine GPX Files Online",
+      "description": "Merge multiple GPX tracks into one file online for free. Preserves heart rate, power, elevation & timestamps for Strava and Garmin—100% private in browser.",
+      "category": "UtilitiesApplication",
+      "browserRequirements": "A current web browser with JavaScript enabled",
+      "features": [
+        "Combine two or more GPX 1.1 or GPX 1.0 track and route files locally in the browser with zero server upload",
+        "Automatic chronological sorting for timestamped activities plus manual drag or keyboard reordering for timeless routes",
+        "Merge into a single continuous track segment (<trkseg>) or keep separate track segments inside one <trk>",
+        "Preserve Garmin TrackPointExtension heart rate (gpxtpx:hr), cadence (gpxtpx:cad), power, temperature, elevation (<ele>), and XML namespaces verbatim",
+        "Interactive SVG route preview with total distance, elevation gain, trackpoint count, elapsed duration, and one-click UTF-8 GPX 1.1 export"
+      ]
+    },
+    "hub": {
+      "title": "Combine GPX Files Online",
+      "description": "Merge two or more GPX tracks or timeless routes locally in the browser with SVG route preview, overlap trimming, and full HR/power/elevation extension preservation.",
+      "bestFor": "Split Strava GPX rides, multi-day hiking trails, and trail race routebooks",
+      "question": "Need to merge multiple GPX tracks into one file without losing heart rate or power?",
+      "output": "Combined .GPX",
+      "signal": "GPX MERGE",
+      "docsLabel": "GPX 1.1 schema"
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "home": "Home",
+      "tools": "Tools",
+      "title": "Combine & Merge GPX Files Online",
+      "subtitle": "Free browser-based GPX file combiner to combine GPX files into one clean GPX 1.1 track for Strava, Garmin Connect, Komoot, and QGIS. Works with both timestamped GPS activities and timeless multi-day routes—preserving heart rate, power, cadence, and elevation with zero server upload.",
+      "privacyBadge": "100% browser-based · Files never leave your device",
+      "howItWorksTitle": "How to Combine GPX Files Into One in 3 Steps",
+      "howItWorksLead": "Whether you are stitching two halves of a split Strava ride or joining multi-day backpacking stages into one master GPX route, this GPX file combiner runs locally in seconds:",
+      "howItWorksSteps": [
+        {
+          "title": "Drop 2+ .GPX files & verify segment order",
+          "body": "Add your GPX 1.1 or GPX 1.0 track or route files from Garmin, Strava, Wahoo, Komoot, or AllTrails. Timestamped activities sort chronologically automatically, while timeless hiking or bikepacking routes keep your custom order with drag or keyboard Move Up / Move Down controls."
+        },
+        {
+          "title": "Choose track segment structure, overlap & sensor options",
+          "body": "Select Single Track Segment (<trkseg>) for one continuous Strava upload, or Keep Separate Track Segments to preserve pauses and stage breaks without straight lines. Keep Preserve Extensions enabled to retain heart rate, power, cadence, elevation, and required XML namespaces."
+        },
+        {
+          "title": "Inspect the live route map & download combined .GPX",
+          "body": "Confirm the merged route shape, total distance, elevation gain, trackpoint count, and detected sensor badges in the SVG preview. Enter an optional track name, then export a clean UTF-8 GPX 1.1 file ready for Strava, Garmin, or route planners."
+        }
+      ],
+      "comparisonTitle": "Single Track Segment vs. Separate Track Segments",
+      "comparisonLead": "GPX 1.1 lets one '<trk>' hold either a single unified '<trkseg>' or multiple '<trkseg>' blocks. Choose the output structure that matches how your target platform renders gaps and calculates distance:",
+      "comparisonTableCaption": "Comparison of single track segment versus separate track segments when combining GPX files",
+      "comparisonColumns": {
+        "criterion": "Criterion",
+        "single": "Single <trkseg> (Default)",
+        "separate": "Separate <trkseg> Blocks"
+      },
+      "comparisonRows": [
+        {
+          "criterion": "Best use case",
+          "single": "Split Strava rides/runs, accidental stop/save, or continuous trail loop routes",
+          "separate": "Multi-day hiking/bikepacking stages, ferry crossings, or rides with transport transfers"
+        },
+        {
+          "criterion": "Gap line rendering",
+          "single": "Connects the end of file #1 directly to the start of file #2 as one continuous line",
+          "separate": "Leaves a clean break between segments so no straight spiderweb line crosses gaps"
+        },
+        {
+          "criterion": "Distance calculation",
+          "single": "Sums Haversine distance across every consecutive point including the seam",
+          "separate": "Sums distance strictly inside each segment without inflating gap distance"
+        },
+        {
+          "criterion": "Strava & Garmin compatibility",
+          "single": "Highest compatibility for Strava activity uploads, segment matching, and lap charts",
+          "separate": "Supported by GPX 1.1 viewers, QGIS, Gaia GPS, and Garmin route planners"
+        },
+        {
+          "criterion": "Timeless GPX routes",
+          "single": "Joins multiple route parts into one navigable turn-by-turn breadcrumb track",
+          "separate": "Keeps each day's route visually distinct inside one master GPX file"
+        }
+      ],
+      "extensionsTitle": "Preserving Heart Rate, Power & Elevation for Strava and Garmin",
+      "extensionsLead": "Basic GPX mergers strip '<extensions>' tags or drop root xmlns declarations, which breaks heart rate, power, and cadence graphs when you combine GPX files for Strava or Garmin Connect.",
+      "extensionsCards": [
+        {
+          "title": "Verbatim Garmin TrackPointExtension & power tags",
+          "body": "We preserve every <gpxtpx:hr>, <gpxtpx:cad>, <gpxtpx:atemp>, <power>, and <gpxdata:*> block inside each trackpoint's <extensions> element without rewriting or rounding your sensor streams."
+        },
+        {
+          "title": "Automatic root XML namespace reconciliation",
+          "body": "When file #1 comes from a Garmin watch (xmlns:gpxtpx) and file #2 comes from a power meter export (xmlns:gpxdata), we merge every required xmlns:* declaration onto the root <gpx> tag so strict XML parsers like Strava, Garmin Connect, and QGIS validate cleanly."
+        },
+        {
+          "title": "Overlap trimming at the recording seam",
+          "body": "If a watch and bike computer overlapped for several minutes, Trim Overlapping Trackpoints drops duplicate or out-of-order timestamps at the seam so Strava never rejects the upload or spikes speed."
+        },
+        {
+          "title": "Optional privacy & lightweight route stripping",
+          "body": "Uncheck Preserve Extensions when sharing a public GPX route book—all heart rate, power, cadence, and elevation metadata is cleanly removed, leaving a compact lat/lon track."
+        }
+      ],
+      "faqTitle": "Frequently Asked Questions",
+      "faq": [
+        {
+          "question": "How do I combine GPX files into one file for Strava?",
+          "answer": "Drop two or more .gpx files into the combiner above. The tool automatically sorts timestamped recordings chronologically, trims any overlapping timestamps at the seam, keeps heart rate, power, cadence, and elevation extensions intact, and exports a single GPX 1.1 file you can upload directly to Strava."
+        },
+        {
+          "question": "Can I merge GPX files that do not have timestamps (pure routes)?",
+          "answer": "Yes. Multi-day hiking, trail running, and bikepacking route GPX files often omit <time> tags. This combiner parses both <trkpt> and <rtept> points without requiring timestamps, lets you arrange stages manually with Move Up / Move Down or drag-and-drop, and previews the combined route map before download."
+        },
+        {
+          "question": "Does combining GPX files preserve heart rate, power, cadence, and elevation?",
+          "answer": "Yes. With Preserve Extensions enabled (the default), every <ele> tag and raw <extensions> block—including Garmin gpxtpx:hr, gpxtpx:cad, gpxtpx:atemp, and cycling power—is copied verbatim into the merged GPX 1.1 file alongside all required root xmlns:* namespace declarations."
+        },
+        {
+          "question": "Should I merge into a single track segment or keep separate track segments?",
+          "answer": "Use Single Track Segment (<trkseg>) when you want one continuous activity for Strava or a seamless route track. Choose Keep Separate Track Segments when joining disconnected stages—such as multi-day hikes or ferry transfers—so maps do not draw a straight line across the gap."
+        },
+        {
+          "question": "Are my GPX files uploaded to a server?",
+          "answer": "No. Every step—XML parsing, chronological sorting, overlap trimming, SVG route rendering, and GPX 1.1 file generation—runs 100% locally inside your web browser. Your GPS coordinates and health metrics never leave your device."
+        }
+      ],
+      "relatedTitle": "Related GPX, FIT & Route Tools",
+      "related": {
+        "combineFitFiles": "Combine FIT Files Online — Merge native Garmin, Wahoo & Zwift .FIT binaries",
+        "gpxToFit": "GPX to FIT Converter — Convert your merged GPX track into Garmin .FIT format",
+        "fitToGpx": "FIT to GPX Converter — Extract GPS routes and elevation from .FIT files",
+        "fitCourseConverter": "FIT Course Converter — Turn GPX routes into navigable Garmin Course .FIT files",
+        "fitToCsv": "FIT to CSV Converter — Export activity telemetry tables to Excel-ready CSV",
+        "fitFileViewer": "FIT File Viewer — Inspect decoded FIT records, laps, and CRC integrity",
+        "converter": "GPX / FIT / TCX Converter Hub — Convert endurance activity files online",
+        "tools": "Browse All Free Endurance Training Tools"
+      }
+    },
+    "client": {
+      "filesSectionTitle": "1. Add & Order .GPX Files",
+      "filesSectionMeta": "Drop 2 or more GPX 1.1 / 1.0 tracks or routes (up to 25 MB each)",
+      "trySample": "Load Sample 2-Part Ride",
+      "dropzoneAria": "Choose or drop two or more .GPX track or route files",
+      "chooseFiles": "Choose .GPX files",
+      "dropRest": "or drag and drop 2+ tracks here",
+      "dropHint": "100% private in browser · Supports timestamped activities and timeless routes",
+      "queuedCount": "{count, plural, one {# file queued} other {# files queued}}",
+      "addMoreHint": " — add at least 1 more .GPX file to merge",
+      "sortByTimestamp": "Sort by Timestamp",
+      "clearAll": "Clear All",
+      "segmentListAria": "Ordered GPX files to combine",
+      "dragHandleTitle": "Drag to reorder",
+      "timelessBadge": "Route (no timestamps)",
+      "pointsCount": "{count} pts",
+      "segmentsCount": "{count, plural, one {# seg} other {# segs}}",
+      "moveUpAria": "Move {fileName} up",
+      "moveDownAria": "Move {fileName} down",
+      "removeAria": "Remove {fileName}",
+      "overlapPrefix": "Timestamp overlap detected: ",
+      "overlapWillTrim": " — overlapping points in the next file will be trimmed.",
+      "overlapWillKeep": " — all overlapping points will be kept as-is.",
+      "contiguousTransition": "Contiguous transition ({duration} between files)",
+      "gapPrefix": "Gap between files: ",
+      "timelessTransition": "Timeless route join — use Move Up / Down to set exact route order",
+      "emptyStateBefore": "Add at least two ",
+      "emptyStateCode": ".gpx",
+      "emptyStateMiddle": " tracks or routes above, or click ",
+      "emptyStateStrong": "Load Sample 2-Part Ride",
+      "emptyStateAfter": " to preview combining a two-part alpine ride with HR, power, cadence, and elevation.",
+      "optionsSectionTitle": "2. Merge Options & Export",
+      "optionsSectionMeta": "Configure track segments, overlap handling, extensions, and output name",
+      "trackNameLabel": "Merged track name (optional)",
+      "trackNamePlaceholder": "e.g. Alpine Loop Full Ride",
+      "trackNameHint": "Written into GPX '<name>' (XML-escaped) and used for the downloaded filename.",
+      "segmentModeLegend": "Track Segment Structure",
+      "singleSegmentTitle": "Merge into single track segment ('<trkseg>')",
+      "singleSegmentDesc": "Joins all files into one continuous '<trkseg>' inside one '<trk>'. Best for Strava uploads and continuous routes.",
+      "separateSegmentTitle": "Keep separate track segments ('<trkseg>')",
+      "separateSegmentDesc": "Keeps each file as its own '<trkseg>' inside one '<trk>' so map viewers do not draw straight lines across pauses or stage breaks.",
+      "overlapLegend": "Overlapping Timestamps",
+      "trimOverlapTitle": "Trim overlapping trackpoints",
+      "trimOverlapDesc": "Skips duplicate or backward timestamps at the seam so Strava and Garmin stay strictly chronological.",
+      "keepOverlapTitle": "Keep all trackpoints",
+      "keepOverlapDesc": "Retains every trackpoint in file order without removing overlapping timestamps.",
+      "extensionsLegend": "Sensor Extensions & Elevation",
+      "preserveExtensionsTitle": "Preserve Extensions (HR, Power, Cadence, Elevation)",
+      "preserveExtensionsDesc": "Keeps '<ele>', raw '<extensions>' (gpxtpx:hr, gpxtpx:cad, power, temp), and root xmlns:* declarations intact.",
+      "previewTitle": "Combined Route & Telemetry Preview",
+      "routeMapFigureCaption": "Color-coded preview of {count} GPX files from start (S) to finish (E)",
+      "routeMapAria": "SVG route preview of {count} combined GPX files covering {distance}",
+      "routeStartLabel": "Start",
+      "routeEndLabel": "Finish",
+      "metricDistance": "Total Distance",
+      "metricElevation": "Elevation Gain",
+      "metricPoints": "Total Trackpoints",
+      "metricDuration": "Elapsed Duration",
+      "durationTimeless": "Timeless route",
+      "detectedSensorsLabel": "Output telemetry",
+      "sensorHr": "HR",
+      "sensorPower": "Power",
+      "sensorCadence": "Cadence",
+      "sensorElevation": "Elevation",
+      "sensorTemp": "Temp",
+      "sensorCoordsOnly": "GPS coordinates only",
+      "trimmedSummary": "{count, plural, one {# overlapping point trimmed} other {# overlapping points trimmed}}",
+      "outputSegmentsSummary": "{count, plural, one {# '<trkseg>'} other {# '<trkseg>' blocks}} · GPX 1.1 UTF-8",
+      "downloadButton": "Download Combined .GPX File",
+      "addMoreButton": "Add 2+ .GPX Files to Combine",
+      "postExportPrompt": "Need .FIT format for Garmin?",
+      "postExportLinkLabel": "Convert via /gpx-to-fit",
+      "errors": {
+        "maxFiles": "You can combine up to {max} .GPX files at once. Remove a file before adding another.",
+        "fileTooLarge": "\"{fileName}\" exceeds the {maxMb} MB browser limit.",
+        "emptyFile": "\"{fileName}\" is empty.",
+        "invalidXml": "\"{fileName}\" is not a valid GPX XML file. Check that it starts with '<gpx>' and is not truncated.",
+        "noTrackpoints": "\"{fileName}\" contains no trackpoints ('<trkpt>') or route points ('<rtept>').",
+        "tooFewFiles": "Add at least two .GPX files before combining.",
+        "noPointsAfterMerge": "No trackpoints remained after trimming overlaps. Switch to Keep all trackpoints or reorder files.",
+        "parseFallback": "Could not parse \"{fileName}\".",
+        "sampleFallback": "Could not generate sample GPX files.",
+        "combineFallback": "Could not combine the selected GPX files."
+      },
+      "announcements": {
+        "replacedFiles": "Replaced sample files with {count, plural, one {# GPX file} other {# GPX files}}.",
+        "addedFiles": "Added {count, plural, one {# GPX file} other {# GPX files}}.",
+        "loadedSample": "Loaded 2 sample GPX ride segments with HR, power, cadence, and elevation, ready to combine.",
+        "movedSegment": "Moved {fileName} to position {position} of {total}.",
+        "sortedByTimestamp": "Sorted {count} GPX files chronologically by earliest timestamp.",
+        "removedFile": "Removed {fileName}.",
+        "clearedAll": "Cleared all GPX files.",
+        "downloadedFile": "Downloaded {fileName} ({points} trackpoints)."
       }
     }
   },

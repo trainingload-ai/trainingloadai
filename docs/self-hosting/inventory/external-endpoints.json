@@ -714,7 +714,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
-          "line": 145
+          "line": 146
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
@@ -722,7 +722,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 591
+          "line": 592
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -734,15 +734,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 579
+          "line": 586
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 597
+          "line": 604
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 615
+          "line": 642
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1161,7 +1161,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
-          "line": 144
+          "line": 145
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
@@ -1169,7 +1169,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 578
+          "line": 579
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -2896,6 +2896,20 @@
       ]
     },
     {
+      "host": "www.cluetrust.com",
+      "url": "http://www.cluetrust.com/XML/GPXDATA/1/0",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/gpx-combiner.ts",
+          "line": 175
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "www.coros.com",
       "url": "https://www.coros.com/privacy",
       "references": [
@@ -2916,6 +2930,46 @@
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/heartRate/components/TrimpInfo.tsx",
           "line": 89
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.garmin.com",
+      "url": "http://www.garmin.com/xmlschemas/GpxExtensions/v3",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/gpx-combiner.ts",
+          "line": 174
+        },
+        {
+          "file": "apps/docs/src/lib/gpx-combiner.ts",
+          "line": 177
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.garmin.com",
+      "url": "http://www.garmin.com/xmlschemas/TrackPointExtension/v1",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/gpx-combiner.ts",
+          "line": 173
+        },
+        {
+          "file": "apps/docs/src/lib/gpx-combiner.ts",
+          "line": 176
+        },
+        {
+          "file": "apps/docs/src/lib/gpx-combiner.ts",
+          "line": 1038
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3200,6 +3254,14 @@
       "url": "http://www.topografix.com/GPX/1/1",
       "references": [
         {
+          "file": "apps/docs/src/lib/gpx-combiner.ts",
+          "line": 170
+        },
+        {
+          "file": "apps/docs/src/lib/gpx-combiner.ts",
+          "line": 1038
+        },
+        {
           "file": "apps/server/src/routes/route-geometry.ts",
           "line": 15
         },
@@ -3212,6 +3274,24 @@
       "owners": [
         "apps",
         "scripts"
+      ]
+    },
+    {
+      "host": "www.topografix.com",
+      "url": "https://www.topografix.com/gpx/1/1/",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/combine-gpx-files/page.tsx",
+          "line": 156
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
+          "line": 622
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
       ]
     },
     {
@@ -3276,7 +3356,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
-          "line": 38
+          "line": 39
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/combine-gpx-files/page.tsx",
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
@@ -3981,6 +4065,20 @@
         {
           "file": "apps/server/src/maps/local-route-thumbnail.renderer.ts",
           "line": 144
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.w3.org",
+      "url": "http://www.w3.org/2001/XMLSchema-instance",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/gpx-combiner.ts",
+          "line": 171
         }
       ],
       "capability": "web-asset-or-tooling",

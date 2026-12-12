@@ -3760,7 +3760,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
-          "line": 38
+          "line": 39
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/combine-gpx-files/page.tsx",
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",

@@ -398,6 +398,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Combine two or more Garmin, Wahoo, Zwift, or COROS .FIT activity files into one continuous .FIT recording in the browser. Automatically sorts segments chronologically, recalculates cumulative distance and session totals, preserves or inserts boundary laps, and writes verified Header + File CRCs.",
   },
   {
+    title: "Combine GPX Files Online",
+    path: "/combine-gpx-files",
+    description:
+      "Merge two or more GPX 1.1 or GPX 1.0 tracks or timeless routes into one clean .GPX file locally in the browser with zero upload. Supports chronological sorting and manual route ordering, single vs. separate <trkseg> blocks, overlap trimming, verbatim heart rate/power/cadence/elevation extension preservation, and an interactive SVG route map preview.",
+  },
+  {
     title: "Free Online FIT File Repair Tool",
     path: "/fit-file-repair",
     description:

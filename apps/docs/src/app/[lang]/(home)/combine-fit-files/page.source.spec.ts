@@ -114,10 +114,8 @@ describe("/combine-fit-files SEO, i18n messages, schema, and link contract", () 
     expect(
       COMBINE_FIT_RELATED_ROUTES.some(([href]) => href === "/fit-file-repair"),
     ).toBe(true);
-
-    for (const deferred of ["/combine-gpx-files"]) {
-      expect(pageSource).not.toContain(deferred);
-      expect(serializedMessages).not.toContain(deferred);
-    }
+    expect(
+      COMBINE_FIT_RELATED_ROUTES.some(([href]) => href === "/combine-gpx-files"),
+    ).toBe(true);
   });
 });

@@ -8,6 +8,7 @@ import { ToolFaqItem, ToolFaqList } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
+  isEnglishOnlyIndexedPath,
   localePrefix,
   robotsForPublicPath,
 } from "@/lib/locale-url";
@@ -237,13 +238,16 @@ export default async function CombineFitFilesPage({
             <div className={styles.relatedGrid}>
               {COMBINE_FIT_RELATED_ROUTES.map(([href, labelKey]) => {
                 const label = relatedLabels[labelKey];
+                const resolvedHref = isEnglishOnlyIndexedPath(href)
+                  ? href
+                  : `${prefix}${href}`;
                 return (
                   <TrackedLink
                     key={href}
-                    href={`${prefix}${href}`}
+                    href={resolvedHref}
                     eventName="related_tool_clicked"
                     eventProperties={{
-                      href: `${prefix}${href}`,
+                      href: resolvedHref,
                       label,
                       location: "combine_fit_files_related",
                     }}

@@ -392,6 +392,20 @@ describe("sitemap", () => {
       ),
     ).toBe(false);
 
+    const combineGpxEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/combine-gpx-files",
+    );
+    expect(combineGpxEntry).toBeDefined();
+    expect(combineGpxEntry?.priority).toBe(0.8);
+    expect(combineGpxEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/combine-gpx-files",
+      "x-default": "https://www.trainingload.ai/combine-gpx-files",
+    });
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/combine-gpx-files")),
+    ).toBe(false);
+
     const fitRepairEntry = entries.find(
       (entry) => entry.url === "https://www.trainingload.ai/fit-file-repair",
     );

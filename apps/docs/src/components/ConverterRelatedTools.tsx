@@ -29,6 +29,7 @@ export function ConverterRelatedTools({
   const tTools = useTranslations("tools.page");
   const tViewer = useTranslations("fitFileViewer");
   const tCombineHub = useTranslations("combineFitFiles.hub");
+  const tCombineGpxHub = useTranslations("combineGpxFiles.hub");
   const tRepairHub = useTranslations("fitFileRepair.hub");
   const tCommon = useTranslations("commonLinks");
   const ui = (currentDirection ?? directions[0])?.ui;
@@ -109,6 +110,18 @@ export function ConverterRelatedTools({
               ? ui.relatedOtherTitle
               : tCombineHub("signal"),
             output: { label: outputLabel, value: tCombineHub("output") },
+          },
+          {
+            href: "/combine-gpx-files",
+            toolKey: "combineGpxFiles",
+            title: tCombineGpxHub("title"),
+            description: tCombineGpxHub("description"),
+            icon: GitMerge,
+            tone: "var(--success)",
+            signal: currentDirection
+              ? ui.relatedOtherTitle
+              : tCombineGpxHub("signal"),
+            output: { label: outputLabel, value: tCombineGpxHub("output") },
           },
           {
             href: "/fit-file-repair",
