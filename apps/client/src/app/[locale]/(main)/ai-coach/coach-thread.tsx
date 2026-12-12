@@ -184,7 +184,7 @@ function EmbeddedCoachEmptyState({
           aria-hidden="true"
           data-coach-starters-fade=""
           className={cn(
-            "pointer-events-none absolute inset-x-0 top-0 z-10 h-11 bg-gradient-to-b to-transparent transition-opacity duration-200 group-hover/starters:opacity-15",
+            "pointer-events-none absolute inset-x-0 -top-4 z-10 h-4 bg-gradient-to-b to-transparent transition-opacity duration-200 group-hover/starters:opacity-15",
             containerSurface === "sidebar"
               ? "from-background/85 via-background/35 tablet:from-sidebar/85 tablet:via-sidebar/35"
               : "from-background/85 via-background/35",

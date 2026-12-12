@@ -561,6 +561,19 @@ export function IntervalsIcuConnectionDialog({
           <AdaptiveDialogFooter
             className={cn(adaptiveDialogFooterActionsClassName, "flex-wrap")}
           >
+            <Button
+              type="button"
+              variant="outline"
+              size="dialog-action"
+              className={cn(
+                adaptiveDialogFooterActionButtonClassName,
+                "whitespace-normal text-center leading-tight",
+              )}
+              onClick={closeDialog}
+              disabled={busy}
+            >
+              {t("disconnectConfirmCancel")}
+            </Button>
             {viewingCurrentAuthMode ? (
               <>
                 {showSettingsAction ? (

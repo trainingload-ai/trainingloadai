@@ -18,7 +18,9 @@ import { useSearchParams } from "next/navigation";
 import {
   getCompetitionEvents,
   type CompetitionEvent,
+  type CompetitionImportance,
 } from "@/api/competition-events";
+import { competitionImportanceGrade } from "@/components/calendar/calendar-schedule-model";
 import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
@@ -32,6 +34,16 @@ const CompetitionEventDialog = dynamic(
     ),
   { ssr: false },
 );
+
+function importanceBadgeClassName(importance: CompetitionImportance) {
+  if (importance === "CRITICAL") {
+    return "bg-destructive-soft text-destructive";
+  }
+  if (importance === "HIGH") {
+    return "bg-warning-soft text-warning";
+  }
+  return "bg-muted text-muted-foreground";
+}
 
 function localTodayYmd() {
   const now = new Date();
@@ -237,7 +249,7 @@ function CompetitionsPageContent() {
                             setDialogOpen(true);
                           }}
                           className={cn(
-                            "block w-full rounded-surface bg-neutral-100 px-4 py-3 text-left transition-colors hover:bg-neutral-200/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/45 dark:hover:bg-muted/70",
+                            "flex w-full items-center justify-between gap-3 rounded-surface bg-neutral-100 px-4 py-3 text-left transition-colors hover:bg-neutral-200/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/45 dark:hover:bg-muted/70",
                             isHighlighted && "ring-2 ring-ring bg-muted/80 dark:bg-muted/70",
                           )}
                         >
@@ -255,7 +267,13 @@ function CompetitionsPageContent() {
                               <span className="rounded-badge bg-muted px-2 py-1 text-caption font-medium text-muted-foreground">
                                 {t(`status.${event.status}`)}
                               </span>
-                              <span className="rounded-badge bg-destructive-soft px-2 py-1 text-caption font-medium text-destructive">
+                              <span
+                                className={cn(
+                                  "rounded-badge px-2 py-1 text-caption font-medium",
+                                  importanceBadgeClassName(event.importance),
+                                )}
+                              >
+                                {competitionImportanceGrade(event.importance)}{" "}
                                 {t(`importance.${event.importance}.label`)}
                               </span>
                             </div>
@@ -273,6 +291,11 @@ function CompetitionsPageContent() {
                               ) : null}
                             </div>
                           </div>
+                          <HugeIcon
+                            icon={ArrowRight01Icon}
+                            aria-hidden="true"
+                            className="size-4 shrink-0 text-muted-foreground/70"
+                          />
                         </button>
                       );
                     })}

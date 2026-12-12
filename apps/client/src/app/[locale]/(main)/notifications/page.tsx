@@ -11,6 +11,9 @@ import {
 } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslations } from "next-intl";
+import { Notification01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -155,19 +158,37 @@ function DesktopNotificationsPage() {
 
       <div
         ref={parentRef}
-        className="min-h-0 w-full overflow-y-auto rounded-surface bg-surface"
-        style={{
-          height: "min(72dvh, calc(100dvh - 12rem))",
-          maxHeight: "72dvh",
-        }}
+        className={cn(
+          "min-h-0 w-full rounded-surface bg-surface",
+          flatItems.length > 0 && "overflow-y-auto",
+        )}
+        style={
+          flatItems.length > 0
+            ? {
+                height: "min(72dvh, calc(100dvh - 12rem))",
+                maxHeight: "72dvh",
+              }
+            : undefined
+        }
       >
         {isInitialLoading ? (
-          <div className="p-4 text-sm text-muted-foreground">
-            {labels.loading}
+          <div role="status" aria-label={labels.loading} className="space-y-2 p-4">
+            {Array.from({ length: 3 }, (_, index) => (
+              <Skeleton
+                key={index}
+                className="h-20 w-full rounded-control bg-foreground/10"
+                aria-hidden="true"
+              />
+            ))}
           </div>
         ) : flatItems.length === 0 ? (
-          <div className="p-4 text-sm text-muted-foreground">
-            {labels.empty}
+          <div className="flex min-h-[240px] flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+            <div className="flex size-10 items-center justify-center rounded-full bg-card text-muted-foreground shadow-card">
+              <HugeIcon icon={Notification01Icon} className="size-5" aria-hidden="true" />
+            </div>
+            <p className="text-sm font-medium text-muted-foreground">
+              {labels.empty}
+            </p>
           </div>
         ) : (
           <div

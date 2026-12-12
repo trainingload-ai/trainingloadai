@@ -5573,7 +5573,8 @@
       "coachPrompt": "Let's review today's coach advice and decide what I should do next.",
       "trainingWindowClosed": "It's too late to add a new workout for today",
       "workoutAlreadyExists": "Today's workout already exists",
-      "askTrainingloadAi": "Ask Trainingload AI"
+      "askTrainingloadAi": "Ask Trainingload AI",
+      "viewFullAdvice": "Read full advice"
     },
     "workoutMatching": {
       "title": "Check workout association",
@@ -6032,7 +6033,8 @@
       "enableSourceImport": "Enable source import",
       "checkSourceConnection": "Check source connection",
       "dataUnavailable": "Only the activity summary is available; detailed records could not be retrieved.",
-      "why": "Why?"
+      "why": "Why?",
+      "thirdPartySource": "Third-party source"
     },
     "logStrength": {
       "cardTitle": "Log Strength",
@@ -8242,7 +8244,10 @@
       "title": "Title",
       "startDate": "Start date",
       "endDate": "End date",
-      "description": "Description (optional)"
+      "description": "Description (optional)",
+      "titlePlaceholder": "Enter a title",
+      "competitionNamePlaceholder": "e.g. Autumn Half Marathon",
+      "descriptionPlaceholder": "Add target pace, notes, or reminders (optional)"
     },
     "validation": {
       "rangeTooLong": "Schedule markers can span up to 60 days."

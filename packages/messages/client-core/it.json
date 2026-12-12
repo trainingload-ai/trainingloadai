@@ -5159,7 +5159,8 @@
       "coachPrompt": "Rivediamo il consiglio del coach di oggi e decidiamo insieme cosa fare dopo.",
       "trainingWindowClosed": "È troppo tardi per aggiungere un nuovo allenamento oggi",
       "workoutAlreadyExists": "Oggi è già previsto un allenamento",
-      "askTrainingloadAi": "Chiedi a Trainingload AI"
+      "askTrainingloadAi": "Chiedi a Trainingload AI",
+      "viewFullAdvice": "Leggi il consiglio completo"
     },
     "workoutMatching": {
       "title": "Verifica associazione",
@@ -5618,7 +5619,8 @@
       "enableSourceImport": "Attiva importazione dalla fonte",
       "checkSourceConnection": "Controlla connessione alla fonte",
       "dataUnavailable": "È disponibile solo il riepilogo dell’attività; non è stato possibile recuperare i dati dettagliati.",
-      "why": "Perché?"
+      "why": "Perché?",
+      "thirdPartySource": "Fonte di terze parti"
     },
     "logStrength": {
       "cardTitle": "Registra forza",
@@ -7624,7 +7626,10 @@
       "title": "Titolo",
       "startDate": "Data di inizio",
       "endDate": "Data di fine",
-      "description": "Descrizione (facoltativa)"
+      "description": "Descrizione (facoltativa)",
+      "titlePlaceholder": "Inserisci un titolo",
+      "competitionNamePlaceholder": "es. Mezza maratona d’autunno",
+      "descriptionPlaceholder": "Aggiungi obiettivo, note o promemoria (opzionale)"
     },
     "validation": {
       "rangeTooLong": "I marcatori possono coprire al massimo 60 giorni."

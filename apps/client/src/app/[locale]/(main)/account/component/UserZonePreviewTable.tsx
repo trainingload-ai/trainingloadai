@@ -183,7 +183,10 @@ export function UserZonePreviewTable({ sport, model, zoneType }: Props) {
                       <TableCell className="py-2 text-right font-medium tabular-nums text-muted-foreground">
                         {zoneType === "PACE"
                           ? formatZonePaceRange(zone, sport)
-                          : formatNumericZoneRange(zone)}
+                          : formatNumericZoneRange(
+                              zone,
+                              index > 0 ? zones[index - 1] : undefined,
+                            )}
                       </TableCell>
                     </TableRow>
                   );

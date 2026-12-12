@@ -59,13 +59,29 @@ export function formatZonePaceRange(
 }
 
 /** Heart rate and power are absolute bpm / watts; zero is a valid bound. */
-export function formatNumericZoneRange(zone: { min?: number; max?: number }) {
-  const format = (value?: number) =>
+export function formatNumericZoneRange(
+  zone: { min?: number; max?: number },
+  previousZone?: { min?: number; max?: number },
+) {
+  const toInt = (value?: number) =>
     typeof value === "number" && Number.isFinite(value) && value >= 0
-      ? String(Math.round(value))
+      ? Math.round(value)
       : null;
-  const min = format(zone.min);
-  const max = format(zone.max);
+  let minInt = toInt(zone.min);
+  const maxInt = toInt(zone.max);
+  const prevMaxInt = toInt(previousZone?.max);
+  // Close 1-unit rounding gaps between adjacent integer zones (e.g. 174 -> 176 leaves 175 orphaned).
+  if (
+    minInt !== null &&
+    prevMaxInt !== null &&
+    minInt > prevMaxInt + 1 &&
+    minInt - prevMaxInt <= 2 &&
+    (maxInt === null || prevMaxInt + 1 <= maxInt)
+  ) {
+    minInt = prevMaxInt + 1;
+  }
+  const min = minInt !== null ? String(minInt) : null;
+  const max = maxInt !== null ? String(maxInt) : null;
   if (min !== null && max !== null) return `${min}–${max}`;
   if (min !== null) return `≥ ${min}`;
   if (max !== null) return `≤ ${max}`;

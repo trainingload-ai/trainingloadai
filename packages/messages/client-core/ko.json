@@ -5158,7 +5158,8 @@
       "coachPrompt": "오늘의 코치 조언을 검토하고 다음에 무엇을 할지 함께 판단해 주세요.",
       "trainingWindowClosed": "오늘은 새 훈련을 추가하기에 너무 늦었습니다",
       "workoutAlreadyExists": "오늘 훈련이 이미 등록되어 있습니다",
-      "askTrainingloadAi": "Trainingload AI에 물어보기"
+      "askTrainingloadAi": "Trainingload AI에 물어보기",
+      "viewFullAdvice": "전체 조언 보기"
     },
     "workoutMatching": {
       "title": "훈련 연결 확인",
@@ -5617,7 +5618,8 @@
       "enableSourceImport": "원본 가져오기 켜기",
       "checkSourceConnection": "원본 연결 확인",
       "dataUnavailable": "현재 활동 요약만 제공되며 상세 기록을 가져오지 못했습니다.",
-      "why": "왜 그런가요?"
+      "why": "왜 그런가요?",
+      "thirdPartySource": "외부 소스"
     },
     "logStrength": {
       "cardTitle": "근력 운동 기록",
@@ -7623,7 +7625,10 @@
       "title": "제목",
       "startDate": "시작일",
       "endDate": "종료일",
-      "description": "설명 (선택)"
+      "description": "설명 (선택)",
+      "titlePlaceholder": "제목을 입력하세요",
+      "competitionNamePlaceholder": "예: 가을 하프 마라톤",
+      "descriptionPlaceholder": "목표 기록이나 메모를 입력하세요 (선택)"
     },
     "validation": {
       "rangeTooLong": "일정 표시는 최대 60일까지 지원합니다."

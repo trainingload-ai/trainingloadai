@@ -13,8 +13,10 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
+import { queryKeys } from "@/lib/query-keys";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
@@ -114,6 +116,7 @@ export function ActivityDetailContent({
   presentation?: "page" | "embedded";
   showPlanned?: boolean;
 }) {
+  const queryClient = useQueryClient();
   const [pageSection, setPageSection] = useState<ActivityDetailSection>(
     initialSection ?? "overview",
   );
@@ -177,9 +180,47 @@ export function ActivityDetailContent({
   const hasSection = (section: ActivityDetailSection) => section === "map"
     ? detailPolicy.showMap
     : availableTabs.some((item) => item.value === section);
-  const visibleSections = embedded
+  const hasOverviewWeather = Boolean(
+    activity?.weather &&
+      (activity.weather.status === "AVAILABLE" ||
+        activity.weather.status === "PENDING"),
+  );
+  const activitySportCode =
+    activity?.subSportType ??
+    activity?.sportDefinitionCode ??
+    activity?.sportType;
+  const isStrengthActivity =
+    activitySportCode === "STRENGTH_TRAINING" ||
+    activitySportCode === "STRENGTH";
+  const hasCachedOverviewChartData = visibleDataCharts.some((chart) => {
+    const cached = queryClient.getQueryData<{ rows?: unknown[] }>(
+      queryKeys.activity.metricSeries(activityId, chart.metric),
+    );
+    return Array.isArray(cached?.rows) && cached.rows.length > 0;
+  });
+  const hasOverviewCharts =
+    isChartAvailabilityLoading ||
+    hasCachedOverviewChartData ||
+    availableDataCharts.some((chart) =>
+      visibleDataCharts.some((visible) => visible.id === chart.id),
+    );
+  const hasOverviewContent =
+    isSwimming ||
+    hasOverviewWeather ||
+    isStrengthActivity ||
+    hasOverviewCharts;
+  const rawVisibleSections = embedded
     ? sections.filter(({ value }) => hasSection(value))
     : sections;
+  const nonOverviewSections = rawVisibleSections.filter(
+    ({ value }) => value !== "overview",
+  );
+  const visibleSections =
+    !hasOverviewContent &&
+    preview?.section !== "overview" &&
+    nonOverviewSections.length > 0
+      ? nonOverviewSections
+      : rawVisibleSections;
   const resolvedActiveSection = visibleSections.some(
     (item) => item.value === activeSection,
   )

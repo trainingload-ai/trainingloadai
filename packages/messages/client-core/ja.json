@@ -5158,7 +5158,8 @@
       "coachPrompt": "今日のコーチ提案を確認し、次に何をするか一緒に判断してください。",
       "trainingWindowClosed": "今日は新しいトレーニングを追加する時間ではありません",
       "workoutAlreadyExists": "今日のトレーニングはすでに登録されています",
-      "askTrainingloadAi": "Trainingload AI に聞く"
+      "askTrainingloadAi": "Trainingload AI に聞く",
+      "viewFullAdvice": "アドバイス全文を見る"
     },
     "workoutMatching": {
       "title": "トレーニングの関連を確認",
@@ -5606,7 +5607,8 @@
       "enableSourceImport": "接続元のインポートを有効化",
       "checkSourceConnection": "接続元を確認",
       "dataUnavailable": "現在はアクティビティの概要のみ利用でき、詳細な記録は取得できていません。",
-      "why": "なぜ？"
+      "why": "なぜ？",
+      "thirdPartySource": "外部ソース"
     },
     "logStrength": {
       "cardTitle": "筋トレを記録",
@@ -7623,7 +7625,10 @@
       "title": "タイトル",
       "startDate": "開始日",
       "endDate": "終了日",
-      "description": "説明（任意）"
+      "description": "説明（任意）",
+      "titlePlaceholder": "タイトルを入力",
+      "competitionNamePlaceholder": "例：秋ハーフマラソン",
+      "descriptionPlaceholder": "目標タイムやメモを入力（任意）"
     },
     "validation": {
       "rangeTooLong": "予定のマークは最大60日までです。"

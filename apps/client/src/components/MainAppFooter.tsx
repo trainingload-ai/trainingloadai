@@ -12,7 +12,7 @@ export function MainAppFooter() {
   const desktopT = useTranslations("desktopChrome");
   const { isDesktopSelfHost } = useRuntimeEnvironment();
   return (
-    <footer className="hidden h-7 w-full shrink-0 items-center justify-center gap-2 bg-transparent px-4 py-1 text-center text-caption leading-none text-muted-foreground pc:flex">
+    <footer className="hidden h-7 w-full shrink-0 items-center justify-center gap-2 border-t border-divider bg-background/85 px-4 py-1 text-center text-caption leading-none text-muted-foreground pc:flex">
       <span className="min-w-0 truncate">
         {isDesktopSelfHost
           ? `${desktopT("appName")} · ${APP_VERSION}`

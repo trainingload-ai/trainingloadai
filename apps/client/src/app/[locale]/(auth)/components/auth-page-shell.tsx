@@ -37,7 +37,7 @@ export default function AuthPageShell({
                     {t("selfHost.instanceLabel")}
                   </p>
                 ) : null}
-                <h2 className="text-balance text-3xl font-semibold leading-[1.15] tracking-[-0.03em] text-foreground">
+                <h2 className="text-balance whitespace-pre-line text-3xl font-semibold leading-[1.15] tracking-[-0.03em] text-foreground">
                   {isSelfHost
                     ? t("selfHost.sideTitle")
                     : t("authShell.sideTitle")}

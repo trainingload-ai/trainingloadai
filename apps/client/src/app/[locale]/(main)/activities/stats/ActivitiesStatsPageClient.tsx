@@ -12,6 +12,10 @@ import {
   getV2ActivitiesFeed,
   type V2ActivitiesFeedQuery,
 } from "@/api/v2-activities";
+import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
+import { Link } from "@/i18n/navigation";
+import { useMobileNavigation } from "@/components/mobile-app/components/MobileNavigationProvider";
 import { Button } from "@/components/ui/button";
 import { DeferredMount } from "@/components/deferred-mount";
 import {
@@ -136,7 +140,7 @@ function YearHeatmapCard({
   );
 }
 
-function StatsControlSidebar({
+function YearSelect({
   year,
   years,
   onYearChange,
@@ -146,29 +150,24 @@ function StatsControlSidebar({
   onYearChange: (year: number) => void;
 }) {
   return (
-    <aside className="flex min-w-0 flex-col gap-3 @min-[860px]/main:sticky @min-[860px]/main:top-3">
-      <section>
-        <div className="grid grid-cols-3 gap-2 @min-[480px]/main:grid-cols-4 @min-[860px]/main:max-h-[calc(100dvh-96px)] @min-[860px]/main:grid-cols-1 @min-[860px]/main:overflow-y-auto @min-[860px]/main:pr-1">
-          {years.map((option) => (
-            <Button
-              key={option}
-              type="button"
-              variant="ghost"
-              size="touch-sm"
-              className={cn(
-                "justify-start rounded-control px-3 text-left font-medium tabular-nums",
-                option === year
-                  ? "bg-nav-active text-nav-active-foreground"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-              onClick={() => onYearChange(option)}
-            >
-              {option}
-            </Button>
-          ))}
-        </div>
-      </section>
-    </aside>
+    <Select
+      value={String(year)}
+      onValueChange={(value) => {
+        const parsed = Number(value);
+        if (Number.isFinite(parsed)) onYearChange(parsed);
+      }}
+    >
+      <SelectTrigger className="h-11 w-[96px] rounded-control bg-input-surface tabular-nums pc:h-9">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {years.map((option) => (
+          <SelectItem key={option} value={String(option)} className="tabular-nums">
+            {option}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -306,7 +305,9 @@ export function ActivitiesStatsPageClient() {
     }
   }, [searchParams, setActivitiesSportType]);
   const selectedSportType = activitiesFilters.selectedSportType;
+  const tActivities = useTranslations("activities");
   useSetPageTitle(t("title"));
+  useMobileNavigation({ title: t("title"), backHref: "/activities" });
 
   const currentYear = dayjs().year();
   const earliestActivityYearQuery = useQuery({
@@ -340,10 +341,26 @@ export function ActivitiesStatsPageClient() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <header className="hidden items-center justify-between gap-3 pc:flex">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button variant="ghost" size="icon-sm" asChild>
+            <Link href="/activities" aria-label={tActivities("activities")}>
+              <HugeIcon icon={ArrowLeft02Icon} className="size-4" aria-hidden="true" />
+            </Link>
+          </Button>
+          <h1 className="truncate text-lg font-semibold tracking-tight text-foreground">
+            {t("title")}
+          </h1>
+        </div>
+        {years.length > 0 ? (
+          <YearSelect year={effectiveYear} years={years} onYearChange={setYear} />
+        ) : null}
+      </header>
+
       <div
         data-testid="activities-stats-grid"
-        className="grid gap-4 @min-[860px]/main:grid-cols-[minmax(0,1fr)_160px] @min-[860px]/main:items-start"
+        className="flex min-w-0 flex-col gap-4"
       >
         <main className={cn("flex min-w-0 flex-col gap-4", sectionStackClassName)}>
           <YearHeatmapCard
@@ -355,6 +372,11 @@ export function ActivitiesStatsPageClient() {
 
           <section className="">
             <SectionHeading title={t("chartTitle")}>
+              {years.length > 0 ? (
+                <div className="pc:hidden">
+                  <YearSelect year={effectiveYear} years={years} onYearChange={setYear} />
+                </div>
+              ) : null}
               <MetricSelect
                 metricKey={metricKey}
                 onMetricChange={setMetricKey}
@@ -376,15 +398,9 @@ export function ActivitiesStatsPageClient() {
                 year={effectiveYear}
               />
             </DeferredMount>
-                      </div>
+            </div>
           </section>
         </main>
-
-        <StatsControlSidebar
-          year={effectiveYear}
-          years={years}
-          onYearChange={setYear}
-        />
       </div>
     </div>
   );

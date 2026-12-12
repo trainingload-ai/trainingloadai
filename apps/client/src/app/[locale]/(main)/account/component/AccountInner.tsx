@@ -88,11 +88,12 @@ export function AccountInner() {
                   value={name}
                   onChange={({ target }) => setName(target.value)}
                   placeholder={t("name.placeholder")}
+                  className="bg-card dark:bg-input-surface"
                 />
                 <Button
                   variant="outline"
                   onClick={handleNameUpdate}
-                  size={"sm"}
+                  size="control"
                   disabled={publicDemo.active || isUpdatingName || name === session.data?.user.name}
                   title={publicDemo.active ? demoText("readOnlyAction") : undefined}
                 >

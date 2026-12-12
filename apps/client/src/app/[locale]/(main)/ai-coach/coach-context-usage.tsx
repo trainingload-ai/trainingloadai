@@ -11,6 +11,11 @@ import {
   ContextContentFooter,
   ContextUsageBar,
 } from "@/components/ai-elements/context";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { CoachContextWindowData } from "@/lib/ai-coach-ui-parts";
 
 export function CoachContextUsage({
@@ -37,14 +42,21 @@ export function CoachContextUsage({
       usedTokens={context?.usedInputTokens ?? 0}
       maxTokens={context?.inputBudgetTokens ?? 0}
     >
-      <ContextTrigger
-        aria-label={percent ? t("ariaActive", { percent }) : t("ariaIdle")}
-        title={percent ? t("ariaActive", { percent }) : t("ariaIdle")}
-        data-coach-context-trigger
-        className={compact ? "size-8 p-0" : "h-6 px-1 text-caption"}
-      >
-        {compact ? false : percent ? t("trigger", { percent }) : t("titleIdle")}
-      </ContextTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <ContextTrigger
+            aria-label={percent ? t("ariaActive", { percent }) : t("ariaIdle")}
+            title={percent ? t("ariaActive", { percent }) : t("ariaIdle")}
+            data-coach-context-trigger
+            className={compact ? "size-8 p-0" : "h-6 px-1 text-caption"}
+          >
+            {compact ? false : percent ? t("trigger", { percent }) : t("titleIdle")}
+          </ContextTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={6}>
+          {percent ? t("ariaActive", { percent }) : t("ariaIdle")}
+        </TooltipContent>
+      </Tooltip>
       <ContextContent
         aria-labelledby={titleId}
         aria-describedby={descriptionId}

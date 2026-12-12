@@ -33,7 +33,7 @@ type Props = {
   readOnly?: boolean;
 };
 
-function normalizeSessionRpe(raw: number | null | undefined): number | null {
+export function normalizeSessionRpe(raw: number | null | undefined): number | null {
   if (raw == null || !Number.isFinite(raw)) return null;
   const n = Math.round(raw);
   if (n < 1 || n > 10) return null;

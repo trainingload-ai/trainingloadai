@@ -61,9 +61,25 @@ function connectionActionKey(mirror: V2ExternalActivityMirror) {
   return "mirror.checkSourceConnection";
 }
 
-function ProviderMark({ provider }: { provider: string }) {
+function formatUnknownProviderLabel(provider: string, fallback: string) {
+  const trimmed = provider.trim();
+  if (!trimmed || trimmed === "unknown" || /[_-]/.test(trimmed)) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+function ProviderMark({
+  provider,
+  unknownFallback,
+}: {
+  provider: string;
+  unknownFallback: string;
+}) {
   const knownProvider = isThirdPartyProviderBrand(provider);
-  const label = knownProvider ? thirdPartyProviderName(provider) : provider;
+  const label = knownProvider
+    ? thirdPartyProviderName(provider)
+    : formatUnknownProviderLabel(provider, unknownFallback);
   if (knownProvider) {
     return (
       <Tooltip>
@@ -113,11 +129,15 @@ export function ExternalActivityMirrorCard({
           timeStyle: "short",
         }).format(time)
       : t("common.unknownTime");
+  const unknownSourceFallback = t("mirror.thirdPartySource");
   const sourceFlow = (
     <div className="flex items-center gap-2">
       {mirror.discoveredVia !== mirror.originProvider && (
         <>
-          <ProviderMark provider={mirror.discoveredVia} />
+          <ProviderMark
+            provider={mirror.discoveredVia}
+            unknownFallback={unknownSourceFallback}
+          />
           <HugeIcon
             icon={ArrowRight02Icon}
             className="size-3 text-muted-foreground/70"
@@ -125,7 +145,10 @@ export function ExternalActivityMirrorCard({
           />
         </>
       )}
-      <ProviderMark provider={mirror.originProvider} />
+      <ProviderMark
+        provider={mirror.originProvider}
+        unknownFallback={unknownSourceFallback}
+      />
     </div>
   );
   return (
@@ -135,7 +158,10 @@ export function ExternalActivityMirrorCard({
       sportLabel={t("mirror.discoveredVia", {
         provider: isThirdPartyProviderBrand(mirror.discoveredVia)
           ? thirdPartyProviderName(mirror.discoveredVia)
-          : mirror.discoveredVia,
+          : formatUnknownProviderLabel(
+              mirror.discoveredVia,
+              unknownSourceFallback,
+            ),
       })}
       startLabel={timeLabel}
       note={t(reasonKey(mirror))}

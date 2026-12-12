@@ -20,7 +20,7 @@ export default async function AccountPage() {
   return (
     <MainScrollPageShell maxWidthClass="max-w-4xl">
       <AccountPageTitle title={t("title")} />
-      <div className={cn("flex min-w-0 flex-col [&_input]:bg-background [&_[data-slot='select-trigger']]:bg-background [&_.bg-secondary]:bg-background", sectionStackClassName)}>
+      <div className={cn("flex min-w-0 flex-col", sectionStackClassName)}>
         <AccountInner />
 
         <AccountDeploymentSettings />

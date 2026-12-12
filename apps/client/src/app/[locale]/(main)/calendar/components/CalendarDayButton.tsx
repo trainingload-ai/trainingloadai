@@ -7,6 +7,7 @@ import {
   Add01Icon,
   BandageIcon,
   Bicycle01Icon,
+  Cancel01Icon,
   Clock01Icon,
   Dumbbell01Icon,
   Moon02Icon,
@@ -25,6 +26,7 @@ import {
 import { getActivitySportVisual } from "@shared/activity-visual";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
@@ -292,6 +294,7 @@ function WorkoutPopoverCard({
   contextMenu?: (trigger: React.ReactElement) => React.ReactElement;
   inspector?: CalendarWorkoutInspectorConfig;
 }) {
+  const tShared = useTranslations("SharedUI");
   const [open, setOpen] = React.useState(false);
   const [editorOpen, setEditorOpen] = React.useState(false);
   const [expanded, setExpanded] = React.useState(false);
@@ -373,7 +376,12 @@ function WorkoutPopoverCard({
         onInteractOutside={onInteractOutside}
         onCloseAutoFocus={onCloseAutoFocus}
         onClick={(e) => e.stopPropagation()}
-        className="@container/workout-inspector group/workout-inspector flex h-[46rem] max-h-[min(76dvh,var(--radix-popover-content-available-height))] w-[min(380px,calc(100vw-2rem))] max-w-[min(calc(100vw-2rem),var(--radix-popover-content-available-width))] flex-col overflow-hidden rounded-popover bg-popover p-0 text-popover-foreground shadow-popover"
+        className={cn(
+          "@container/workout-inspector group/workout-inspector relative flex w-[min(380px,calc(100vw-2rem))] max-w-[min(calc(100vw-2rem),var(--radix-popover-content-available-width))] flex-col overflow-hidden rounded-popover bg-popover p-0 text-popover-foreground shadow-popover",
+          expanded
+            ? "h-[46rem] max-h-[min(80dvh,var(--radix-popover-content-available-height))]"
+            : "h-auto max-h-[min(620px,80dvh,var(--radix-popover-content-available-height))]",
+        )}
       >
         {readOnly && !inspector ? (
           <CalendarWorkoutPreviewDetails
@@ -381,55 +389,68 @@ function WorkoutPopoverCard({
             onClose={() => setOpen(false)}
           />
         ) : (
-          <CalendarWorkoutInspector
-            workout={workout}
-            activity={activity}
-            readOnly={inspector?.readOnly ?? readOnly}
-            canEditOverride={inspector?.canEdit}
-            canDeleteOverride={inspector?.canDelete}
-            onEditWorkout={
-              inspector?.onEdit
-                ? () => {
-                    const triggerEl = triggerRef.current;
-                    setOpen(false);
-                    inspector.onEdit?.(triggerEl);
-                  }
-                : undefined
-            }
-            onDeleteWorkout={inspector?.onDelete}
-            onMoveWorkout={
-              inspector?.onMove
-                ? () => {
-                    const triggerEl = triggerRef.current;
-                    setOpen(false);
-                    inspector.onMove?.(triggerEl);
-                  }
-                : onMove
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-compact"
+              className="absolute end-3 top-3 z-20 text-muted-foreground hover:text-foreground"
+              aria-label={tShared("close")}
+              onClick={() => setOpen(false)}
+            >
+              <HugeIcon icon={Cancel01Icon} aria-hidden className="size-4" />
+            </Button>
+            <CalendarWorkoutInspector
+              workout={workout}
+              activity={activity}
+              reserveCloseSpace
+              readOnly={inspector?.readOnly ?? readOnly}
+              canEditOverride={inspector?.canEdit}
+              canDeleteOverride={inspector?.canDelete}
+              onEditWorkout={
+                inspector?.onEdit
                   ? () => {
                       const triggerEl = triggerRef.current;
                       setOpen(false);
-                      onMove(workout, triggerEl);
+                      inspector.onEdit?.(triggerEl);
                     }
                   : undefined
-            }
-            onUndoWorkout={
-              inspector?.onUndo
-                ? () => {
-                    inspector.onUndo?.();
-                    setOpen(false);
-                  }
-                : undefined
-            }
-            undoLabel={inspector?.undoLabel}
-            undoDisabled={inspector?.undoDisabled}
-            onAskCoach={inspector?.onAskCoach}
-            onClose={() => setOpen(false)}
-            onDeleted={() => setOpen(false)}
-            onInlineEditorOpenChange={setExpanded}
-            onEditorOpenChange={(next) => {
-              setEditorOpen(next);
-            }}
-          />
+              }
+              onDeleteWorkout={inspector?.onDelete}
+              onMoveWorkout={
+                inspector?.onMove
+                  ? () => {
+                      const triggerEl = triggerRef.current;
+                      setOpen(false);
+                      inspector.onMove?.(triggerEl);
+                    }
+                  : onMove
+                    ? () => {
+                        const triggerEl = triggerRef.current;
+                        setOpen(false);
+                        onMove(workout, triggerEl);
+                      }
+                    : undefined
+              }
+              onUndoWorkout={
+                inspector?.onUndo
+                  ? () => {
+                      inspector.onUndo?.();
+                      setOpen(false);
+                    }
+                  : undefined
+              }
+              undoLabel={inspector?.undoLabel}
+              undoDisabled={inspector?.undoDisabled}
+              onAskCoach={inspector?.onAskCoach}
+              onClose={() => setOpen(false)}
+              onDeleted={() => setOpen(false)}
+              onInlineEditorOpenChange={setExpanded}
+              onEditorOpenChange={(next) => {
+                setEditorOpen(next);
+              }}
+            />
+          </div>
         )}
       </PopoverContent>
     </Popover>
@@ -975,45 +996,24 @@ export function CalendarDayButton({
                         className={cn(
                           "min-w-0 text-caption leading-5 tabular-nums text-muted-foreground @min-[100px]/calendar-card:pl-5",
                           cardDensity === "compact"
-                            ? "truncate"
+                            ? "flex items-center gap-x-2 overflow-hidden"
                             : "flex flex-wrap items-center gap-x-2 @max-[84px]/calendar-card:block @max-[84px]/calendar-card:truncate",
                         )}
                       >
                         {durText ? (
-                          <span className="font-medium text-foreground/85">
+                          <span className="shrink-0 font-medium text-foreground/85">
                             {durText}
                           </span>
                         ) : null}
                         {distText ? (
-                          <>
-                            {cardDensity === "compact" && durText ? (
-                              <span
-                                aria-hidden="true"
-                                className="@max-[84px]/calendar-card:hidden"
-                              >
-                                {" · "}
-                              </span>
-                            ) : null}
-                            <span className="@max-[84px]/calendar-card:hidden">
-                              {distText}
-                            </span>
-                          </>
+                          <span className="shrink-0 @max-[84px]/calendar-card:hidden">
+                            {distText}
+                          </span>
                         ) : null}
                         {loadText ? (
-                          <>
-                            {cardDensity === "compact" &&
-                            (durText || distText) ? (
-                              <span
-                                aria-hidden="true"
-                                className="@max-[84px]/calendar-card:hidden"
-                              >
-                                {" · "}
-                              </span>
-                            ) : null}
-                            <span className="@max-[84px]/calendar-card:hidden">
-                              {loadText}
-                            </span>
-                          </>
+                          <span className="min-w-0 truncate @max-[112px]/calendar-card:hidden">
+                            {loadText}
+                          </span>
                         ) : null}
                       </div>
                     ) : null}

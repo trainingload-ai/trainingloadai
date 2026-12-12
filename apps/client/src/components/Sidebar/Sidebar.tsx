@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import React from "react";
 import { Resizable } from "re-resizable";
 import { BubbleChatIcon, Settings01Icon } from "@hugeicons/core-free-icons";
@@ -266,20 +267,41 @@ function DesktopSidebar() {
         className="group/workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       >
         <TooltipProvider delayDuration={180}>
-          <div className="flex h-9 shrink-0 items-center px-2 pb-1">
-            <div
-              aria-hidden={collapsed || undefined}
-              className={cn(
-                "min-w-0 flex-1 overflow-hidden transition-opacity duration-250 motion-reduce:transition-none",
-                collapsed ? "opacity-0" : "delay-75",
-              )}
-            >
-              <div className="ms-2 w-[106px]">
-                <ThemeLogo width={106} height={20} />
-              </div>
+          {collapsed ? (
+            <div className="flex shrink-0 flex-col items-center gap-1 px-2 pb-1">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    href="/"
+                    aria-label="Trainingload.ai"
+                    className="grid size-8 place-items-center rounded-control transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                  >
+                    <Image
+                      src="/logo/trainingload-mark.svg"
+                      alt="Trainingload.ai"
+                      width={20}
+                      height={20}
+                      className="size-5"
+                      priority
+                    />
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="right" sideOffset={8}>
+                  Trainingload.ai
+                </TooltipContent>
+              </Tooltip>
+              <NotificationDrawer />
             </div>
-            <NotificationDrawer />
-          </div>
+          ) : (
+            <div className="flex h-9 shrink-0 items-center px-2 pb-1">
+              <div className="min-w-0 flex-1 overflow-hidden">
+                <div className="ms-2 w-[106px]">
+                  <ThemeLogo width={106} height={20} />
+                </div>
+              </div>
+              <NotificationDrawer />
+            </div>
+          )}
           <nav
             aria-label={t("navigationLabel")}
             className="grid shrink-0 gap-1 px-2 pb-1"

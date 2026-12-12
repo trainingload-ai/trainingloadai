@@ -104,11 +104,11 @@ export function activityContributionLevelClass(
 ) {
   if (variant === "showcase") {
     if (level === 1)
-      return "bg-[hsl(var(--emerald-200)/0.9)] dark:bg-[hsl(var(--emerald-900)/0.7)]";
+      return "bg-[hsl(var(--emerald-200)/0.9)] dark:bg-[hsl(var(--emerald-800)/0.85)]";
     if (level === 2)
-      return "bg-[hsl(var(--emerald-400)/0.85)] dark:bg-[hsl(var(--emerald-700)/0.8)]";
+      return "bg-[hsl(var(--emerald-400)/0.85)] dark:bg-[hsl(var(--emerald-600)/0.85)]";
     if (level === 3)
-      return "bg-[hsl(var(--emerald-600)/0.85)] dark:bg-[hsl(var(--emerald-500)/0.85)]";
+      return "bg-[hsl(var(--emerald-600)/0.85)] dark:bg-[hsl(var(--emerald-500)/0.9)]";
     if (level === 4)
       return "bg-[hsl(var(--emerald-800)/0.9)] dark:bg-[hsl(var(--emerald-300))]";
     return "bg-[hsl(var(--neutral-300)/0.75)] dark:bg-visual-heatmap-empty-dark";
@@ -151,66 +151,100 @@ function ShowcaseHeatmap({
   locale: string;
   t: (key: string, values?: Record<string, string | number | Date>) => string;
 }) {
+  const scrollRef = React.useRef<HTMLDivElement | null>(null);
+  const needsHorizontalScroll = !compact && weeks.length > 26;
+  const minGridWidth = needsHorizontalScroll
+    ? Math.max(weeks.length * 14, 720)
+    : undefined;
+
+  React.useEffect(() => {
+    if (!needsHorizontalScroll) return;
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    scroller.scrollLeft = scroller.scrollWidth;
+  }, [needsHorizontalScroll, weeks.length]);
+
+  const monthLabels = React.useMemo(() => {
+    const labels: string[] = [];
+    let lastLabelIndex = -4;
+    for (let i = 0; i < weeks.length; i++) {
+      const candidate = weekMonthLabel(weeks[i], locale);
+      if (candidate && i - lastLabelIndex >= 3) {
+        labels.push(candidate);
+        lastLabelIndex = i;
+      } else {
+        labels.push("");
+      }
+    }
+    return labels;
+  }, [locale, weeks]);
+
   return (
-    <div className="w-full">
+    <div
+      ref={scrollRef}
+      data-heatmap-scroller={needsHorizontalScroll ? "true" : undefined}
+      className={cn(
+        "w-full",
+        needsHorizontalScroll && "overflow-x-auto overscroll-x-contain pb-1",
+      )}
+    >
       <div
-        className={cn("grid w-full", compact ? "gap-1" : "gap-1")}
-        style={{
-          gridTemplateColumns: `repeat(${Math.max(weeks.length, 1)}, minmax(0, 1fr))`,
-        }}
+        className="w-full"
+        style={minGridWidth ? { minWidth: `${minGridWidth}px` } : undefined}
       >
-        {weeks.map((week, weekIndex) => (
-          <div
-            key={weekIndex}
-            className="grid grid-rows-7 gap-1"
-          >
-            {week.map((day) => {
-              const level = day.inRange ? getLevel(day.count) : 0;
-              return (
-                <div
-                  key={day.date}
-                  role="gridcell"
-                  aria-label={t("day", {
-                    date: day.date,
-                    count: day.inRange ? day.count : 0,
-                  })}
-                  title={t("day", {
-                    date: day.date,
-                    count: day.inRange ? day.count : 0,
-                  })}
-                  className={cn(
-                    "aspect-square w-full justify-self-center",
-                    compact
-                      ? "max-w-[10px] rounded-micro"
-                      : "max-w-[13px] rounded-xs",
-                    activityContributionLevelClass(level, "showcase"),
-                    !day.inRange && "opacity-30",
-                  )}
-                />
-              );
-            })}
-          </div>
-        ))}
-      </div>
-      {!compact ? (
         <div
-          className="mt-2 grid w-full text-mobile-caption pc:text-xs font-medium text-visual-heatmap-label"
+          className="grid w-full gap-1"
           style={{
             gridTemplateColumns: `repeat(${Math.max(weeks.length, 1)}, minmax(0, 1fr))`,
           }}
         >
-          {weeks.map((week, weekIndex) => {
-            const label = weekMonthLabel(week, locale);
-            return (
-              <div key={weekIndex} className="min-w-0">
+          {weeks.map((week, weekIndex) => (
+            <div key={weekIndex} className="grid grid-rows-7 gap-1">
+              {week.map((day) => {
+                const level = day.inRange ? getLevel(day.count) : 0;
+                return (
+                  <div
+                    key={day.date}
+                    role="gridcell"
+                    aria-label={t("day", {
+                      date: day.date,
+                      count: day.inRange ? day.count : 0,
+                    })}
+                    title={t("day", {
+                      date: day.date,
+                      count: day.inRange ? day.count : 0,
+                    })}
+                    className={cn(
+                      "aspect-square w-full justify-self-center",
+                      compact
+                        ? "max-w-[10px] rounded-micro"
+                        : "min-w-[10px] max-w-[13px] rounded-xs",
+                      activityContributionLevelClass(level, "showcase"),
+                      !day.inRange && "opacity-30",
+                    )}
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        {!compact ? (
+          <div
+            className="mt-2 grid w-full pr-4 text-mobile-caption font-medium text-visual-heatmap-label pc:text-xs"
+            style={{
+              gridTemplateColumns: `repeat(${Math.max(weeks.length, 1)}, minmax(0, 1fr))`,
+            }}
+          >
+            {monthLabels.map((label, weekIndex) => (
+              <div key={weekIndex} className="min-w-0 overflow-visible">
                 {label ? (
                   <span className="whitespace-nowrap">{label}</span>
                 ) : null}
               </div>
-            );
-          })}
-        </div>
-      ) : null}
+            ))}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -262,11 +262,13 @@ export function HomeWorkbenchWidgetPickerDialog({
   open,
   onOpenChange,
   column,
+  existingWidgets = [],
   onSelectWidget,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   column: HomeWorkbenchColumn;
+  existingWidgets?: readonly HomeWidgetItem[];
   onSelectWidget: (widget: Omit<HomeWidgetItem, "id">) => void;
 }) {
   const locale = useLocale();
@@ -276,6 +278,15 @@ export function HomeWorkbenchWidgetPickerDialog({
   const [dialogSportFilter, setDialogSportFilter] =
     useState<DialogSportFilter>("all");
   const tabRefs = useRef(new Map<DialogSportFilter, HTMLButtonElement>());
+  const existingKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const widget of existingWidgets) {
+      keys.add(
+        `${widget.type}:${widget.metricKey ?? ""}:${widget.sportType ?? "all"}`,
+      );
+    }
+    return keys;
+  }, [existingWidgets]);
 
   const availableCandidates = useMemo(
     () =>
@@ -395,7 +406,7 @@ export function HomeWorkbenchWidgetPickerDialog({
           </div>
         </Tabs>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain pr-1 pt-1">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain pb-4 pr-1 pt-1">
           {groupedCandidates.map(({ category, items }) => (
             <div key={category} className="space-y-2">
               <h3 className="text-xs font-semibold text-muted-foreground">
@@ -445,6 +456,8 @@ export function HomeWorkbenchWidgetPickerDialog({
                   const displayLabel = needsPrefix
                     ? `${sportPrefix}${baseLabel}`
                     : baseLabel;
+                  const candidateSignature = `${candidate.type}:${candidate.metricKey ?? ""}:${effectiveSport ?? "all"}`;
+                  const isAdded = existingKeys.has(candidateSignature);
                   return (
                     <button
                       key={`${candidate.type}:${candidate.metricKey}:${candidate.sportType ?? "all"}`}
@@ -461,13 +474,28 @@ export function HomeWorkbenchWidgetPickerDialog({
                         });
                         handleOpenChange(false);
                       }}
-                      className="flex min-h-10 items-center justify-between gap-2 rounded-control bg-surface px-3 py-2 text-left text-caption font-medium text-foreground transition-colors hover:bg-muted"
+                      className={
+                        isAdded
+                          ? "flex min-h-10 items-center justify-between gap-2 rounded-control bg-brand-soft/60 px-3 py-2 text-left text-caption font-medium text-foreground ring-1 ring-inset ring-brand/30 transition-colors hover:bg-brand-soft"
+                          : "flex min-h-10 items-center justify-between gap-2 rounded-control bg-surface px-3 py-2 text-left text-caption font-medium text-foreground transition-colors hover:bg-muted"
+                      }
                     >
                       <span className="truncate">{displayLabel}</span>
-                      <HugeIcon icon={Add01Icon}
-                        className="size-3.5 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
-                      />
+                      {isAdded ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 text-caption font-medium text-brand-text">
+                          <HugeIcon
+                            icon={Tick02Icon}
+                            className="size-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{zh ? "已添加" : "Added"}</span>
+                        </span>
+                      ) : (
+                        <HugeIcon icon={Add01Icon}
+                          className="size-3.5 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      )}
                     </button>
                   );
                 })}

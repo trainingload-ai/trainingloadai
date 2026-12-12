@@ -5159,7 +5159,8 @@
       "coachPrompt": "Examinons le conseil du coach aujourd’hui et décidons ensemble de la suite.",
       "trainingWindowClosed": "Il est trop tard pour ajouter un nouvel entraînement aujourd’hui",
       "workoutAlreadyExists": "Un entraînement est déjà prévu aujourd’hui",
-      "askTrainingloadAi": "Demander à Trainingload AI"
+      "askTrainingloadAi": "Demander à Trainingload AI",
+      "viewFullAdvice": "Voir le conseil complet"
     },
     "workoutMatching": {
       "title": "Vérifier l’association",
@@ -5618,7 +5619,8 @@
       "enableSourceImport": "Activer l’import de la source",
       "checkSourceConnection": "Vérifier la connexion source",
       "dataUnavailable": "Seul le résumé de l’activité est disponible ; les données détaillées n’ont pas pu être récupérées.",
-      "why": "Pourquoi ?"
+      "why": "Pourquoi ?",
+      "thirdPartySource": "Source tierce"
     },
     "logStrength": {
       "cardTitle": "Saisir une séance de force",
@@ -7624,7 +7626,10 @@
       "title": "Titre",
       "startDate": "Date de début",
       "endDate": "Date de fin",
-      "description": "Description (facultatif)"
+      "description": "Description (facultatif)",
+      "titlePlaceholder": "Saisir un titre",
+      "competitionNamePlaceholder": "ex. Semi-marathon d’automne",
+      "descriptionPlaceholder": "Ajouter un objectif, des notes ou un rappel (facultatif)"
     },
     "validation": {
       "rangeTooLong": "Les marqueurs sont limités à 60 jours."

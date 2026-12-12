@@ -64,6 +64,15 @@ describe("heart rate and power live previews", () => {
     expect(screen.queryByText("计算基准：储备心率")).not.toBeInTheDocument();
   });
 
+  it("closes 1-bpm rounding gaps between adjacent zones and avoids pure black Z5c dot", () => {
+    expect(
+      formatNumericZoneRange({ min: 176, max: 180 }, { min: 165, max: 174 }),
+    ).toBe("175–180");
+    expect(
+      formatNumericZoneRange({ min: 175, max: 180 }, { min: 165, max: 174 }),
+    ).toBe("175–180");
+  });
+
   it("switches heart rate model, range and basis immediately, preserving Z5a labels", () => {
     mock.useZoneModelPreviews.mockReturnValue({
       data: {

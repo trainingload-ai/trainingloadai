@@ -92,7 +92,7 @@ export function UserProfileSelectTileField<T extends string>({
                       value={option.value}
                       className={cn(
                         "rounded-control px-3 py-2 text-body transition-colors data-[selected=true]:bg-card/85 data-[selected=true]:text-foreground",
-                        selected && "bg-card font-medium text-foreground shadow-card",
+                        selected && "bg-card font-medium text-foreground shadow-card ring-1 ring-ring/50",
                       )}
                       onSelect={() => setDraft(option.value)}
                     >

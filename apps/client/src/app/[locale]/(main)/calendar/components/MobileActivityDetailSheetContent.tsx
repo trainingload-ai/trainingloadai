@@ -1,12 +1,11 @@
 "use client";
 
-import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { cn } from "@/lib/utils";
 
 import React, { Suspense } from "react";
 import dynamic from "next/dynamic";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loading03Icon, StarIcon } from "@hugeicons/core-free-icons";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -31,6 +30,7 @@ import { MobileActivityMapHero } from "./MobileActivityMapHero";
 import { getActivityDetailState } from "@shared/activity-detail";
 import { getThirdPartyProviderName } from "@deployment/provider-presentation";
 import { isThirdPartyProviderLogo } from "@/components/icons/third-party-provider-logo";
+import { normalizeSessionRpe } from "../../activities/[activityId]/components/ActivitySessionRpeControl";
 
 const ActivityDetailAnalysis = dynamic(
   () =>
@@ -46,7 +46,7 @@ const ActivityDetailAnalysis = dynamic(
     ),
   },
 );
-const RPE_STARS = [2, 4, 6, 8, 10] as const;
+const RPE_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 function StatCell({
   label,
   unit,
@@ -60,7 +60,8 @@ function StatCell({
   total: number;
   compact?: boolean;
 }) {
-  const separateUnit = Boolean(unit && unit.length > 6);
+  const resolvedUnit = value === "—" ? undefined : unit;
+  const separateUnit = Boolean(resolvedUnit && resolvedUnit.length >= 4);
   return (
     <div className="flex min-h-[72px] min-w-0 flex-col justify-center rounded-control bg-surface p-3">
       <div className="w-full truncate text-caption font-medium text-muted-foreground">
@@ -69,20 +70,22 @@ function StatCell({
       <div className="mt-1 flex min-w-0 items-baseline gap-1">
         <span
           className={cn(
-            "min-w-0 truncate font-semibold tabular-nums text-foreground",
-            compact ? "text-subheading" : "text-display",
+            "whitespace-nowrap font-semibold tabular-nums text-foreground",
+            compact ? "text-subheading" : "text-lg leading-tight",
           )}
         >
           {value}
         </span>
-        {unit && !separateUnit ? (
+        {resolvedUnit && !separateUnit ? (
           <span className="shrink-0 text-caption font-medium text-muted-foreground">
-            {unit}
+            {resolvedUnit}
           </span>
         ) : null}
       </div>
       {separateUnit ? (
-        <span className="text-caption text-muted-foreground">{unit}</span>
+        <span className="mt-1 text-caption leading-none text-muted-foreground">
+          {resolvedUnit}
+        </span>
       ) : null}
     </div>
   );
@@ -101,9 +104,7 @@ function MobileActivityRpeSection({ activity }: { activity: Activity }) {
   const t = useTranslations("ActivityDetail.sessionRpe");
   const queryClient = useQueryClient();
   const activityId = activity.hashId ?? "";
-  const currentRpe =
-    typeof activity.sessionRpe === "number" ? activity.sessionRpe : null;
-  const selectedStars = currentRpe === null ? 0 : Math.ceil(currentRpe / 2);
+  const currentRpe = normalizeSessionRpe(activity.sessionRpe);
   const mutation = useMutation({
     mutationFn: (sessionRpe: number | null) =>
       updateActivitySessionRpe(activityId, sessionRpe),
@@ -154,28 +155,33 @@ function MobileActivityRpeSection({ activity }: { activity: Activity }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-5 gap-1 rounded-control bg-surface px-2 py-2">
-        {RPE_STARS.map((value, index) => {
-          const selected = selectedStars > index;
+      <div
+        role="radiogroup"
+        aria-label={t("label")}
+        className="grid grid-cols-5 gap-2 rounded-control bg-surface p-2"
+      >
+        {RPE_VALUES.map((value) => {
+          const selected = currentRpe === value;
           return (
             <button
               key={value}
               type="button"
+              role="radio"
+              aria-checked={selected}
               disabled={mutation.isPending}
-              onClick={() => mutation.mutate(value)}
+              onClick={() => {
+                if (currentRpe === value) return;
+                mutation.mutate(value);
+              }}
               aria-label={`${t("label")} ${value}`}
-              className="grid min-h-9 place-items-center rounded-md transition-colors hover:bg-foreground/[0.06] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={cn(
+                "grid min-h-9 place-items-center rounded-md text-xs font-semibold tabular-nums transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                selected
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "bg-card text-foreground hover:bg-muted",
+              )}
             >
-              <HugeIcon icon={StarIcon}
-                className="size-5"
-                fill={selected ? tokenPalette["amber-500"] : "transparent"}
-                color={
-                  selected
-                    ? tokenPalette["amber-500"]
-                    : tokenPalette["zinc-400"]
-                }
-                aria-hidden="true"
-              />
+              {value}
             </button>
           );
         })}

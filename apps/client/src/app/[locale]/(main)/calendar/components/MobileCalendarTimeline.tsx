@@ -122,6 +122,11 @@ function visibleTags({
       ...workout,
       structureKind: workout.structureKind ?? workout.structure?.kind,
     });
+    const workoutTitle = workout.name?.trim();
+    const sportText =
+      sport === "strength"
+        ? translate("SportCatalog.sports.STRENGTH_TRAINING")
+        : sportLabel(translate, workout.sportType);
     tags.push({
       id: `workout-${workout.id}`,
       label: [
@@ -130,9 +135,7 @@ function visibleTags({
               translate(`CalendarMove.${key}`),
             )
           : null,
-        sport === "strength"
-          ? translate("SportCatalog.sports.STRENGTH_TRAINING")
-          : sportLabel(translate, workout.sportType),
+        workoutTitle || sportText,
         formatCompactDuration(translate, workout.summary.durationSeconds),
       ]
         .filter(Boolean)
@@ -323,34 +326,25 @@ export function MobileCalendarTimeline({
     () => formatYearMonth(displayMonth, locale),
     [displayMonth, locale],
   );
-  const uprightMonth = /^(zh|ja|ko)(-|$)/i.test(locale);
-
   return (
-    <section className="relative flex min-h-0 flex-1 overflow-hidden bg-background pc:hidden">
+    <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background pc:hidden">
       <div
         role="group"
         aria-label={displayMonthLabel}
-        className="pointer-events-none absolute inset-y-0 start-0 z-10 flex w-[34px] items-center justify-center border-e border-divider bg-surface"
+        className="flex shrink-0 items-center justify-between border-b border-divider bg-surface px-3 py-2"
       >
         <span
           aria-hidden="true"
-          className={cn(
-            "text-center text-sm font-semibold leading-6 text-palette-emerald-700 dark:text-palette-emerald-400",
-            uprightMonth
-              ? "whitespace-pre"
-              : "shrink-0 -rotate-90 whitespace-nowrap",
-          )}
+          className="text-xs font-semibold tracking-tight text-brand-text"
         >
-          {uprightMonth
-            ? Array.from(displayMonthLabel.replace(/\s/g, "")).join("\n")
-            : displayMonthLabel}
+          {displayMonthLabel}
         </span>
       </div>
       <div
         ref={scrollerRef}
         data-testid="calendar-agenda-scroll"
         onScroll={handleScroll}
-        className="min-h-0 min-w-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain ps-[34px]"
+        className="min-h-0 min-w-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain"
       >
         <div
           className="relative w-full"
@@ -417,17 +411,13 @@ export function MobileCalendarTimeline({
                 <span
                   className={cn(
                     "relative flex flex-col items-start justify-start border-b border-e border-divider px-3 py-3",
-                    isToday
-                      ? "bg-palette-sky-100/85 dark:bg-palette-sky-950/45"
-                      : "bg-secondary",
+                    isToday ? "bg-brand-soft" : "bg-secondary",
                   )}
                 >
                   <span
                     className={cn(
                       "text-caption font-semibold uppercase",
-                      isToday
-                        ? "text-palette-sky-700 dark:text-palette-sky-300"
-                        : "text-muted-foreground",
+                      isToday ? "text-brand-text" : "text-muted-foreground",
                     )}
                   >
                     {weekdayFormatter.format(date.toDate())}
@@ -437,7 +427,7 @@ export function MobileCalendarTimeline({
                   </span>
                   {isToday ? (
                     <span
-                      className="mt-2 h-0.5 w-5 bg-palette-sky-500 dark:bg-palette-sky-300"
+                      className="mt-2 h-0.5 w-5 rounded-full bg-brand"
                       aria-hidden="true"
                     />
                   ) : null}
@@ -445,9 +435,7 @@ export function MobileCalendarTimeline({
                 <span
                   className={cn(
                     "relative flex min-h-0 min-w-0 items-start gap-2 overflow-hidden border-b border-divider px-3 py-3",
-                    isToday
-                      ? "bg-palette-sky-50 dark:bg-palette-sky-950/20"
-                      : "bg-background",
+                    isToday ? "bg-brand-soft/45" : "bg-background",
                   )}
                 >
                   {rangeCompetitions.slice(0, 2).map((event, lane) => (

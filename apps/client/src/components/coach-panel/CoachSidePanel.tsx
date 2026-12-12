@@ -41,13 +41,33 @@ function clampCoachPanelWidth(width: number): number {
   return Math.min(effectiveMax, Math.max(COACH_PANEL_WIDTH_LIMITS.min, Math.round(width)));
 }
 
+function CoachSidePanelLoadingSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading"
+      className="flex flex-1 flex-col justify-between gap-4 p-4"
+    >
+      <div className="space-y-3 pt-4">
+        <div className="h-6 w-40 animate-pulse rounded-control bg-muted" />
+        <div className="h-4 w-56 animate-pulse rounded-control bg-muted/70" />
+        <div className="space-y-2 pt-4">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div
+              key={index}
+              className="h-9 w-full animate-pulse rounded-control bg-surface"
+            />
+          ))}
+        </div>
+      </div>
+      <div className="h-20 w-full animate-pulse rounded-card bg-surface" />
+    </div>
+  );
+}
+
 const CoachSidePanelRuntime = dynamic(() => import("./CoachSidePanelRuntime"), {
   ssr: false,
-  loading: () => (
-    <div className="flex flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
-      ...
-    </div>
-  ),
+  loading: () => <CoachSidePanelLoadingSkeleton />,
 });
 
 const CoachHistoryFullPage = dynamic(
@@ -58,8 +78,13 @@ const CoachHistoryFullPage = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
-        ...
+      <div role="status" aria-label="Loading" className="flex-1 space-y-2 p-4">
+        {Array.from({ length: 5 }, (_, index) => (
+          <div
+            key={index}
+            className="h-12 w-full animate-pulse rounded-control bg-surface"
+          />
+        ))}
       </div>
     ),
   },
@@ -279,7 +304,7 @@ export function CoachSidePanel() {
       aria-hidden={!visible}
       style={panelStyle}
       className={cn(
-        "fixed inset-0 z-50 overflow-hidden bg-background tablet:bg-sidebar",
+        "fixed inset-0 z-50 overflow-hidden bg-background tablet:border-l tablet:border-divider tablet:bg-sidebar",
         isResizing
           ? "transition-none"
           : "transition-[transform,width,opacity] duration-350 ease-in-out motion-reduce:transition-none",

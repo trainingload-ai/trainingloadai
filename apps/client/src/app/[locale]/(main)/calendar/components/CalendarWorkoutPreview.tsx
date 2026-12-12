@@ -268,7 +268,7 @@ export function CalendarWorkoutPreview({
           className={cn(
             "min-w-0 text-caption leading-5 tabular-nums text-muted-foreground",
             density === "compact"
-              ? "truncate"
+              ? "flex items-center gap-x-2 overflow-hidden"
               : "flex flex-wrap items-center gap-x-2 gap-y-1 @max-[84px]/calendar-card:block @max-[84px]/calendar-card:truncate",
           )}
           title={[durationLabel, distanceLabel, loadLabel]
@@ -276,39 +276,19 @@ export function CalendarWorkoutPreview({
             .join(" · ")}
         >
           {durationLabel ? (
-            <span className="font-medium text-foreground/85">
+            <span className="shrink-0 font-medium text-foreground/85">
               {durationLabel}
             </span>
           ) : null}
           {distanceLabel ? (
-            <>
-              {density === "compact" && durationLabel ? (
-                <span
-                  aria-hidden="true"
-                  className="@max-[84px]/calendar-card:hidden"
-                >
-                  {" · "}
-                </span>
-              ) : null}
-              <span className="@max-[84px]/calendar-card:hidden">
-                {distanceLabel}
-              </span>
-            </>
+            <span className="shrink-0 @max-[84px]/calendar-card:hidden">
+              {distanceLabel}
+            </span>
           ) : null}
           {loadLabel ? (
-            <>
-              {density === "compact" && (durationLabel || distanceLabel) ? (
-                <span
-                  aria-hidden="true"
-                  className="@max-[84px]/calendar-card:hidden"
-                >
-                  {" · "}
-                </span>
-              ) : null}
-              <span className="@max-[84px]/calendar-card:hidden">
-                {loadLabel}
-              </span>
-            </>
+            <span className="min-w-0 truncate @max-[112px]/calendar-card:hidden">
+              {loadLabel}
+            </span>
           ) : null}
         </div>
       ) : null}

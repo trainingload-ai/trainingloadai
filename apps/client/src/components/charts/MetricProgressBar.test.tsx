@@ -2,7 +2,7 @@ import React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { progressColorsByScheme } from "@trainingloadai/design-tokens/charts";
-import { MetricProgressBar } from "./MetricProgressBar";
+import { MetricProgressBar, resolveCssProgressColor } from "./MetricProgressBar";
 
 afterEach(() => {
   cleanup();
@@ -71,5 +71,18 @@ describe("MetricProgressBar", () => {
     expect(bar).toHaveAttribute("aria-valuenow", "0");
     expect(fill?.style.width).toBe("100%");
     expect(bar.contains(label)).toBe(true);
+  });
+
+  it("maps Scheme A hex tokens to theme-reactive CSS variables for SSR dark mode", () => {
+    expect(
+      resolveCssProgressColor(progressColorsByScheme.light.fitness.track),
+    ).toBe(
+      `var(--progress-fitness-track, ${progressColorsByScheme.light.fitness.track})`,
+    );
+    expect(
+      resolveCssProgressColor(progressColorsByScheme.dark.optimal.fill),
+    ).toBe(
+      `var(--progress-optimal-fill, ${progressColorsByScheme.dark.optimal.fill})`,
+    );
   });
 });

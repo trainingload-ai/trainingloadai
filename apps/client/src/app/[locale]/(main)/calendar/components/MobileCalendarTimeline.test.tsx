@@ -88,7 +88,7 @@ describe("MobileCalendarTimeline", () => {
     expect(rows[0].children[0]).toHaveClass("border-b", "border-e", "border-divider");
     expect(rows[0].children[1]).toHaveClass("border-b", "border-divider");
     expect(screen.getByRole("group", { name: "Jul 2026" })).toHaveClass(
-      "border-e",
+      "border-b",
       "border-divider",
     );
     expect(screen.getByRole("group", { name: "Jul 2026" })).toBeVisible();
@@ -383,7 +383,7 @@ describe("MobileCalendarTimeline", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("CalendarExperience.sportLabels.cycling · 45 min"),
+      screen.getByText("Easy ride · 45 min"),
     ).toBeInTheDocument();
   });
 

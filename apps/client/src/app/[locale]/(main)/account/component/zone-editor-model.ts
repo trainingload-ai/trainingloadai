@@ -23,7 +23,7 @@ export const DEFAULT_ZONE_COLORS = [
   tokenPalette["orange-500"],
   tokenPalette["red-500"],
   tokenPalette["purple-500"],
-  tokenPalette["black"],
+  tokenPalette["pink-500"],
 ];
 
 export function createDefaultZones(args?: {

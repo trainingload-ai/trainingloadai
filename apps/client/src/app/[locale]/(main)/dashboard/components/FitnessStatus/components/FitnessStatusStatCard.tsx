@@ -51,7 +51,14 @@ export function FitnessStatusStatCard({
               stat.key === "vo2Max" ? "text-metric" : "text-display",
             )}
           >
-            {stat.value}
+            {stat.value.startsWith("-") && stat.value.length > 1 ? (
+              <span className="inline-flex items-baseline">
+                <span className="-mr-px">-</span>
+                <span>{stat.value.slice(1)}</span>
+              </span>
+            ) : (
+              stat.value
+            )}
             {stat.unit && (
               <span className="ml-1 text-caption font-normal text-muted-foreground">
                 {stat.unit}

@@ -22,13 +22,17 @@ export function DeferredMount({
       const frame = requestAnimationFrame(() => setShouldMount(true));
       return () => cancelAnimationFrame(frame);
     }
+    const scrollRoot =
+      typeof document !== "undefined"
+        ? document.getElementById("main-content")
+        : null;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return;
         setShouldMount(true);
         observer.disconnect();
       },
-      { rootMargin },
+      { root: scrollRoot, rootMargin },
     );
     observer.observe(boundary);
     return () => observer.disconnect();

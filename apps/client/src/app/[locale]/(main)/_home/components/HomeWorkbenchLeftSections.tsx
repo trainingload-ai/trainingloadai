@@ -404,6 +404,10 @@ function SortableWorkbenchSection({
     );
   };
 
+  if (!isEditing && !section.lockedPreset && section.widgets.length === 0) {
+    return null;
+  }
+
   return (
     <section
       ref={setNodeRef}
@@ -938,6 +942,10 @@ export function HomeWorkbenchSections({
           if (!open) setAddDialogSectionId(null);
         }}
         column={column}
+        existingWidgets={[
+          ...workbench.config.leftSections.flatMap((s) => s.widgets),
+          ...workbench.config.rightSections.flatMap((s) => s.widgets),
+        ]}
         onSelectWidget={(widget) => {
           if (!addDialogSectionId) return;
           workbench.addWidgetToSection(column, addDialogSectionId, widget);

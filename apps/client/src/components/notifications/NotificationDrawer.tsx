@@ -91,7 +91,7 @@ function NotificationList(props: {
             {Array.from({ length: 3 }, (_, index) => (
               <Skeleton
                 key={index}
-                className="h-24 w-full"
+                className="h-24 w-full rounded-control bg-foreground/10"
                 aria-hidden="true"
               />
             ))}

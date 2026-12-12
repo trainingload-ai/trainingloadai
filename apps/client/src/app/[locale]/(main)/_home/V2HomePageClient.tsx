@@ -526,7 +526,9 @@ function LoadComparisonChart({
               <div
                 data-progress-track={progressColors.optimal.track}
                 className="h-2 w-full overflow-hidden rounded-full"
-                style={{ backgroundColor: progressColors.optimal.track }}
+                style={{
+                  backgroundColor: `var(--progress-optimal-track, ${progressColors.optimal.track})`,
+                }}
               >
                 <div
                   aria-label={t("load.weeklyTrainingLoad")}
@@ -538,7 +540,7 @@ function LoadComparisonChart({
                   role="progressbar"
                   style={{
                     width: `${loadProgress}%`,
-                    backgroundColor: progressColors.optimal.fill,
+                    backgroundColor: `var(--progress-optimal-fill, ${progressColors.optimal.fill})`,
                   }}
                 />
               </div>
@@ -599,7 +601,7 @@ function LoadComparisonChart({
                       className="w-full"
                       style={{
                         height: plannedHeight * completedRatio,
-                        backgroundColor: progressColors.optimal.fill,
+                        backgroundColor: `var(--progress-optimal-fill, ${progressColors.optimal.fill})`,
                       }}
                     />
                   </div>

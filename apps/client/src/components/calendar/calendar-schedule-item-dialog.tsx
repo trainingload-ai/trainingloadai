@@ -535,6 +535,11 @@ export function CalendarScheduleItemDialog({
                     )}
                     aria-describedby={error ? `${formId}-error` : undefined}
                     className="h-11 pc:h-9"
+                    placeholder={
+                      isCompetition
+                        ? t("fields.competitionNamePlaceholder")
+                        : t("fields.titlePlaceholder")
+                    }
                     value={title}
                     onChange={(change) => {
                       setTitle(change.target.value);
@@ -634,6 +639,8 @@ export function CalendarScheduleItemDialog({
                     name="schedule-description"
                     rows={3}
                     maxLength={4000}
+                    className="resize-none"
+                    placeholder={t("fields.descriptionPlaceholder")}
                     value={description}
                     onChange={(change) => {
                       setDescription(change.target.value);

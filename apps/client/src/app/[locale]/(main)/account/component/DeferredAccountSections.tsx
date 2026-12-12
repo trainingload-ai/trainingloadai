@@ -100,12 +100,5 @@ export function DeferredAccountDeleteSection() {
   const { canDeleteAccount, canSignOut } = useSelfHostSessionPolicy();
   if (!canDeleteAccount && !canSignOut) return null;
 
-  return (
-    <DeferredMount
-      rootMargin="480px 0px"
-      fallback={<AccountSectionSkeleton minHeight={160} />}
-    >
-      <AccountDeleteSection />
-    </DeferredMount>
-  );
+  return <AccountDeleteSection />;
 }

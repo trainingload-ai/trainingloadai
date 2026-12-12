@@ -502,8 +502,7 @@ export const CalendarWeekRow = React.memo(function CalendarWeekRow({
                   "text-muted-foreground",
                 )}
               >
-                {chip.label}
-                {chip.count}
+                {chip.label} {chip.count}
               </span>
             ))}
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowRight01Icon,
   BubbleChatIcon,
   Calendar03Icon,
   Loading03Icon,
@@ -320,6 +321,12 @@ export function HomeSuggestionCardStack({
             <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-5 text-muted-foreground pc:mt-2 pc:leading-6">
               {fullSummary}
             </p>
+            {fullSummary ? (
+              <div className="mt-2 hidden items-center justify-end gap-1 text-caption font-medium text-muted-foreground transition-colors group-hover:text-foreground pc:flex">
+                <span>{t("todaySuggestionActions.viewFullAdvice")}</span>
+                <HugeIcon icon={ArrowRight01Icon} className="size-3.5" aria-hidden="true" />
+              </div>
+            ) : null}
             {suggestion.weatherAttribution ? (
               <p className="mt-2 text-xs text-muted-foreground">
                 {suggestion.weatherAttribution.legalPageUrl ? (

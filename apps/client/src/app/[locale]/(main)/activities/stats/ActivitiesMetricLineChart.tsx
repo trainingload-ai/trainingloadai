@@ -11,6 +11,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getUnit } from "@/hooks/useFormatterBySettings";
 import { dayjs } from "@/lib/dayjs-tz";
 import { useStore } from "@/lib/store";
 import {
@@ -137,9 +138,17 @@ export function ActivitiesMetricLineChart({
     [data?.rows, granularity, locale, metricKey, systemUnit],
   );
 
+  const metricUnit =
+    metricKey === "duration" ? "" : getUnit(metricKey, systemUnit);
+
   return (
     <Card>
       <CardContent>
+        {metricUnit ? (
+          <div className="mb-1 flex items-center justify-end text-caption font-medium text-muted-foreground">
+            <span>{metricUnit}</span>
+          </div>
+        ) : null}
         {isLoading ? (
           <Skeleton className="h-[260px] w-full animate-none rounded-control bg-muted" />
         ) : (

@@ -5159,7 +5159,8 @@
       "coachPrompt": "Lass uns die heutige Coach-Empfehlung prüfen und gemeinsam den nächsten Schritt festlegen.",
       "trainingWindowClosed": "Für heute sollte kein neues Training mehr geplant werden",
       "workoutAlreadyExists": "Für heute ist bereits eine Trainingseinheit geplant",
-      "askTrainingloadAi": "Trainingload AI fragen"
+      "askTrainingloadAi": "Trainingload AI fragen",
+      "viewFullAdvice": "Vollständige Empfehlung"
     },
     "workoutMatching": {
       "title": "Training zuordnen",
@@ -5618,7 +5619,8 @@
       "enableSourceImport": "Quellimport aktivieren",
       "checkSourceConnection": "Quellverbindung prüfen",
       "dataUnavailable": "Nur die Aktivitätsübersicht ist verfügbar; detaillierte Aufzeichnungen konnten nicht abgerufen werden.",
-      "why": "Warum?"
+      "why": "Warum?",
+      "thirdPartySource": "Drittanbieter-Quelle"
     },
     "logStrength": {
       "cardTitle": "Krafttraining erfassen",
@@ -7624,7 +7626,10 @@
       "title": "Titel",
       "startDate": "Startdatum",
       "endDate": "Enddatum",
-      "description": "Beschreibung (optional)"
+      "description": "Beschreibung (optional)",
+      "titlePlaceholder": "Titel eingeben",
+      "competitionNamePlaceholder": "z. B. Herbst-Halbmarathon",
+      "descriptionPlaceholder": "Zielzeit, Notizen oder Hinweise hinzufügen (optional)"
     },
     "validation": {
       "rangeTooLong": "Kalendermarkierungen sind auf 60 Tage begrenzt."

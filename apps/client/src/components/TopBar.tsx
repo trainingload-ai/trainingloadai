@@ -404,7 +404,9 @@ function TopBarComponent({
                 </DropdownMenuTrigger>
                 {renderAccountMenuContent()}
               </DropdownMenu>
-            ) : isAuthRoute ? null : (
+            ) : isAuthRoute ? (
+              <div className="flex items-center gap-1">{preferences}</div>
+            ) : (
               <DeploymentUnauthenticatedAccountAction
                 href={unauthenticatedHref}
                 mobile

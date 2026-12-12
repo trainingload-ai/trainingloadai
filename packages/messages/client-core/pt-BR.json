@@ -5159,7 +5159,8 @@
       "coachPrompt": "Vamos revisar o conselho do treinador de hoje e decidir juntos o que fazer a seguir.",
       "trainingWindowClosed": "Já é tarde para adicionar um novo treino hoje",
       "workoutAlreadyExists": "Já existe um treino para hoje",
-      "askTrainingloadAi": "Perguntar ao Trainingload AI"
+      "askTrainingloadAi": "Perguntar ao Trainingload AI",
+      "viewFullAdvice": "Ver recomendação completa"
     },
     "workoutMatching": {
       "title": "Confirmar associação",
@@ -5618,7 +5619,8 @@
       "enableSourceImport": "Ativar importação da origem",
       "checkSourceConnection": "Verificar conexão de origem",
       "dataUnavailable": "Apenas o resumo da atividade está disponível; não foi possível obter os registros detalhados.",
-      "why": "Por quê?"
+      "why": "Por quê?",
+      "thirdPartySource": "Fonte de terceiros"
     },
     "logStrength": {
       "cardTitle": "Registrar força",
@@ -7624,7 +7626,10 @@
       "title": "Título",
       "startDate": "Data de início",
       "endDate": "Data de término",
-      "description": "Descrição (opcional)"
+      "description": "Descrição (opcional)",
+      "titlePlaceholder": "Digite um título",
+      "competitionNamePlaceholder": "ex. Meia Maratona de Outono",
+      "descriptionPlaceholder": "Adicione meta, observações ou lembretes (opcional)"
     },
     "validation": {
       "rangeTooLong": "Os marcadores podem abranger até 60 dias."

@@ -33,8 +33,17 @@ export function ZoneProgressBar({
     >
       <span
         aria-hidden="true"
-        className="absolute inset-0 opacity-10 dark:opacity-[0.16]"
-        style={{ backgroundColor: color }}
+        className={cn(
+          "absolute inset-0",
+          safePercent !== null && safePercent > 0
+            ? "opacity-10 dark:opacity-[0.16]"
+            : "bg-surface/80 dark:bg-surface",
+        )}
+        style={
+          safePercent !== null && safePercent > 0
+            ? { backgroundColor: color }
+            : undefined
+        }
       />
       {safePercent !== null ? (
         <div

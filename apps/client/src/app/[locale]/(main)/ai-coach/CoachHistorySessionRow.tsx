@@ -82,6 +82,7 @@ export function CoachHistorySessionRow({
             className="group/title flex h-full min-w-0 flex-1 cursor-pointer items-center rounded-control ps-2 pe-1 text-start text-body outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             aria-current={isActive ? "page" : undefined}
             aria-keyshortcuts={readOnly ? undefined : "Shift+F10"}
+            title={lineText}
             data-coach-history-title
             onClick={onSelect}
             onKeyDown={(event) => {
@@ -101,18 +102,14 @@ export function CoachHistorySessionRow({
           >
             <span
               ref={titleViewport}
-              className={cn(
-                "w-full overflow-hidden leading-5",
-                overflow > 0 &&
-                  "[mask-image:linear-gradient(to_right,black_calc(100%_-_6px),transparent)] motion-safe:group-hover/chat:[mask-image:linear-gradient(to_right,transparent,black_6px,black_calc(100%_-_6px),transparent)] motion-safe:group-focus-visible/title:[mask-image:linear-gradient(to_right,transparent,black_6px,black_calc(100%_-_6px),transparent)]",
-              )}
+              className="block min-w-0 flex-1 truncate leading-5"
             >
               <span
                 ref={titleText}
                 className={cn(
-                  "block w-max whitespace-nowrap",
+                  "block truncate",
                   overflow > 0 &&
-                    "motion-safe:transition-[translate] motion-safe:duration-200 motion-safe:ease-linear motion-safe:group-hover/chat:translate-x-(--coach-title-offset) motion-safe:group-hover/chat:duration-(--coach-title-duration) motion-safe:group-hover/chat:delay-500 motion-safe:group-focus-visible/title:translate-x-(--coach-title-offset) motion-safe:group-focus-visible/title:duration-(--coach-title-duration) motion-safe:group-focus-visible/title:delay-500",
+                    "motion-safe:group-hover/chat:w-max motion-safe:group-hover/chat:overflow-visible motion-safe:group-hover/chat:text-clip motion-safe:transition-[translate] motion-safe:duration-200 motion-safe:ease-linear motion-safe:group-hover/chat:translate-x-(--coach-title-offset) motion-safe:group-hover/chat:duration-(--coach-title-duration) motion-safe:group-hover/chat:delay-500",
                 )}
                 style={
                   {

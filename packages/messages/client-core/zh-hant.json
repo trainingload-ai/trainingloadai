@@ -5252,7 +5252,8 @@
       "coachPrompt": "請根據今天的教練建議，和我一起判斷接下來怎麼做。",
       "trainingWindowClosed": "今天已不再適合安排新的訓練",
       "workoutAlreadyExists": "今天已有計畫課次，無需重複加入",
-      "askTrainingloadAi": "問 Trainingload AI"
+      "askTrainingloadAi": "問 Trainingload AI",
+      "viewFullAdvice": "查看完整建議"
     },
     "workoutMatching": {
       "title": "確認訓練關聯",
@@ -5644,7 +5645,8 @@
       "enableSourceImport": "開啟來源匯入",
       "checkSourceConnection": "檢查來源連線",
       "dataUnavailable": "目前只有活動摘要，暫未取得詳細記錄。",
-      "why": "為什麼"
+      "why": "為什麼",
+      "thirdPartySource": "第三方來源"
     },
     "common": {
       "unknownTime": "未知時間",
@@ -7721,7 +7723,10 @@
       "title": "標題",
       "startDate": "開始日期",
       "endDate": "結束日期",
-      "description": "描述（選填）"
+      "description": "描述（選填）",
+      "titlePlaceholder": "輸入日程標題",
+      "competitionNamePlaceholder": "例如：秋季半程馬拉松",
+      "descriptionPlaceholder": "填寫目標成績、備賽備註或提醒（可選）"
     },
     "validation": {
       "rangeTooLong": "日程標記最多支援 60 天。"

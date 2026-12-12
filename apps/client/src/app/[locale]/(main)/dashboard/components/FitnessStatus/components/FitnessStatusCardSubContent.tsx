@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useLocale } from "next-intl";
 import { clamp, cn } from "@/lib/utils";
 import type { WeeklySummaryKey } from "@/api/charts";
 import type {
@@ -16,7 +17,10 @@ import {
   getSemanticDeltaTone,
 } from "@/lib/chart-data-utils";
 import { useChartPalette } from "@/hooks/useChartPalette";
-import { MetricProgressBar } from "@/components/charts/MetricProgressBar";
+import {
+  MetricProgressBar,
+  resolveCssProgressColor,
+} from "@/components/charts/MetricProgressBar";
 import type { FitnessStatCard } from "./SortableFitnessStatCard";
 import {
   AC_RATIO_DOMAIN,
@@ -80,7 +84,7 @@ function SegmentedTrack({
           style={{
             left: `${seg.left}%`,
             width: `${seg.width}%`,
-            backgroundColor: seg.color,
+            backgroundColor: resolveCssProgressColor(seg.color),
           }}
         />
       ))}
@@ -97,7 +101,7 @@ function SegmentedTrack({
           className="absolute left-0 top-0 h-4 rounded-micro transition-[width] duration-300"
           style={{
             width: `${safeFill}%`,
-            backgroundColor: fillColor,
+            backgroundColor: resolveCssProgressColor(fillColor),
           }}
         />
       ) : null}
@@ -133,6 +137,9 @@ export function FitnessStatusCardHeaderBadge({
   atlDelta7d?: number | null;
   ctlDelta7d?: number | null;
 }) {
+  const locale = useLocale();
+  const zh = locale.startsWith("zh");
+
   if (statKey === "vo2Max") {
     const vo2MaxValue = fitnessData?.vo2Max;
     if (vo2MaxValue == null || !Number.isFinite(vo2MaxValue)) return null;
@@ -179,7 +186,12 @@ export function FitnessStatusCardHeaderBadge({
         : delta > 5
           ? "warning"
           : "neutral";
-    return <StatusPill label={`7d ${formatSignedDelta(delta)}`} tone={tone} />;
+    return (
+      <StatusPill
+        label={`${zh ? "7天" : "7d"} ${formatSignedDelta(delta)}`}
+        tone={tone}
+      />
+    );
   }
 
   if (statKey === "tsb") {

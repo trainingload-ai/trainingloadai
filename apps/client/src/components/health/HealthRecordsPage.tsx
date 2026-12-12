@@ -9,6 +9,8 @@ import { isCalendarDate } from "@shared/plan-calendar";
 import { useHealthOverview, useHealthObservations } from "@/api/health-data";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
+import { HealthIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from "@/i18n/navigation";
@@ -166,6 +168,16 @@ export function HealthRecordsPage() {
       : provider.replaceAll("_", " "));
   const rowsClass =
     "grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-control px-2 py-3 transition-colors hover:bg-muted/60";
+  const allLoadedEmpty =
+    !daily.isPending &&
+    !daily.isError &&
+    quantityRows.length === 0 &&
+    (demo.active ||
+      (!observations.isPending &&
+        !observations.isError &&
+        blood.length === 0 &&
+        breathing.length === 0 &&
+        reports.length === 0));
   return (
     <main
       data-health-focus-date={targetEndDate ?? undefined}
@@ -202,6 +214,23 @@ export function HealthRecordsPage() {
           </TabsList>
         </Tabs>
       </header>
+      {allLoadedEmpty ? (
+        <section className="flex flex-col items-center justify-center rounded-surface bg-surface px-6 py-12 text-center">
+          <div className="flex size-11 items-center justify-center rounded-full bg-card text-muted-foreground shadow-card">
+            <HugeIcon icon={HealthIcon} className="size-5" aria-hidden="true" />
+          </div>
+          <h2 className="mt-3 text-sm font-semibold text-foreground">
+            {t("empty")}
+          </h2>
+          <p className="mt-1 max-w-md text-xs leading-5 text-muted-foreground">
+            {t("description")}
+          </p>
+          <Button size="sm" className="mt-4" asChild>
+            <Link href="/account#connections">{t("connections")}</Link>
+          </Button>
+        </section>
+      ) : (
+        <>
       <section ref={quantitiesSectionRef} className="flex flex-col">
         <SectionHeader title={t("quantities")} />
         <div className="flex flex-col gap-2">
@@ -442,9 +471,11 @@ export function HealthRecordsPage() {
       )}
       <footer>
         <Button variant="outline" size="sm" asChild>
-          <Link href="/account">{t("connections")}</Link>
+          <Link href="/account#connections">{t("connections")}</Link>
         </Button>
       </footer>
+        </>
+      )}
     </main>
   );
 }

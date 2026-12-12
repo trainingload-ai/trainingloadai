@@ -43,13 +43,20 @@ const Overview = React.memo(function Overview() {
   );
   const isCycling = activity.sportType === "CYCLING";
   const paceOrSpeedMetric = isCycling ? "speed" : "pace";
+  const primaryDuration =
+    activity.movingTime ?? activity.elapsedTime ?? activity.duration;
+  const elapsedDuration =
+    typeof activity.elapsedTime === "number" &&
+    Number.isFinite(activity.elapsedTime) &&
+    typeof activity.movingTime === "number" &&
+    Number.isFinite(activity.movingTime) &&
+    Math.abs(Math.round(activity.elapsedTime) - Math.round(activity.movingTime)) >= 1
+      ? formatValue(activity.elapsedTime, "duration", systemUnit)
+      : undefined;
   const durationMetric: SummaryMetric = {
     label: t("activities.duration"),
-    value: valueOrDash(
-      activity.movingTime ?? activity.elapsedTime ?? activity.duration,
-      "duration",
-      systemUnit,
-    ),
+    value: valueOrDash(primaryDuration, "duration", systemUnit),
+    unit: elapsedDuration ? `/ ${elapsedDuration}` : undefined,
   };
   const heartRateMetrics: SummaryMetric[] = [
     {
@@ -134,9 +141,13 @@ const Overview = React.memo(function Overview() {
         },
       ];
 
+  const normalizedMetrics = metrics.map((metric) =>
+    metric.value === EMPTY_METRIC_VALUE ? { ...metric, unit: undefined } : metric,
+  );
+
   return (
     <section>
-      <ActivitySummaryMetrics metrics={metrics} />
+      <ActivitySummaryMetrics metrics={normalizedMetrics} />
     </section>
   );
 });
