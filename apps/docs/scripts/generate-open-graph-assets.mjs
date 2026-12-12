@@ -513,6 +513,17 @@ const assets = {
     preview: "route",
     tabs: ["STRAVA", "GARMIN", "ROUTES"],
   },
+  "ironman-training-plan": {
+    kicker: "24-WEEK 140.6 PLAN",
+    title: ["Ironman Training", "Plan & CTL"],
+    description: "24-week schedule, 8–20h tiers, brick workouts & taper",
+    screenTitle: "Finisher · 12–16 hrs/wk · 24 Weeks",
+    metric: "80–95",
+    unit: "PEAK CTL",
+    detail: "Base W1–8 · Build W9–16 · Peak W17–22 · Taper W23–24",
+    preview: "zones",
+    tabs: ["8–12H", "12–16H", "16–20H"],
+  },
 };
 
 const escapeXml = (value) =>

@@ -405,5 +405,21 @@ describe("sitemap", () => {
     expect(
       entries.some((entry) => entry.url.endsWith("/zh/combine-gpx-files")),
     ).toBe(false);
+
+    const ironmanEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/ironman-training-plan",
+    );
+    expect(ironmanEntry).toBeDefined();
+    expect(ironmanEntry?.priority).toBe(0.88);
+    expect(ironmanEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/ironman-training-plan",
+      "x-default": "https://www.trainingload.ai/ironman-training-plan",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/ironman-training-plan"),
+      ),
+    ).toBe(false);
   });
 });
