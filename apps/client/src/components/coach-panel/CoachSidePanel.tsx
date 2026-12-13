@@ -19,7 +19,7 @@ import {
   Maximize02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -43,10 +43,11 @@ function clampCoachPanelWidth(width: number): number {
 }
 
 function CoachSidePanelLoadingSkeleton() {
+  const t = useTranslations("AiCoachPage.sidePanel");
   return (
     <div
       role="status"
-      aria-label="Loading"
+      aria-label={t("loading")}
       className="flex flex-1 flex-col justify-between gap-4 p-4"
     >
       <div className="space-y-3 pt-4">
@@ -71,6 +72,20 @@ const CoachSidePanelRuntime = dynamic(() => import("./CoachSidePanelRuntime"), {
   loading: () => <CoachSidePanelLoadingSkeleton />,
 });
 
+function CoachHistoryLoadingSkeleton() {
+  const t = useTranslations("AiCoachPage.sidePanel");
+  return (
+    <div role="status" aria-label={t("loading")} className="flex-1 space-y-2 p-4">
+      {Array.from({ length: 5 }, (_, index) => (
+        <div
+          key={index}
+          className="h-12 w-full animate-pulse rounded-control bg-surface"
+        />
+      ))}
+    </div>
+  );
+}
+
 const CoachHistoryFullPage = dynamic(
   () =>
     import("@/app/[locale]/(main)/ai-coach/coach-history-full-page").then(
@@ -78,16 +93,7 @@ const CoachHistoryFullPage = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (
-      <div role="status" aria-label="Loading" className="flex-1 space-y-2 p-4">
-        {Array.from({ length: 5 }, (_, index) => (
-          <div
-            key={index}
-            className="h-12 w-full animate-pulse rounded-control bg-surface"
-          />
-        ))}
-      </div>
-    ),
+    loading: () => <CoachHistoryLoadingSkeleton />,
   },
 );
 
@@ -97,17 +103,10 @@ export function CoachSidePanelToggleButton({
   className?: string;
 }) {
   const panel = useCoachPanel();
-  const locale = useLocale();
+  const tTopBar = useTranslations("topBar");
   if (!panel || panel.isStandaloneCoachRoute) return null;
 
-  const zh = locale.startsWith("zh");
-  const label = panel.visible
-    ? zh
-      ? "关闭 Trainingload AI"
-      : "Close Trainingload AI"
-    : zh
-      ? "问 Trainingload AI"
-      : "Ask Trainingload AI";
+  const label = panel.visible ? tTopBar("closeCoach") : tTopBar("askCoach");
 
   return (
     <Button
@@ -139,7 +138,12 @@ export function CoachSidePanelToggleButton({
 type CoachSidePanelErrorBoundaryProps = {
   children: ReactNode;
   resetKey: string;
-  zh: boolean;
+  labels: {
+    errorTitle: string;
+    errorDescription: string;
+    retry: string;
+    close: string;
+  };
   onError?: (error: Error) => void;
   onClose: () => void;
 };
@@ -175,25 +179,21 @@ class CoachSidePanelErrorBoundary extends Component<
 
   render() {
     if (this.state.hasError) {
-      const { zh, onClose } = this.props;
+      const { labels, onClose } = this.props;
       return (
         <div
           role="alert"
           className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center"
         >
           <p className="text-sm font-medium text-foreground">
-            {zh
-              ? "Trainingload AI 暂时出现异常"
-              : "Trainingload AI ran into a problem"}
+            {labels.errorTitle}
           </p>
           <p className="text-caption leading-5 text-muted-foreground">
-            {zh
-              ? "当前页面不受影响，你可以重试打开侧栏或先关闭。"
-              : "Your current page is unaffected. You can retry loading the assistant or close the panel."}
+            {labels.errorDescription}
           </p>
           <div className="mt-1 flex items-center gap-2">
             <Button type="button" size="sm" onClick={this.handleReset}>
-              {zh ? "重试" : "Retry"}
+              {labels.retry}
             </Button>
             <Button
               type="button"
@@ -201,7 +201,7 @@ class CoachSidePanelErrorBoundary extends Component<
               variant="ghost"
               onClick={onClose}
             >
-              {zh ? "关闭" : "Close"}
+              {labels.close}
             </Button>
           </div>
         </div>
@@ -213,7 +213,7 @@ class CoachSidePanelErrorBoundary extends Component<
 
 export function CoachSidePanel() {
   const panel = useCoachPanel();
-  const locale = useLocale();
+  const t = useTranslations("AiCoachPage.sidePanel");
   const router = useRouter();
   const [hasOpened, setHasOpened] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -293,7 +293,6 @@ export function CoachSidePanel() {
 
   if (!panel || panel.isStandaloneCoachRoute) return null;
 
-  const zh = locale.startsWith("zh");
   const panelStyle = {
     "--coach-panel-width": `${panelWidth}px`,
   } as CSSProperties;
@@ -318,7 +317,7 @@ export function CoachSidePanel() {
       {visible ? (
         <div
           role="separator"
-          aria-label={zh ? "调整 Trainingload AI 侧栏宽度" : "Resize Trainingload AI panel"}
+          aria-label={t("resizeLabel")}
           aria-orientation="vertical"
           aria-valuemin={COACH_PANEL_WIDTH_LIMITS.min}
           aria-valuemax={COACH_PANEL_WIDTH_LIMITS.max}
@@ -363,15 +362,15 @@ export function CoachSidePanel() {
                 type="button"
                 variant="ghost"
                 size="icon-compact"
-                title={zh ? "返回对话" : "Back to chat"}
-                aria-label={zh ? "返回对话" : "Back to chat"}
+                title={t("backToChat")}
+                aria-label={t("backToChat")}
                 onClick={() => setHistoryOpen(false)}
               >
                 <HugeIcon icon={ArrowLeft02Icon} className="size-4" aria-hidden="true" />
               </Button>
             ) : null}
             <span className="truncate text-caption font-semibold tracking-tight text-foreground">
-              {historyOpen ? (zh ? "历史会话" : "Chat history") : "Trainingload AI"}
+              {historyOpen ? t("historyTitle") : "Trainingload AI"}
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -380,8 +379,8 @@ export function CoachSidePanel() {
               variant="ghost"
               size="icon-compact"
               className={cn(historyOpen && "bg-muted text-foreground")}
-              title={zh ? "历史对话" : "Chat history"}
-              aria-label={zh ? "历史对话" : "Chat history"}
+              title={t("historyButton")}
+              aria-label={t("historyButton")}
               aria-pressed={historyOpen}
               onClick={() => setHistoryOpen((prev) => !prev)}
             >
@@ -391,8 +390,8 @@ export function CoachSidePanel() {
               type="button"
               variant="ghost"
               size="icon-compact"
-              title={zh ? "新对话" : "New chat"}
-              aria-label={zh ? "新对话" : "New chat"}
+              title={t("newChat")}
+              aria-label={t("newChat")}
               onClick={() => {
                 setHistoryOpen(false);
                 panel.openNewChat();
@@ -404,8 +403,8 @@ export function CoachSidePanel() {
               type="button"
               variant="ghost"
               size="icon-compact"
-              title={zh ? "放大到完整页面" : "Open full page"}
-              aria-label={zh ? "放大到完整页面" : "Open full page"}
+              title={t("openFullPage")}
+              aria-label={t("openFullPage")}
               onClick={() => {
                 const target = historyOpen
                   ? "/ai-coach?view=history"
@@ -426,8 +425,8 @@ export function CoachSidePanel() {
               type="button"
               variant="ghost"
               size="icon-compact"
-              title={zh ? "关闭" : "Close"}
-              aria-label={zh ? "关闭" : "Close"}
+              title={t("close")}
+              aria-label={t("close")}
               onClick={() => panel.setOpen(false)}
             >
               <HugeIcon icon={Cancel01Icon} className="size-4" aria-hidden="true" />
@@ -437,7 +436,12 @@ export function CoachSidePanel() {
         {hasOpened ? (
           <CoachSidePanelErrorBoundary
             resetKey={`${visible}:${panel.sid}:${historyOpen}`}
-            zh={zh}
+            labels={{
+              errorTitle: t("errorTitle"),
+              errorDescription: t("errorDescription"),
+              retry: t("retry"),
+              close: t("close"),
+            }}
             onError={() => panel.clearEntry?.()}
             onClose={() => panel.setOpen(false)}
           >

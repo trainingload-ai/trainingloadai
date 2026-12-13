@@ -11,6 +11,8 @@ import { NextIntlClientProvider } from "next-intl";
 import type { UseChatHelpers } from "@ai-sdk/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../../packages/messages/client-core/zh.json";
+import jaMessages from "../../../../../packages/messages/client-core/ja.json";
+import zhHantMessages from "../../../../../packages/messages/client-core/zh-hant.json";
 import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
 import {
   CoachRuntimeEntryStarter,
@@ -105,9 +107,11 @@ vi.mock("@/api/settings", () => ({
 }));
 
 vi.mock("@/lib/store", () => ({
-  useStore: () => ({
-    loadSettings: mockLoadSettings,
-  }),
+  getCalendarPreferenceRevision: () => 0,
+  useStore: (selector?: (state: { loadSettings: typeof mockLoadSettings }) => unknown) => {
+    const state = { loadSettings: mockLoadSettings };
+    return typeof selector === "function" ? selector(state) : state;
+  },
 }));
 
 vi.mock("@/components/layout/MainAppShell", () => ({
@@ -436,5 +440,70 @@ describe("Item 126 coach side panel resilience", () => {
       expect(mockUpdatePreferredLocale).toHaveBeenCalledTimes(3);
     });
     expect(consoleErrorSpy).toHaveBeenCalled();
+  });
+
+  it("renders CoachSidePanel and toggle button from message catalogs in ja and zh-hant (Standards:S13)", async () => {
+    const { unmount } = render(
+      <NextIntlClientProvider locale="ja" messages={jaMessages}>
+        <CoachPanelProvider>
+          <CoachSidePanelToggleButton />
+          <CoachSidePanel />
+        </CoachPanelProvider>
+      </NextIntlClientProvider>,
+    );
+
+    const jaOpenBtn = screen.getByRole("button", {
+      name: jaMessages.topBar.askCoach,
+    });
+    fireEvent.click(jaOpenBtn);
+
+    expect(
+      await screen.findByRole("button", {
+        name: jaMessages.AiCoachPage.sidePanel.newChat,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: jaMessages.AiCoachPage.sidePanel.openFullPage,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: jaMessages.AiCoachPage.sidePanel.close,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("separator", {
+        name: jaMessages.AiCoachPage.sidePanel.resizeLabel,
+      }),
+    ).toBeInTheDocument();
+
+    unmount();
+    resetCoachPanelStoreForTests();
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+
+    render(
+      <NextIntlClientProvider locale="zh-hant" messages={zhHantMessages}>
+        <CoachPanelProvider>
+          <CoachSidePanelToggleButton />
+          <CoachSidePanel />
+        </CoachPanelProvider>
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: zhHantMessages.topBar.askCoach }),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: zhHantMessages.AiCoachPage.sidePanel.newChat,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: zhHantMessages.AiCoachPage.sidePanel.openFullPage,
+      }),
+    ).toBeInTheDocument();
   });
 });

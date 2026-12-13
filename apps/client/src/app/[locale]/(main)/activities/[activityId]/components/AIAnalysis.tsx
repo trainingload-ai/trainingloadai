@@ -118,35 +118,8 @@ const AIAnalysis = ({ readOnly = false }: { readOnly?: boolean }) => {
     reviewSettled &&
     !reviewQuery.isError;
   const workerFailed = review?.found === true && review.status === "DEAD";
-  const workerSkipped = review?.found === true && review.status === "SKIPPED";
-  useEffect(() => {
-    if (
-      !readOnly &&
-      streamEligible &&
-      !hasStoredMarkdown &&
-      !workerPending &&
-      !workerFailed &&
-      !workerSkipped
-    ) {
-      setStreamAttempt((previous) =>
-        previous !== null &&
-        previous.activityId === activityId &&
-        previous.lang === lang
-          ? previous
-          : { activityId, lang, restartKey: 0 },
-      );
-    }
-  }, [
-    readOnly,
-    streamEligible,
-    hasStoredMarkdown,
-    workerPending,
-    workerFailed,
-    workerSkipped,
-    activityId,
-    lang,
-  ]);
-  // Once started, keep this request alive while canonical status changes to RUNNING.
+  // Manual-only trigger: never auto-start analysis when review is missing,
+  // skipped, dead, or found=false; only explicit clicks activate the stream.
   const streamEnabled =
     !readOnly &&
     Boolean(activityId) &&
@@ -298,7 +271,7 @@ const AIAnalysis = ({ readOnly = false }: { readOnly?: boolean }) => {
                 <span>{t("expand")} ›</span>
               </div>
             </button>
-          ) : !loadingCombined && (readOnly || (workerSkipped && !streamEnabled)) ? (
+          ) : !loadingCombined ? (
             <div className="flex items-center gap-3">
               <p className="text-mobile-caption text-muted-foreground pc:text-xs">
                 {t("emptyHint")}

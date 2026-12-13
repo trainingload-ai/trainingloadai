@@ -8497,9 +8497,9 @@
         "items": [
           "Everything in Free",
           "{credits} subscription credits added each month",
-          "AI Coach reviews: daily, weekly, and monthly",
+          "AI Coach conversations with read-only access to past reviews",
           "AI Coach guidance with dynamic adjustment suggestions",
-          "AI Coach activity analysis",
+          "On-demand AI activity insights",
           "Deeper fitness and zone insights"
         ]
       },
@@ -8639,7 +8639,7 @@
           "pro": "y"
         },
         {
-          "label": "Automatic AI reviews",
+          "label": "Read-only access to past reviews",
           "free": "n",
           "plus": "y",
           "pro": "y"
@@ -8676,7 +8676,7 @@
         }
       ]
     },
-    "creditNote": "Credits are based on actual input, cached input, and output. Standard is 1× and Deep is 3×. Automatic daily, weekly, monthly, and post-import reviews are covered by Trainingload.ai.",
+    "creditNote": "Credits are based on actual input, cached input, and output. Standard is 1× and Deep is 3×. On-demand activity insights and AI Coach conversations use credits based on actual usage; past reviews remain readable.",
     "creditPacks": {
       "title": "Credit packs",
       "subtitle": "Add credits when needed without changing your membership.",

@@ -41,6 +41,8 @@ export type AiDataConsentSource =
   | "ACCOUNT_SETTINGS"
   | "REVIEW_AUTOMATION";
 
+let consentMutationGeneration = 0;
+
 export function fetchAiDataConsentStatus(signal?: AbortSignal) {
   return apiFetch<AiDataConsentStatus>("/ai/data-consent", { signal });
 }
@@ -64,7 +66,17 @@ export function useAiDataConsent(options?: {
   }
   const query = useQuery({
     queryKey: queryKeys.ai.dataConsent(),
-    queryFn: ({ signal }) => fetchAiDataConsentStatus(signal),
+    queryFn: async ({ signal }) => {
+      const generationBeforeFetch = consentMutationGeneration;
+      const fetched = await fetchAiDataConsentStatus(signal);
+      if (generationBeforeFetch !== consentMutationGeneration) {
+        const latest = queryClient.getQueryData<AiDataConsentStatus>(
+          queryKeys.ai.dataConsent(),
+        );
+        if (latest !== undefined) return latest;
+      }
+      return fetched;
+    },
     enabled: options?.enabled ?? true,
     initialData: hasInitialData ? options.initialData! : undefined,
     initialDataUpdatedAt: hasInitialData
@@ -124,15 +136,20 @@ export function useUpdateAiDataConsent() {
   return useMutation({
     mutationFn: updateAiDataConsent,
     onMutate: async () => {
+      consentMutationGeneration += 1;
       await Promise.all([
-        queryClient.cancelQueries({ queryKey: queryKeys.ai.dataConsent() }),
+        queryClient.cancelQueries(
+          { queryKey: queryKeys.ai.dataConsent() },
+          { revert: false },
+        ),
         queryClient.cancelQueries({ queryKey: queryKeys.home.v2() }),
         queryClient.cancelQueries({ queryKey: ["v2-home-today-advice"] }),
       ]);
     },
     onSuccess: async (status, variables) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.home.v2() });
+      consentMutationGeneration += 1;
       queryClient.setQueryData(queryKeys.ai.dataConsent(), status);
+      await queryClient.cancelQueries({ queryKey: queryKeys.home.v2() });
       queryClient.setQueriesData<Record<string, unknown>>(
         { queryKey: queryKeys.home.v2() },
         (previous) => {

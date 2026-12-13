@@ -1234,6 +1234,19 @@
       "table": {
         "period": "週期"
       }
+    },
+    "sidePanel": {
+      "loading": "載入中",
+      "errorTitle": "Trainingload AI 暫時出現異常",
+      "errorDescription": "目前頁面不受影響，你可以重試開啟側欄或先關閉。",
+      "retry": "重試",
+      "close": "關閉",
+      "resizeLabel": "調整 Trainingload AI 側欄寬度",
+      "backToChat": "返回對話",
+      "historyTitle": "歷史會話",
+      "historyButton": "歷史對話",
+      "newChat": "新對話",
+      "openFullPage": "放大到完整頁面"
     }
   },
   "login": {
@@ -3538,7 +3551,9 @@
     "bestDistance": "最佳距離",
     "notifications": "通知",
     "tools": "訓練工具",
-    "signOut": "登出"
+    "signOut": "登出",
+    "askCoach": "問 Trainingload AI",
+    "closeCoach": "關閉 Trainingload AI"
   },
   "settings": {
     "settings": "設定",
@@ -5303,6 +5318,35 @@
       "sessions": "次",
       "sets": "組",
       "steps": "步"
+    },
+    "deepAnalytics": {
+      "range30d": "30天",
+      "range90d": "90天",
+      "rangeYtd": "今年",
+      "closeFocusedView": "關閉篩選檢視",
+      "noDataInRange": "所選時間範圍內暫無資料",
+      "dailyTss": "日負荷",
+      "dailyLoad": "當日負荷",
+      "tsbPanelTitle": "狀態 TSB",
+      "optimalBandLabel": "-30 ~ -10 最佳訓練",
+      "profile": "維度",
+      "level": "能力",
+      "power": "功率",
+      "peakPower": "峰值功率",
+      "weekly5m": "週峰值 5m",
+      "best5m": "5分鐘最高",
+      "neuromuscular": "神經肌肉",
+      "anaerobic": "無氧能力",
+      "vo2Max": "最大攝氧",
+      "threshold": "閾值能力",
+      "distance": "距離",
+      "pace": "配速",
+      "bestPace": "最佳配速",
+      "duration": "時長",
+      "hr": "心率",
+      "peakHr": "峰值心率",
+      "wkg": "推重比",
+      "levelDistribution": "能力分佈"
     }
   },
   "V2PlanPage": {
@@ -5759,6 +5803,48 @@
     "start": {
       "iconAria": "開始計劃",
       "disabledHasActivePlan": "已有進行中嘅計劃，需先結束或暫停當前計劃"
+    },
+    "templateLibraryDialog": {
+      "title": "訓練計畫模板庫",
+      "description": "在視窗內瀏覽、預覽每週課表，並一鍵追加匯入到你的唯一主計畫。",
+      "loadingTemplate": "載入模板中...",
+      "backToTemplates": "返回模板列表",
+      "detailSubtitle": "{weeks} 週 · 每週 {days} 練 · 追加匯入不會覆蓋既有課次",
+      "goal5k": "5K",
+      "goal10k": "10K",
+      "goalHalfMarathon": "半馬 21.1K",
+      "goalMarathon": "全馬 42.2K",
+      "emptyForDistance": "此距離暫無可用模板",
+      "failedToLoad": "無法載入該模板，請稍後重試",
+      "failedToPreview": "無法產生模板預覽，請稍後重試",
+      "importSuccess": "已將「{title}」追加匯入至你的訓練計畫",
+      "defaultTemplateName": "模板",
+      "importFailed": "匯入失敗，請稍後重試",
+      "weeksShort": "{weeks} 週",
+      "daysPerWeekShort": "每週 {days} 練",
+      "bestForPrefix": "適合：",
+      "startDate": "開始日期",
+      "trainingDays": "每週訓練日",
+      "selectDays": "選擇訓練日",
+      "weekdaySeparator": "、",
+      "weekdayMon": "週一",
+      "weekdayTue": "週二",
+      "weekdayWed": "週三",
+      "weekdayThu": "週四",
+      "weekdayFri": "週五",
+      "weekdaySat": "週六",
+      "weekdaySun": "週日",
+      "cycleDuration": "週期長度",
+      "weeksOption": "{weeks} 週",
+      "weeklyPreviewHeading": "完整週課表預覽（共 {weeks} 週）",
+      "updatingPreview": "正在更新預覽...",
+      "sessionsCount": "{count} 節訓練",
+      "keySession": "重點課",
+      "customizeWithAi": "交由 Trainingload AI 客製化",
+      "customizePrompt": "我想參考官方模板「{title}」（{weeks} 週，每週 {days} 練），計畫從 {startDate} 開始。請結合我最近的體能與負荷狀態，幫我評估是否合適並制定本週餘下與下週的客製化課表。",
+      "importing": "正在匯入...",
+      "importAction": "直接匯入到我的計畫",
+      "weekLabel": "第 {week} 週"
     }
   },
   "V2DayPage": {

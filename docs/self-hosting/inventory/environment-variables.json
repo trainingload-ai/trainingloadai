@@ -4248,6 +4248,10 @@
           "line": 104
         },
         {
+          "file": "apps/client/src/app/[locale]/(main)/ai-coach/ai-coach-client-loader.tsx",
+          "line": 46
+        },
+        {
           "file": "apps/client/src/app/[locale]/(main)/layout.tsx",
           "line": 28
         },

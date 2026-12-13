@@ -7,7 +7,11 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import zhMessages from "../../../../../packages/messages/client-core/zh.json";
+import jaMessages from "../../../../../packages/messages/client-core/ja.json";
+import zhHantMessages from "../../../../../packages/messages/client-core/zh-hant.json";
 import type { PlanTemplateCard, PlanTemplateDetail } from "@/api/plan-templates";
 import { formatTemplateWeekTitle } from "./plan-template-dialog-model";
 import { PlanTemplateLibraryDialog } from "./plan-template-library-dialog";
@@ -16,36 +20,10 @@ const listPlanTemplatesMock = vi.fn();
 const getPlanTemplateMock = vi.fn();
 const createPlanTemplatePreviewMock = vi.fn();
 const instantiatePlanTemplateMock = vi.fn();
-
-const MOCK_TRANSLATIONS: Record<string, Record<string, string>> = {
-  CalendarWorkoutSession: {
-    overview: "概览",
-    workout: "课表",
-    activity: "活动",
-    comments: "评论",
-    comparison: "训练对照",
-    actual: "实际",
-    planned: "计划",
-    duration: "时长",
-    distance: "距离",
-    load: "负荷",
-  },
-  SharedUI: {
-    close: "关闭",
-  },
-  CalendarExperience: {
-    workoutDetails: "训练详情",
-  },
-};
-
-vi.mock("next-intl", () => ({
-  useLocale: () => "zh",
-  useTranslations: (ns?: string) => (key: string) =>
-    (ns && MOCK_TRANSLATIONS[ns]?.[key]) || key,
-}));
+const openWithPromptMock = vi.fn();
 
 vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({
-  useCoachPanel: () => ({ openWithPrompt: vi.fn() }),
+  useCoachPanel: () => ({ openWithPrompt: openWithPromptMock }),
 }));
 
 vi.mock("@/components/workout/WorkoutRenderer", () => ({
@@ -167,16 +145,21 @@ function makeTemplateDetail(
   };
 }
 
-function renderDialog() {
+function renderDialog(
+  locale: "zh" | "ja" | "zh-hant" = "zh",
+  messages: Record<string, unknown> = zhMessages,
+) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
     },
   });
   return render(
-    <QueryClientProvider client={queryClient}>
-      <PlanTemplateLibraryDialog open onOpenChange={vi.fn()} />
-    </QueryClientProvider>,
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <QueryClientProvider client={queryClient}>
+        <PlanTemplateLibraryDialog open onOpenChange={vi.fn()} />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 
@@ -420,5 +403,59 @@ describe("PlanTemplateLibraryDialog", () => {
         document.querySelector('[data-template-updating="false"]'),
       ).toBeInTheDocument();
     });
+  });
+
+  it("renders localized template library copy from message catalogs in ja and zh-hant (Standards:S13)", async () => {
+    const detailJa = makeTemplateDetail("8w", 8, "第1週: ベース", "イージーラン");
+    listPlanTemplatesMock.mockResolvedValue({ templates: [SAMPLE_CARD] });
+    getPlanTemplateMock.mockResolvedValue({ template: detailJa });
+
+    const { unmount } = renderDialog("ja", jaMessages);
+
+    expect(
+      screen.getByText(jaMessages.V2PlansPage.templateLibraryDialog.title),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: jaMessages.V2PlansPage.templateLibraryDialog.goalHalfMarathon,
+      }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByText(SAMPLE_CARD.title));
+    expect(await screen.findByText("第1週 · ベース")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(
+        jaMessages.V2PlansPage.templateLibraryDialog.startDate,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: jaMessages.V2PlansPage.templateLibraryDialog.importAction,
+      }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: jaMessages.V2PlansPage.templateLibraryDialog.customizeWithAi,
+      }),
+    );
+    expect(openWithPromptMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prompt: expect.stringContaining("公式テンプレート"),
+      }),
+    );
+
+    unmount();
+    openWithPromptMock.mockReset();
+
+    renderDialog("zh-hant", zhHantMessages);
+    expect(
+      screen.getByText(zhHantMessages.V2PlansPage.templateLibraryDialog.title),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: zhHantMessages.V2PlansPage.templateLibraryDialog.goalHalfMarathon,
+      }),
+    ).toBeInTheDocument();
   });
 });

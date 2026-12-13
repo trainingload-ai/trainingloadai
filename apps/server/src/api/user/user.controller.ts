@@ -903,21 +903,89 @@ export class UsersController {
   @Get('settings')
   @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.PROFILE_READ)
   async getUserSettings(@CurrentUserId() userId: string) {
-    const rows = await this.users.settings().findMany({
-      where: {
-        userId,
-        // A bridged Cloud database may retain Managed-only values such as
-        // AI_PLAN. Filter in SQL before the Core Prisma client deserializes the
-        // enum, whose public schema intentionally excludes those values.
-        category: { in: publicUserSettingCategories() },
-      },
-    });
+    const [rows, user] = await Promise.all([
+      this.users.settings().findMany({
+        where: {
+          userId,
+          // A bridged Cloud database may retain Managed-only values such as
+          // AI_PLAN. Filter in SQL before the Core Prisma client deserializes the
+          // enum, whose public schema intentionally excludes those values.
+          category: { in: publicUserSettingCategories() },
+        },
+      }),
+      this.users.users().findUnique({
+        where: { id: userId },
+        select: { preferredLocale: true },
+      }),
+    ]);
     const settings: Record<string, string> = {};
     for (const row of rows) {
       if (!isPublicUserSettingCategory(row.category)) continue;
       settings[row.category] = row.value;
     }
+    if (user?.preferredLocale) {
+      settings.preferredLocale = user.preferredLocale;
+    }
     return settings;
+  }
+
+  // Atomically validate and persist swim pool length + unit in one transaction (SA-06).
+  @Put('settings/swim-pool')
+  async updateSwimPoolSettings(
+    @CurrentUserId() userId: string,
+    @Body() body: { length: number | string; unit: string },
+  ) {
+    const parsedLength = parseSwimPoolLength(body?.length);
+    if (parsedLength === null) {
+      throw new BadRequestException(
+        `SWIM_POOL_LENGTH must be a number between ${SWIM_POOL_LENGTH_MIN} and ${SWIM_POOL_LENGTH_MAX}`,
+      );
+    }
+    const rawUnit = typeof body?.unit === 'string' ? body.unit.trim() : '';
+    const parsedUnit =
+      rawUnit === 'METER' || rawUnit === 'YARD'
+        ? normalizeSwimPoolLengthUnit(rawUnit)
+        : null;
+    if (parsedUnit === null) {
+      throw new BadRequestException(
+        'SWIM_POOL_LENGTH_UNIT must be METER or YARD',
+      );
+    }
+    const lengthValue = String(parsedLength);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.userSetting.upsert({
+        where: {
+          userId_category: {
+            userId,
+            category: $Enums.SettingCategory.SWIM_POOL_LENGTH,
+          },
+        },
+        update: { value: lengthValue },
+        create: {
+          userId,
+          category: $Enums.SettingCategory.SWIM_POOL_LENGTH,
+          value: lengthValue,
+        },
+      });
+      await tx.userSetting.upsert({
+        where: {
+          userId_category: {
+            userId,
+            category: $Enums.SettingCategory.SWIM_POOL_LENGTH_UNIT,
+          },
+        },
+        update: { value: parsedUnit },
+        create: {
+          userId,
+          category: $Enums.SettingCategory.SWIM_POOL_LENGTH_UNIT,
+          value: parsedUnit,
+        },
+      });
+    });
+    return {
+      SWIM_POOL_LENGTH: lengthValue,
+      SWIM_POOL_LENGTH_UNIT: parsedUnit,
+    };
   }
 
   // 更新单个用户设置

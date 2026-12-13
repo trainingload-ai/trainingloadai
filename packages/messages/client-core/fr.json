@@ -1234,6 +1234,19 @@
       "table": {
         "period": "Période"
       }
+    },
+    "sidePanel": {
+      "loading": "Chargement",
+      "errorTitle": "Trainingload AI a rencontré un problème",
+      "errorDescription": "Votre page actuelle n’est pas affectée. Vous pouvez réessayer ou fermer le panneau.",
+      "retry": "Réessayer",
+      "close": "Fermer",
+      "resizeLabel": "Redimensionner le panneau Trainingload AI",
+      "backToChat": "Retour au chat",
+      "historyTitle": "Historique",
+      "historyButton": "Historique",
+      "newChat": "Nouvelle discussion",
+      "openFullPage": "Ouvrir en pleine page"
     }
   },
   "login": {
@@ -3446,7 +3459,9 @@
     "bestDistance": "Meilleure distance",
     "notifications": "Notifications",
     "tools": "Outils de formation",
-    "signOut": "se déconnecter"
+    "signOut": "se déconnecter",
+    "askCoach": "Demander à Trainingload AI",
+    "closeCoach": "Fermer Trainingload AI"
   },
   "settings": {
     "settings": "Paramètres",
@@ -5210,6 +5225,35 @@
       "sessions": "séances",
       "sets": "séries",
       "steps": "pas"
+    },
+    "deepAnalytics": {
+      "range30d": "30j",
+      "range90d": "90j",
+      "rangeYtd": "Année",
+      "closeFocusedView": "Fermer la vue ciblée",
+      "noDataInRange": "Aucune donnée sur la période",
+      "dailyTss": "TSS quotidien",
+      "dailyLoad": "Charge quotidienne",
+      "tsbPanelTitle": "Forme TSB",
+      "optimalBandLabel": "-30 à -10 optimal",
+      "profile": "Profil",
+      "level": "Niveau",
+      "power": "Puissance",
+      "peakPower": "Puissance max",
+      "weekly5m": "5m hebdo",
+      "best5m": "Meilleur 5m",
+      "neuromuscular": "Neuromusculaire",
+      "anaerobic": "Anaérobie",
+      "vo2Max": "VO2Max",
+      "threshold": "Seuil",
+      "distance": "Distance",
+      "pace": "Allure",
+      "bestPace": "Meilleure allure",
+      "duration": "Durée",
+      "hr": "FC",
+      "peakHr": "FC max",
+      "wkg": "W/kg",
+      "levelDistribution": "Niveau"
     }
   },
   "PlanActivationDialog": {
@@ -5705,6 +5749,48 @@
     "start": {
       "iconAria": "Démarrer le forfait",
       "disabledHasActivePlan": "Un forfait est déjà actif. Mettez-le en pause ou terminez-le avant de démarrer celui-ci."
+    },
+    "templateLibraryDialog": {
+      "title": "Modèles de plan",
+      "description": "Parcourez, prévisualisez les semaines et ajoutez directement à votre plan principal.",
+      "loadingTemplate": "Chargement du modèle...",
+      "backToTemplates": "Retour aux modèles",
+      "detailSubtitle": "{weeks} semaines · {days} jours/sem. · Ajoute sans écraser vos séances",
+      "goal5k": "5K",
+      "goal10k": "10K",
+      "goalHalfMarathon": "Semi-marathon",
+      "goalMarathon": "Marathon",
+      "emptyForDistance": "Aucun modèle disponible pour cette distance",
+      "failedToLoad": "Échec du chargement du modèle",
+      "failedToPreview": "Impossible de prévisualiser le modèle",
+      "importSuccess": "« {title} » a été ajouté à votre plan d’entraînement",
+      "defaultTemplateName": "modèle",
+      "importFailed": "Échec de l’import, veuillez réessayer",
+      "weeksShort": "{weeks} sem.",
+      "daysPerWeekShort": "{days} j/sem.",
+      "bestForPrefix": "Idéal pour : ",
+      "startDate": "Date de début",
+      "trainingDays": "Jours d’entraînement",
+      "selectDays": "Choisir les jours",
+      "weekdaySeparator": ", ",
+      "weekdayMon": "Lun",
+      "weekdayTue": "Mar",
+      "weekdayWed": "Mer",
+      "weekdayThu": "Jeu",
+      "weekdayFri": "Ven",
+      "weekdaySat": "Sam",
+      "weekdaySun": "Dim",
+      "cycleDuration": "Durée du cycle",
+      "weeksOption": "{weeks} semaines",
+      "weeklyPreviewHeading": "Aperçu hebdomadaire ({weeks} semaines)",
+      "updatingPreview": "Mise à jour de l’aperçu...",
+      "sessionsCount": "{count} séances",
+      "keySession": "Clé",
+      "customizeWithAi": "Personnaliser avec Trainingload AI",
+      "customizePrompt": "Je souhaite utiliser le modèle « {title} » ({weeks} semaines, {days} jours/sem.) à partir du {startDate}. Évalue-le selon ma forme et ma charge actuelles et adapte les deux prochaines semaines.",
+      "importing": "Importation...",
+      "importAction": "Importer dans mon plan",
+      "weekLabel": "Semaine {week}"
     }
   },
   "V2DayPage": {

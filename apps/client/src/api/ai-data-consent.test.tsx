@@ -110,4 +110,58 @@ describe("shared AI consent status", () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(apiFetch).toHaveBeenCalledTimes(1);
   });
+
+  it("prevents an in-flight GET from overwriting a revoked consent decision (SA-08)", async () => {
+    let resolveSlowGet!: (status: AiDataConsentStatus) => void;
+    const slowGetPromise = new Promise<AiDataConsentStatus>((resolve) => {
+      resolveSlowGet = resolve;
+    });
+    vi.mocked(apiFetch).mockImplementation(((url: string, opts?: RequestInit) => {
+      if (url === "/ai/data-consent" && opts?.method === "POST") {
+        return Promise.resolve(declined);
+      }
+      return slowGetPromise;
+    }) as never);
+
+    const { client, wrapper } = setup();
+    // Seed a stale granted cache (70s ago) so mounting triggers a background GET.
+    client.setQueryData(queryKeys.ai.dataConsent(), granted, {
+      updatedAt: Date.now() - 70_000,
+    });
+
+    const { result, unmount } = renderHook(
+      () => ({ status: useAiDataConsent(), update: useUpdateAiDataConsent() }),
+      { wrapper },
+    );
+
+    // Background GET is in-flight; user revokes consent.
+    await act(async () => {
+      await result.current.update.mutateAsync({
+        granted: false,
+        source: "ACCOUNT_SETTINGS",
+      });
+    });
+
+    await waitFor(() =>
+      expect(result.current.status.data?.granted).toBe(false),
+    );
+
+    // Late GET resolves with stale `granted: true`.
+    await act(async () => {
+      resolveSlowGet(granted);
+      await slowGetPromise;
+    });
+
+    expect(
+      client.getQueryData<AiDataConsentStatus>(queryKeys.ai.dataConsent())
+        ?.granted,
+    ).toBe(false);
+
+    // Remounting settings must still read revoked consent (granted: false).
+    unmount();
+    const remounted = renderHook(() => useAiDataConsent(), { wrapper });
+    await waitFor(() =>
+      expect(remounted.result.current.data?.granted).toBe(false),
+    );
+  });
 });

@@ -81,16 +81,112 @@ function usesCurrentContract(review: ActivityAiReview) {
   );
 }
 
+const PRIOR_SUCCEEDED_META_KEY = '_priorSucceeded';
+
+type PersistedPriorSucceeded = {
+  trigger: $Enums.ActivityAiReviewTrigger;
+  promptVersion: string;
+  evidenceVersion: string;
+  evidenceHash: string;
+  attempts: number;
+  availableAt: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  originalMetadata: Prisma.JsonValue | null;
+};
+
+function metadataAsObject(value: Prisma.JsonValue | null | undefined): Record<string, unknown> {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return {};
+}
+
+function stripPriorSucceededMeta(
+  value: Prisma.JsonValue | null | undefined,
+): Prisma.InputJsonValue | typeof Prisma.DbNull {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return (value as Prisma.InputJsonValue | null) ?? Prisma.DbNull;
+  }
+  const copy = { ...(value as Record<string, unknown>) };
+  delete copy[PRIOR_SUCCEEDED_META_KEY];
+  return copy as Prisma.InputJsonValue;
+}
+
+function serializePriorSucceeded(
+  prior: PriorSucceeded,
+): PersistedPriorSucceeded {
+  const cleanMeta = stripPriorSucceededMeta(prior.metadata);
+  return {
+    trigger: prior.trigger,
+    promptVersion: prior.promptVersion,
+    evidenceVersion: prior.evidenceVersion,
+    evidenceHash: prior.evidenceHash,
+    attempts: prior.attempts,
+    availableAt: prior.availableAt ? prior.availableAt.toISOString() : null,
+    startedAt: prior.startedAt ? prior.startedAt.toISOString() : null,
+    finishedAt: prior.finishedAt ? prior.finishedAt.toISOString() : null,
+    originalMetadata:
+      cleanMeta === Prisma.DbNull ? null : (cleanMeta as Prisma.JsonValue),
+  };
+}
+
+function readPersistedPriorSucceeded(
+  review: ActivityAiReview | null,
+): PriorSucceeded | null {
+  if (!review || review.status === $Enums.ActivityAiReviewStatus.SUCCEEDED) {
+    return null;
+  }
+  const meta = metadataAsObject(review.metadata);
+  const raw = meta[PRIOR_SUCCEEDED_META_KEY];
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const rec = raw as Record<string, unknown>;
+  if (
+    typeof rec.promptVersion !== 'string' ||
+    typeof rec.evidenceVersion !== 'string' ||
+    typeof rec.evidenceHash !== 'string' ||
+    typeof rec.trigger !== 'string'
+  ) {
+    return null;
+  }
+  const parseDate = (v: unknown) =>
+    typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v) : null;
+  return {
+    trigger: rec.trigger as $Enums.ActivityAiReviewTrigger,
+    promptVersion: rec.promptVersion,
+    evidenceVersion: rec.evidenceVersion,
+    evidenceHash: rec.evidenceHash,
+    evidence: review.evidence,
+    metadata: (rec.originalMetadata as Prisma.JsonValue | null) ?? null,
+    attempts: typeof rec.attempts === 'number' ? rec.attempts : 0,
+    availableAt: parseDate(rec.availableAt) ?? new Date(0),
+    startedAt: parseDate(rec.startedAt),
+    finishedAt: parseDate(rec.finishedAt),
+  };
+}
+
+function usesCurrentContractVersions(versions: {
+  promptVersion: string;
+  evidenceVersion: string;
+}) {
+  return (
+    versions.promptVersion === ACTIVITY_AI_REVIEW_PROMPT_VERSION &&
+    versions.evidenceVersion === ACTIVITY_COACH_EVIDENCE_VERSION
+  );
+}
+
 // A refresh replaces these fields before generation but retains the previous
 // markdown. Restore its matching evidence and timing if that refresh fails.
 function successfulReviewState(review: ActivityAiReview) {
+  const cleanMeta = stripPriorSucceededMeta(review.metadata);
   return {
     trigger: review.trigger,
     promptVersion: review.promptVersion,
     evidenceVersion: review.evidenceVersion,
     evidenceHash: review.evidenceHash,
     evidence: review.evidence,
-    metadata: review.metadata,
+    metadata:
+      cleanMeta === Prisma.DbNull ? null : (cleanMeta as Prisma.JsonValue),
     attempts: review.attempts,
     availableAt: review.availableAt,
     startedAt: review.startedAt,
@@ -334,18 +430,36 @@ export class ActivityAiReviewService {
       language,
     };
     const existing = await this.findLatestAiReviewForActivity(identity);
+    const persistedPrior =
+      existing && !this.hasLiveManualLease(existing)
+        ? readPersistedPriorSucceeded(existing)
+        : null;
     // A platform-funded repair may replace only the mismatched snapshot that
-    // was approved during the cache probe, never join a new paid request.
+    // was approved during the cache probe (including an expired repair lease
+    // whose prior delivered record is preserved in metadata), never join a new
+    // paid request.
     const repair = args.languageRepair;
-    if (
-      repair &&
-      (!existing ||
-        existing.id !== repair.reviewId ||
-        existing.status !== 'SUCCEEDED' ||
-        !usesCurrentContract(existing) ||
-        existing.evidenceHash !== repair.evidenceHash ||
-        readStoredCoachMarkdown(existing.content, language))
-    ) {
+    const repairEligibleSucceeded = Boolean(
+      existing &&
+        repair &&
+        existing.id === repair.reviewId &&
+        existing.status === 'SUCCEEDED' &&
+        usesCurrentContract(existing) &&
+        existing.evidenceHash === repair.evidenceHash &&
+        !readStoredCoachMarkdown(existing.content, language),
+    );
+    const repairEligibleExpiredLease = Boolean(
+      existing &&
+        repair &&
+        persistedPrior &&
+        existing.id === repair.reviewId &&
+        !this.hasLiveManualLease(existing) &&
+        usesCurrentContractVersions(persistedPrior) &&
+        persistedPrior.evidenceHash === repair.evidenceHash &&
+        Boolean(readStoredCoachMarkdown(existing.content)) &&
+        !readStoredCoachMarkdown(existing.content, language),
+    );
+    if (repair && !repairEligibleSucceeded && !repairEligibleExpiredLease) {
       throw new ConflictException('ACTIVITY_REVIEW_CHANGED');
     }
     const { evidenceSnapshot, evidenceHash } =
@@ -395,7 +509,16 @@ export class ActivityAiReviewService {
     const priorSucceeded =
       existing?.status === $Enums.ActivityAiReviewStatus.SUCCEEDED
         ? successfulReviewState(existing)
-        : undefined;
+        : (persistedPrior ?? undefined);
+
+    const metadataWithLease: Record<string, unknown> = {
+      ...(args.metadata ?? {}),
+      ...(priorSucceeded
+        ? {
+            [PRIOR_SUCCEEDED_META_KEY]: serializePriorSucceeded(priorSucceeded),
+          }
+        : {}),
+    };
 
     const data = {
       ...started,
@@ -405,7 +528,7 @@ export class ActivityAiReviewService {
       evidenceVersion: ACTIVITY_COACH_EVIDENCE_VERSION,
       evidenceHash,
       evidence: evidenceSnapshot as unknown as Prisma.InputJsonValue,
-      metadata: args.metadata as unknown as Prisma.InputJsonValue,
+      metadata: metadataWithLease as unknown as Prisma.InputJsonValue,
       availableAt: new Date(),
       errorCode: null,
       errorMessage: null,
@@ -623,6 +746,11 @@ export class ActivityAiReviewService {
       .evidenceSnapshot as unknown as Prisma.InputJsonValue;
 
     const { id, lockedAt, activityId } = args.prepared.review;
+    const currentRow = await this.prisma.activityAiReview.findUnique({
+      where: { id },
+      select: { metadata: true },
+    });
+    const cleanedMetadata = stripPriorSucceededMeta(currentRow?.metadata);
     const saved = await this.prisma.activityAiReview.updateMany({
       where: runningClaim(id, lockedAt),
       data: {
@@ -632,6 +760,7 @@ export class ActivityAiReviewService {
         content: markdown,
         verdict,
         summary,
+        metadata: cleanedMetadata,
         provider: args.provider,
         model: args.model,
         inputTokens,
@@ -792,16 +921,39 @@ export class ActivityAiReviewService {
 
     const currentContract = row !== null && usesCurrentContract(row);
     const succeeded = row?.status === $Enums.ActivityAiReviewStatus.SUCCEEDED;
+    const liveLease = this.hasLiveManualLease(row);
+    const expiredPrior =
+      !succeeded && !liveLease ? readPersistedPriorSucceeded(row) : null;
+    const expiredPriorCurrent =
+      expiredPrior !== null && usesCurrentContractVersions(expiredPrior);
+    const storedContent = row?.content ?? null;
     const markdown =
       currentContract && succeeded
-        ? readStoredCoachMarkdown(row.content, language)
-        : null;
+        ? readStoredCoachMarkdown(storedContent, language)
+        : expiredPriorCurrent
+          ? readStoredCoachMarkdown(storedContent, language)
+          : null;
     // Older clients auto-start on DEAD and poll unfinished states indefinitely.
     // Only a live manual request has a producer now that the worker is gone.
     const usable =
-      currentContract && (Boolean(markdown) || this.hasLiveManualLease(row));
-    const needsLanguageRepair = currentContract && succeeded && !markdown;
-    const status = usable ? row.status : $Enums.ActivityAiReviewStatus.SKIPPED;
+      (currentContract && (Boolean(markdown) || liveLease)) ||
+      (expiredPriorCurrent && Boolean(markdown));
+    const needsLanguageRepair =
+      (currentContract && succeeded && !markdown) ||
+      (expiredPriorCurrent &&
+        Boolean(readStoredCoachMarkdown(storedContent)) &&
+        !markdown);
+    const status = usable
+      ? liveLease
+        ? row.status
+        : $Enums.ActivityAiReviewStatus.SUCCEEDED
+      : $Enums.ActivityAiReviewStatus.SKIPPED;
+    const effectiveEvidenceHash =
+      currentContract && (succeeded || liveLease)
+        ? row.evidenceHash
+        : expiredPriorCurrent
+          ? expiredPrior.evidenceHash
+          : null;
 
     return {
       found: true as const,
@@ -810,10 +962,10 @@ export class ActivityAiReviewService {
       status,
       needsLanguageRepair,
       markdown,
-      summary: usable ? row.summary : null,
-      verdict: usable ? row.verdict : null,
-      evidenceHash: usable || needsLanguageRepair ? row.evidenceHash : null,
-      updatedAt: usable ? row.updatedAt.toISOString() : null,
+      summary: usable ? row?.summary ?? null : null,
+      verdict: usable ? row?.verdict ?? null : null,
+      evidenceHash: usable || needsLanguageRepair ? effectiveEvidenceHash : null,
+      updatedAt: usable && row?.updatedAt ? row.updatedAt.toISOString() : null,
     };
   }
 

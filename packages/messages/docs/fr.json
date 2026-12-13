@@ -8805,9 +8805,9 @@
         "items": [
           "Toutes les fonctions essentielles de la formule gratuite",
           "{credits} crédits d’abonnement par mois",
-          "Bilans du coach IA : quotidiens, hebdomadaires et mensuels",
+          "Conversations avec le coach IA et consultation en lecture seule des anciens bilans",
           "Un coach IA à vos côtés, avec des recommandations d’ajustement dynamiques",
-          "Le coach IA analyse vos activités",
+          "Analyse d’activité par IA à la demande",
           "Analyses plus détaillées de la forme et des zones"
         ]
       },
@@ -8947,7 +8947,7 @@
           "pro": "y"
         },
         {
-          "label": "Revues AI automatiques",
+          "label": "Consultation en lecture seule des anciens bilans",
           "free": "n",
           "plus": "y",
           "pro": "y"
@@ -8984,7 +8984,7 @@
         }
       ]
     },
-    "creditNote": "Les crédits dépendent des entrées, du cache et des sorties réels. Le mode standard vaut 1× et le mode approfondi 3×. Trainingload.ai prend en charge les bilans automatiques quotidiens, hebdomadaires, mensuels et après import.",
+    "creditNote": "Les crédits dépendent des entrées, du cache et des sorties réels. Le mode standard vaut 1× et le mode approfondi 3×. L’analyse d’activité à la demande et les conversations avec le coach IA consomment des crédits selon l’usage réel ; les anciens bilans restent consultables en lecture seule.",
     "creditPacks": {
       "title": "Packs de crédits",
       "subtitle": "Ajoutez des crédits selon vos besoins sans modifier votre abonnement.",

@@ -1234,6 +1234,19 @@
       "table": {
         "period": "기간"
       }
+    },
+    "sidePanel": {
+      "loading": "불러오는 중",
+      "errorTitle": "Trainingload AI에 문제가 발생했습니다",
+      "errorDescription": "현재 페이지는 영향을 받지 않습니다. 다시 시도하거나 패널을 닫을 수 있습니다.",
+      "retry": "다시 시도",
+      "close": "닫기",
+      "resizeLabel": "Trainingload AI 패널 너비 조절",
+      "backToChat": "대화로 돌아가기",
+      "historyTitle": "대화 기록",
+      "historyButton": "대화 기록",
+      "newChat": "새 대화",
+      "openFullPage": "전체 페이지로 열기"
     }
   },
   "login": {
@@ -3445,7 +3458,9 @@
     "bestDistance": "최적의 거리",
     "notifications": "알림",
     "tools": "훈련 도구",
-    "signOut": "로그아웃"
+    "signOut": "로그아웃",
+    "askCoach": "Trainingload AI에 질문",
+    "closeCoach": "Trainingload AI 닫기"
   },
   "settings": {
     "settings": "설정",
@@ -5209,6 +5224,35 @@
       "sessions": "회",
       "sets": "세트",
       "steps": "걸음"
+    },
+    "deepAnalytics": {
+      "range30d": "30일",
+      "range90d": "90일",
+      "rangeYtd": "올해",
+      "closeFocusedView": "집중 보기 닫기",
+      "noDataInRange": "선택한 기간에 데이터가 없습니다",
+      "dailyTss": "일간 TSS",
+      "dailyLoad": "일간 부하",
+      "tsbPanelTitle": "컨디션 TSB",
+      "optimalBandLabel": "-30 ~ -10 최적",
+      "profile": "프로필",
+      "level": "수준",
+      "power": "파워",
+      "peakPower": "최대 파워",
+      "weekly5m": "주간 5m",
+      "best5m": "5분 최고",
+      "neuromuscular": "신경근",
+      "anaerobic": "무산소",
+      "vo2Max": "VO2Max",
+      "threshold": "역치",
+      "distance": "거리",
+      "pace": "페이스",
+      "bestPace": "최고 페이스",
+      "duration": "시간",
+      "hr": "심박",
+      "peakHr": "최대 심박",
+      "wkg": "W/kg",
+      "levelDistribution": "수준 분포"
     }
   },
   "PlanActivationDialog": {
@@ -5704,6 +5748,48 @@
     "start": {
       "iconAria": "계획 시작",
       "disabledHasActivePlan": "이미 진행 중인 계획이 있습니다. 먼저 일시 중지하거나 종료하세요."
+    },
+    "templateLibraryDialog": {
+      "title": "훈련 계획 템플릿",
+      "description": "주간 일정을 미리 보고 기본 훈련 계획에 바로 추가하세요.",
+      "loadingTemplate": "템플릿 불러오는 중...",
+      "backToTemplates": "템플릿 목록으로 돌아가기",
+      "detailSubtitle": "{weeks}주 · 주 {days}회 · 기존 운동을 덮어쓰지 않고 추가",
+      "goal5k": "5K",
+      "goal10k": "10K",
+      "goalHalfMarathon": "하프 마라톤",
+      "goalMarathon": "마라톤",
+      "emptyForDistance": "이 거리에 사용 가능한 템플릿이 없습니다",
+      "failedToLoad": "템플릿을 불러오지 못했습니다",
+      "failedToPreview": "템플릿 미리보기를 생성하지 못했습니다",
+      "importSuccess": "\"{title}\" 템플릿을 훈련 계획에 추가했습니다",
+      "defaultTemplateName": "템플릿",
+      "importFailed": "가져오기에 실패했습니다. 다시 시도해 주세요",
+      "weeksShort": "{weeks}주",
+      "daysPerWeekShort": "주 {days}회",
+      "bestForPrefix": "추천 대상: ",
+      "startDate": "시작일",
+      "trainingDays": "훈련 요일",
+      "selectDays": "요일 선택",
+      "weekdaySeparator": ", ",
+      "weekdayMon": "월",
+      "weekdayTue": "화",
+      "weekdayWed": "수",
+      "weekdayThu": "목",
+      "weekdayFri": "금",
+      "weekdaySat": "토",
+      "weekdaySun": "일",
+      "cycleDuration": "기간",
+      "weeksOption": "{weeks}주",
+      "weeklyPreviewHeading": "전체 주간 미리보기 ({weeks}주)",
+      "updatingPreview": "미리보기 업데이트 중...",
+      "sessionsCount": "{count}회 운동",
+      "keySession": "핵심",
+      "customizeWithAi": "Trainingload AI로 맞춤 설정",
+      "customizePrompt": "{startDate}부터 \"{title}\" 템플릿({weeks}주, 주 {days}회)을 참고하고 싶습니다. 현재 체력과 훈련 부하를 기준으로 적합성을 평가하고 향후 2주 일정을 맞춤 구성해 주세요.",
+      "importing": "가져오는 중...",
+      "importAction": "내 계획으로 가져오기",
+      "weekLabel": "{week}주차"
     }
   },
   "V2DayPage": {

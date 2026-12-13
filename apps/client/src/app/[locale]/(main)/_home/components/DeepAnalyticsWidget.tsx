@@ -39,15 +39,11 @@ import { cn } from "@/lib/utils";
 
 type AnalyticsRange = "30d" | "90d" | "ytd";
 
-const RANGE_OPTIONS: ReadonlyArray<{
-  id: AnalyticsRange;
-  zh: string;
-  en: string;
-}> = [
-  { id: "30d", zh: "30天", en: "30d" },
-  { id: "90d", zh: "90天", en: "90d" },
-  { id: "ytd", zh: "今年", en: "YTD" },
-];
+const RANGE_OPTIONS = [
+  { id: "30d" as const, labelKey: "range30d" as const },
+  { id: "90d" as const, labelKey: "range90d" as const },
+  { id: "ytd" as const, labelKey: "rangeYtd" as const },
+] as const;
 
 export function extractPmcCalendarDateKey(raw: string | undefined): string | null {
   if (!raw || typeof raw !== "string") return null;
@@ -237,12 +233,11 @@ function formatPaceSec(sec: number): string {
 function RangePills({
   value,
   onChange,
-  zh,
 }: {
   value: AnalyticsRange;
   onChange: (next: AnalyticsRange) => void;
-  zh: boolean;
 }) {
+  const t = useTranslations("V2HomePage.deepAnalytics");
   return (
     <div className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption">
       {RANGE_OPTIONS.map((opt) => (
@@ -257,7 +252,7 @@ function RangePills({
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          {zh ? opt.zh : opt.en}
+          {t(opt.labelKey)}
         </button>
       ))}
     </div>
@@ -277,7 +272,6 @@ function AnalyticsCardShell({
   customRangeLabel,
   highlighted,
   onDismissFocus,
-  zh,
   summaryItems,
   isLoading,
   isEmpty,
@@ -307,6 +301,7 @@ function AnalyticsCardShell({
   containerHeightClassName?: string;
   children: React.ReactNode;
 }) {
+  const t = useTranslations("V2HomePage.deepAnalytics");
   const tError = useTranslations("ErrorBoundary");
   const isInitialLoading = Boolean(isLoading) && !hasLoadedOnce;
   const isInitialError = Boolean(isError) && !hasLoadedOnce;
@@ -334,13 +329,13 @@ function AnalyticsCardShell({
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <RangePills value={range} onChange={onRangeChange} zh={zh} />
+          <RangePills value={range} onChange={onRangeChange} />
           {onDismissFocus ? (
             <Button
               type="button"
               variant="ghost"
               size="icon-compact"
-              aria-label={zh ? "关闭筛选视图" : "Close focused view"}
+              aria-label={t("closeFocusedView")}
               onClick={onDismissFocus}
             >
               <HugeIcon icon={Cancel01Icon} className="size-3.5" aria-hidden="true" />
@@ -405,7 +400,7 @@ function AnalyticsCardShell({
               </div>
             ) : (
               <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                {zh ? "所选时间范围内暂无数据" : "No data in selected range"}
+                {t("noDataInRange")}
               </div>
             )
           }
@@ -432,6 +427,7 @@ function PmcCombinedWidget({
   highlighted?: boolean;
   onDismissFocus?: () => void;
 }) {
+  const t = useTranslations("V2HomePage.deepAnalytics");
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("30d", initialFrom, initialTo);
   const { colors } = useChartPalette();
@@ -487,7 +483,7 @@ function PmcCombinedWidget({
           dotColor: colors.form,
         },
         {
-          label: zh ? "日负荷" : "Daily TSS",
+          label: t("dailyTss"),
           value: `${formatMetricValue("tss", latest.tss)} ${getMetricDisplayUnit("tss", localeKey)}`,
           dotColor: colors.actual,
         },
@@ -532,10 +528,10 @@ function PmcCombinedWidget({
           ctl: getMetricDisplayName("ctl", localeKey),
           atl: getMetricDisplayName("atl", localeKey),
           tsb: getMetricDisplayName("tsb", localeKey),
-          load: zh ? "当日负荷" : "Daily load",
+          load: t("dailyLoad"),
           loadUnit: getMetricDisplayUnit("load", localeKey),
-          tsbPanelTitle: zh ? "状态 TSB" : "Form TSB",
-          optimalBandLabel: zh ? "-30 ~ -10 最佳训练" : "-30 to -10 optimal",
+          tsbPanelTitle: t("tsbPanelTitle"),
+          optimalBandLabel: t("optimalBandLabel"),
         }}
       />
     </AnalyticsCardShell>
@@ -569,6 +565,7 @@ function PowerCurveWidget({
   highlighted?: boolean;
   onDismissFocus?: () => void;
 }) {
+  const t = useTranslations("V2HomePage.deepAnalytics");
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
   const timeRanges = [buildTimeForRange(range, customRange)];
@@ -630,10 +627,10 @@ function PowerCurveWidget({
           })),
         }}
         labels={{
-          profile: zh ? "维度" : "Profile",
-          level: zh ? "能力" : "Level",
-          value: zh ? "功率" : "Power",
-          primary: zh ? "峰值功率" : "Peak Power",
+          profile: t("profile"),
+          level: t("level"),
+          value: t("power"),
+          primary: t("peakPower"),
         }}
       />
     </AnalyticsCardShell>
@@ -649,6 +646,7 @@ function MaxPowerHistoryWidget({
   sportType: SportType;
   zh: boolean;
 }) {
+  const t = useTranslations("V2HomePage.deepAnalytics");
   const [range, setRange] = useState<AnalyticsRange>("90d");
   const time = buildTimeForRange(range);
   const { data, isLoading, isError, refetch } = usePowerMmpHistory(
@@ -671,7 +669,7 @@ function MaxPowerHistoryWidget({
     () => [
       {
         key: "watts",
-        label: zh ? "周峰值 5m" : "Weekly 5m",
+        label: t("weekly5m"),
         values: chartData.map((d) => d.watts),
         type: "bars" as const,
         color: barColor,
@@ -681,7 +679,7 @@ function MaxPowerHistoryWidget({
         barRadius: 4,
       },
     ],
-    [barColor, chartData, zh],
+    [barColor, chartData, t],
   );
 
   return (
@@ -694,7 +692,7 @@ function MaxPowerHistoryWidget({
         peak > 0
           ? [
               {
-                label: zh ? "5分钟最高" : "Best 5m",
+                label: t("best5m"),
                 value: `${peak}`,
                 dotColor: barColor,
               },
@@ -728,7 +726,7 @@ function MaxPowerHistoryWidget({
               header={pt.label}
               rows={[
                 {
-                  label: zh ? "周峰值 5m" : "Weekly 5m",
+                  label: t("weekly5m"),
                   value: `${pt.watts} W`,
                   color: barColor,
                 },
@@ -744,12 +742,12 @@ function MaxPowerHistoryWidget({
 function PowerProfileWidget({
   title,
   sportType,
-  zh,
 }: {
   title: string;
   sportType: SportType;
   zh: boolean;
 }) {
+  const t = useTranslations("V2HomePage.deepAnalytics");
   const tError = useTranslations("ErrorBoundary");
   const [range, setRange] = useState<AnalyticsRange>("90d");
   const timeRanges = [buildTimeForRange(range)];
@@ -772,7 +770,7 @@ function PowerProfileWidget({
       {
         key: "5s",
         duration: "5s",
-        subtitle: zh ? "神经肌肉" : "Neuromuscular",
+        subtitle: t("neuromuscular"),
         maxWkg: 22,
         maxWatts: 1500,
         color: progressColors.danger.fill,
@@ -780,7 +778,7 @@ function PowerProfileWidget({
       {
         key: "1m",
         duration: "1m",
-        subtitle: zh ? "无氧能力" : "Anaerobic",
+        subtitle: t("anaerobic"),
         maxWkg: 11,
         maxWatts: 750,
         color: progressColors.warning.fill,
@@ -788,7 +786,7 @@ function PowerProfileWidget({
       {
         key: "5m",
         duration: "5m",
-        subtitle: zh ? "最大摄氧" : "VO2Max",
+        subtitle: t("vo2Max"),
         maxWkg: 7.5,
         maxWatts: 500,
         color: progressColors.optimal.fill,
@@ -796,7 +794,7 @@ function PowerProfileWidget({
       {
         key: "20m",
         duration: "20m",
-        subtitle: zh ? "阈值能力" : "Threshold",
+        subtitle: t("threshold"),
         maxWkg: 6.2,
         maxWatts: 420,
         color: progressColors.fitness.fill,
@@ -829,8 +827,8 @@ function PowerProfileWidget({
     progressColors.optimal.fill,
     progressColors.warning.fill,
     row,
+    t,
     weight,
-    zh,
   ]);
   const profileBars = useRetainedData(
     rawProfileBars,
@@ -846,7 +844,7 @@ function PowerProfileWidget({
         <span className="min-w-0 truncate text-body font-semibold tracking-tight text-foreground">
           {title}
         </span>
-        <RangePills value={range} onChange={setRange} zh={zh} />
+        <RangePills value={range} onChange={setRange} />
       </div>
 
       <SmoothChartFrame
@@ -872,7 +870,7 @@ function PowerProfileWidget({
             </div>
           ) : (
             <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-              {zh ? "所选时间范围内暂无数据" : "No data in selected range"}
+              {t("noDataInRange")}
             </div>
           )
         }
@@ -905,16 +903,10 @@ function PowerProfileWidget({
             })),
           }}
           labels={{
-            profile: zh ? "维度" : "Profile",
-            level: hasWeight
-              ? zh
-                ? "推重比"
-                : "W/kg"
-              : zh
-                ? "能力分布"
-                : "Level",
-            value: zh ? "功率" : "Power",
-            primary: zh ? "功率" : "Power",
+            profile: t("profile"),
+            level: hasWeight ? t("wkg") : t("levelDistribution"),
+            value: t("power"),
+            primary: t("power"),
           }}
         />
       </SmoothChartFrame>
@@ -939,6 +931,7 @@ function PaceCurveWidget({
   highlighted?: boolean;
   onDismissFocus?: () => void;
 }) {
+  const t = useTranslations("V2HomePage.deepAnalytics");
   const { systemUnit } = useStore();
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
@@ -1032,10 +1025,10 @@ function PaceCurveWidget({
           })),
         }}
         labels={{
-          profile: zh ? "距离" : "Distance",
-          level: zh ? "配速" : "Pace",
+          profile: t("distance"),
+          level: t("pace"),
           value: unit,
-          primary: zh ? "最佳配速" : "Best Pace",
+          primary: t("bestPace"),
         }}
       />
     </AnalyticsCardShell>
@@ -1068,6 +1061,7 @@ function HeartRateCurveWidget({
   highlighted?: boolean;
   onDismissFocus?: () => void;
 }) {
+  const t = useTranslations("V2HomePage.deepAnalytics");
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
   const timeRanges = [buildTimeForRange(range, customRange)];
@@ -1129,10 +1123,10 @@ function HeartRateCurveWidget({
           })),
         }}
         labels={{
-          profile: zh ? "时长" : "Duration",
-          level: zh ? "心率" : "HR",
+          profile: t("duration"),
+          level: t("hr"),
           value: "bpm",
-          primary: zh ? "峰值心率" : "Peak HR",
+          primary: t("peakHr"),
         }}
       />
     </AnalyticsCardShell>

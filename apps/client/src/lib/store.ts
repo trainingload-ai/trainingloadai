@@ -3,6 +3,7 @@ import { Time } from "@/components/DateSelector/types";
 import dayjs from "dayjs";
 import {
   getUserSettings,
+  updateSwimPoolSettingsApi,
   updateUserSetting,
   type UserSettings,
 } from "@/api/settings";
@@ -17,6 +18,10 @@ import {
 import { readStoredCalendarWeekStart, saveCalendarWeekStart } from "@/lib/calendar-week-start";
 
 let calendarPreferenceRevision = 0;
+
+export function getCalendarPreferenceRevision(): number {
+  return calendarPreferenceRevision;
+}
 
 type TimeBucket = "minute" | "hour" | "day" | "week" | "month";
 export type SportType = "all" | "RUN" | "CYCLING" | "SWIM";
@@ -137,6 +142,7 @@ type Store = {
   loadSettings: (options?: {
     throwOnError?: boolean;
     prefetchedSettings?: UserSettings;
+    captureRevision?: number;
   }) => Promise<void>;
   updateSetting: (category: string, value: string) => Promise<void>;
 };
@@ -533,55 +539,72 @@ export const useStore = create<Store>((set) => ({
     if (parsedLength === null || parsedUnit === null) {
       throw new Error("Invalid swim pool settings");
     }
-    await Promise.all([
-      updateUserSetting("SWIM_POOL_LENGTH", String(parsedLength)),
-      updateUserSetting("SWIM_POOL_LENGTH_UNIT", parsedUnit),
-    ]);
+    const saved = await updateSwimPoolSettingsApi(parsedLength, parsedUnit);
+    const normalizedLength =
+      parseSwimPoolLength(saved.SWIM_POOL_LENGTH) ?? parsedLength;
+    const normalizedUnit =
+      normalizeSwimPoolLengthUnit(saved.SWIM_POOL_LENGTH_UNIT) ?? parsedUnit;
     const activeClient = getActiveQueryClient();
     activeClient?.setQueryData<UserSettings>(
       queryKeys.user.settings(),
       (prev) => ({
         ...(prev ?? {}),
-        SWIM_POOL_LENGTH: String(parsedLength),
-        SWIM_POOL_LENGTH_UNIT: parsedUnit,
+        SWIM_POOL_LENGTH: String(normalizedLength),
+        SWIM_POOL_LENGTH_UNIT: normalizedUnit,
       }),
     );
     set({
-      swimPoolLength: parsedLength,
-      swimPoolLengthUnit: parsedUnit,
+      swimPoolLength: normalizedLength,
+      swimPoolLengthUnit: normalizedUnit,
     });
   },
   // API methods for settings
   loadSettings: async (options) => {
-    const revision = calendarPreferenceRevision;
+    const revision = options?.captureRevision ?? calendarPreferenceRevision;
     try {
       const settings =
         options?.prefetchedSettings !== undefined
           ? options.prefetchedSettings
           : await getUserSettings();
       const activeClient = getActiveQueryClient();
+      const calendarStillCurrent = revision === calendarPreferenceRevision;
       if (settings && activeClient) {
-        activeClient.setQueryData<UserSettings>(
-          queryKeys.user.settings(),
-          settings,
-        );
+        if (calendarStillCurrent) {
+          activeClient.setQueryData<UserSettings>(
+            queryKeys.user.settings(),
+            settings,
+          );
+        } else {
+          // Preserve a newer calendar_week_start write in the shared query cache (SA-05).
+          activeClient.setQueryData<UserSettings>(
+            queryKeys.user.settings(),
+            (prev) => ({
+              ...settings,
+              ...(prev?.CALENDAR_WEEK_START
+                ? { CALENDAR_WEEK_START: prev.CALENDAR_WEEK_START }
+                : {}),
+            }),
+          );
+        }
       }
       // A newer calendar setting write owns the browser snapshot.
-      if (revision === calendarPreferenceRevision) {
+      if (calendarStillCurrent) {
         if (isCalendarWeekStart(settings?.CALENDAR_WEEK_START)) {
           saveCalendarWeekStart(settings.CALENDAR_WEEK_START);
         } else if (readStoredCalendarWeekStart() === "sunday") {
           // Preserve the pre-account browser preference on the first upgrade.
           await updateUserSetting("calendar_week_start", "sunday", { onlyIfUnset: true });
           const current = await getUserSettings();
-          if (current && activeClient) {
-            activeClient.setQueryData<UserSettings>(
-              queryKeys.user.settings(),
-              current,
-            );
-          }
-          if (revision === calendarPreferenceRevision && isCalendarWeekStart(current?.CALENDAR_WEEK_START)) {
-            saveCalendarWeekStart(current.CALENDAR_WEEK_START);
+          if (revision === calendarPreferenceRevision) {
+            if (current && activeClient) {
+              activeClient.setQueryData<UserSettings>(
+                queryKeys.user.settings(),
+                current,
+              );
+            }
+            if (isCalendarWeekStart(current?.CALENDAR_WEEK_START)) {
+              saveCalendarWeekStart(current.CALENDAR_WEEK_START);
+            }
           }
         } else {
           saveCalendarWeekStart("monday");
@@ -607,9 +630,12 @@ export const useStore = create<Store>((set) => ({
   updateSetting: async (category, value) => {
     const calendarWrite = category === "calendar_week_start";
     if (calendarWrite) calendarPreferenceRevision++;
+    const activeClient = getActiveQueryClient();
+    if (calendarWrite && activeClient) {
+      await activeClient.cancelQueries({ queryKey: queryKeys.user.settings() });
+    }
     try {
       await updateUserSetting(category, value);
-      const activeClient = getActiveQueryClient();
       activeClient?.setQueryData<UserSettings>(
         queryKeys.user.settings(),
         (prev) => ({

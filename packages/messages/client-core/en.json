@@ -1345,6 +1345,19 @@
       "table": {
         "period": "Period"
       }
+    },
+    "sidePanel": {
+      "loading": "Loading",
+      "errorTitle": "Trainingload AI ran into a problem",
+      "errorDescription": "Your current page is unaffected. You can retry loading the assistant or close the panel.",
+      "retry": "Retry",
+      "close": "Close",
+      "resizeLabel": "Resize Trainingload AI panel",
+      "backToChat": "Back to chat",
+      "historyTitle": "Chat history",
+      "historyButton": "Chat history",
+      "newChat": "New chat",
+      "openFullPage": "Open full page"
     }
   },
   "AuthError": {
@@ -3764,7 +3777,9 @@
     "bestDistance": "Best Distance",
     "notifications": "Notifications",
     "tools": "Training Tools",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "askCoach": "Ask Trainingload AI",
+    "closeCoach": "Close Trainingload AI"
   },
   "settings": {
     "settings": "Settings",
@@ -5624,6 +5639,35 @@
       "sessions": "sessions",
       "sets": "sets",
       "steps": "steps"
+    },
+    "deepAnalytics": {
+      "range30d": "30d",
+      "range90d": "90d",
+      "rangeYtd": "YTD",
+      "closeFocusedView": "Close focused view",
+      "noDataInRange": "No data in selected range",
+      "dailyTss": "Daily TSS",
+      "dailyLoad": "Daily load",
+      "tsbPanelTitle": "Form TSB",
+      "optimalBandLabel": "-30 to -10 optimal",
+      "profile": "Profile",
+      "level": "Level",
+      "power": "Power",
+      "peakPower": "Peak Power",
+      "weekly5m": "Weekly 5m",
+      "best5m": "Best 5m",
+      "neuromuscular": "Neuromuscular",
+      "anaerobic": "Anaerobic",
+      "vo2Max": "VO2Max",
+      "threshold": "Threshold",
+      "distance": "Distance",
+      "pace": "Pace",
+      "bestPace": "Best Pace",
+      "duration": "Duration",
+      "hr": "HR",
+      "peakHr": "Peak HR",
+      "wkg": "W/kg",
+      "levelDistribution": "Level"
     }
   },
   "PlanActivationDialog": {
@@ -6119,6 +6163,48 @@
     "start": {
       "iconAria": "Start plan",
       "disabledHasActivePlan": "Another plan is already active. Pause or finish it before starting this one."
+    },
+    "templateLibraryDialog": {
+      "title": "Plan Templates",
+      "description": "Browse, preview weekly schedules, and append directly to your primary plan.",
+      "loadingTemplate": "Loading template...",
+      "backToTemplates": "Back to templates",
+      "detailSubtitle": "{weeks} weeks · {days} days/week · Appends without overwriting existing workouts",
+      "goal5k": "5K",
+      "goal10k": "10K",
+      "goalHalfMarathon": "Half Marathon",
+      "goalMarathon": "Marathon",
+      "emptyForDistance": "No templates available for this distance",
+      "failedToLoad": "Failed to load template",
+      "failedToPreview": "Failed to preview template",
+      "importSuccess": "Appended \"{title}\" to your training plan",
+      "defaultTemplateName": "template",
+      "importFailed": "Import failed, please try again",
+      "weeksShort": "{weeks}w",
+      "daysPerWeekShort": "{days}d/wk",
+      "bestForPrefix": "Best for: ",
+      "startDate": "Start date",
+      "trainingDays": "Training days",
+      "selectDays": "Select days",
+      "weekdaySeparator": ", ",
+      "weekdayMon": "Mon",
+      "weekdayTue": "Tue",
+      "weekdayWed": "Wed",
+      "weekdayThu": "Thu",
+      "weekdayFri": "Fri",
+      "weekdaySat": "Sat",
+      "weekdaySun": "Sun",
+      "cycleDuration": "Cycle duration",
+      "weeksOption": "{weeks} weeks",
+      "weeklyPreviewHeading": "Full Weekly Preview ({weeks} weeks)",
+      "updatingPreview": "Updating preview...",
+      "sessionsCount": "{count} sessions",
+      "keySession": "Key",
+      "customizeWithAi": "Customize with Trainingload AI",
+      "customizePrompt": "I’d like to use the \"{title}\" template ({weeks} weeks, {days} days/week) starting {startDate}. Please evaluate it against my current fitness/load and tailor the upcoming two weeks.",
+      "importing": "Importing...",
+      "importAction": "Import to My Plan",
+      "weekLabel": "Week {week}"
     }
   },
   "V2DayPage": {

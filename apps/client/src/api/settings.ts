@@ -103,6 +103,28 @@ export async function updateUserSetting(
 }
 
 /**
+ * Atomically update swim pool length and unit in one server transaction (SA-06).
+ */
+export async function updateSwimPoolSettingsApi(
+  length: number,
+  unit: "METER" | "YARD",
+): Promise<{ SWIM_POOL_LENGTH: string; SWIM_POOL_LENGTH_UNIT: "METER" | "YARD" }> {
+  const res = await apiFetch<{
+    SWIM_POOL_LENGTH: string;
+    SWIM_POOL_LENGTH_UNIT: "METER" | "YARD";
+  }>("/users/settings/swim-pool", {
+    method: "PUT",
+    body: JSON.stringify({ length, unit }),
+  });
+  return (
+    res ?? {
+      SWIM_POOL_LENGTH: String(length),
+      SWIM_POOL_LENGTH_UNIT: unit,
+    }
+  );
+}
+
+/**
  * Sync user's preferred locale to server (for async workers: notifications/emails).
  */
 export async function updatePreferredLocale(locale: Locale): Promise<void> {

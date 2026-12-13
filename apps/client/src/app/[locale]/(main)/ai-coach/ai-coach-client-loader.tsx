@@ -26,6 +26,8 @@ export function AiCoachClientLoader() {
   const capability = runtime.data?.capabilities.ai;
   const { isDesktopSelfHost } = useRuntimeEnvironment();
   const t = useTranslations("AiCoachPage.transcript");
+  const capabilitiesPending =
+    Boolean(runtime.isPending) && !runtime.data && !runtime.isError;
   if (isDesktopSelfHost && !runtimeCapabilityAvailable(capability)) {
     return (
       <DesktopCoachCapabilityState
@@ -35,8 +37,14 @@ export function AiCoachClientLoader() {
       />
     );
   }
+  if (capabilitiesPending) {
+    return <AiCoachPageSkeleton />;
+  }
   if (!runtimeCapabilityAvailable(capability)) {
-    const selfHosted = runtime.data?.deployment === "self-host";
+    const selfHosted =
+      runtime.data?.deployment === "self-host" ||
+      (!runtime.isError && Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE));
+    const confirmedDisabled = !runtime.isError && Boolean(capability);
     return (
       <main className="flex h-full min-h-[24rem] items-center justify-center p-6">
         <section
@@ -52,12 +60,14 @@ export function AiCoachClientLoader() {
             />
             <div className="min-w-0 flex-1 space-y-1">
               <h1 className="text-sm font-medium text-foreground">
-                {selfHosted
+                {selfHosted && confirmedDisabled
                   ? t("titleAccessRequired")
                   : t("titleModelUnavailable")}
               </h1>
               <p className="text-sm leading-6 text-muted-foreground">
-                {selfHosted ? t("reasonAccessRequired") : t("reasonServer")}
+                {selfHosted && confirmedDisabled
+                  ? t("reasonAccessRequired")
+                  : t("reasonServer")}
               </p>
             </div>
           </div>

@@ -287,4 +287,103 @@ describe('Activity review cache admission', () => {
     expect(prisma.activityAiReview.findFirst).not.toHaveBeenCalled();
     expect(read).not.toHaveBeenCalled();
   });
+
+  it('preserves platform-funded language repair after process crash and lease expiry (BC03)', async () => {
+    const { service, row, reviews, prisma, probe } = await setup();
+    row.content = '本次训练节奏稳定，后半程仍能保持相近的配速。';
+    const originalHash = row.evidenceHash;
+    Object.assign(reviews, {
+      config: { get: () => 15 * 60_000 },
+    });
+
+    // Simulate first claim persisting the lease metadata, then crashing before recoverInlineRunFailure.
+    prisma.activityAiReview.update = async ({
+      data,
+    }: {
+      data: Record<string, unknown>;
+    }) => {
+      Object.assign(row, data);
+      return { id: row.id, lockedAt: data.lockedAt as Date, status: 'RUNNING' };
+    };
+
+    const firstClaim = await reviews.beginManualReview({
+      activityId: row.activityId,
+      userId: row.userId,
+      language: 'en',
+      languageRepair: { reviewId: row.id, evidenceHash: originalHash },
+      metadata: { source: 'activity-review-sse' },
+    });
+    expect(firstClaim.joinOnly).toBe(false);
+    expect(row.status).toBe('RUNNING');
+
+    // Simulate 16 minutes elapsed without inline recovery (process died).
+    const expiredAt = new Date(Date.now() - 16 * 60_000);
+    Object.assign(row, { lockedAt: expiredAt });
+
+    // Probe must still recognize the persisted prior delivered record as PLATFORM_LANGUAGE_REPAIR.
+    await expect(probe()).resolves.toEqual({
+      kind: 'PLATFORM_LANGUAGE_REPAIR',
+      languageRepair: { reviewId: row.id, evidenceHash: originalHash },
+    });
+
+    // Explicit retry executes under PLATFORM funding (operations.begin NOT called).
+    const markdown = 'Your cadence remained steady throughout the workout.';
+    const run = jest.fn(async () => ({
+      result: { markdown },
+      usage: {},
+      operationId: 'repair-retry',
+    }));
+    Object.assign(service, { runBackgroundCoachTask: run });
+    prisma.activityAiReview.findUnique = async () => ({
+      ...row,
+    });
+    jest.spyOn(reviews, 'persistGeneratedReview').mockResolvedValue({
+      outcome: 'SUCCEEDED',
+      reviewId: row.id,
+      activityId: row.activityId,
+      markdown,
+      weightedTokens: 10,
+    });
+
+    const { stream, operations } = streamFor(service, true);
+    await expect(firstValueFrom(await stream)).resolves.toMatchObject({
+      data: { content: markdown },
+    });
+    expect(operations.begin).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledWith(
+      expect.objectContaining({
+        funding: 'PLATFORM',
+        callerManagedOperationId: undefined,
+      }),
+    );
+  });
+
+  it('switches to USER_GENERATE after lease expiry when underlying evidence changed (BC03)', async () => {
+    const { row, reviews, prisma, read, probe } = await setup();
+    row.content = '本次训练节奏稳定，后半程仍能保持相近的配速。';
+    const originalHash = row.evidenceHash;
+    Object.assign(reviews, {
+      config: { get: () => 15 * 60_000 },
+    });
+    prisma.activityAiReview.update = async ({
+      data,
+    }: {
+      data: Record<string, unknown>;
+    }) => {
+      Object.assign(row, data);
+      return { id: row.id, lockedAt: data.lockedAt as Date, status: 'RUNNING' };
+    };
+
+    await reviews.beginManualReview({
+      activityId: row.activityId,
+      userId: row.userId,
+      language: 'en',
+      languageRepair: { reviewId: row.id, evidenceHash: originalHash },
+    });
+    Object.assign(row, { lockedAt: new Date(Date.now() - 16 * 60_000) });
+
+    // Sensor data changed -> evidence hash no longer matches prior delivered snapshot.
+    read.mockResolvedValue({ avgValue: 95, maxValue: 102 });
+    await expect(probe()).resolves.toEqual({ kind: 'USER_GENERATE' });
+  });
 });

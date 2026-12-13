@@ -8805,9 +8805,9 @@
         "items": [
           "Alle Funktionen des kostenlosen Tarifs",
           "{credits} Abo-Credits pro Monat",
-          "KI-Coach-Auswertungen: täglich, wöchentlich und monatlich",
+          "KI-Coach-Gespräche mit schreibgeschütztem Zugriff auf frühere Rückblicke",
           "Begleitung durch den KI-Coach mit dynamischen Anpassungsvorschlägen",
-          "Analyse einzelner Aktivitäten durch den KI-Coach",
+          "KI-Aktivitätsanalyse auf Abruf",
           "Detailliertere Auswertungen zu Fitness und Zonen"
         ]
       },
@@ -8947,7 +8947,7 @@
           "pro": "y"
         },
         {
-          "label": "Automatische AI-Auswertungen",
+          "label": "Schreibgeschützter Zugriff auf frühere Rückblicke",
           "free": "n",
           "plus": "y",
           "pro": "y"
@@ -8984,7 +8984,7 @@
         }
       ]
     },
-    "creditNote": "Credits richten sich nach tatsächlicher Eingabe, Cache und Ausgabe. Standardmodus ist 1×, Tiefenmodus 3×. Automatische Tages-, Wochen-, Monats- und Importanalysen übernimmt Trainingload.ai.",
+    "creditNote": "Credits richten sich nach tatsächlicher Eingabe, Cache und Ausgabe. Standardmodus ist 1×, Tiefenmodus 3×. Aktivitätsanalysen auf Abruf und KI-Coach-Gespräche verbrauchen Credits nach tatsächlicher Nutzung; frühere Rückblicke bleiben schreibgeschützt einsehbar.",
     "creditPacks": {
       "title": "Credit-Pakete",
       "subtitle": "Credits bei Bedarf ergänzen, ohne die Mitgliedschaft zu ändern.",

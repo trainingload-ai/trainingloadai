@@ -13,13 +13,21 @@ export type PlanTemplateWorkout = PlanTemplateWeek["workouts"][number];
 export function formatTemplateWeekTitle(
   weekIndex: number,
   rawTitle: string | null | undefined,
-  zh: boolean,
+  zhOrBaseLabel: boolean | string,
 ): string {
-  const base = zh ? `第 ${weekIndex} 周` : `Week ${weekIndex}`;
+  const base =
+    typeof zhOrBaseLabel === "string"
+      ? zhOrBaseLabel
+      : zhOrBaseLabel
+        ? `第 ${weekIndex} 周`
+        : `Week ${weekIndex}`;
   const trimmed = rawTitle?.trim() ?? "";
   if (!trimmed) return base;
   const cleaned = trimmed
-    .replace(/^(?:第\s*\d+\s*周|week\s*\d+)\s*(?:[：:·\-—/|]\s*)?/i, "")
+    .replace(
+      /^(?:第\s*\d+\s*[周週]|(?:week|woche|semana|semaine|settimana)\s*\d+|\d+\s*주차)\s*(?:[：:·\-—/|]\s*)?/i,
+      "",
+    )
     .trim();
   return cleaned ? `${base} · ${cleaned}` : base;
 }

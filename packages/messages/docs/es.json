@@ -8807,9 +8807,9 @@
         "items": [
           "Todas las funciones básicas de la versión gratuita",
           "{credits} créditos de suscripción al mes",
-          "Revisiones del entrenador con IA: diarias, semanales y mensuales",
+          "Conversaciones con el entrenador con IA y acceso de solo lectura a revisiones anteriores",
           "Entrenador con IA que te acompaña y propone ajustes dinámicos",
-          "El entrenador con IA analiza tus actividades",
+          "Análisis de actividades con IA bajo demanda",
           "Análisis más profundos de forma física y zonas"
         ]
       },
@@ -8949,7 +8949,7 @@
           "pro": "y"
         },
         {
-          "label": "Revisiones AI automáticas",
+          "label": "Acceso de solo lectura a revisiones anteriores",
           "free": "n",
           "plus": "y",
           "pro": "y"
@@ -8986,7 +8986,7 @@
         }
       ]
     },
-    "creditNote": "Los créditos se calculan según entrada, caché y salida reales. El modo estándar usa 1× y el profundo 3×. Trainingload.ai cubre las revisiones automáticas diarias, semanales, mensuales y tras importación.",
+    "creditNote": "Los créditos se calculan según entrada, caché y salida reales. El modo estándar usa 1× y el profundo 3×. El análisis de actividades bajo demanda y las conversaciones con el entrenador con IA consumen créditos según el uso real; las revisiones anteriores siguen disponibles en modo de solo lectura.",
     "creditPacks": {
       "title": "Paquetes de créditos",
       "subtitle": "Añade créditos cuando los necesites sin cambiar tu membresía.",

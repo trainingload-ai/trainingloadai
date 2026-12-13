@@ -19,7 +19,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   getPlanTemplate,
@@ -63,25 +63,24 @@ import {
 } from "./plan-template-dialog-model";
 import { TemplateWorkoutInspector } from "./template-workout-inspector";
 
-const GOAL_TABS: ReadonlyArray<{
+const GOAL_TABS = [
+  { goal: "5K", labelKey: "goal5k" },
+  { goal: "10K", labelKey: "goal10k" },
+  { goal: "HALF_MARATHON", labelKey: "goalHalfMarathon" },
+  { goal: "MARATHON", labelKey: "goalMarathon" },
+] as const satisfies ReadonlyArray<{
   goal: RunPlanTemplateGoal;
-  zh: string;
-  en: string;
-}> = [
-  { goal: "5K", zh: "5K", en: "5K" },
-  { goal: "10K", zh: "10K", en: "10K" },
-  { goal: "HALF_MARATHON", zh: "半马 21.1K", en: "Half Marathon" },
-  { goal: "MARATHON", zh: "全马 42.2K", en: "Marathon" },
-];
+  labelKey: "goal5k" | "goal10k" | "goalHalfMarathon" | "goalMarathon";
+}>;
 
 const WEEKDAYS = [
-  { day: 1, zh: "周一", en: "Mon" },
-  { day: 2, zh: "周二", en: "Tue" },
-  { day: 3, zh: "周三", en: "Wed" },
-  { day: 4, zh: "周四", en: "Thu" },
-  { day: 5, zh: "周五", en: "Fri" },
-  { day: 6, zh: "周六", en: "Sat" },
-  { day: 7, zh: "周日", en: "Sun" },
+  { day: 1, labelKey: "weekdayMon" },
+  { day: 2, labelKey: "weekdayTue" },
+  { day: 3, labelKey: "weekdayWed" },
+  { day: 4, labelKey: "weekdayThu" },
+  { day: 5, labelKey: "weekdayFri" },
+  { day: 6, labelKey: "weekdaySat" },
+  { day: 7, labelKey: "weekdaySun" },
 ] as const;
 
 function defaultWeekdaysForCount(count: number): number[] {
@@ -164,7 +163,7 @@ export function PlanTemplateLibraryDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const locale = useLocale();
-  const zh = locale.startsWith("zh");
+  const t = useTranslations("V2PlansPage.templateLibraryDialog");
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const coachPanel = useCoachPanel();
@@ -295,9 +294,7 @@ export function PlanTemplateLibraryDialog({
           err instanceof Error &&
           err.message === "PLAN_TEMPLATE_PREVIEW_UNAVAILABLE"
         ) {
-          throw new Error(
-            zh ? "无法生成模板预览，请稍后重试" : "Failed to preview template",
-          );
+          throw new Error(t("failedToPreview"));
         }
         throw err;
       }
@@ -310,20 +307,14 @@ export function PlanTemplateLibraryDialog({
         queryClient.invalidateQueries({ queryKey: ["scheduled-workouts"] }),
       ]);
       toast.success(
-        zh
-          ? `已将「${template?.title ?? "模板"}」追加导入到你的训练计划`
-          : `Appended "${template?.title ?? "template"}" to your training plan`,
+        t("importSuccess", {
+          title: template?.title ?? t("defaultTemplateName"),
+        }),
       );
       onOpenChange(false);
     },
     onError: (err) => {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : zh
-            ? "导入失败，请稍后重试"
-            : "Import failed, please try again",
-      );
+      toast.error(err instanceof Error ? err.message : t("importFailed"));
     },
   });
 
@@ -362,9 +353,12 @@ export function PlanTemplateLibraryDialog({
     if (!template) return;
     onOpenChange(false);
     coachPanel?.openWithPrompt({
-      prompt: zh
-        ? `我想参考官方模板「${template.title}」（${template.periodWeeks} 周，每周 ${template.trainingDaysPerWeek} 练），计划从 ${startDate} 开始。请结合我最近的体能与负荷状态，帮我评估是否合适并制定本周余下与下周的定制课表。`
-        : `I'd like to use the "${template.title}" template (${template.periodWeeks} weeks, ${template.trainingDaysPerWeek} days/week) starting ${startDate}. Please evaluate it against my current fitness/load and tailor the upcoming two weeks.`,
+      prompt: t("customizePrompt", {
+        title: template.title,
+        weeks: template.periodWeeks,
+        days: template.trainingDaysPerWeek,
+        startDate,
+      }),
     });
   };
 
@@ -373,16 +367,16 @@ export function PlanTemplateLibraryDialog({
   const selectedWeekdayLabels = useMemo(
     () =>
       WEEKDAYS.filter((wd) => selectedDays.includes(wd.day)).map((wd) =>
-        zh ? wd.zh : wd.en,
+        t(wd.labelKey),
       ),
-    [selectedDays, zh],
+    [selectedDays, t],
   );
 
   const activeTemplateTitle =
     (template?.slug === selectedSlug ? template?.title : selectedCard?.title) ??
     template?.title ??
     selectedCard?.title ??
-    (zh ? "加载模板中..." : "Loading template...");
+    t("loadingTemplate");
 
   const activeVariantWeeks = useMemo(() => {
     if (!template) return selectedCard?.periodWeeks;
@@ -450,7 +444,7 @@ export function PlanTemplateLibraryDialog({
                   type="button"
                   variant="ghost"
                   size="icon-compact"
-                  aria-label={zh ? "返回模板列表" : "Back to templates"}
+                  aria-label={t("backToTemplates")}
                   onClick={handleBackToList}
                 >
                   <HugeIcon icon={ArrowLeft02Icon} className="size-4" aria-hidden="true" />
@@ -461,9 +455,10 @@ export function PlanTemplateLibraryDialog({
                   </DialogTitle>
                   <DialogDescription className="mt-1 text-caption text-muted-foreground">
                     {activeVariantWeeks
-                      ? zh
-                        ? `${activeVariantWeeks} 周 · 每周 ${requiredDays} 练 · 追加导入不会覆盖已有课次`
-                        : `${activeVariantWeeks} weeks · ${requiredDays} days/week · Appends without overwriting existing workouts`
+                      ? t("detailSubtitle", {
+                          weeks: activeVariantWeeks,
+                          days: requiredDays,
+                        })
                       : ""}
                   </DialogDescription>
                 </div>
@@ -471,12 +466,10 @@ export function PlanTemplateLibraryDialog({
             ) : (
               <div className="pr-10">
                 <DialogTitle className="text-title font-semibold text-foreground">
-                  {zh ? "训练计划模板库" : "Plan Templates"}
+                  {t("title")}
                 </DialogTitle>
                 <DialogDescription className="mt-1 text-caption text-muted-foreground">
-                  {zh
-                    ? "在弹窗内完成浏览、预览周课表并一键追加导入到你的唯一主计划。"
-                    : "Browse, preview weekly schedules, and append directly to your primary plan."}
+                  {t("description")}
                 </DialogDescription>
               </div>
             )}
@@ -497,7 +490,7 @@ export function PlanTemplateLibraryDialog({
                           : "bg-surface text-muted-foreground hover:bg-muted hover:text-foreground",
                       )}
                     >
-                      {zh ? tab.zh : tab.en}
+                      {t(tab.labelKey)}
                     </button>
                   );
                 })}
@@ -516,9 +509,7 @@ export function PlanTemplateLibraryDialog({
                 <TemplateListSkeleton />
               ) : templates.length === 0 ? (
                 <div className="py-16 text-center text-caption text-muted-foreground">
-                  {zh
-                    ? "该距离下暂无可用模板"
-                    : "No templates available for this distance"}
+                  {t("emptyForDistance")}
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -551,15 +542,13 @@ export function PlanTemplateLibraryDialog({
                             </span>
                             <span className="inline-flex items-center gap-1 rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-muted-foreground">
                               <HugeIcon icon={Clock01Icon} className="size-3" aria-hidden="true" />
-                              {zh
-                                ? `${item.periodWeeks} 周`
-                                : `${item.periodWeeks}w`}
+                              {t("weeksShort", { weeks: item.periodWeeks })}
                             </span>
                             <span className="inline-flex items-center gap-1 rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-muted-foreground">
                               <HugeIcon icon={Calendar03Icon} className="size-3" aria-hidden="true" />
-                              {zh
-                                ? `每周 ${item.trainingDaysPerWeek} 练`
-                                : `${item.trainingDaysPerWeek}d/wk`}
+                              {t("daysPerWeekShort", {
+                                days: item.trainingDaysPerWeek,
+                              })}
                             </span>
                           </div>
                           <p className="text-caption leading-5 text-muted-foreground">
@@ -567,7 +556,7 @@ export function PlanTemplateLibraryDialog({
                           </p>
                           {item.eligibility ? (
                             <p className="text-caption text-muted-foreground">
-                              {zh ? "适合：" : "Best for: "}
+                              {t("bestForPrefix")}
                               {item.eligibility}
                             </p>
                           ) : null}
@@ -585,7 +574,7 @@ export function PlanTemplateLibraryDialog({
               <TemplatePreviewSkeleton />
             ) : !template ? (
               <div className="py-16 text-center text-caption text-muted-foreground">
-                {zh ? "未能加载该模板，请稍后重试" : "Failed to load template"}
+                {t("failedToLoad")}
               </div>
             ) : (
               <div className="space-y-4">
@@ -605,7 +594,7 @@ export function PlanTemplateLibraryDialog({
                       htmlFor="template-start-date"
                       className="block text-caption font-medium text-muted-foreground"
                     >
-                      {zh ? "开始日期" : "Start date"}
+                      {t("startDate")}
                     </label>
                     <input
                       id="template-start-date"
@@ -620,7 +609,7 @@ export function PlanTemplateLibraryDialog({
                   {/* Training Days Multi-Select Popover */}
                   <div className="min-w-0 space-y-2">
                     <span className="block text-caption font-medium text-muted-foreground">
-                      {zh ? "每周训练日" : "Training days"}
+                      {t("trainingDays")}
                     </span>
                     <Popover
                       open={weekdaysOpen}
@@ -631,7 +620,7 @@ export function PlanTemplateLibraryDialog({
                           type="button"
                           role="combobox"
                           aria-expanded={weekdaysOpen}
-                          aria-label={zh ? "每周训练日" : "Training days"}
+                          aria-label={t("trainingDays")}
                           data-template-weekdays-trigger=""
                           className="flex h-9 w-full min-w-0 items-center justify-between gap-2 overflow-hidden whitespace-nowrap rounded-control bg-card px-3 py-2 text-body text-foreground transition-[background-color,box-shadow] duration-150 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
@@ -643,10 +632,8 @@ export function PlanTemplateLibraryDialog({
                             )}
                           >
                             {selectedWeekdayLabels.length > 0
-                              ? selectedWeekdayLabels.join(zh ? "、" : ", ")
-                              : zh
-                                ? "选择训练日"
-                                : "Select days"}
+                              ? selectedWeekdayLabels.join(t("weekdaySeparator"))
+                              : t("selectDays")}
                           </span>
                           <span className="flex shrink-0 items-center gap-2">
                             <span
@@ -676,7 +663,7 @@ export function PlanTemplateLibraryDialog({
                         <div className="flex flex-col gap-1">
                           {WEEKDAYS.map((wd) => {
                             const active = selectedDays.includes(wd.day);
-                            const label = zh ? wd.zh : wd.en;
+                            const label = t(wd.labelKey);
                             return (
                               <label
                                 key={wd.day}
@@ -705,7 +692,7 @@ export function PlanTemplateLibraryDialog({
                   {hasMultipleVariants ? (
                     <div className="min-w-0 space-y-2">
                       <span className="block text-caption font-medium text-muted-foreground">
-                        {zh ? "周期长度" : "Cycle duration"}
+                        {t("cycleDuration")}
                       </span>
                       <Select
                         value={activeVariantId}
@@ -716,7 +703,7 @@ export function PlanTemplateLibraryDialog({
                       >
                         <SelectTrigger
                           size="default"
-                          aria-label={zh ? "周期长度" : "Cycle duration"}
+                          aria-label={t("cycleDuration")}
                           data-template-duration-trigger=""
                           className="h-9 w-full bg-card tabular-nums hover:bg-muted/60"
                         >
@@ -729,9 +716,7 @@ export function PlanTemplateLibraryDialog({
                               value={v.id}
                               className="tabular-nums"
                             >
-                              {zh
-                                ? `${v.periodWeeks} 周`
-                                : `${v.periodWeeks} weeks`}
+                              {t("weeksOption", { weeks: v.periodWeeks })}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -744,9 +729,9 @@ export function PlanTemplateLibraryDialog({
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-caption font-semibold text-muted-foreground">
-                      {zh
-                        ? `完整周课表预览（共 ${template.weeks.length} 周）`
-                        : `Full Weekly Preview (${template.weeks.length} weeks)`}
+                      {t("weeklyPreviewHeading", {
+                        weeks: template.weeks.length,
+                      })}
                     </h3>
                     {isTemplateUpdating ? (
                       <span
@@ -757,9 +742,7 @@ export function PlanTemplateLibraryDialog({
                           className="size-3 animate-spin"
                           aria-hidden="true"
                         />
-                        <span>
-                          {zh ? "正在更新预览..." : "Updating preview..."}
-                        </span>
+                        <span>{t("updatingPreview")}</span>
                       </span>
                     ) : null}
                   </div>
@@ -789,7 +772,7 @@ export function PlanTemplateLibraryDialog({
                       const weekHeading = formatTemplateWeekTitle(
                         week.weekIndex,
                         week.title,
-                        zh,
+                        t("weekLabel", { week: week.weekIndex }),
                       );
                       return (
                         <div
@@ -801,9 +784,9 @@ export function PlanTemplateLibraryDialog({
                               {weekHeading}
                             </span>
                             <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
-                              {zh
-                                ? `${week.workouts.length} 节训练`
-                                : `${week.workouts.length} sessions`}
+                              {t("sessionsCount", {
+                                count: week.workouts.length,
+                              })}
                             </span>
                           </div>
                           <div className="mt-3 grid grid-cols-1 gap-2 @min-[38rem]/template-dialog:grid-cols-2">
@@ -859,7 +842,7 @@ export function PlanTemplateLibraryDialog({
                                       </span>
                                       {wo.quality ? (
                                         <span className="shrink-0 rounded-badge bg-warning-soft px-2 py-0 text-caption font-medium text-warning">
-                                          {zh ? "重点课" : "Key"}
+                                          {t("keySession")}
                                         </span>
                                       ) : null}
                                     </div>
@@ -967,9 +950,7 @@ export function PlanTemplateLibraryDialog({
                 className="font-medium dark:hover:bg-surface-pressed"
                 onClick={handleCustomizeWithAi}
               >
-                {zh
-                  ? "交由 Trainingload AI 定制"
-                  : "Customize with Trainingload AI"}
+                {t("customizeWithAi")}
               </Button>
               <Button
                 type="button"
@@ -994,12 +975,8 @@ export function PlanTemplateLibraryDialog({
                 )}
                 <span>
                   {importMutation.isPending
-                    ? zh
-                      ? "正在导入..."
-                      : "Importing..."
-                    : zh
-                      ? "直接导入到我的计划"
-                      : "Import to My Plan"}
+                    ? t("importing")
+                    : t("importAction")}
                 </span>
               </Button>
             </div>

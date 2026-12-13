@@ -8805,9 +8805,9 @@
         "items": [
           "Tutte le funzioni di base del piano gratuito",
           "{credits} crediti di abbonamento al mese",
-          "Revisioni del coach AI: giornaliere, settimanali e mensili",
+          "Conversazioni con il coach AI e accesso in sola lettura alle revisioni passate",
           "Un coach AI al tuo fianco, con consigli di adattamento dinamici",
-          "Il coach AI analizza le tue attività",
+          "Analisi attività con AI su richiesta",
           "Indicazioni più approfondite su forma e zone"
         ]
       },
@@ -8947,7 +8947,7 @@
           "pro": "y"
         },
         {
-          "label": "Revisioni AI automatiche",
+          "label": "Accesso in sola lettura alle revisioni passate",
           "free": "n",
           "plus": "y",
           "pro": "y"
@@ -8984,7 +8984,7 @@
         }
       ]
     },
-    "creditNote": "I crediti dipendono da input, cache e output effettivi. La modalità standard vale 1× e quella approfondita 3×. Trainingload.ai copre revisioni automatiche giornaliere, settimanali, mensili e dopo l’importazione.",
+    "creditNote": "I crediti dipendono da input, cache e output effettivi. La modalità standard vale 1× e quella approfondita 3×. L’analisi attività su richiesta e le conversazioni con il coach AI consumano crediti in base all’utilizzo effettivo; le revisioni passate restano consultabili in sola lettura.",
     "creditPacks": {
       "title": "Pacchetti crediti",
       "subtitle": "Aggiungi crediti quando servono senza cambiare abbonamento.",

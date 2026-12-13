@@ -1234,6 +1234,19 @@
       "table": {
         "period": "期間"
       }
+    },
+    "sidePanel": {
+      "loading": "読み込み中",
+      "errorTitle": "Trainingload AI で問題が発生しました",
+      "errorDescription": "現在のページへの影響はありません。アシスタントを再読み込みするか、パネルを閉じてください。",
+      "retry": "再試行",
+      "close": "閉じる",
+      "resizeLabel": "Trainingload AI パネル幅を調整",
+      "backToChat": "チャットに戻る",
+      "historyTitle": "チャット履歴",
+      "historyButton": "チャット履歴",
+      "newChat": "新しいチャット",
+      "openFullPage": "全画面で開く"
     }
   },
   "login": {
@@ -3445,7 +3458,9 @@
     "bestDistance": "ベスト距離",
     "notifications": "Notifications",
     "tools": "トレーニングツール",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "askCoach": "Trainingload AI に質問",
+    "closeCoach": "Trainingload AI を閉じる"
   },
   "settings": {
     "settings": "設定",
@@ -5209,6 +5224,35 @@
       "sessions": "回",
       "sets": "セット",
       "steps": "歩"
+    },
+    "deepAnalytics": {
+      "range30d": "30日",
+      "range90d": "90日",
+      "rangeYtd": "年初来",
+      "closeFocusedView": "フォーカス表示を閉じる",
+      "noDataInRange": "選択した期間にデータがありません",
+      "dailyTss": "日次 TSS",
+      "dailyLoad": "日次負荷",
+      "tsbPanelTitle": "フォーム TSB",
+      "optimalBandLabel": "-30 〜 -10 最適域",
+      "profile": "項目",
+      "level": "レベル",
+      "power": "パワー",
+      "peakPower": "ピークパワー",
+      "weekly5m": "週間 5m",
+      "best5m": "5分ベスト",
+      "neuromuscular": "神経筋",
+      "anaerobic": "無酸素",
+      "vo2Max": "VO2Max",
+      "threshold": "閾値",
+      "distance": "距離",
+      "pace": "ペース",
+      "bestPace": "ベストペース",
+      "duration": "時間",
+      "hr": "心拍",
+      "peakHr": "ピーク心拍",
+      "wkg": "W/kg",
+      "levelDistribution": "レベル分布"
     }
   },
   "V2PlanPage": {
@@ -5665,6 +5709,48 @@
     "start": {
       "iconAria": "プランを開始",
       "disabledHasActivePlan": "すでに進行中のプランがあります。先に一時停止または終了してください。"
+    },
+    "templateLibraryDialog": {
+      "title": "プランテンプレート",
+      "description": "週間スケジュールをプレビューし、メインプランに直接追加できます。",
+      "loadingTemplate": "テンプレートを読み込み中...",
+      "backToTemplates": "テンプレート一覧に戻る",
+      "detailSubtitle": "{weeks} 週間 · 週 {days} 回 · 既存のワークアウトを上書きせずに追加",
+      "goal5k": "5K",
+      "goal10k": "10K",
+      "goalHalfMarathon": "ハーフマラソン",
+      "goalMarathon": "マラソン",
+      "emptyForDistance": "この距離のテンプレートはありません",
+      "failedToLoad": "テンプレートの読み込みに失敗しました",
+      "failedToPreview": "テンプレートのプレビュー生成に失敗しました",
+      "importSuccess": "「{title}」をトレーニングプランに追加しました",
+      "defaultTemplateName": "テンプレート",
+      "importFailed": "インポートに失敗しました。もう一度お試しください",
+      "weeksShort": "{weeks}週",
+      "daysPerWeekShort": "週{days}回",
+      "bestForPrefix": "対象：",
+      "startDate": "開始日",
+      "trainingDays": "トレーニング曜日",
+      "selectDays": "曜日を選択",
+      "weekdaySeparator": "・",
+      "weekdayMon": "月",
+      "weekdayTue": "火",
+      "weekdayWed": "水",
+      "weekdayThu": "木",
+      "weekdayFri": "金",
+      "weekdaySat": "土",
+      "weekdaySun": "日",
+      "cycleDuration": "期間",
+      "weeksOption": "{weeks} 週間",
+      "weeklyPreviewHeading": "週間スケジュールプレビュー（全 {weeks} 週）",
+      "updatingPreview": "プレビューを更新中...",
+      "sessionsCount": "{count} セッション",
+      "keySession": "重点",
+      "customizeWithAi": "Trainingload AI でカスタマイズ",
+      "customizePrompt": "公式テンプレート「{title}」（{weeks} 週間・週 {days} 回）を {startDate} から始めたいです。現在のフィットネスと負荷状態を踏まえて適性を評価し、今後 2 週間分のカスタムメニューを作成してください。",
+      "importing": "インポート中...",
+      "importAction": "マイプランにインポート",
+      "weekLabel": "第{week}週"
     }
   },
   "V2DayPage": {

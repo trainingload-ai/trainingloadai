@@ -7,6 +7,24 @@ import { AiCoachClientLoader } from "./ai-coach-client-loader";
 
 const refetch = vi.fn();
 let deployment: "managed" | "self-host" = "managed";
+let runtimeOverride: {
+  data?: {
+    deployment?: "managed" | "self-host";
+    capabilities: {
+      ai: {
+        name: "ai";
+        required: boolean;
+        state: "enabled" | "disabled" | "not_configured" | "misconfigured";
+        provider: string;
+        code: string;
+        issues: string[];
+      };
+    };
+  };
+  isPending?: boolean;
+  isError?: boolean;
+  isFetching?: boolean;
+} | null = null;
 const runtime = {
   data: {
     capabilities: {
@@ -20,6 +38,8 @@ const runtime = {
       },
     },
   },
+  isPending: false,
+  isError: false,
   isFetching: false,
   refetch,
 };
@@ -33,10 +53,13 @@ vi.mock("@/api/runtime-capabilities", async (importOriginal) => {
     await importOriginal<typeof import("@/api/runtime-capabilities")>();
   return {
     ...actual,
-    useRuntimeCapabilities: () => ({
-      ...runtime,
-      data: { ...runtime.data, deployment },
-    }),
+    useRuntimeCapabilities: () =>
+      runtimeOverride
+        ? { ...runtime, ...runtimeOverride, refetch }
+        : {
+            ...runtime,
+            data: { ...runtime.data, deployment },
+          },
   };
 });
 
@@ -44,6 +67,8 @@ afterEach(() => {
   cleanup();
   refetch.mockClear();
   deployment = "managed";
+  runtimeOverride = null;
+  delete process.env.NEXT_PUBLIC_SELF_HOST_MODE;
 });
 
 function view() {
@@ -84,5 +109,61 @@ describe("AiCoachClientLoader", () => {
     expect(
       screen.getByText("请检查实例的 AI 配置或当前账户权限。"),
     ).toBeVisible();
+  });
+
+  it("renders a loading skeleton without reporting model failure while self-host capabilities are pending (UI01)", () => {
+    process.env.NEXT_PUBLIC_SELF_HOST_MODE = "core-local";
+    runtimeOverride = {
+      data: undefined,
+      isPending: true,
+      isError: false,
+      isFetching: true,
+    };
+
+    const { rerender } = render(view());
+
+    expect(screen.queryByText("模型暂时无法响应")).toBeNull();
+    expect(screen.queryByText("智能教练暂不可用")).toBeNull();
+    expect(screen.queryByText("AI coach")).toBeNull();
+
+    // Once capabilities resolve as enabled, AI coach mounts.
+    runtimeOverride = {
+      data: {
+        deployment: "self-host",
+        capabilities: {
+          ai: {
+            name: "ai",
+            required: false,
+            state: "enabled",
+            provider: "openai",
+            code: "OK",
+            issues: [],
+          },
+        },
+      },
+      isPending: false,
+      isError: false,
+      isFetching: false,
+    };
+    rerender(view());
+
+    expect(screen.getByText("AI coach")).toBeVisible();
+  });
+
+  it("shows server error with retry when self-host capabilities fetch fails (UI01)", () => {
+    process.env.NEXT_PUBLIC_SELF_HOST_MODE = "core-local";
+    runtimeOverride = {
+      data: undefined,
+      isPending: false,
+      isError: true,
+      isFetching: false,
+    };
+
+    render(view());
+
+    expect(screen.getByText("模型暂时无法响应")).toBeVisible();
+    expect(screen.queryByText("AI coach")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "重试" }));
+    expect(refetch).toHaveBeenCalledOnce();
   });
 });
