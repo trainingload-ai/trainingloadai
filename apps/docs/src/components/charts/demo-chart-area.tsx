@@ -3,6 +3,7 @@
 import * as React from "react";
 import dayjs from "dayjs";
 import uPlot from "uplot";
+import "uplot/dist/uPlot.min.css";
 import UplotReact from "uplot-react";
 import { useTheme } from "next-themes";
 

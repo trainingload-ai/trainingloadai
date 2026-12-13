@@ -1,16 +1,18 @@
 import localFont from "next/font/local";
 
-// Keep the family names used by the shared design tokens. next/font owns the
-// Latin files and their preload hints; Fontsource retains the optional
-// Unicode faces, which are fetched only when their glyphs are needed.
+const CJK_LOCALES = new Set(["zh", "zh-hant", "ja", "ko"]);
+
+// Keep the family names used by legacy fallbacks while enabling metric-adjusted
+// fallback fonts and avoiding unconditional <link rel="preload"> contention on
+// CJK pages and routes styled by the shared design-tokens font stack.
 const uiFont = localFont({
   src: "../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
   variable: "--docs-ui-font",
   weight: "300 700",
   style: "normal",
   display: "swap",
-  preload: true,
-  adjustFontFallback: false,
+  preload: false,
+  adjustFontFallback: "Arial",
   declarations: [
     { prop: "font-family", value: "'Space Grotesk Variable'" },
     {
@@ -27,8 +29,8 @@ const displayFont = localFont({
   weight: "100 900",
   style: "normal",
   display: "swap",
-  preload: true,
-  adjustFontFallback: false,
+  preload: false,
+  adjustFontFallback: "Arial",
   declarations: [
     { prop: "font-family", value: "'Jost Variable'" },
     {
@@ -40,3 +42,14 @@ const displayFont = localFont({
 });
 
 export const docsFontVariables = `${uiFont.variable} ${displayFont.variable}`;
+
+export function isCjkLocale(lang: string): boolean {
+  return CJK_LOCALES.has(lang.toLowerCase());
+}
+
+export function getDocsFontVariables(lang?: string): string | undefined {
+  if (lang && isCjkLocale(lang)) {
+    return undefined;
+  }
+  return docsFontVariables;
+}

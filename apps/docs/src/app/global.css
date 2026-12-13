@@ -5,7 +5,6 @@
 @import "fumadocs-ui/css/shadcn.css";
 @import "fumadocs-ui/css/preset.css";
 @import "tw-animate-css";
-@import "uplot/dist/uPlot.min.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -104,6 +103,11 @@
   :where(.font-display, [data-marketing-display]) {
     font-family: var(--tl-font-display);
   }
+  /* Normalize Latin fallback font metrics without scaling CJK system glyphs. */
+  :root:not(:lang(zh), :lang(ja), :lang(ko)) body,
+  :root:not(:lang(zh), :lang(ja), :lang(ko)) :where(.font-display, [data-marketing-display]) {
+    font-size-adjust: from-font;
+  }
   :where(h1) {
     --tw-leading: 1.08;
     text-wrap: balance;
@@ -143,6 +147,12 @@
 @layer components {
   .marketing-section {
     @apply px-4 py-12 md:px-6 md:py-16;
+  }
+
+  /* Defer rendering only for marketing sections that follow an above-the-fold section. */
+  section ~ section.marketing-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 600px;
   }
 
   .marketing-container {
