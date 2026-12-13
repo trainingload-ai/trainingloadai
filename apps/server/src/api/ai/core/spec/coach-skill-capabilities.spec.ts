@@ -1,7 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 import { buildCoachSystemPrompt } from '../coach.prompt';
 import { COACH_DELIVERY_SUMMARY_INSTRUCTION } from '../coach-delivery';
-import { WORKOUT_INTENSITY_ANCHOR_RULE_LINES } from '../prompt-contracts/workout-generation.contract';
+import {
+  WORKOUT_DSL_CONTRACT_LINES,
+  WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES,
+  WORKOUT_INTENSITY_ANCHOR_RULE_LINES,
+} from '../prompt-contracts/workout-generation.contract';
+import { PRESCRIPTION_REPLACEMENT_CONTRACT_LINES } from '../prompt-contracts/schedule-mutation.contract';
 import {
   getCoachSkillByName,
   getCoachSkills,
@@ -269,12 +274,29 @@ describe('coach skill capability composition', () => {
     expect(basePrompt).toContain('FitnessAssessmentCard');
     expect(basePrompt).toContain('proposalDigest');
 
-    // #4 B: Conservative fixed starter pace + talk-test/RPE cues (never aggressive 6:30-7:00 for beginners)
+    // #4 B + Zone-first priority: default to zone targets when intensity_strategy recommends expression="zone",
+    // while preserving conservative fixed starter pace + talk-test/RPE cues for ZERO/SPARSE beginners
     const intensityText = WORKOUT_INTENSITY_ANCHOR_RULE_LINES.join('\n');
+    expect(intensityText).toContain('expression="zone"');
+    expect(intensityText).toContain('DEFAULT to zone targets');
     expect(intensityText).toContain('pace 7:30-8:30');
     expect(intensityText).toContain('pace 12:00-13:30 mi');
     expect(intensityText).toContain('talk-test');
     expect(intensityText).toContain('RPE 3–4');
+
+    const dslText = WORKOUT_DSL_CONTRACT_LINES.join('\n');
+    expect(dslText).toContain('pace z1');
+    expect(dslText).toContain('expression="zone"');
+
+    const anchorContractText = WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES.join('\n');
+    expect(anchorContractText).toContain('recommendation.primaryMetric');
+    expect(anchorContractText).toContain('recommendation.expression');
+
+    const prescriptionText = PRESCRIPTION_REPLACEMENT_CONTRACT_LINES.join('\n');
+    expect(prescriptionText).toContain('recommendation.expression === "zone"');
+    expect(prescriptionText).toContain('DEFAULT to zone targets');
+    expect(prescriptionText).toContain('recommendation.primaryMetric');
+    expect(prescriptionText).toContain('pace 7:30-8:30');
 
     // Step 2 + #7 A: Panorama, PMC guardrails, deload weeks, and ## Current goals anchors
     const planBuilderPrompt = buildCoachSystemPrompt(

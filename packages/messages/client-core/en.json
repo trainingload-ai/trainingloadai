@@ -7993,6 +7993,7 @@
       "summaryReady": "Pending changes ({count})",
       "summaryConflictCount": "{count} conflicts",
       "summaryChecking": "Checking changes ({count})...",
+      "summaryWaitingCoach": "Waiting for coach to finish ({count})...",
       "summaryBlocked": "Changes need attention",
       "discardShort": "Discard",
       "groupSchedule": "Schedule changes",

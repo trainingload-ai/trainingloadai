@@ -7375,6 +7375,7 @@
       "summaryReady": "Modifiche in sospeso ({count})",
       "summaryConflictCount": "{count} conflitti",
       "summaryChecking": "Verifica modifiche ({count})...",
+      "summaryWaitingCoach": "In attesa del coach ({count})...",
       "summaryBlocked": "Modifiche da rivedere",
       "discardShort": "Scarta",
       "groupSchedule": "Modifiche calendario",

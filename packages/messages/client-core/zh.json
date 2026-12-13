@@ -7992,6 +7992,7 @@
       "summaryReady": "待确认变更 ({count})",
       "summaryConflictCount": "含 {count} 项冲突",
       "summaryChecking": "正在核对变更 ({count})...",
+      "summaryWaitingCoach": "等待教练说明完成 ({count})...",
       "summaryBlocked": "变更需调整",
       "discardShort": "放弃",
       "groupSchedule": "课表变更",

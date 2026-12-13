@@ -7375,6 +7375,7 @@
       "summaryReady": "Ausstehende Änderungen ({count})",
       "summaryConflictCount": "{count} Konflikte",
       "summaryChecking": "Änderungen werden geprüft ({count})...",
+      "summaryWaitingCoach": "Warte auf Coach-Antwort ({count})...",
       "summaryBlocked": "Änderungen prüfen",
       "discardShort": "Verwerfen",
       "groupSchedule": "Trainingsplan",

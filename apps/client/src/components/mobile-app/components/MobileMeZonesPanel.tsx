@@ -16,6 +16,12 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
+import {
+  ZONE_PERCENT_BOUNDS,
+  convertZonesOnBenchmarkSwitch,
+  createDefaultZoneTemplate,
+  validateZoneSettingInput,
+} from "@shared/zone-validation";
 import { BenchmarkType, type ZoneBenchmark, type ZoneSetting } from "@/api/settings";
 import { useUpdateUserZone, useUserZones } from "@/hooks/useUserZones";
 import { cn } from "@/lib/utils";
@@ -28,13 +34,6 @@ type ZoneRow = ZoneSetting & { id: string };
 type Selector = "sport" | "benchmark" | null;
 
 const COLORS = [tokenPalette["slate-400"], tokenPalette["emerald-500"], tokenPalette["yellow-500"], tokenPalette["orange-500"], tokenPalette["red-500"], tokenPalette["purple-500"], tokenPalette["slate-900"]];
-const DEFAULT_ROWS: ZoneSetting[] = [
-  { color: COLORS[0], name: "Z1", min: 0, max: 55 },
-  { color: COLORS[1], name: "Z2", min: 55, max: 75 },
-  { color: COLORS[2], name: "Z3", min: 75, max: 90 },
-  { color: COLORS[3], name: "Z4", min: 90, max: 105 },
-  { color: COLORS[4], name: "Z5", min: 105, max: 120 },
-];
 
 const BENCHMARKS: Record<ZoneType, ZoneBenchmark[]> = {
   POWER: [BenchmarkType.FTP, BenchmarkType.CP, BenchmarkType.CUSTOM],
@@ -50,8 +49,22 @@ function newId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function withIds(zones: ZoneSetting[] | undefined): ZoneRow[] {
-  return (zones?.length ? zones : DEFAULT_ROWS).map((row, index) => ({
+function withIds(
+  zones: ZoneSetting[] | undefined,
+  fallback: {
+    zoneType: ZoneType;
+    benchmark: ZoneBenchmark;
+    sportType: Sport;
+  },
+): ZoneRow[] {
+  const source: ZoneSetting[] = zones?.length
+    ? zones
+    : createDefaultZoneTemplate({
+        zoneType: fallback.zoneType,
+        benchmark: fallback.benchmark,
+        sportType: fallback.sportType,
+      });
+  return source.map((row, index) => ({
     ...row,
     id: newId(),
     color: row.color || COLORS[index % COLORS.length],
@@ -160,7 +173,13 @@ export function MobileZonesPanel() {
   const [zoneType, setZoneType] = useState<ZoneType>("POWER");
   const [sport, setSport] = useState<Sport>("CYCLING");
   const [benchmark, setBenchmark] = useState<ZoneBenchmark>(BenchmarkType.FTP);
-  const [rows, setRows] = useState<ZoneRow[]>(() => withIds(undefined));
+  const [rows, setRows] = useState<ZoneRow[]>(() =>
+    withIds(undefined, {
+      zoneType: "POWER",
+      benchmark: BenchmarkType.FTP,
+      sportType: "CYCLING",
+    }),
+  );
   const [loadedSignature, setLoadedSignature] = useState("");
   const [selector, setSelector] = useState<Selector>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -213,7 +232,11 @@ export function MobileZonesPanel() {
     const nextBenchmark = effectiveSetting?.benchmark && BENCHMARKS[zoneType].includes(effectiveSetting.benchmark)
       ? effectiveSetting.benchmark
       : defaultBenchmark(zoneType);
-    const nextRows = withIds(effectiveSetting?.zones);
+    const nextRows = withIds(effectiveSetting?.zones, {
+      zoneType,
+      benchmark: nextBenchmark,
+      sportType: sport,
+    });
     const timer = setTimeout(() => {
       setBenchmark(nextBenchmark);
       setRows(nextRows);
@@ -221,7 +244,7 @@ export function MobileZonesPanel() {
       setEditingId(null);
     }, 0);
     return () => clearTimeout(timer);
-  }, [effectiveSetting, zoneType, zonesQuery.isLoading]);
+  }, [effectiveSetting, sport, zoneType, zonesQuery.isLoading]);
 
   useEffect(() => {
     const row = rows.find((item) => item.id === editingId) ?? null;
@@ -250,11 +273,39 @@ export function MobileZonesPanel() {
     setEditingId(row.id);
   };
   const saveZones = async () => {
-    if (!rows.length || rows.some((row) => !row.name.trim() || !Number.isFinite(row.min) || !Number.isFinite(row.max) || row.min > row.max)) {
+    const cleanRows = rows.map(({ id: _id, ...row }) => row);
+    if (!cleanRows.length || cleanRows.some((row) => !row.name.trim() || !Number.isFinite(row.min) || !Number.isFinite(row.max) || row.min > row.max)) {
       toast.error(labels.invalid);
       return;
     }
-    await update.mutateAsync({ sportType: sport, zoneType, benchmark, zones: rows.map(({ id: _id, ...row }) => row) });
+    const validation = validateZoneSettingInput({
+      sportType: sport,
+      zoneType,
+      benchmark,
+      zones: cleanRows,
+    });
+    if (!validation.valid) {
+      if (validation.code === "INVALID_ZONE_PERCENT_RANGE") {
+        const bounds =
+          zoneType === "POWER"
+            ? ZONE_PERCENT_BOUNDS.POWER
+            : zoneType === "HEART_RATE"
+              ? ZONE_PERCENT_BOUNDS.HEART_RATE
+              : ZONE_PERCENT_BOUNDS.PACE;
+        toast.error(
+          t("editor.validation.percentRange", {
+            min: bounds.min,
+            max: bounds.max,
+          }),
+        );
+      } else if (validation.code === "INVALID_ZONE_MONOTONICITY") {
+        toast.error(t("editor.validation.monotonicity"));
+      } else {
+        toast.error(t("editor.validation.invalidBounds"));
+      }
+      return;
+    }
+    await update.mutateAsync({ sportType: sport, zoneType, benchmark, zones: cleanRows });
     setLoadedSignature(serialize(benchmark, rows));
     toast.success(labels.saved);
   };
@@ -346,7 +397,41 @@ export function MobileZonesPanel() {
         <MobileGroupedList>
           {(selector === "sport" ? sportOptions : BENCHMARKS[zoneType]).map((value) => {
             const selected = selector === "sport" ? sport === value : benchmark === value;
-            return <button key={value} type="button" onClick={() => { if (selector === "sport") changeWithGuard(() => setSport(value as Sport)); else setBenchmark(value as ZoneBenchmark); setSelector(null); }} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left"><span className="flex-1 text-mobile-subtitle">{selector === "sport" ? sportLabel(value as Sport) : benchmarkLabel(value as ZoneBenchmark)}</span>{selected ? <HugeIcon icon={Tick02Icon} className="size-4 text-emerald-600" /> : <span className="size-4" />}</button>;
+            return <button key={value} type="button" onClick={() => {
+              if (selector === "sport") {
+                changeWithGuard(() => setSport(value as Sport));
+              } else {
+                const nextBenchmark = value as ZoneBenchmark;
+                if (nextBenchmark !== benchmark) {
+                  if (!effectiveSetting && !dirty) {
+                    setRows(
+                      withIds(undefined, {
+                        zoneType,
+                        benchmark: nextBenchmark,
+                        sportType: sport,
+                      }),
+                    );
+                  } else {
+                    const switched = convertZonesOnBenchmarkSwitch({
+                      zones: rows,
+                      fromBenchmark: benchmark,
+                      toBenchmark: nextBenchmark,
+                      zoneType,
+                      sportType: sport,
+                    });
+                    setRows(
+                      switched.zones.map((row, index) => ({
+                        ...row,
+                        id: row.id || newId(),
+                        color: row.color || COLORS[index % COLORS.length],
+                      })),
+                    );
+                  }
+                }
+                setBenchmark(nextBenchmark);
+              }
+              setSelector(null);
+            }} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left"><span className="flex-1 text-mobile-subtitle">{selector === "sport" ? sportLabel(value as Sport) : benchmarkLabel(value as ZoneBenchmark)}</span>{selected ? <HugeIcon icon={Tick02Icon} className="size-4 text-emerald-600" /> : <span className="size-4" />}</button>;
           })}
         </MobileGroupedList>
       </MobileSheet>

@@ -26,28 +26,22 @@ export const DEFAULT_ZONE_COLORS = [
   tokenPalette["pink-500"],
 ];
 
-export function createDefaultZones(args?: {
-  zoneType?: string;
+export interface DefaultZoneTemplateContext {
+  zoneType: string;
   benchmark?: BenchmarkType | string;
   sportType?: string;
   benchmarkVal?: number;
   restingHeartRate?: number;
-}) {
-  const rows = args?.zoneType
-    ? createDefaultZoneTemplate({
-        zoneType: args.zoneType,
-        benchmark: args.benchmark,
-        sportType: args.sportType,
-        benchmarkVal: args.benchmarkVal,
-        restingHeartRate: args.restingHeartRate,
-      })
-    : [
-        { name: "Z1", min: 0, max: 55 },
-        { name: "Z2", min: 55, max: 75 },
-        { name: "Z3", min: 75, max: 90 },
-        { name: "Z4", min: 90, max: 105 },
-        { name: "Z5", min: 105, max: 120 },
-      ];
+}
+
+export function createDefaultZones(args: DefaultZoneTemplateContext) {
+  const rows = createDefaultZoneTemplate({
+    zoneType: args.zoneType,
+    benchmark: args.benchmark,
+    sportType: args.sportType,
+    benchmarkVal: args.benchmarkVal,
+    restingHeartRate: args.restingHeartRate,
+  });
   return rows.map((row, index) => ({
     ...row,
     id: String(index + 1),
@@ -153,9 +147,12 @@ export function formatCustomPaceValueHint(args: {
   return `${min}:${sec.toString().padStart(2, "0")}${suffix}`;
 }
 
-export function mapLoadedZones(zones: ZoneSetting[] | undefined) {
-  if (!Array.isArray(zones)) {
-    return createDefaultZones();
+export function mapLoadedZones(
+  zones: ZoneSetting[] | undefined,
+  fallbackContext: DefaultZoneTemplateContext,
+) {
+  if (!Array.isArray(zones) || zones.length === 0) {
+    return createDefaultZones(fallbackContext);
   }
 
   return zones.map((zone, index) => ({

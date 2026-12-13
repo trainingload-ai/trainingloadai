@@ -1,9 +1,13 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-const courseTools = new Set([
+const calendarEditTools = new Set([
   "plan.calendar_edit",
   "plan_calendar_edit",
   "PlanCalendarEdit",
+]);
+
+const courseTools = new Set([
+  ...calendarEditTools,
   "coach_decision_draft",
   "CoachDecisionDraft",
   "coach_decision_apply",
@@ -48,6 +52,7 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
   let dirty = false;
   let pendingRunning = false;
   let hadChangesInTurn = false;
+  let needsTurnEndRefresh = false;
   let allPlans = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const clearTimer = () => {
@@ -94,6 +99,12 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
       const result =
         part.type === "data-coach-tool" && courseTools.has(String(data.name));
       if (!activity && !result) return;
+      const isCalendarEdit =
+        (part.type === "data-coach-activity" &&
+          (typeof calendar.planId === "string" ||
+            calendarEditTools.has(String(data.toolName)))) ||
+        (part.type === "data-coach-tool" &&
+          calendarEditTools.has(String(data.name)));
       const planId = calendar.planId ?? record(data.input).planId;
       if (typeof planId === "string") plans.add(planId);
       pendingRunning =
@@ -102,6 +113,12 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
         !isTerminalStatus;
       dirty = true;
       hadChangesInTurn = true;
+      if (isCalendarEdit) {
+        // Calendar working drafts keep coachAssessmentComplete=false until the
+        // coach turn finishes, so a mid-turn debounced flush cannot replace the
+        // terminal turn-end refresh.
+        needsTurnEndRefresh = true;
+      }
       timer ??= setTimeout(() => flush(), 1000);
     },
     finish(notify = true) {
@@ -109,10 +126,11 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
       allPlans = true;
       pendingRunning = false;
       hadChangesInTurn = false;
+      needsTurnEndRefresh = false;
       flush(notify);
     },
     finishIfDirty(notify = true) {
-      if (!dirty && !pendingRunning) {
+      if (!dirty && !pendingRunning && !needsTurnEndRefresh) {
         if (!hadChangesInTurn) return false;
         hadChangesInTurn = false;
         return true;
@@ -121,6 +139,7 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
       allPlans = true;
       pendingRunning = false;
       hadChangesInTurn = false;
+      needsTurnEndRefresh = false;
       flush(notify);
       return true;
     },
@@ -129,6 +148,7 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
       dirty = false;
       pendingRunning = false;
       hadChangesInTurn = false;
+      needsTurnEndRefresh = false;
       allPlans = false;
       plans.clear();
     },

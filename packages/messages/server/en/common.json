@@ -47,7 +47,8 @@
     "calendarConfirmationApplied": "Your confirmed course changes have been applied. The calendar is updated.",
     "calendarConfirmationNotApplied": "This confirmation did not apply new course changes. The calendar was not changed by this attempt. Review the latest pending changes before continuing.",
     "factGuidanceSessionChanged": "Today's guidance context has changed. Reopen the latest guidance or start a new message to continue.",
-    "factsChangedCancelled": "Training data has been updated. Regenerate to continue with the latest context."
+    "factsChangedCancelled": "Training data has been updated. Regenerate to continue with the latest context.",
+    "dsmlLeakFallback": "The model encountered a formatting issue while generating the reply, so it was automatically blocked. Please try again or click regenerate."
   },
   "planReplacementRules": {
     "restDays": "Rest days",

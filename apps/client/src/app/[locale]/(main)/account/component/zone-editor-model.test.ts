@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { createDefaultZoneTemplate } from "@shared/zone-validation";
 import { BenchmarkType } from "./zoneSettings";
 import {
   calculateZoneAbsoluteValue,
   canonicalZoneValueToDisplay,
   convertZonesOnBenchmarkSwitch,
+  createDefaultZones,
   displayZoneValueToCanonical,
   formatZoneBenchmarkReferenceValue,
   getZoneEditorSportLabel,
   getZoneEditorSportOptions,
   getZoneUnit,
+  mapLoadedZones,
   resolveExternalZoneSourceKey,
   validateZoneEditorRows,
 } from "./zone-editor-model";
@@ -312,5 +315,62 @@ describe("zone validation, benchmark switching, and imperial conversions", () =>
         t: (key) => (key === "sports.general" ? "General (Default)" : key),
       }),
     ).toBe("General (Default)");
+  });
+
+  it("generates type-specific valid default templates when stored zones are undefined or empty", () => {
+    const cases = [
+      {
+        zoneType: "PACE",
+        sportType: "RUN",
+        benchmark: BenchmarkType.TP,
+        benchmarkVal: 3.288915,
+      },
+      {
+        zoneType: "HEART_RATE",
+        sportType: "RUN",
+        benchmark: BenchmarkType.LTHR,
+        benchmarkVal: 168,
+        restingHeartRate: 56,
+      },
+      {
+        zoneType: "HEART_RATE",
+        sportType: "RUN",
+        benchmark: BenchmarkType.MHR,
+        benchmarkVal: 190,
+        restingHeartRate: 56,
+      },
+      {
+        zoneType: "POWER",
+        sportType: "CYCLING",
+        benchmark: BenchmarkType.FTP,
+        benchmarkVal: 240,
+      },
+      {
+        zoneType: "PACE",
+        sportType: "RUN",
+        benchmark: BenchmarkType.CUSTOM,
+      },
+    ] as const;
+
+    for (const ctx of cases) {
+      const expected = createDefaultZoneTemplate(ctx);
+      for (const loaded of [
+        createDefaultZones(ctx),
+        mapLoadedZones(undefined, ctx),
+        mapLoadedZones([], ctx),
+      ]) {
+        expect(loaded.map(({ name, min, max }) => ({ name, min, max }))).toEqual(
+          expected,
+        );
+        expect(
+          validateZoneEditorRows({
+            sportType: ctx.sportType,
+            zoneType: ctx.zoneType,
+            benchmark: ctx.benchmark,
+            zones: loaded,
+          }),
+        ).toEqual({ valid: true });
+      }
+    }
   });
 });

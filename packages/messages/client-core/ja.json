@@ -7374,6 +7374,7 @@
       "summaryReady": "確認待ちの変更 ({count})",
       "summaryConflictCount": "競合 {count} 件",
       "summaryChecking": "変更を確認中 ({count})...",
+      "summaryWaitingCoach": "コーチの説明完了を待機中 ({count})...",
       "summaryBlocked": "変更の修正が必要",
       "discardShort": "破棄",
       "groupSchedule": "スケジュール変更",

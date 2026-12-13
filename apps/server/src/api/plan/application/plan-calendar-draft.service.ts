@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
   Optional,
   UnprocessableEntityException,
@@ -67,6 +68,7 @@ const fingerprint = (value: unknown) =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex');
 @Injectable()
 export class PlanCalendarDraftService {
+  private readonly logger = new Logger(PlanCalendarDraftService.name);
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: PlanStartRepository,
@@ -462,6 +464,7 @@ export class PlanCalendarDraftService {
     id: string,
     revision: number,
     edits: CalendarWorkingEdit[],
+    options?: { skipLoadPreview?: boolean },
   ) {
     await this.reconcile(userId, planId);
     return this.transaction(userId, async (tx) => {
@@ -616,13 +619,17 @@ export class PlanCalendarDraftService {
       draft.review = undefined;
       draft.issues = undefined;
       draft.warnings = warnings.length ? warnings : undefined;
-      draft.loadPreview = await this.computeLoadPreview(
-        userId,
-        planId,
-        draft,
-        plan.workouts,
-        tx,
-      );
+      if (options?.skipLoadPreview) {
+        draft.loadPreview = undefined;
+      } else {
+        draft.loadPreview = await this.computeLoadPreview(
+          userId,
+          planId,
+          draft,
+          plan.workouts,
+          tx,
+        );
+      }
       draft.progress = {
         completed: draft.edits.length,
         total: draft.edits.length,
@@ -1569,6 +1576,14 @@ export class PlanCalendarDraftService {
           (error.getResponse() as { code?: number })?.code ===
             BUSINESS_ERROR_CODE.PLAN_PROPOSAL_CONFLICT
         ) {
+          const response = error.getResponse() as { message?: unknown };
+          const detail =
+            typeof response?.message === 'string'
+              ? response.message
+              : error.message;
+          this.logger.warn(
+            `Calendar draft confirm conflict mapped to CALENDAR_PLAN_CHANGED (planId=${planId}, draftId=${id}, versionId=${draft.review.versionId}): ${detail}`,
+          );
           throw new ConflictException({
             code: 'CALENDAR_PLAN_CHANGED',
             message:

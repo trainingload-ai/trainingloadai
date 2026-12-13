@@ -266,23 +266,43 @@ describe('PlanCalendarDraftService.confirm structured 409 conflict codes', () =>
     });
   });
 
-  it('maps PLAN_PROPOSAL_CONFLICT from confirmCalendarAdjustment to CALENDAR_PLAN_CHANGED', async () => {
-    const { service } = createServiceHarness({
-      draftRow: makeReadyDraftRow({ revision: 32 }),
-      confirmCalendarAdjustment: jest.fn().mockRejectedValue(
-        new BusinessException({
-          code: BUSINESS_ERROR_CODE.PLAN_PROPOSAL_CONFLICT,
-          message: 'The calendar adjustment needs to be refreshed',
-        }),
-      ),
-    });
+  it('maps PLAN_PROPOSAL_CONFLICT from confirmCalendarAdjustment to CALENDAR_PLAN_CHANGED and logs underlying cause', async () => {
+    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    try {
+      const { service } = createServiceHarness({
+        draftRow: makeReadyDraftRow({ revision: 32 }),
+        confirmCalendarAdjustment: jest.fn().mockRejectedValue(
+          new BusinessException({
+            code: BUSINESS_ERROR_CODE.PLAN_PROPOSAL_CONFLICT,
+            message: 'The adjustment comparison changed; refresh before confirming',
+          }),
+        ),
+      });
 
-    await expect(
-      service.confirm('user-1', 'plan-1', 'draft-1', 32),
-    ).rejects.toMatchObject({
-      status: 409,
-      response: { code: 'CALENDAR_PLAN_CHANGED' },
-    });
+      await expect(
+        service.confirm('user-1', 'plan-1', 'draft-1', 32),
+      ).rejects.toMatchObject({
+        status: 409,
+        response: { code: 'CALENDAR_PLAN_CHANGED' },
+      });
+
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('planId=plan-1'),
+      );
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('draftId=draft-1'),
+      );
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('versionId=ver-1'),
+      );
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'The adjustment comparison changed; refresh before confirming',
+        ),
+      );
+    } finally {
+      warnSpy.mockRestore();
+    }
   });
 
   it('maps missing PlanProposalPreview NotFoundException to CALENDAR_DRAFT_REVIEW_REQUIRED', async () => {

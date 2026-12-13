@@ -336,6 +336,7 @@ describe('plan.calendar_edit UI-only confirmation & draft primitives', () => {
       'new-draft',
       1,
       expect.any(Array),
+      { skipLoadPreview: true },
     );
     expect(drafts.review).toHaveBeenCalledWith(
       'athlete',
@@ -372,6 +373,7 @@ describe('plan.calendar_edit UI-only confirmation & draft primitives', () => {
       'draft',
       3,
       expect.any(Array),
+      { skipLoadPreview: true },
     );
   });
 

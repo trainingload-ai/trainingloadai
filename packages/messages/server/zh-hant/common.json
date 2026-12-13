@@ -42,7 +42,8 @@
     "calendarConfirmationApplied": "已套用你確認的課程變更，課表已更新。",
     "calendarConfirmationNotApplied": "這次確認沒有套用新的課程變更，課表未因此修改。請查看最新的待確認變更後繼續。",
     "factGuidanceSessionChanged": "今日建議上下文已更新，請重新開啟最新建議或傳送新訊息繼續。",
-    "factsChangedCancelled": "訓練資料已更新，可重新產生以依據最新資料繼續。"
+    "factsChangedCancelled": "訓練資料已更新，可重新產生以依據最新資料繼續。",
+    "dsmlLeakFallback": "剛才產生回覆時模型格式出現異常，已自動攔截。請再試一次或點擊重新產生。"
   },
   "planReplacementRules": {
     "restDays": "休息日",

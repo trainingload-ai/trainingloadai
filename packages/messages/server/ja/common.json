@@ -42,7 +42,8 @@
     "calendarConfirmationApplied": "確認したトレーニングの変更を適用し、カレンダーを更新しました。",
     "calendarConfirmationNotApplied": "今回の確認では新しい変更は適用されず、カレンダーは変更されていません。最新の確認待ちの変更を確認してください。",
     "factGuidanceSessionChanged": "今日の提案コンテキストが更新されました。最新の提案を開き直すか、新しいメッセージを送って続けてください。",
-    "factsChangedCancelled": "トレーニングデータが更新されました。最新の内容で再生成して続けられます。"
+    "factsChangedCancelled": "トレーニングデータが更新されました。最新の内容で再生成して続けられます。",
+    "dsmlLeakFallback": "返信の生成中にモデルのフォーマット異常が発生したため、自動的にブロックしました。もう一度お試しいただくか、再生成をクリックしてください。"
   },
   "planReplacementRules": {
     "restDays": "休養日",

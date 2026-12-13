@@ -61,6 +61,10 @@ import {
 import { type CoachUiStreamYield } from './core/coach-ui-message-stream';
 import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service';
 import { CoachClientOutputGuard } from './core/coach-client-output-guard';
+import {
+  resolveCoachDsmlLeakFallbackCopy,
+  stripCoachDsmlLeak,
+} from './core/coach-dsml-leak-guard';
 import { resolveCoachReplyLanguage } from './core/coach-safety-policy';
 import { resolveCoachUsageKind } from './core/coach-usage-kind';
 import { APIError as UpstreamApiError } from 'openai';
@@ -862,6 +866,10 @@ export class CoachTurnOrchestrator {
           const replayChunks = coachSnapshotChunks(
             begun.replay.id,
             begun.replay.message,
+            resolveCoachDsmlLeakFallbackCopy({
+              i18n: this.i18n,
+              lang,
+            }),
           );
           for (const chunk of replayChunks.slice(0, -2))
             await rawSink.emit({ type: 'ui_chunk', chunk });
@@ -1120,7 +1128,47 @@ export class CoachTurnOrchestrator {
         CoachUiStreamYield,
         { type: 'result' }
       > | null = null;
-      const clientOutputGuard = new CoachClientOutputGuard(this.i18n, lang);
+      const clientOutputGuard = new CoachClientOutputGuard(this.i18n, lang, {
+        model: actualModel,
+        sessionId: coachSessionKey,
+      });
+      const recordVisibleTextDelta = (text: string) => {
+        if (!text) return;
+        assistantText += text;
+        const last = orderedAssistantContent.at(-1);
+        if (last?.type === 'text') last.text += text;
+        else
+          orderedAssistantContent.push({
+            type: 'text',
+            text,
+          });
+        chunkCount += 1;
+        const now = Date.now();
+        if (firstTextDeltaMs === null) {
+          firstTextDeltaMs = now - startedAt;
+        }
+        if (
+          chunkCount === 1 ||
+          now - lastDeltaDebugAt >= 3_000 ||
+          chunkCount % 50 === 0
+        ) {
+          this.logger.debug(
+            `[AI][教练][${reqId}] 文本增量 用户ID=${userId} 会话ID=${coachSessionKey} 步骤=${streamStep} 阶段=${currentPhase} 分片数=${chunkCount} chars=${assistantText.length} 耗时毫秒=${now - startedAt}`,
+          );
+          lastDeltaDebugAt = now;
+        }
+      };
+      const flushGuardedText = async () => {
+        const flushed = clientOutputGuard.flushPendingText();
+        if (!flushed) return;
+        await sink.emit(flushed);
+        if (
+          flushed.type === 'stream_event' &&
+          flushed.event.type === 'text_delta'
+        ) {
+          recordVisibleTextDelta(flushed.event.text);
+        }
+      };
       const streamLoopStartedAt = Date.now();
       const switchPhase = (next: 'model' | 'tool_run' | 'running') => {
         if (next === currentPhase) return;
@@ -1145,6 +1193,9 @@ export class CoachTurnOrchestrator {
           actualModel = event.model.trim();
         }
         if (abort.signal.aborted) continue;
+        if (event.type === 'assistant' || event.type === 'result') {
+          await flushGuardedText();
+        }
         const clientEvent = clientOutputGuard.handle(event);
         if (clientEvent?.type === 'result' && clientEvent.is_error !== true) {
           terminalSuccessEvent = clientEvent;
@@ -1189,32 +1240,10 @@ export class CoachTurnOrchestrator {
           );
         }
         if (
-          event.type === 'stream_event' &&
-          event.event.type === 'text_delta'
+          clientEvent?.type === 'stream_event' &&
+          clientEvent.event.type === 'text_delta'
         ) {
-          assistantText += event.event.text;
-          const last = orderedAssistantContent.at(-1);
-          if (last?.type === 'text') last.text += event.event.text;
-          else
-            orderedAssistantContent.push({
-              type: 'text',
-              text: event.event.text,
-            });
-          chunkCount += 1;
-          const now = Date.now();
-          if (firstTextDeltaMs === null) {
-            firstTextDeltaMs = now - startedAt;
-          }
-          if (
-            chunkCount === 1 ||
-            now - lastDeltaDebugAt >= 3_000 ||
-            chunkCount % 50 === 0
-          ) {
-            this.logger.debug(
-              `[AI][教练][${reqId}] 文本增量 用户ID=${userId} 会话ID=${coachSessionKey} 步骤=${streamStep} 阶段=${currentPhase} 分片数=${chunkCount} chars=${assistantText.length} 耗时毫秒=${now - startedAt}`,
-            );
-            lastDeltaDebugAt = now;
-          }
+          recordVisibleTextDelta(clientEvent.event.text);
         }
         if (
           event.type === 'stream_event' &&
@@ -1425,10 +1454,15 @@ export class CoachTurnOrchestrator {
           ),
         }))
         .filter((message) => message.content.length > 0);
+      const sanitizedOrderedContent = orderedAssistantContent.map((block) =>
+        block.type === 'text'
+          ? { ...block, text: stripCoachDsmlLeak(block.text) }
+          : block,
+      );
       const assistantPersist = buildAssistantMessageBody({
-        prose: assistantText,
+        prose: stripCoachDsmlLeak(assistantText),
         reasoningContent: assistantReasoningText,
-        orderedContent: orderedAssistantContent,
+        orderedContent: sanitizedOrderedContent,
         assistantMessages: uiAssistantMessages,
       });
 

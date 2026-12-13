@@ -47,7 +47,8 @@
     "calendarConfirmationApplied": "已应用你确认的课程变更，课表已更新。",
     "calendarConfirmationNotApplied": "这次确认没有应用新的课程变更，课表未因此修改。请查看最新的待确认变更后继续。",
     "factGuidanceSessionChanged": "今日建议上下文已更新，请重新打开最新建议或发送新消息继续。",
-    "factsChangedCancelled": "训练数据已更新，可重新生成以基于最新数据继续。"
+    "factsChangedCancelled": "训练数据已更新，可重新生成以基于最新数据继续。",
+    "dsmlLeakFallback": "刚才生成回复时模型格式出现异常，已自动拦截。请再试一次或点击重新生成。"
   },
   "planReplacementRules": {
     "restDays": "休息日",

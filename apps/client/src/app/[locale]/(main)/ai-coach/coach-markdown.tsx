@@ -12,6 +12,7 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 import { routing } from "@/i18n/routing";
 import { isCalendarDate } from "@shared/plan-calendar";
+import { sanitizeCoachDsmlLeakForDisplay } from "@shared/coach-dsml-leak";
 import {
   resolveActivityDetailSectionParam,
   type ActivityDetailSection,
@@ -359,6 +360,14 @@ export const CoachMarkdown = memo(function CoachMarkdown({
 }: CoachMarkdownProps) {
   const t = useTranslations("AiCoachPage.externalLink");
   const sharedT = useTranslations("SharedUI");
+  const turnErrorT = useTranslations("CoachTurnErrors");
+  const safeChildren = useMemo(
+    () =>
+      sanitizeCoachDsmlLeakForDisplay(children, turnErrorT("unsafeOutput"), {
+        stripTrailingIncompletePrefix: streaming,
+      }),
+    [children, streaming, turnErrorT],
+  );
   const { isDesktopSelfHost, desktop } = useRuntimeEnvironment();
   const contextSid = useContext(CoachMarkdownSessionIdContext);
   const navigateInternal = useContext(CoachInternalLinkContext);
@@ -695,10 +704,10 @@ export const CoachMarkdown = memo(function CoachMarkdown({
     [handleInternalLink, isDesktopSelfHost, openExternalLink],
   );
 
-  if (!streaming && reviewSession && hasReviewComparison(children)) {
+  if (!streaming && reviewSession && hasReviewComparison(safeChildren)) {
     return (
       <ReviewReportMarkdown
-        markdown={children}
+        markdown={safeChildren}
         className={proseClass}
         internalLinksOnly
       />
@@ -714,7 +723,7 @@ export const CoachMarkdown = memo(function CoachMarkdown({
       linkSafety={linkSafety}
       components={components}
     >
-      {children}
+      {safeChildren}
     </Streamdown>
   );
 });

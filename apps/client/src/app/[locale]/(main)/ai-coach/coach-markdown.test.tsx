@@ -281,4 +281,41 @@ describe("Coach Markdown external links", () => {
     expect(openCourseDialog).not.toHaveBeenCalled();
     selSpy.mockRestore();
   });
+
+  it("sanitizes historical DSML tool-call leaks in display layer without harming normal markdown", () => {
+    const { rerender, container } = render(
+      <CoachMarkdown>
+        {'< | DSML | | calls>< | DSML | | invoke name="plan_calendar_edit">< | DSML | | parameter name="edits">[]</ | DSML | | parameter></ | DSML | | invoke></ | DSML | | calls>'}
+      </CoachMarkdown>,
+    );
+    expect(container.textContent).not.toContain("DSML");
+    expect(container.textContent).not.toContain("plan_calendar_edit");
+    expect(container.textContent).toContain("unsafeOutput");
+
+    rerender(
+      <CoachMarkdown>
+        {'已查看本周课表。\n<｜DSML｜function_calls><｜DSML｜invoke name="plan_calendar_edit"></｜DSML｜invoke></｜DSML｜function_calls>'}
+      </CoachMarkdown>,
+    );
+    expect(container.textContent).toContain("已查看本周课表。");
+    expect(container.textContent).toContain("unsafeOutput");
+    expect(container.textContent).not.toContain("DSML");
+
+    rerender(
+      <CoachMarkdown streaming>
+        {"正在分析本周训练。< | DS"}
+      </CoachMarkdown>,
+    );
+    expect(container.textContent).toContain("正在分析本周训练。");
+    expect(container.textContent).not.toContain("< | DS");
+
+    rerender(
+      <CoachMarkdown>
+        {"配速建议 Z2 | 5:30/km，心率区间 1 < 2，恢复良好。"}
+      </CoachMarkdown>,
+    );
+    expect(container.textContent).toContain(
+      "配速建议 Z2 | 5:30/km，心率区间 1 < 2，恢复良好。",
+    );
+  });
 });

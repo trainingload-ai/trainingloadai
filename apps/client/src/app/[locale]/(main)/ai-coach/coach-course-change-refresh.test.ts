@@ -144,6 +144,107 @@ describe("course draft query lifecycle", () => {
     refresh.cancel();
     client.clear();
   });
+  it("forces a terminal turn-end refresh on finishIfDirty after a completed plan_calendar_edit already flushed mid-turn with coachAssessmentComplete=false", async () => {
+    vi.useFakeTimers();
+    api.read.mockResolvedValueOnce({
+      stage: "READY",
+      revision: 4,
+      review: {
+        revision: 4,
+        coaching: { runId: "run-1", attemptId: "att-1" },
+        coachAssessmentComplete: false,
+      },
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const observer = new QueryObserver(
+      client,
+      calendarWorkingDraftQueryOptions("plan"),
+    );
+    const unsubscribe = observer.subscribe(() => {});
+    const onCourseChanges = vi.fn();
+    window.addEventListener("coach-course-changes", onCourseChanges);
+    const refresh = createCoachCourseChangeRefresh(client);
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      expect(api.read).toHaveBeenCalledTimes(1);
+
+      // Step 1: plan_calendar_edit completes while the coach is still streaming
+      // its explanation, so the server still reports coachAssessmentComplete=false.
+      api.read.mockResolvedValueOnce({
+        stage: "READY",
+        revision: 5,
+        review: {
+          revision: 5,
+          coaching: { runId: "run-1", attemptId: "att-1" },
+          coachAssessmentComplete: false,
+        },
+      });
+      refresh.receive({
+        type: "data-coach-activity",
+        data: {
+          toolName: "plan_calendar_edit",
+          status: "completed",
+          calendarEdit: { planId: "plan" },
+        },
+      });
+
+      // Step 2: 1000ms debounce timer flushes mid-turn and caches the incomplete state.
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(invalidate).toHaveBeenCalledTimes(4);
+      expect(onCourseChanges).toHaveBeenCalledTimes(1);
+      expect(observer.getCurrentResult().data).toMatchObject({
+        stage: "READY",
+        revision: 5,
+        review: { coachAssessmentComplete: false },
+      });
+
+      invalidate.mockClear();
+      onCourseChanges.mockClear();
+
+      // Step 3: 3 seconds later the coach finishes streaming and onFinish calls finishIfDirty().
+      await vi.advanceTimersByTimeAsync(3000);
+      api.read.mockResolvedValueOnce({
+        stage: "READY",
+        revision: 5,
+        review: {
+          revision: 5,
+          coaching: { runId: "run-1", attemptId: "att-1" },
+          coachAssessmentComplete: true,
+        },
+      });
+
+      expect(refresh.finishIfDirty()).toBe(true);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(invalidate).toHaveBeenCalledTimes(4);
+      expect(invalidate).toHaveBeenCalledWith(
+        { queryKey: ["calendar-working-draft"] },
+        { cancelRefetch: true },
+      );
+      expect(onCourseChanges).toHaveBeenCalledTimes(1);
+      expect(observer.getCurrentResult().data).toMatchObject({
+        stage: "READY",
+        revision: 5,
+        review: { coachAssessmentComplete: true },
+      });
+
+      // Subsequent finishIfDirty() in an idle state does not trigger extra invalidations.
+      invalidate.mockClear();
+      onCourseChanges.mockClear();
+      expect(refresh.finishIfDirty()).toBe(false);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(invalidate).not.toHaveBeenCalled();
+      expect(onCourseChanges).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("coach-course-changes", onCourseChanges);
+      refresh.cancel();
+      unsubscribe();
+      client.clear();
+    }
+  });
   it("refreshes the active query after progress and completion, then stops", async () => {
     vi.useFakeTimers();
     api.read.mockResolvedValue(null);

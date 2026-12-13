@@ -47,7 +47,8 @@
     "calendarConfirmationApplied": "Le modifiche alle sessioni che hai confermato sono state applicate. Il calendario è aggiornato.",
     "calendarConfirmationNotApplied": "Questa conferma non ha applicato nuove modifiche alle sessioni. Il calendario non è stato modificato da questo tentativo. Controlla le ultime modifiche in attesa.",
     "factGuidanceSessionChanged": "Il contesto del consiglio di oggi è cambiato. Riapri il consiglio aggiornato o invia un nuovo messaggio per continuare.",
-    "factsChangedCancelled": "I dati di allenamento sono stati aggiornati. Puoi rigenerare la risposta con il contesto più recente."
+    "factsChangedCancelled": "I dati di allenamento sono stati aggiornati. Puoi rigenerare la risposta con il contesto più recente.",
+    "dsmlLeakFallback": "Il modello ha riscontrato un problema di formato durante la generazione della risposta ed è stato bloccato automaticamente. Riprova o fai clic su Rigenera."
   },
   "planReplacementRules": {
     "restDays": "Giorni di riposo",

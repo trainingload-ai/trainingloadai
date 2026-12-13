@@ -13,6 +13,11 @@ import { isCoachUiSurfaceToolName } from './coach-message.util';
 import { toProviderToolName } from './tool.types';
 import { stableJson } from './ai-common.util';
 import { inspectCoachVisibleText } from './coach-visible-output-policy';
+import {
+  containsCoachDsmlLeak,
+  sanitizeCoachDsmlLeakForDisplay,
+  stripCoachDsmlLeak,
+} from './coach-dsml-leak-guard';
 import { sanitizeCoachAssistantTextForLocale } from '@shared/coach-reply-language';
 import { sanitizeCoachPublicSummary } from './coach-public-summary';
 import {
@@ -125,6 +130,7 @@ function sanitizeStoredPartForClient(
   lang?: string,
   includeMetricCards = true,
   translatePlanWarning?: (key: string) => string,
+  dsmlFallbackNotice?: string,
 ): Record<string, unknown> | null {
   if (!part || typeof part !== 'object' || Array.isArray(part)) return null;
   if (isReasoningMessagePart(part)) return null;
@@ -169,9 +175,18 @@ function sanitizeStoredPartForClient(
       data: { ...data, ...(publicSummary ? { publicSummary } : {}) },
     };
   }
-  if (lang && record.type === 'text' && typeof record.text === 'string') {
-    const text = sanitizeCoachAssistantTextForLocale(record.text, lang);
-    return text.trim() ? { ...record, text } : null;
+  if (record.type === 'text' && typeof record.text === 'string') {
+    let text = record.text;
+    const hadDsmlLeak = containsCoachDsmlLeak(text);
+    if (hadDsmlLeak) {
+      text = sanitizeCoachDsmlLeakForDisplay(text, dsmlFallbackNotice);
+    }
+    if (lang) {
+      text = sanitizeCoachAssistantTextForLocale(text, lang);
+    }
+    if (hadDsmlLeak || lang) {
+      return text.trim() ? { ...record, text } : null;
+    }
   }
   return record;
 }
@@ -181,6 +196,7 @@ export function sanitizeStoredCoachMessageForClient(
   lang?: string,
   includeMetricCards = true,
   translatePlanWarning?: (key: string) => string,
+  dsmlFallbackNotice?: string,
 ): unknown {
   if (!message || typeof message !== 'object' || Array.isArray(message)) {
     return message;
@@ -202,6 +218,7 @@ export function sanitizeStoredCoachMessageForClient(
             lang,
             includeMetricCards,
             translatePlanWarning,
+            dsmlFallbackNotice,
           ),
         )
         .filter((block): block is Record<string, unknown> => block !== null)
@@ -219,6 +236,7 @@ export function sanitizeStoredCoachMessageForClient(
               lang,
               includeMetricCards,
               translatePlanWarning,
+              dsmlFallbackNotice,
             ),
           )
           .filter((part): part is Record<string, unknown> => part !== null),
@@ -231,6 +249,7 @@ export function sanitizeStoredCoachMessageForClient(
               lang,
               includeMetricCards,
               translatePlanWarning,
+              dsmlFallbackNotice,
             ),
           }
         : {}),
@@ -443,7 +462,9 @@ function compactString(value: unknown, maxChars = 180): string | undefined {
 
 function safeHistoricalAssistantText(text: string): string {
   if (!text) return '';
-  return inspectCoachVisibleText(text).safe ? text : '';
+  const cleaned = stripCoachDsmlLeak(text).trim();
+  if (!cleaned) return '';
+  return inspectCoachVisibleText(cleaned).safe ? cleaned : '';
 }
 
 function escapeCoachContextDelimiter(text: string): string {
@@ -832,15 +853,17 @@ function buildOpenAiAssistantMessages(args: {
       }
     : null;
 
+  const cleanReasoning = args.message.reasoning_content
+    ? stripCoachDsmlLeak(args.message.reasoning_content)
+    : undefined;
+
   if (toolCalls.length === 0) {
     const out: ChatCompletionMessageParam[] = [];
     if (text) {
       out.push({
         role: 'assistant',
         content: text,
-        ...(args.message.reasoning_content
-          ? { reasoning_content: args.message.reasoning_content }
-          : {}),
+        ...(cleanReasoning ? { reasoning_content: cleanReasoning } : {}),
       } as ChatCompletionMessageParam);
     }
     if (appContextMessage) out.push(appContextMessage);
@@ -851,9 +874,7 @@ function buildOpenAiAssistantMessages(args: {
     role: 'assistant',
     content: text || null,
     tool_calls: toolCalls,
-    ...(args.message.reasoning_content
-      ? { reasoning_content: args.message.reasoning_content }
-      : {}),
+    ...(cleanReasoning ? { reasoning_content: cleanReasoning } : {}),
   } as ChatCompletionMessageParam;
 
   // OpenAI-compatible providers require tool results to follow their assistant

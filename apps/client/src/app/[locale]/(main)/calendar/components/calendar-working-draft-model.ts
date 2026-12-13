@@ -86,3 +86,24 @@ export function canConfirmCalendarWorkingDraft(
     (!draft.review?.coaching || draft.review.coachAssessmentComplete === true)
   );
 }
+
+export function isWaitingForCoachAssessment(
+  draft: CalendarWorkingDraft | null | undefined,
+) {
+  return Boolean(
+    draft?.stage === "READY" &&
+      draft.review?.revision === draft.revision &&
+      draft.review?.coaching &&
+      !draft.review.coachAssessmentComplete,
+  );
+}
+
+export function isCheckingCalendarWorkingDraft(
+  draft: CalendarWorkingDraft | null | undefined,
+) {
+  return Boolean(
+    draft &&
+      (["ARRANGING", "CHECKING", "EDITING"].includes(draft.stage) ||
+        (draft.stage === "READY" && draft.review?.revision !== draft.revision)),
+  );
+}

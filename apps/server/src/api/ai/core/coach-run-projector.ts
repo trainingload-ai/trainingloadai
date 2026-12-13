@@ -38,9 +38,14 @@ export function coachV1CompatibleChunk(
 export function coachSnapshotChunks(
   messageId: string,
   envelope: unknown,
+  dsmlFallbackNotice?: string,
 ): CoachUiChunk[] {
   const stored = sanitizeStoredCoachMessageForClient(
     envelope,
+    undefined,
+    true,
+    undefined,
+    dsmlFallbackNotice,
   ) as CoachUiMessage;
   const chunks: CoachUiChunk[] = [
     { type: 'start', messageId, messageMetadata: stored.metadata },

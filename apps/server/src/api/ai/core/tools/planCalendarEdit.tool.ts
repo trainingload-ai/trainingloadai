@@ -576,13 +576,26 @@ export const planCalendarEditTool: AiToolDef<
         currentRevision = draft.revision;
       }
       if (patchEdits.length) {
-        draft = await drafts.patch(
-          userId,
-          planId,
-          handle.draftId,
-          currentRevision,
-          patchEdits,
-        );
+        // When autoReviewIfReady() will immediately follow with review(),
+        // skip the intermediate loadPreview inside patch() so review()
+        // computes a single fresh preview against the latest published plan.
+        draft =
+          typeof drafts.review === 'function'
+            ? await drafts.patch(
+                userId,
+                planId,
+                handle.draftId,
+                currentRevision,
+                patchEdits,
+                { skipLoadPreview: true },
+              )
+            : await drafts.patch(
+                userId,
+                planId,
+                handle.draftId,
+                currentRevision,
+                patchEdits,
+              );
       }
       const finalDraft = await autoReviewIfReady(draft!);
       await event(finalDraft, 'completed');

@@ -239,14 +239,9 @@ export function ZoneEditor({
 
     if (isZonesLoading) return;
 
-    let loadedZones: ExtendedZoneSetting[] = [];
     let loadedBenchmark = benchmarks[0]?.value;
 
     if (effectiveZoneSetting) {
-      if (Array.isArray(effectiveZoneSetting.zones)) {
-        loadedZones = mapLoadedZones(effectiveZoneSetting.zones);
-      }
-
       const benchmarkExists = benchmarks.find(
         (b) => b.value === effectiveZoneSetting.benchmark,
       );
@@ -255,9 +250,33 @@ export function ZoneEditor({
       } else {
         loadedBenchmark = BenchmarkType.CUSTOM;
       }
-    } else {
-      loadedZones = mapLoadedZones(undefined);
     }
+
+    const validBenchmark = findValidBenchmark({
+      benchmarks,
+      desired: loadedBenchmark,
+      profile: localProfile,
+    });
+    const refVal =
+      validBenchmark === BenchmarkType.CUSTOM
+        ? undefined
+        : benchmarks
+            .find((b) => b.value === validBenchmark)
+            ?.getValue(localProfile) || undefined;
+    const templateContext = {
+      zoneType,
+      benchmark: validBenchmark,
+      sportType,
+      benchmarkVal: refVal,
+      restingHeartRate: localProfile?.restingHeartRate,
+    };
+
+    const loadedZones: ExtendedZoneSetting[] =
+      effectiveZoneSetting &&
+      Array.isArray(effectiveZoneSetting.zones) &&
+      effectiveZoneSetting.zones.length > 0
+        ? mapLoadedZones(effectiveZoneSetting.zones, templateContext)
+        : createDefaultZones(templateContext);
 
     const loadedZonesStr = JSON.stringify(loadedZones);
 
@@ -269,11 +288,6 @@ export function ZoneEditor({
     }
 
     setZones(loadedZones);
-    const validBenchmark = findValidBenchmark({
-      benchmarks,
-      desired: loadedBenchmark,
-      profile: localProfile,
-    });
     setSelectedBenchmark(validBenchmark);
 
     originalZonesRef.current = loadedZonesStr;
@@ -357,9 +371,11 @@ export function ZoneEditor({
 
   const handleApplyDefaultTemplate = () => {
     const refVal =
-      benchmarks
-        .find((b) => b.value === selectedBenchmark)
-        ?.getValue(localProfile) || 0;
+      selectedBenchmark === BenchmarkType.CUSTOM
+        ? undefined
+        : benchmarks
+            .find((b) => b.value === selectedBenchmark)
+            ?.getValue(localProfile) || undefined;
     const template = createDefaultZones({
       zoneType,
       benchmark: selectedBenchmark,

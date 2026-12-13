@@ -353,7 +353,7 @@ describe("calendar changes delivered in the conversation", () => {
     );
   });
 
-  it("keeps unassessed changes visible with checking state without allowing premature confirmation", async () => {
+  it("keeps unassessed changes visible with waiting-for-coach state without allowing premature confirmation", async () => {
     draft.review = {
       adjustmentId: "adjustment",
       versionId: "version",
@@ -363,7 +363,7 @@ describe("calendar changes delivered in the conversation", () => {
     };
     mount();
     fireEvent.click(
-      await screen.findByRole("button", { name: "正在核对变更 (1)..." }),
+      await screen.findByRole("button", { name: "等待教练说明完成 (1)..." }),
     );
     await screen.findByText("有氧轻松跑 45 分钟");
     expect(screen.getByRole("button", { name: "确认变更" })).toBeDisabled();

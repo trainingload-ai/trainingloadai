@@ -133,6 +133,10 @@ import {
   shouldReplayStoredCoachMessageToProvider,
   type StoredCoachMessageRow,
 } from './core/coach-history-messages';
+import {
+  resolveCoachDsmlLeakFallbackCopy,
+  sanitizeCoachDsmlLeakForDisplay,
+} from './core/coach-dsml-leak-guard';
 import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service';
 import { ExternalProviderStatusQueryService } from '@/integrations/external-provider/external-provider-status-query.service';
 import { ActivitySeriesQueryService } from '@/api/activity/activity-series-query.service';
@@ -2763,13 +2767,20 @@ export class AiService {
             { type: 'data-coach-plan-generation', id: `${r.id}:calendar`, data: generation },
           ] }
         : r.message;
+      const effectiveLang = params.publicDemoLocale ?? sess.lang ?? 'en';
+      const dsmlFallbackNotice = isAssistant
+        ? resolveCoachDsmlLeakFallbackCopy({
+            i18n: this.i18n,
+            lang: effectiveLang,
+          })
+        : undefined;
       return {
         id: r.id,
         role,
         content: isAssistant
           ? sanitizeCoachAssistantTextForLocale(
-              content,
-              params.publicDemoLocale ?? sess.lang ?? 'en',
+              sanitizeCoachDsmlLeakForDisplay(content, dsmlFallbackNotice),
+              effectiveLang,
             )
           : content,
         message: params.publicDemoLocale
@@ -2785,6 +2796,7 @@ export class AiService {
               isAssistant ? (sess.lang ?? 'en') : undefined,
               includeMetricCards,
               (key) => String(this.i18n.t(key, { lang: sess.lang ?? 'en' })),
+              dsmlFallbackNotice,
             ),
         createdAt: r.createdAt.toISOString(),
       };

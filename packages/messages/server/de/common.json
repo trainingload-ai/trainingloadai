@@ -47,7 +47,8 @@
     "calendarConfirmationApplied": "Deine bestätigten Trainingseinheiten wurden angepasst. Der Kalender ist aktualisiert.",
     "calendarConfirmationNotApplied": "Diese Bestätigung hat keine neuen Änderungen übernommen. Der Kalender wurde dadurch nicht geändert. Prüfe die aktuellen ausstehenden Änderungen.",
     "factGuidanceSessionChanged": "Der Kontext der heutigen Empfehlung hat sich geändert. Öffne die aktuelle Empfehlung erneut oder sende eine neue Nachricht.",
-    "factsChangedCancelled": "Die Trainingsdaten wurden aktualisiert. Du kannst die Antwort mit dem aktuellen Stand neu generieren."
+    "factsChangedCancelled": "Die Trainingsdaten wurden aktualisiert. Du kannst die Antwort mit dem aktuellen Stand neu generieren.",
+    "dsmlLeakFallback": "Beim Erstellen der Antwort ist ein Formatfehler des Modells aufgetreten und wurde automatisch abgefangen. Bitte versuche es erneut oder klicke auf Neu generieren."
   },
   "planReplacementRules": {
     "restDays": "Ruhetage",

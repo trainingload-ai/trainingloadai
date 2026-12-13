@@ -47,7 +47,8 @@
     "calendarConfirmationApplied": "As alterações de treinos que você confirmou foram aplicadas. O calendário está atualizado.",
     "calendarConfirmationNotApplied": "Esta confirmação não aplicou novas alterações de treinos. O calendário não foi modificado nesta tentativa. Confira as alterações pendentes mais recentes.",
     "factGuidanceSessionChanged": "O contexto da recomendação de hoje mudou. Reabra a recomendação mais recente ou envie uma nova mensagem para continuar.",
-    "factsChangedCancelled": "Os dados de treino foram atualizados. Você pode gerar novamente com o contexto mais recente."
+    "factsChangedCancelled": "Os dados de treino foram atualizados. Você pode gerar novamente com o contexto mais recente.",
+    "dsmlLeakFallback": "O modelo encontrou um erro de formato ao gerar a resposta, que foi bloqueada automaticamente. Tente novamente ou clique em Gerar novamente."
   },
   "planReplacementRules": {
     "restDays": "Dias de descanso",

@@ -221,17 +221,28 @@ function hash(value: unknown) {
     .digest('hex');
 }
 
-function calendarWeekComparisonHash(weeks: PlanProposalPresentation['calendarAdjustmentWeeks']) {
-  // Summing decimal load estimates in a different order can change the floating-point tail.
+export function calendarWeekComparisonHash(
+  weeks: PlanProposalPresentation['calendarAdjustmentWeeks'],
+) {
+  // Summing decimal load estimates or dividing non-whole-minute durations by 60 can
+  // drift in the floating-point tail across JS and PostgreSQL jsonb serialization.
   const normalize = (total: NonNullable<typeof weeks>[number]['before']) => ({
-    ...total,
-    estimatedLoad: total.estimatedLoad?.toFixed(8) ?? null,
+    sessions: total.sessions,
+    trainingDays: total.trainingDays,
+    durationSeconds:
+      total.durationMinutes == null
+        ? null
+        : Math.round(total.durationMinutes * 60),
+    estimatedLoad:
+      total.estimatedLoad == null ? null : total.estimatedLoad.toFixed(6),
   });
-  return hash(weeks?.map((week) => ({
-    ...week,
-    before: normalize(week.before),
-    after: normalize(week.after),
-  })));
+  return hash(
+    weeks?.map((week) => ({
+      weekStart: week.weekStart,
+      before: normalize(week.before),
+      after: normalize(week.after),
+    })),
+  );
 }
 
 export type CanonicalStartProposal = {

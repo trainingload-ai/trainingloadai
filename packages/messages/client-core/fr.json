@@ -7375,6 +7375,7 @@
       "summaryReady": "Modifications en attente ({count})",
       "summaryConflictCount": "{count} conflits",
       "summaryChecking": "Vérification ({count})...",
+      "summaryWaitingCoach": "En attente du coach ({count})...",
       "summaryBlocked": "Ajustements requis",
       "discardShort": "Abandonner",
       "groupSchedule": "Séances du calendrier",

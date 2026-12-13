@@ -39,6 +39,8 @@ import {
 import {
   calendarWorkingChangeRows,
   canConfirmCalendarWorkingDraft,
+  isCheckingCalendarWorkingDraft,
+  isWaitingForCoachAssessment,
 } from "@/app/[locale]/(main)/calendar/components/calendar-working-draft-model";
 import { cn } from "@/lib/utils";
 import {
@@ -170,6 +172,8 @@ const POPOVER_VIEWPORT_PADDING_PX = 12;
 const POPOVER_CLIP_PADDING_PX = 8;
 const POPOVER_MIN_HEIGHT_PX = 160;
 const POPOVER_FLIP_THRESHOLD_PX = 180;
+const COACH_ASSESSMENT_FALLBACK_MAX_RETRIES = 3;
+const COACH_ASSESSMENT_FALLBACK_INTERVAL_MS = 1500;
 
 function findVerticalClipBounds(element: HTMLElement): {
   top: number;
@@ -709,13 +713,70 @@ export function CoachPendingChangesBar({
   });
 
   const pending = command.isPending || withdraw.isPending;
-  const checking = working.some(
-    (draft) =>
-      ["ARRANGING", "CHECKING", "EDITING"].includes(draft.stage) ||
-      (draft.stage === "READY" && !canConfirmCalendarWorkingDraft(draft)),
+  const checking = working.some((draft) =>
+    isCheckingCalendarWorkingDraft(draft),
   );
+  const waitingCoachDrafts = working.filter((draft) =>
+    isWaitingForCoachAssessment(draft),
+  );
+  const waitingForCoach = waitingCoachDrafts.length > 0;
+  const waitingCoachTargetKey = waitingCoachDrafts
+    .map((draft) => JSON.stringify([draft.planId, draft.id, draft.revision]))
+    .sort()
+    .join(",");
   const blocked = working.some((draft) => draft.stage === "NEEDS_ATTENTION");
-  const busy = pending || calendarPending > 0 || checking;
+  const busy = pending || calendarPending > 0 || checking || waitingForCoach;
+
+  // Bounded safety valve for reconnect/history-restore edge cases where the
+  // turn is no longer running but a READY draft is still cached with
+  // coachAssessmentComplete=false. Never polls indefinitely.
+  useEffect(() => {
+    if (!enabled || running || !waitingCoachTargetKey) return;
+    const planIds = [
+      ...new Set(
+        (
+          JSON.parse(`[${waitingCoachTargetKey}]`) as Array<
+            [string, string, number]
+          >
+        ).map(([planId]) => planId),
+      ),
+    ];
+    if (!planIds.length) return;
+
+    let cancelled = false;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const scheduleNext = () => {
+      if (cancelled || attempts >= COACH_ASSESSMENT_FALLBACK_MAX_RETRIES) {
+        return;
+      }
+      timer = setTimeout(() => {
+        if (cancelled) return;
+        attempts += 1;
+        void Promise.allSettled(
+          planIds.map((planId) =>
+            queryClient.refetchQueries({
+              queryKey: calendarWorkingDraftKey(planId),
+              type: "active",
+            }),
+          ),
+        ).finally(() => {
+          if (!cancelled) {
+            scheduleNext();
+          }
+        });
+      }, COACH_ASSESSMENT_FALLBACK_INTERVAL_MS);
+    };
+
+    scheduleNext();
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
+    };
+  }, [enabled, running, waitingCoachTargetKey, queryClient]);
 
   if (!enabled) return null;
   if (loadFailed)
@@ -918,7 +979,9 @@ export function CoachPendingChangesBar({
     ? t("summaryBlocked")
     : checking
       ? t("summaryChecking", { count })
-      : t("summaryReady", { count });
+      : waitingForCoach
+        ? t("summaryWaitingCoach", { count })
+        : t("summaryReady", { count });
 
   return (
     <>
@@ -995,7 +1058,7 @@ export function CoachPendingChangesBar({
                 aria-hidden="true"
                 className="size-3.5 shrink-0 text-destructive"
               />
-            ) : checking ? (
+            ) : checking || waitingForCoach ? (
               <HugeIcon
                 icon={Loading03Icon}
                 aria-hidden="true"
@@ -1019,7 +1082,7 @@ export function CoachPendingChangesBar({
             >
               {summaryLabel}
             </span>
-            {!blocked && !checking && allConflicts.length > 0 ? (
+            {!blocked && !checking && !waitingForCoach && allConflicts.length > 0 ? (
               <span className="inline-flex shrink-0 items-center gap-1 text-caption font-medium tabular-nums text-warning">
                 <span aria-hidden="true">·</span>
                 <span>

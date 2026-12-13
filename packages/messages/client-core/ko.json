@@ -7374,6 +7374,7 @@
       "summaryReady": "확인 대기 변경 ({count})",
       "summaryConflictCount": "충돌 {count}건",
       "summaryChecking": "변경 사항 확인 중 ({count})...",
+      "summaryWaitingCoach": "코치 설명 완료 대기 중 ({count})...",
       "summaryBlocked": "변경 조정 필요",
       "discardShort": "취소",
       "groupSchedule": "일정 변경",

@@ -84,6 +84,20 @@ describe('plan-builder prompt architecture', () => {
     }
   });
 
+  it('defaults to zone targets when intensity_strategy recommends expression="zone" while preserving conservative fixed paces for ZERO/SPARSE beginners', () => {
+    const prompt = planBuilderSkill.prompt;
+    expect(prompt).not.toContain(
+      'Keep concrete executable fixed pace/power targets in DSL for watch/Garmin compatibility',
+    );
+    expect(prompt).toContain('expression === "zone"');
+    expect(prompt).toContain('DEFAULT to zone targets in DSL');
+    expect(prompt).toContain('pace z1');
+    expect(prompt).toContain('DIRTY_ZONE_CONFIG');
+    expect(prompt).toContain('pace 7:30-8:30');
+    expect(prompt).toContain('pace 12:00-13:30 mi');
+    expect(prompt).toContain('talk-test/RPE 3–4');
+  });
+
   it('keeps prompt size bounded after skill activation', () => {
     const generic = buildCoachSystemPrompt('zh');
     const active = buildCoachSystemPrompt('zh', activePlanBuilderSkill, null, {

@@ -81,6 +81,13 @@ import {
   coachSsePayloadForUiSurfaceFallback,
   coachSsePayloadForUnsafeOutput,
 } from './coach-message.util';
+import {
+  COACH_DSML_CORRECTION_SYSTEM_INSTRUCTION,
+  MAX_COACH_DSML_CORRECTION_RETRIES,
+  createCoachDsmlLeakStreamGuard,
+  logCoachDsmlLeakWarning,
+  resolveCoachDsmlLeakFallbackCopy,
+} from './coach-dsml-leak-guard';
 import { resolveCoachVisibleStepText } from './coach-visible-output-policy';
 import { coachPublicSummaryFromText } from './coach-public-summary';
 import {
@@ -436,6 +443,21 @@ function unsafeVisibleOutputResult(args: {
     is_error: true,
     error_code: fallback.error_code,
     result: fallback.result,
+  };
+}
+
+function dsmlLeakFallbackResult(args: {
+  ctx: Pick<AiToolContext, 'i18n' | 'lang'>;
+}): CoachQueryYield {
+  return {
+    type: 'result',
+    subtype: 'error_during_execution',
+    is_error: true,
+    error_code: 'business',
+    result: resolveCoachDsmlLeakFallbackCopy({
+      i18n: args.ctx.i18n,
+      lang: args.ctx.lang,
+    }),
   };
 }
 
@@ -1625,7 +1647,37 @@ export async function* streamCoachAnswer(args: {
     let timedOut: { kind: CoachModelTimeoutKind; step: number } | null = null;
     const attemptUsageEvents: unknown[] = [];
     try {
-      const agent = new ToolLoopAgent({
+      let visibleTextBuf = '';
+      let summaryRequired = false;
+      let planSummaryFallback = '';
+      let changeSummaryFallback = '';
+      let pausedForUi = false;
+      let reasoningBuf = '';
+      let currentStep = 0;
+      const turnMetricCardBudget = {
+        remaining: COACH_METRIC_CARD_MAX_PER_TURN,
+      };
+      let planDraftDelivered = false;
+      let planAssessmentAttempted = false;
+      let planAdjusting = false;
+      let activePlanning:
+        | import('@shared/ai-coach-run-contract').CoachPlanProgress
+        | undefined;
+      const deliveredUiCardCallIds = new Set<string>();
+      let lastUsage: unknown = undefined;
+      let orderedToolsForStep = initialOrderedTools;
+      const completedTurnMessages: ChatCompletionMessageParam[] = [];
+      let completedToolSteps = 0;
+      let dsmlCorrectionAttempt = 0;
+
+      while (true) {
+        let retryForDsmlLeak = false;
+        let retryProducedVisibleOutput = false;
+        const agentMaxSteps =
+          dsmlCorrectionAttempt > 0
+            ? Math.max(2, maxSteps - completedToolSteps)
+            : maxSteps;
+        const agent = new ToolLoopAgent({
         id: 'trainingload-ai-coach',
         model: createCoachLanguageModel({ thinking }, model),
         instructions: systemPromptFor(args.activeSkill ?? null, thinking),
@@ -1650,12 +1702,12 @@ export async function* streamCoachAnswer(args: {
               process.env.AI_COACH_MAX_AGENT_STEPS == null
                 ? (planPhaseProgress(ctx)?.completedWindows ?? 0)
                 : 0;
-            return coachStepBudgetReached(steps, maxSteps + extraSteps);
+            return coachStepBudgetReached(steps, agentMaxSteps + extraSteps);
           },
           ({ steps }) =>
             steps.length > 1 &&
             (needsCoachDeliverySummary(steps.slice(0, -1)) ||
-              (steps.length > maxSteps &&
+              (steps.length > agentMaxSteps &&
                 needsCalendarProgressReply(steps.slice(0, -1)))),
           stopAfterUiSurfaceTool,
           stopAfterCoachTaskResult,
@@ -1671,7 +1723,7 @@ export async function* streamCoachAnswer(args: {
         prepareStep: ({ stepNumber, steps }) => {
           deliveryOnly =
             needsCoachDeliverySummary(steps) ||
-            (steps.length >= maxSteps && needsCalendarProgressReply(steps));
+            (steps.length >= agentMaxSteps && needsCalendarProgressReply(steps));
           const activeSkillName = runtimeState.currentActiveSkill?.name;
           ctx.activeSkillName = activeSkillName;
           sdkContext.activeSkillName = activeSkillName;
@@ -1756,7 +1808,7 @@ export async function* streamCoachAnswer(args: {
                   : []),
               ].join('\n')
             : null;
-          const system = deliveryOnly
+          const baseSystem = deliveryOnly
             ? systemPrompt + COACH_DELIVERY_SUMMARY_INSTRUCTION
             : requirePlanReassessment
               ? systemPrompt +
@@ -1772,9 +1824,17 @@ export async function* streamCoachAnswer(args: {
                       ? systemPrompt +
                         '\nAll phases are accepted. Call present_coach_plan_draft with assessmentId, title and description to deliver the assembled draft.'
                       : systemPrompt;
+          const system =
+            dsmlCorrectionAttempt > 0
+              ? baseSystem + COACH_DSML_CORRECTION_SYSTEM_INSTRUCTION
+              : baseSystem;
           const contextWindow = buildContextWindowSnapshot({
             model,
-            messages: [{ role: 'system', content: system }, ...args.messages],
+            messages: [
+              { role: 'system', content: system },
+              ...args.messages,
+              ...completedTurnMessages,
+            ],
             tools: orderedTools,
           });
           runtimeState.pendingStepContext = {
@@ -1843,33 +1903,23 @@ export async function* streamCoachAnswer(args: {
       });
 
       logger.log(
-        `[AI][教练][agent-sdk] 打开流 服务商=${provider ?? 'none'} baseURL=${getCoachBaseUrlForLog(provider)} 模型=${model}`,
+        `[AI][教练][agent-sdk] 打开流 服务商=${provider ?? 'none'} baseURL=${getCoachBaseUrlForLog(provider)} 模型=${model}${dsmlCorrectionAttempt > 0 ? ` dsmlCorrectionAttempt=${dsmlCorrectionAttempt}` : ''}`,
       );
 
+      const streamMessages =
+        completedTurnMessages.length > 0
+          ? [...compactedMessages, ...completedTurnMessages]
+          : compactedMessages;
       const stream = await agent.stream({
-        messages: toAiSdkModelMessages(compactedMessages),
+        messages: toAiSdkModelMessages(streamMessages),
         abortSignal: sdkContext.signal,
       });
 
-      let visibleTextBuf = '';
-      let summaryRequired = false;
-      let planSummaryFallback = '';
-      let changeSummaryFallback = '';
-      let pausedForUi = false;
       let stepTextBuf = '';
-      let reasoningBuf = '';
-      let currentStep = 0;
+      let stepReasoningBuf = '';
       let stepCalls: ProviderToolCall[] = [];
       let stepResults: ProviderToolResult[] = [];
-      const turnMetricCardBudget = {
-        remaining: COACH_METRIC_CARD_MAX_PER_TURN,
-      };
-      let planDraftDelivered = false;
-      let planAssessmentAttempted = false;
-      let planAdjusting = false;
-      let activePlanning:
-        | import('@shared/ai-coach-run-contract').CoachPlanProgress
-        | undefined;
+      let stepDsmlGuard = createCoachDsmlLeakStreamGuard();
       const awaitingPlanDraft = () =>
         !ctx.planWeekTask &&
         !planDraftDelivered &&
@@ -1972,9 +2022,6 @@ export async function* streamCoachAnswer(args: {
       };
       const invalidInputCallIds = new Set<string>();
       const deliveredUiSurfaceCallIds = new Set<string>();
-      const deliveredUiCardCallIds = new Set<string>();
-      let lastUsage: unknown = undefined;
-      let orderedToolsForStep = initialOrderedTools;
       const fullStreamIterator = (
         stream.fullStream as AsyncIterable<TextStreamPart<ToolSet>>
       )[Symbol.asyncIterator]();
@@ -2014,6 +2061,8 @@ export async function* streamCoachAnswer(args: {
             },
           };
           stepTextBuf = '';
+          stepReasoningBuf = '';
+          stepDsmlGuard = createCoachDsmlLeakStreamGuard();
           stepDeadlineAt = Date.now() + stepTimeoutMs;
           orderedToolsForStep = resolveStepScopedTools({
             allTools,
@@ -2060,13 +2109,29 @@ export async function* streamCoachAnswer(args: {
         }
 
         if (part.type === 'text-delta') {
-          stepTextBuf += part.text;
+          const dsmlCheck = stepDsmlGuard.push(part.text);
+          if (dsmlCheck.newlyDetected) {
+            logCoachDsmlLeakWarning({
+              logger,
+              source: 'tool_loop',
+              model,
+              step: currentStep,
+              sessionId: ctx.sid ?? undefined,
+              kind: dsmlCheck.kind,
+              retryAttempt: dsmlCorrectionAttempt,
+              samplePrefix: dsmlCheck.samplePrefix,
+            });
+          }
+          if (dsmlCheck.safeText) {
+            stepTextBuf += dsmlCheck.safeText;
+          }
           continue;
         }
 
         if (part.type === 'reasoning-delta') {
           if (!thinking) continue;
           reasoningBuf += part.text;
+          stepReasoningBuf += part.text;
           continue;
         }
 
@@ -2082,6 +2147,7 @@ export async function* streamCoachAnswer(args: {
           const publicSummary =
             thinking &&
             stepCalls.length === 0 &&
+            !stepDsmlGuard.leaked &&
             !suppressTextForSelfContainedUiSurface([{ name: part.toolName }])
               ? coachPublicSummaryFromText(stepTextBuf, ctx.lang)
               : undefined;
@@ -2216,6 +2282,7 @@ export async function* streamCoachAnswer(args: {
             if (result.name === 'present_coach_plan_draft')
               planDraftDelivered = true;
             outputDelivered = true;
+            if (dsmlCorrectionAttempt > 0) retryProducedVisibleOutput = true;
             deliveredUiSurfaceCallIds.add(toolCallIdentity(result));
             yield uiAssistant;
             logger.log(
@@ -2304,6 +2371,35 @@ export async function* streamCoachAnswer(args: {
           if (part.usage !== undefined) {
             attemptUsageEvents.push(part.usage);
           }
+          const flushedStepTail = stepDsmlGuard.flush();
+          if (flushedStepTail) stepTextBuf += flushedStepTail;
+          if (stepDsmlGuard.leaked && stepCalls.length === 0) {
+            stepTextBuf = '';
+            stepDsmlGuard = createCoachDsmlLeakStreamGuard();
+            if (dsmlCorrectionAttempt < MAX_COACH_DSML_CORRECTION_RETRIES) {
+              dsmlCorrectionAttempt += 1;
+              retryForDsmlLeak = true;
+              logger.warn(
+                `[AI][coach][dsml_leak] scheduling corrective retry model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps}`,
+              );
+              void fullStreamIterator.return?.().catch(() => undefined);
+              break;
+            }
+            for (const usage of attemptUsageEvents) {
+              yield {
+                type: 'model_usage',
+                usage,
+                model,
+                provider: provider ?? undefined,
+                status: 'FAILED',
+              };
+            }
+            logger.warn(
+              `[AI][coach][dsml_leak] returning fallback after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+            );
+            yield dsmlLeakFallbackResult({ ctx });
+            return;
+          }
           const visibleStep = resolveVisibleStep();
           if (visibleStep.violation) {
             for (const usage of attemptUsageEvents) {
@@ -2324,22 +2420,30 @@ export async function* streamCoachAnswer(args: {
           }
           if (
             visibleStep.text &&
-            !suppressTextForSelfContainedUiSurface(stepCalls)
+            !suppressTextForSelfContainedUiSurface(stepCalls) &&
+            (dsmlCorrectionAttempt === 0 || visibleStep.text.trim().length > 0)
           ) {
-            visibleTextBuf += visibleStep.text;
+            const emittedText =
+              visibleTextBuf && !/\s$/.test(visibleTextBuf)
+                ? `\n\n${visibleStep.text}`
+                : visibleStep.text;
+            visibleTextBuf += emittedText;
             outputDelivered = true;
+            if (dsmlCorrectionAttempt > 0 && visibleStep.text.trim().length > 0)
+              retryProducedVisibleOutput = true;
             if (!stepCalls.length) summaryRequired = false;
             yield {
               type: 'stream_event',
               event: {
                 type: 'text_delta',
-                text: visibleStep.text,
+                text: emittedText,
                 modelStepId: activeModelStep,
                 placement: stepCalls.length ? 'activity' : 'answer',
               },
             };
           }
           stepTextBuf = '';
+          stepDsmlGuard = createCoachDsmlLeakStreamGuard();
           if (stepCalls.length > 0) {
             yield {
               type: 'tool_progress',
@@ -2350,6 +2454,47 @@ export async function* streamCoachAnswer(args: {
             const resultByCallId = new Map(
               stepResults.map((result) => [toolCallIdentity(result), result]),
             );
+            completedTurnMessages.push({
+              role: 'assistant',
+              content: null,
+              tool_calls: stepCalls.map((call) => ({
+                id: call.id,
+                type: 'function' as const,
+                function: {
+                  name: call.name,
+                  arguments: JSON.stringify(call.input ?? {}),
+                },
+              })),
+              ...(stepReasoningBuf.trim()
+                ? { reasoning_content: stepReasoningBuf }
+                : {}),
+            } as ChatCompletionMessageParam);
+            for (const call of stepCalls) {
+              const result = resultByCallId.get(toolCallIdentity(call));
+              const tool = resolveCanonicalTool({
+                tools: orderedToolsForStep,
+                providerToolName: call.name,
+              });
+              const toolContent =
+                isAuditedPlanTool(call.name) && result?.ok !== true
+                  ? JSON.stringify({
+                      error: 'Plan candidate rejected',
+                      code: asRecord(result?.output)?.code,
+                    })
+                  : await stringifyAiSdkToolResultForModel({
+                      tool,
+                      ctx,
+                      input: call.input,
+                      output: result?.output,
+                    });
+              completedTurnMessages.push({
+                role: 'tool',
+                tool_call_id: call.id,
+                content: toolContent,
+              });
+            }
+            completedToolSteps += 1;
+            stepReasoningBuf = '';
             const historyPairs = stepCalls
               .map((call) => ({
                 call,
@@ -2391,8 +2536,11 @@ export async function* streamCoachAnswer(args: {
                       block.type === 'tool_use' &&
                       block.name === 'CoachDecisionDraft',
                   )
-                )
+                ) {
                   outputDelivered = true;
+                  if (dsmlCorrectionAttempt > 0)
+                    retryProducedVisibleOutput = true;
+                }
                 yield ev;
               }
             }
@@ -2426,6 +2574,34 @@ export async function* streamCoachAnswer(args: {
           ) {
             attemptUsageEvents.push(part.totalUsage);
           }
+          const flushedFinishTail = stepDsmlGuard.flush();
+          if (flushedFinishTail) stepTextBuf += flushedFinishTail;
+          if (stepDsmlGuard.leaked && stepCalls.length === 0) {
+            stepTextBuf = '';
+            stepDsmlGuard = createCoachDsmlLeakStreamGuard();
+            if (dsmlCorrectionAttempt < MAX_COACH_DSML_CORRECTION_RETRIES) {
+              dsmlCorrectionAttempt += 1;
+              retryForDsmlLeak = true;
+              logger.warn(
+                `[AI][coach][dsml_leak] scheduling corrective retry on finish model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps}`,
+              );
+              break;
+            }
+            for (const usage of attemptUsageEvents) {
+              yield {
+                type: 'model_usage',
+                usage,
+                model,
+                provider: provider ?? undefined,
+                status: 'FAILED',
+              };
+            }
+            logger.warn(
+              `[AI][coach][dsml_leak] returning fallback on finish after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+            );
+            yield dsmlLeakFallbackResult({ ctx });
+            return;
+          }
           // AI SDK normally emits finish-step first. Keep this fallback for
           // providers that terminate directly after their final text delta.
           const visibleStep = resolveVisibleStep();
@@ -2448,22 +2624,30 @@ export async function* streamCoachAnswer(args: {
           }
           if (
             visibleStep.text &&
-            !suppressTextForSelfContainedUiSurface(stepCalls)
+            !suppressTextForSelfContainedUiSurface(stepCalls) &&
+            (dsmlCorrectionAttempt === 0 || visibleStep.text.trim().length > 0)
           ) {
-            visibleTextBuf += visibleStep.text;
+            const emittedText =
+              visibleTextBuf && !/\s$/.test(visibleTextBuf)
+                ? `\n\n${visibleStep.text}`
+                : visibleStep.text;
+            visibleTextBuf += emittedText;
             outputDelivered = true;
+            if (dsmlCorrectionAttempt > 0 && visibleStep.text.trim().length > 0)
+              retryProducedVisibleOutput = true;
             if (!stepCalls.length) summaryRequired = false;
             yield {
               type: 'stream_event',
               event: {
                 type: 'text_delta',
-                text: visibleStep.text,
+                text: emittedText,
                 modelStepId: activeModelStep,
                 placement: stepCalls.length ? 'activity' : 'answer',
               },
             };
           }
           stepTextBuf = '';
+          stepDsmlGuard = createCoachDsmlLeakStreamGuard();
           if (
             runtimeState.emitUiSurfaceFallback &&
             runtimeState.uiSurfacePayloadError
@@ -2488,6 +2672,26 @@ export async function* streamCoachAnswer(args: {
               error_code: fallback.error_code,
               result: fallback.result,
             };
+            return;
+          }
+          if (
+            dsmlCorrectionAttempt > 0 &&
+            !retryProducedVisibleOutput &&
+            !pausedForUi
+          ) {
+            for (const usage of attemptUsageEvents) {
+              yield {
+                type: 'model_usage',
+                usage,
+                model,
+                provider: provider ?? undefined,
+                status: 'FAILED',
+              };
+            }
+            logger.warn(
+              `[AI][coach][dsml_leak] returning fallback because corrective retry produced no visible output model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+            );
+            yield dsmlLeakFallbackResult({ ctx });
             return;
           }
 
@@ -2522,6 +2726,10 @@ export async function* streamCoachAnswer(args: {
         }
       }
 
+      if (retryForDsmlLeak) {
+        continue;
+      }
+
       finalizeUiDelivery();
       if (
         runtimeState.emitUiSurfaceFallback &&
@@ -2547,6 +2755,34 @@ export async function* streamCoachAnswer(args: {
         return;
       }
 
+      const flushedPostTail = stepDsmlGuard.flush();
+      if (flushedPostTail) stepTextBuf += flushedPostTail;
+      if (stepDsmlGuard.leaked && stepCalls.length === 0) {
+        stepTextBuf = '';
+        stepDsmlGuard = createCoachDsmlLeakStreamGuard();
+        if (dsmlCorrectionAttempt < MAX_COACH_DSML_CORRECTION_RETRIES) {
+          dsmlCorrectionAttempt += 1;
+          logger.warn(
+            `[AI][coach][dsml_leak] scheduling corrective retry after stream end model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps}`,
+          );
+          continue;
+        }
+        for (const usage of attemptUsageEvents) {
+          yield {
+            type: 'model_usage',
+            usage,
+            model,
+            provider: provider ?? undefined,
+            status: 'FAILED',
+          };
+        }
+        logger.warn(
+          `[AI][coach][dsml_leak] returning fallback after stream end retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+        );
+        yield dsmlLeakFallbackResult({ ctx });
+        return;
+      }
+
       const visibleStep = resolveVisibleStep();
       if (visibleStep.violation) {
         for (const usage of attemptUsageEvents) {
@@ -2567,20 +2803,47 @@ export async function* streamCoachAnswer(args: {
       }
       if (
         visibleStep.text &&
-        !suppressTextForSelfContainedUiSurface(stepCalls)
+        !suppressTextForSelfContainedUiSurface(stepCalls) &&
+        (dsmlCorrectionAttempt === 0 || visibleStep.text.trim().length > 0)
       ) {
-        visibleTextBuf += visibleStep.text;
+        const emittedText =
+          visibleTextBuf && !/\s$/.test(visibleTextBuf)
+            ? `\n\n${visibleStep.text}`
+            : visibleStep.text;
+        visibleTextBuf += emittedText;
         outputDelivered = true;
+        if (dsmlCorrectionAttempt > 0 && visibleStep.text.trim().length > 0)
+          retryProducedVisibleOutput = true;
         if (!stepCalls.length) summaryRequired = false;
         yield {
           type: 'stream_event',
           event: {
             type: 'text_delta',
-            text: visibleStep.text,
+            text: emittedText,
             modelStepId: activeModelStep || `model:${modelAttempt}:final`,
             placement: stepCalls.length ? 'activity' : 'answer',
           },
         };
+      }
+      if (
+        dsmlCorrectionAttempt > 0 &&
+        !retryProducedVisibleOutput &&
+        !pausedForUi
+      ) {
+        for (const usage of attemptUsageEvents) {
+          yield {
+            type: 'model_usage',
+            usage,
+            model,
+            provider: provider ?? undefined,
+            status: 'FAILED',
+          };
+        }
+        logger.warn(
+          `[AI][coach][dsml_leak] returning fallback because corrective retry produced no visible output after stream end model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+        );
+        yield dsmlLeakFallbackResult({ ctx });
+        return;
       }
       if (summaryRequired && !pausedForUi) yield deliverChangeSummaryFallback();
       for (const usage of attemptUsageEvents) {
@@ -2602,6 +2865,7 @@ export async function* streamCoachAnswer(args: {
         provider: provider ?? undefined,
       };
       return;
+      }
     } catch (err) {
       attemptAbort.abort();
       if (activeModelStep)

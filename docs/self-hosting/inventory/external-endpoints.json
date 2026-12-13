@@ -1500,11 +1500,11 @@
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/coach-markdown.tsx",
-          "line": 84
+          "line": 85
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/coach-markdown.tsx",
-          "line": 234
+          "line": 235
         },
         {
           "file": "apps/client/src/components/coach-panel/CoachSidePanelRuntime.tsx",

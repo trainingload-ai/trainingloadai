@@ -7472,6 +7472,7 @@
       "summaryReady": "待確認變更 ({count})",
       "summaryConflictCount": "含 {count} 項衝突",
       "summaryChecking": "正在核對變更 ({count})...",
+      "summaryWaitingCoach": "等待教練說明完成 ({count})...",
       "summaryBlocked": "變更需調整",
       "discardShort": "放棄",
       "groupSchedule": "課表變更",

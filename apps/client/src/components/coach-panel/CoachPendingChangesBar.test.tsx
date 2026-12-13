@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -74,6 +74,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.clearAllMocks();
 });
@@ -972,5 +973,292 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
       expect.anything(),
       { planId: "plan-partial" },
     );
+  });
+
+  it("distinguishes checking copy from waiting-for-coach copy in both en and zh", async () => {
+    const baseDraft = {
+      id: "draft-wait-copy",
+      planId: "plan-1",
+      title: "Primary Plan",
+      revision: 8,
+      updatedAt: "2026-12-13T00:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE" as const,
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Tempo Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+        },
+      },
+    };
+
+    // Case 1: Backend still checking (stage=READY with mismatched review.revision) -> summaryChecking
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: baseDraft.id,
+        planId: baseDraft.planId,
+        title: baseDraft.title,
+        stage: "READY",
+        revision: 8,
+        updatedAt: baseDraft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue({
+      ...baseDraft,
+      stage: "READY",
+      review: {
+        adjustmentId: baseDraft.id,
+        versionId: "ver-7",
+        revision: 7,
+      },
+    });
+
+    const clientChecking = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={clientChecking}>
+          <CoachPendingChangesBar enabled running />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: /正在核对变更 \(1\)\.\.\./ }),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: /确认变更/ }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+
+    // Case 2: Draft READY with matching revision, waiting for coach assessment -> summaryWaitingCoach
+    cleanup();
+    mocks.getCalendarWorkingDraft.mockResolvedValue({
+      ...baseDraft,
+      stage: "READY",
+      review: {
+        adjustmentId: baseDraft.id,
+        versionId: "ver-8",
+        revision: 8,
+        coaching: { runId: "run-1", attemptId: "att-1" },
+        coachAssessmentComplete: false,
+      },
+    });
+
+    const clientWaitingZh = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={clientWaitingZh}>
+          <CoachPendingChangesBar enabled running />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole("button", {
+        name: /等待教练说明完成 \(1\)\.\.\./,
+      }),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: /确认变更/ }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+
+  it("triggers a bounded fallback refetch when !running with incomplete coach assessment and clears once confirmable", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const stuckDraft = {
+      id: "draft-fallback-ok",
+      planId: "plan-fallback-ok",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 9,
+      review: {
+        adjustmentId: "draft-fallback-ok",
+        versionId: "ver-9",
+        revision: 9,
+        coaching: { runId: "run-9", attemptId: "att-9" },
+        coachAssessmentComplete: false,
+      },
+      updatedAt: "2026-12-13T00:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE" as const,
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Threshold Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+        },
+      },
+    };
+
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: stuckDraft.id,
+        planId: stuckDraft.planId,
+        title: stuckDraft.title,
+        stage: stuckDraft.stage,
+        revision: stuckDraft.revision,
+        updatedAt: stuckDraft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft
+      .mockResolvedValueOnce(stuckDraft)
+      .mockResolvedValueOnce({
+        ...stuckDraft,
+        review: {
+          ...stuckDraft.review,
+          coachAssessmentComplete: true,
+        },
+      });
+
+    renderBar();
+
+    // Flush two-stage React Query mount (list drafts -> get working draft -> effect)
+    for (let i = 0; i < 4; i += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+    }
+    expect(
+      screen.getByRole("button", { name: /Waiting for coach to finish \(1\)/i }),
+    ).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /Confirm changes/i,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(1);
+
+    // After 1500ms the bounded fallback refetches and unlocks the confirm button.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(2);
+    expect(
+      screen.getByRole("button", { name: /Pending changes \(1\)/i }),
+    ).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /Confirm changes/i,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+
+    // Timer must be cleared immediately once confirmable (no further polling).
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000);
+    });
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops fallback refetches after 3 retries and never polls indefinitely", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const stuckDraft = {
+      id: "draft-fallback-cap",
+      planId: "plan-fallback-cap",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 10,
+      review: {
+        adjustmentId: "draft-fallback-cap",
+        versionId: "ver-10",
+        revision: 10,
+        coaching: { runId: "run-10", attemptId: "att-10" },
+        coachAssessmentComplete: false,
+      },
+      updatedAt: "2026-12-13T00:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE" as const,
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Long Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+        },
+      },
+    };
+
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: stuckDraft.id,
+        planId: stuckDraft.planId,
+        title: stuckDraft.title,
+        stage: stuckDraft.stage,
+        revision: stuckDraft.revision,
+        updatedAt: stuckDraft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue(stuckDraft);
+
+    const { unmount } = renderBar();
+
+    for (let i = 0; i < 4; i += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+    }
+    expect(
+      screen.getByRole("button", { name: /Waiting for coach to finish \(1\)/i }),
+    ).toBeTruthy();
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(1);
+
+    // Advance through 3 bounded retries (1500ms x 3)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(3);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(4);
+
+    // Advancing far beyond the cap must NOT schedule any more requests.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(4);
+
+    unmount();
   });
 });

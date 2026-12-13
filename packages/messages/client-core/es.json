@@ -7375,6 +7375,7 @@
       "summaryReady": "Cambios pendientes ({count})",
       "summaryConflictCount": "{count} conflictos",
       "summaryChecking": "Verificando cambios ({count})...",
+      "summaryWaitingCoach": "Esperando al entrenador ({count})...",
       "summaryBlocked": "Requiere ajustes",
       "discardShort": "Descartar",
       "groupSchedule": "Cambios de calendario",
