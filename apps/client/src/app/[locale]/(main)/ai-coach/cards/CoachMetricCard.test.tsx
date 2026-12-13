@@ -148,7 +148,7 @@ describe("CoachMetricCard", () => {
     ).toEqual({ href: "/account?zoneTab=pace&sport=RUN#zones" });
   });
 
-  it("renders all remaining 5 archetypes cleanly with zero live fetches", () => {
+  it("renders all remaining 5 archetypes cleanly with zero live fetches", async () => {
     const openLocal = vi.fn();
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const cards: CoachMetricCardPayload[] = [
@@ -324,11 +324,11 @@ describe("CoachMetricCard", () => {
       openLocal,
     );
 
-    expect(screen.getByText("Strength Sets")).toBeTruthy();
-    expect(screen.getByText("Best Pace Curve")).toBeTruthy();
-    expect(screen.getByText("HR Zones")).toBeTruthy();
-    expect(screen.getByText("FTP Source Comparison")).toBeTruthy();
-    expect(screen.getByText("Training Readiness")).toBeTruthy();
+    expect(await screen.findByText("Strength Sets")).toBeTruthy();
+    expect(await screen.findByText("Best Pace Curve")).toBeTruthy();
+    expect(await screen.findByText("HR Zones")).toBeTruthy();
+    expect(await screen.findByText("FTP Source Comparison")).toBeTruthy();
+    expect(await screen.findByText("Training Readiness")).toBeTruthy();
     expect(screen.getByText(/Morning run/i)).toBeTruthy();
     expect(screen.getByText("Primary Plan")).toBeTruthy();
     expect(fetchSpy).not.toHaveBeenCalled();

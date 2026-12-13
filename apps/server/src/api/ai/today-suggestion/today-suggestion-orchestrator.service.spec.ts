@@ -821,5 +821,75 @@ describe('TodaySuggestionOrchestratorService', () => {
       });
       expect(withDisabledMemory.recommendation.kind).toBe('TRAIN');
     });
+
+    it('serves pre-seeded Public Demo snapshots on both peekCached and get without projection, locks, or writes', async () => {
+      const { service, prisma, projector, cachedResult, generatedAt } = setup();
+      const yesterdayValidUntil = new Date('2026-12-10T15:59:59.000Z');
+      prisma.aiTodaySuggestion.findFirst.mockResolvedValue({
+        date: '2026-12-10',
+        id: 'demo-row-zh',
+        generationToken: 'suggestion-cached-1',
+        generatedAt,
+        validUntil: yesterdayValidUntil,
+        keyContext: {
+          timezone: 'Asia/Shanghai',
+          memoryRevision: 'demo-v2-memory-v1',
+          publicDemo: true,
+          weatherImpact: {
+            status: 'available',
+            attribution: {
+              serviceName: 'Open-Meteo',
+              modified: true,
+              legalPageUrl: 'https://open-meteo.com/en/terms',
+            },
+          },
+        },
+        structuredResult: {
+          ...cachedResult,
+          validUntil: yesterdayValidUntil.toISOString(),
+          delivery: {
+            state: 'GENERATED',
+            reasonCode: 'GENERATED',
+            generatedAt: generatedAt.toISOString(),
+            cached: false,
+          },
+        },
+        tags: ['睡眠 7.6h'],
+      });
+
+      const peeked = await service.peekCached({
+        userId: 'demo-user-1',
+        locale: 'zh',
+        allowAi: true,
+        publicDemo: true,
+      });
+      expect(peeked).toMatchObject({
+        suggestionId: 'suggestion-cached-1',
+        source: 'cache',
+        delivery: { state: 'CACHED', reasonCode: 'CACHE_HIT', cached: true },
+        weatherAttribution: {
+          serviceName: 'Open-Meteo',
+          modified: true,
+          legalPageUrl: 'https://open-meteo.com/en/terms',
+        },
+      });
+      expect(Date.parse(peeked!.validUntil)).toBeGreaterThan(Date.now());
+      expect(projector.readCacheContext).not.toHaveBeenCalled();
+
+      const live = await service.get({
+        userId: 'demo-user-1',
+        locale: 'zh',
+        allowAi: true,
+        allowWithoutConsent: true,
+        publicDemo: true,
+      });
+      expect(live).toMatchObject({
+        suggestionId: 'suggestion-cached-1',
+        source: 'cache',
+        weatherAttribution: { serviceName: 'Open-Meteo', modified: true },
+      });
+      expect(projector.project).not.toHaveBeenCalled();
+      expect(projector.readCacheContext).not.toHaveBeenCalled();
+    });
   });
 });

@@ -330,4 +330,104 @@ describe("AiCoachClientLoader", () => {
       container.remove();
     }
   });
+
+  it("renders SSR transcript preview with real coach prose on frame 1 and hydrates with zero React #418 when initialMessages are prefetched", async () => {
+    const preloadChunk = vi.fn(() => Promise.resolve());
+    const initialRuntimeCapabilities = {
+      schemaVersion: 1 as const,
+      deployment: "managed" as const,
+      mode: "managed" as const,
+      ready: true,
+      startupErrors: [],
+      startupWarnings: [],
+      map: {
+        provider: "none" as const,
+        styleUrl: null,
+        tileUrl: null,
+        attribution: null,
+        maxZoom: 18,
+        publicToken: null,
+        tilePolicy: { browserOnly: false, bulkDownloadAllowed: false as const },
+      },
+      authenticationMethods: {
+        emailPassword: true,
+        registration: { enabled: true, requiresEmailVerification: false },
+        emailVerification: false,
+        passwordReset: false,
+        social: {},
+      },
+      capabilities: {
+        ai: {
+          name: "ai" as const,
+          required: false,
+          state: "enabled" as const,
+          provider: "openai",
+          code: "OK",
+          issues: [],
+        },
+      },
+    } as any;
+
+    const prefetchedMessages = [
+      {
+        id: "m-user-1",
+        role: "user" as const,
+        content: "帮我复盘本周训练负荷",
+        createdAt: "2026-12-14T00:00:00.000Z",
+      },
+      {
+        id: "m-assistant-1",
+        role: "assistant" as const,
+        content: "今天下午的 45 分钟 Z3 节奏跑按原计划执行即可，注意前 10 分钟充分热身。",
+        createdAt: "2026-12-14T00:00:01.000Z",
+      },
+    ];
+
+    runtimeOverride = {
+      data: undefined,
+      isPending: true,
+      isError: false,
+      isFetching: true,
+    };
+
+    const element = (
+      <NextIntlClientProvider locale="zh" messages={messages}>
+        <AiCoachClientLoader
+          initialRuntimeCapabilities={initialRuntimeCapabilities}
+          initialMessages={prefetchedMessages}
+          preloadChunk={preloadChunk}
+        />
+      </NextIntlClientProvider>
+    );
+
+    const ssrHtml = renderToString(element);
+    expect(ssrHtml).toContain("data-coach-ssr-preview");
+    expect(ssrHtml).toContain("帮我复盘本周训练负荷");
+    expect(ssrHtml).toContain(
+      "今天下午的 45 分钟 Z3 节奏跑按原计划执行即可，注意前 10 分钟充分热身。",
+    );
+
+    const container = document.createElement("div");
+    container.innerHTML = ssrHtml;
+    document.body.appendChild(container);
+    const recoverableErrors: unknown[] = [];
+    let root: ReturnType<typeof hydrateRoot> | null = null;
+    try {
+      await act(async () => {
+        root = hydrateRoot(container, element, {
+          onRecoverableError: (error) => {
+            recoverableErrors.push(error);
+          },
+        });
+      });
+      expect(recoverableErrors).toEqual([]);
+      expect(container.textContent).toContain("AI coach");
+      expect(preloadChunk).toHaveBeenCalled();
+    } finally {
+      await act(async () => {
+        root?.unmount();
+      });
+      container.remove();
+    }
+  });
 });

@@ -354,4 +354,31 @@ describe("useHomeTodayAdvice", () => {
     expect(result.current.resolvedAdvice).toBeNull();
     expect(result.current.isVerified).toBe(false);
   });
+
+  it("seeds Public Demo query cache directly from SSR advice without triggering a redundant mount-time POST", async () => {
+    vi.mocked(apiFetch).mockRejectedValue(
+      new Error("POST /ai/today-suggestion should not be called on fresh demo SSR"),
+    );
+    const { wrapper } = createWrapper();
+
+    const { result } = renderHook(
+      () =>
+        useHomeTodayAdvice({
+          locale: "zh",
+          deviceTimezone: "Asia/Shanghai",
+          publicDemoActive: true,
+          serverTodayAdvice: advicePayload,
+          serverDataUpdatedAt: Date.now(),
+        }),
+      { wrapper },
+    );
+
+    expect(result.current.status).toBe("ready");
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.isVerified).toBe(true);
+    expect(result.current.resolvedAdvice?.summary).toBe(advicePayload.summary);
+    // Give microtasks a tick to confirm no client POST was dispatched.
+    await Promise.resolve();
+    expect(vi.mocked(apiFetch)).not.toHaveBeenCalled();
+  });
 });

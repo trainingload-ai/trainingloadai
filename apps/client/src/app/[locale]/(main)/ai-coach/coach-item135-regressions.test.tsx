@@ -195,7 +195,7 @@ function makeFakeChat(
 }
 
 describe("Item 135 Web regressions (P0 + P1)", () => {
-  it("P0-1: renders PlanCalendarView inside CoachAssistantMessage with col-span-full and invokes openPublishedCalendar", () => {
+  it("P0-1: renders PlanCalendarView inside CoachAssistantMessage with col-span-full and invokes openPublishedCalendar", async () => {
     const openPublishedCalendar = vi.fn();
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const message: CoachUiMessage = {
@@ -241,7 +241,7 @@ describe("Item 135 Web regressions (P0 + P1)", () => {
       </QueryClientProvider>,
     );
 
-    const cardButton = screen.getByRole("button", { name: /春季半马计划/ });
+    const cardButton = await screen.findByRole("button", { name: /春季半马计划/ });
     expect(cardButton).toBeInTheDocument();
     expect(container.querySelector(".col-span-full")).not.toBeNull();
     fireEvent.click(cardButton);
@@ -387,7 +387,7 @@ describe("Item 135 Web regressions (P0 + P1)", () => {
     expect(screen.getByText("上海半程马拉松")).toBeInTheDocument();
   });
 
-  it("P0-4: uses display:contents in CoachV2AssistantCards so wide metric cards span full grid width while kpi_snapshot stays compact", () => {
+  it("P0-4: uses display:contents in CoachV2AssistantCards so wide metric cards span full grid width while kpi_snapshot stays compact", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const message: CoachUiMessage = {
       id: "msg-grid",
@@ -479,9 +479,9 @@ describe("Item 135 Web regressions (P0 + P1)", () => {
     const grid = container.querySelector(".grid");
     expect(grid?.className).toContain("@[460px]:grid-cols-2");
     expect(grid?.querySelector(".contents")).not.toBeNull();
-    const pmcShell = screen.getByTestId("pure-pmc-chart").closest(".col-span-full");
+    const pmcShell = (await screen.findByTestId("pure-pmc-chart")).closest(".col-span-full");
     expect(pmcShell).not.toBeNull();
-    const kpiShell = screen.getByTestId("pure-kpi-card").closest(".col-span-full");
+    const kpiShell = (await screen.findByTestId("pure-kpi-card")).closest(".col-span-full");
     expect(kpiShell).toBeNull();
   });
 
@@ -545,7 +545,7 @@ describe("Item 135 Web regressions (P0 + P1)", () => {
       </QueryClientProvider>,
     );
 
-    const undoBtn = screen.getByRole("button", {
+    const undoBtn = await screen.findByRole("button", {
       name: zh.AiCoachPage.mutationApplied.undoButton,
     });
     fireEvent.click(undoBtn);

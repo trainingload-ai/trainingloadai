@@ -39,7 +39,9 @@ export function useCoachPageState(enabled: boolean, protectedSid?: string) {
     queryKey: aiCoachMessagesQueryKey(sid || "__no_sid__"),
     queryFn: () => fetchCoachSessionMessages(sid),
     enabled: Boolean(enabled && session?.user?.id && sid),
-    staleTime: 5_000,
+    // Keep SSR-hydrated messages fresh across slow 4G hydration so the client
+    // does not issue a duplicate GET /messages or flash CoachThreadLoading.
+    staleTime: 60_000,
     refetchOnWindowFocus: true,
   });
 
@@ -139,7 +141,8 @@ export function useCoachPageState(enabled: boolean, protectedSid?: string) {
     isLoading:
       Boolean(enabled && session?.user?.id && sid) &&
       (messagesQuery.isPending ||
-        (!messagesQuery.isFetchedAfterMount &&
+        ((messagesQuery.data?.length ?? 0) === 0 &&
+          !messagesQuery.isFetchedAfterMount &&
           messagesQuery.isStale &&
           messagesQuery.isFetching)),
   };

@@ -1,10 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import {
-  FitnessAssessmentCard,
-  FitnessTrackingCard,
-} from "./fitness-assessment-card";
 import type { UIMessage } from "ai";
 import { useTranslations } from "next-intl";
 import {
@@ -24,6 +20,7 @@ import {
   Task01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useContext, useId, useState } from "react";
 import { getSportDisplayName } from "@/api/sports";
 import { getPlanStatusLabel } from "@/components/plan/detail/plan-detail-utils";
@@ -32,10 +29,7 @@ import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import { ActivitySummaryCard } from "@/components/activities/activity-summary-card";
 import { CoachCourseChangeTarget } from "@/components/coach-panel/CoachCourseChangeTarget";
 import { Pagination } from "@/components/ui/Pagination";
-import {
-  WorkoutRenderer,
-  type WorkoutRendererValue,
-} from "@/components/workout/WorkoutRenderer";
+import type { WorkoutRendererValue } from "@/components/workout/WorkoutRenderer";
 import { cn } from "@/lib/utils";
 import { clockIntlOptions } from "@/lib/time-format";
 import { useStore } from "@/lib/store";
@@ -45,7 +39,6 @@ import {
 } from "./coach-conversation-items";
 import { CoachCard } from "./cards/CoachCard";
 import { CoachInvalidStructuredCard } from "./coach-invalid-structured-card";
-import { ProfileZoneRangesCard } from "./profile-zone-ranges-card";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import type { TrainingVisualizationV1 } from "@shared/training-visualization";
 import { resolveCoachActivityLoad } from "./coach-activity-load";
@@ -57,17 +50,73 @@ import {
   CoachLocalPreviewContext,
   CoachSidePanelDismissContext,
 } from "./coach-preview-panel";
-import { CoachHealthCard } from "./coach-health-card";
-import { CoachMetricCard } from "./cards/CoachMetricCard";
 import { CoachNavigationCard } from "./cards/coach-navigation-card";
 import { CoachPreviewCard, CoachPreviewMetrics } from "./cards/coach-preview-card";
+
+function CoachChartCardFallback() {
+  return (
+    <div
+      aria-hidden="true"
+      className="col-span-full rounded-card bg-card p-4 shadow-card"
+    >
+      <div className="space-y-3">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-44 w-full rounded-control" />
+      </div>
+    </div>
+  );
+}
+
+const CoachMetricCard = dynamic(
+  () =>
+    import("./cards/CoachMetricCard").then((module) => module.CoachMetricCard),
+  { ssr: false, loading: CoachChartCardFallback },
+);
+
+const CoachHealthCard = dynamic(
+  () =>
+    import("./coach-health-card").then((module) => module.CoachHealthCard),
+  { ssr: false, loading: CoachChartCardFallback },
+);
+
+const FitnessAssessmentCard = dynamic(
+  () =>
+    import("./fitness-assessment-card").then(
+      (module) => module.FitnessAssessmentCard,
+    ),
+  { ssr: false },
+);
+
+const FitnessTrackingCard = dynamic(
+  () =>
+    import("./fitness-assessment-card").then(
+      (module) => module.FitnessTrackingCard,
+    ),
+  { ssr: false },
+);
+
+const ProfileZoneRangesCard = dynamic(
+  () =>
+    import("./profile-zone-ranges-card").then(
+      (module) => module.ProfileZoneRangesCard,
+    ),
+  { ssr: false },
+);
+
+const WorkoutRenderer = dynamic(
+  () =>
+    import("@/components/workout/WorkoutRenderer").then(
+      (module) => module.WorkoutRenderer,
+    ),
+  { ssr: false },
+);
 
 const TrainingVisualizationCard = dynamic(
   () =>
     import("./training-visualization-card").then(
       (module) => module.TrainingVisualizationCard,
     ),
-  { ssr: false },
+  { ssr: false, loading: CoachChartCardFallback },
 );
 
 const TrainingVisualizationContent = dynamic(

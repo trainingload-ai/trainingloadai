@@ -35,7 +35,6 @@ import {
   safeParsePlanWorkoutAdjustmentDraftToolUseInput,
   type PlanWorkoutAdjustmentDraft,
 } from "@/lib/plan-workout-adjustment-draft";
-import { MutationAppliedCard } from "./cards/MutationAppliedCard";
 import { CoachPreviewCard } from "./cards/coach-preview-card";
 import { COACH_READ_TOOL_CARD_NAMES } from "./coach-conversation-items";
 import { CoachPlanDraftPreviewContext } from "./coach-preview-panel";
@@ -45,8 +44,6 @@ import {
   coachQuestionIdentity,
 } from "./coach-question-flow";
 import { CoachReadToolCard } from "./coach-read-tool-cards";
-import { CoachVolatileDecisionCards } from "./coach-decision-cards";
-import { PlanWorkoutAdjustmentDraftCard } from "./plan-workout-adjustment-draft-card";
 import { CoachInvalidStructuredCard } from "./coach-invalid-structured-card";
 import { useCoachThreadReceipts } from "./coach-thread-receipts";
 import { getSportDisplayName } from "@/api/sports";
@@ -58,6 +55,30 @@ import {
   isMutationAppliedPayload,
   isValidDecisionPayload,
 } from "./coach-assistant-card-model";
+
+const MutationAppliedCard = dynamic(
+  () =>
+    import("./cards/MutationAppliedCard").then(
+      (module) => module.MutationAppliedCard,
+    ),
+  { ssr: false },
+);
+
+const CoachVolatileDecisionCards = dynamic(
+  () =>
+    import("./coach-decision-cards").then(
+      (module) => module.CoachVolatileDecisionCards,
+    ),
+  { ssr: false },
+);
+
+const PlanWorkoutAdjustmentDraftCard = dynamic(
+  () =>
+    import("./plan-workout-adjustment-draft-card").then(
+      (module) => module.PlanWorkoutAdjustmentDraftCard,
+    ),
+  { ssr: false },
+);
 
 const CoachPlanDraftCalendarPreview = dynamic(
   () =>

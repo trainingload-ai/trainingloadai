@@ -171,6 +171,42 @@ function keyContextText(
   return typeof text === 'string' && text.trim() ? text.trim() : null;
 }
 
+function keyContextWeatherAttribution(
+  value: unknown,
+): TodaySuggestionResponseV2['weatherAttribution'] | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return undefined;
+  }
+  const weatherImpact = (value as Record<string, unknown>).weatherImpact;
+  if (
+    !weatherImpact ||
+    typeof weatherImpact !== 'object' ||
+    Array.isArray(weatherImpact)
+  ) {
+    return undefined;
+  }
+  const attribution = (weatherImpact as Record<string, unknown>).attribution;
+  if (
+    !attribution ||
+    typeof attribution !== 'object' ||
+    Array.isArray(attribution)
+  ) {
+    return undefined;
+  }
+  const serviceName = (attribution as Record<string, unknown>).serviceName;
+  if (typeof serviceName !== 'string' || !serviceName.trim()) {
+    return undefined;
+  }
+  const legalPageUrl = (attribution as Record<string, unknown>).legalPageUrl;
+  return {
+    serviceName: serviceName.trim(),
+    modified: true,
+    ...(typeof legalPageUrl === 'string' && legalPageUrl.trim()
+      ? { legalPageUrl: legalPageUrl.trim() }
+      : {}),
+  };
+}
+
 const snapshotSelect = {
   date: true,
   keyContext: true,
@@ -203,14 +239,80 @@ export class TodaySuggestionOrchestratorService {
     @Optional() private readonly guidance?: TodaySuggestionGuidanceLifecycle,
   ) {}
 
+  /**
+   * Read-only lookup for pre-seeded Public Demo snapshots. Avoids live fact
+   * hash mismatches, generation locks, and writes on read-only demo accounts.
+   */
+  private async peekPublicDemoSnapshot(args: {
+    userId: string;
+    locale: string;
+  }): Promise<TodaySuggestionResponseV2 | null> {
+    if (typeof this.prisma.aiTodaySuggestion.findFirst !== 'function') {
+      return null;
+    }
+    const row = await this.prisma.aiTodaySuggestion.findFirst({
+      select: snapshotSelect,
+      where: {
+        userId: args.userId,
+        locale: args.locale,
+      },
+      orderBy: [{ date: 'desc' }, { updatedAt: 'desc' }],
+    });
+    if (!row) return null;
+    const stored = storedV2(row.structuredResult);
+    if (
+      !stored ||
+      stored.suggestionId !== row.generationToken ||
+      !todaySuggestionHasExpectedScript(stored, args.locale)
+    ) {
+      return null;
+    }
+    const now = Date.now();
+    const existingValidUntil = Date.parse(stored.validUntil);
+    const validUntil =
+      Number.isFinite(existingValidUntil) && existingValidUntil > now
+        ? stored.validUntil
+        : new Date(now + 12 * 60 * 60_000).toISOString();
+    const weatherAttribution = keyContextWeatherAttribution(row.keyContext);
+    return {
+      ...this.present(
+        {
+          ...stored,
+          validUntil,
+          delivery: {
+            state: 'CACHED',
+            reasonCode: 'CACHE_HIT',
+            generatedAt: row.generatedAt.toISOString(),
+            cached: true,
+          },
+        },
+        row.tags,
+        {
+          locale: args.locale,
+          allowAi: true,
+          featureAllowed: true,
+        },
+      ),
+      ...(weatherAttribution ? { weatherAttribution } : {}),
+    };
+  }
+
   /** Fast, read-only snapshot lookup for BFF prefetch; never triggers LLM generation or locks. */
   async peekCached(args: {
     userId: string;
     locale: string;
     timezone?: string | null;
     allowAi: boolean;
+    publicDemo?: boolean;
   }): Promise<TodaySuggestionResponseV2 | null> {
     if (!args.allowAi) return null;
+    if (args.publicDemo) {
+      const demoSnapshot = await this.peekPublicDemoSnapshot({
+        userId: args.userId,
+        locale: args.locale,
+      });
+      if (demoSnapshot) return demoSnapshot;
+    }
     const now = new Date();
     const resolvedTimezone = normalizeIanaTimezone(args.timezone);
     const date = resolvedTimezone
@@ -315,15 +417,23 @@ export class TodaySuggestionOrchestratorService {
     );
   }
 
-  get(args: {
+  async get(args: {
     userId: string;
     locale: string;
     timezone?: string | null;
     location?: TodayWeatherLocation | null;
     allowAi: boolean;
     allowWithoutConsent?: boolean;
+    publicDemo?: boolean;
     signal?: AbortSignal;
   }) {
+    if (args.publicDemo) {
+      const demoSnapshot = await this.peekPublicDemoSnapshot({
+        userId: args.userId,
+        locale: args.locale,
+      });
+      if (demoSnapshot) return demoSnapshot;
+    }
     return this.serialized(args.userId, async () => {
       const trace: TodaySuggestionDeliveryTrace = { attempts: [] };
       const result = await this.generate(args, trace);

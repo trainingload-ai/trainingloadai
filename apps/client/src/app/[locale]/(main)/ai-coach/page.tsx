@@ -74,10 +74,18 @@ async function AiCoachWithServerData({
     );
   }
 
+  const initialPreviewMessages =
+    serverData.aiDataConsent?.granted !== false &&
+    Array.isArray(serverData.messages) &&
+    serverData.messages.length > 0
+      ? serverData.messages
+      : undefined;
+
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <AiCoachClientLoader
         initialRuntimeCapabilities={serverData.runtimeCapabilities}
+        initialMessages={initialPreviewMessages}
       />
     </HydrationBoundary>
   );

@@ -367,7 +367,7 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
     expect(openPublishedCalendar).toHaveBeenCalledWith("", "2026-12-14");
   });
 
-  it("disables click navigation on ProfileZonesCard and CoachHealthCard while keeping CompetitionEventsCard clickable", () => {
+  it("disables click navigation on ProfileZonesCard and CoachHealthCard while keeping CompetitionEventsCard clickable", async () => {
     const openLocal = vi.fn();
     render(
       <NextIntlClientProvider locale="zh" messages={zh}>
@@ -425,7 +425,7 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
     );
 
     expect(screen.getByText("阈值与区间")).toBeVisible();
-    expect(screen.getByText("HRV")).toBeVisible();
+    expect(await screen.findByText("HRV")).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
     const links = screen.getAllByRole("link");
     expect(links.map((el) => el.getAttribute("href"))).toEqual([

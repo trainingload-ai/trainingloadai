@@ -2034,6 +2034,7 @@ export default function V2HomePageClient({
     publicDemoActive: publicDemo.active,
     serverTodayAdvice: sourceData.aiTodaySuggestion,
     serverConsent: sourceData.aiDataConsent,
+    serverDataUpdatedAt: homeDataUpdatedAt || initialDataUpdatedAt,
   });
   const homeData = useMemo(() => {
     const currentWeekIndex = activePlan?.currentWeekIndex ?? 1;

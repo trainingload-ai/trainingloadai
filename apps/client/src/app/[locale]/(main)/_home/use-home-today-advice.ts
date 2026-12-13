@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import {
   keepPreviousData,
   useQuery,
@@ -38,20 +38,36 @@ function isTodayAdviceExpired(
   return Number.isFinite(expiresAt) && expiresAt <= now;
 }
 
+function isUsableV2TodayAdvice(
+  advice: V2HomeTodayAdvice | AiTodaySuggestionResponse | null | undefined,
+): advice is AiTodaySuggestionResponse {
+  return Boolean(
+    advice &&
+      typeof advice === "object" &&
+      "version" in advice &&
+      advice.version === 2 &&
+      advice.summary?.trim() &&
+      !isTodayAdviceExpired(advice),
+  );
+}
+
 export function useHomeTodayAdvice({
   locale,
   deviceTimezone,
   publicDemoActive,
   serverTodayAdvice,
   serverConsent,
+  serverDataUpdatedAt,
 }: {
   locale: string;
   deviceTimezone: string | null;
   publicDemoActive: boolean;
   serverTodayAdvice?: V2HomeTodayAdvice | AiTodaySuggestionResponse | null;
   serverConsent?: AiDataConsentStatus | null;
+  serverDataUpdatedAt?: number;
 }) {
   const queryClient = useQueryClient();
+  const fallbackUpdatedAt = useRef(Date.now()).current;
   const cachedConsent = queryClient.getQueryData<AiDataConsentStatus>(
     queryKeys.ai.dataConsent(),
   );
@@ -87,6 +103,15 @@ export function useHomeTodayAdvice({
     [locale, deviceTimezone, publicDemoActive, consentScope],
   );
 
+  // Public Demo suggestions are deterministic read-only snapshots. Seed the
+  // query cache directly from SSR so hydration does not trigger a redundant
+  // POST /ai/today-suggestion that would overwrite the first-paint LCP.
+  // Non-demo users keep the AS01 background verification contract intact.
+  const seededDemoInitialData =
+    publicDemoActive && isUsableV2TodayAdvice(serverTodayAdvice)
+      ? serverTodayAdvice
+      : undefined;
+
   const adviceQuery = useQuery({
     queryKey: [
       "v2-home-today-advice",
@@ -102,6 +127,12 @@ export function useHomeTodayAdvice({
         signal,
       ),
     enabled: deviceTimezone !== null && canUseAiSuggestion,
+    ...(seededDemoInitialData
+      ? {
+          initialData: seededDemoInitialData,
+          initialDataUpdatedAt: serverDataUpdatedAt ?? fallbackUpdatedAt,
+        }
+      : {}),
     placeholderData: keepPreviousData,
     meta: { errorSurface: "silent" },
     staleTime: 5 * 60_000,

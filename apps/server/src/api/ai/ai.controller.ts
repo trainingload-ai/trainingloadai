@@ -288,6 +288,7 @@ export class AiController {
         locale,
         timezone: timezoneQuery,
         allowAi,
+        publicDemo: Boolean(publicDemo),
       });
     }
     return this.todaySuggestion.get({
@@ -296,6 +297,7 @@ export class AiController {
       timezone: timezoneQuery,
       allowAi,
       allowWithoutConsent: Boolean(publicDemo),
+      publicDemo: Boolean(publicDemo),
     });
   }
 
@@ -319,6 +321,7 @@ export class AiController {
       location: body.location,
       allowAi,
       allowWithoutConsent: Boolean(publicDemo),
+      publicDemo: Boolean(publicDemo),
     });
   }
 

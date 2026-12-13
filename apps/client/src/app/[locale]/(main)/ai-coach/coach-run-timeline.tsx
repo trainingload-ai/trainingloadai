@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { memo, useEffect, useMemo, useState } from "react";
 import {
   ArrowRight01Icon,
@@ -17,7 +18,14 @@ import {
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useFormatter, useTranslations } from "next-intl";
 import { isCoachPlanGeneration } from "@shared/coach-plan-generation";
-import { CoachPlanGenerationCard } from "./coach-plan-generation-calendar";
+
+const CoachPlanGenerationCard = dynamic(
+  () =>
+    import("./coach-plan-generation-calendar").then(
+      (module) => module.CoachPlanGenerationCard,
+    ),
+  { ssr: false },
+);
 import {
   ChainOfThought,
   ChainOfThoughtHeader,

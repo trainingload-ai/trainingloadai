@@ -682,7 +682,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 931
+          "line": 934
         }
       ]
     },
@@ -4249,7 +4249,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/ai-coach-client-loader.tsx",
-          "line": 105
+          "line": 132
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/layout.tsx",

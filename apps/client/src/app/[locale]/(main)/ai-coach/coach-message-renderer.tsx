@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   useCoachActions,
@@ -25,7 +26,6 @@ import {
   CoachSchedulePreviewContext,
 } from "./coach-preview-panel";
 import { readCoachPublishedCalendars } from "./coach-calendar-artifact";
-import { CoachPublishedCalendarCard } from "./coach-published-calendar-card";
 import { CoachMarkdown } from "./coach-markdown";
 import {
   readCoachProgressSnapshot,
@@ -47,6 +47,14 @@ import {
   calendarSaveFromMessage,
   CoachCalendarSaveMessage,
 } from "./coach-calendar-save-message";
+
+const CoachPublishedCalendarCard = dynamic(
+  () =>
+    import("./coach-published-calendar-card").then(
+      (module) => module.CoachPublishedCalendarCard,
+    ),
+  { ssr: false },
+);
 
 function isOnlyStreamingPunctuation(text: string) {
   const compact = text.trim();

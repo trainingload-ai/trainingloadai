@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
+import type { CoachMessageRow } from "@/api/ai-coach";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { AiCoachPageSkeleton } from "./coach-page-skeleton";
+import { CoachInitialTranscriptPreview } from "./coach-initial-transcript-preview";
 import {
   runtimeCapabilityAvailable,
   useRuntimeCapabilities,
@@ -14,6 +16,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { useRuntimeEnvironment } from "@/hooks/use-runtime-environment";
 import { DesktopCoachCapabilityState } from "./desktop-coach-capability-state";
+
+const CoachInitialPreviewContext = createContext<
+  CoachMessageRow[] | undefined
+>(undefined);
+
+function CoachDynamicFallback() {
+  const initialMessages = useContext(CoachInitialPreviewContext);
+  if (initialMessages?.length) {
+    return <CoachInitialTranscriptPreview rows={initialMessages} />;
+  }
+  return <AiCoachPageSkeleton />;
+}
 
 const subscribeNoop = () => () => {};
 const getClientHydratedSnapshot = () => true;
@@ -47,14 +61,16 @@ export function resetAiCoachClientPreloadForTests() {
 
 const AiCoachClient = dynamic(loadAiCoachClient, {
   ssr: false,
-  loading: AiCoachPageSkeleton,
+  loading: CoachDynamicFallback,
 });
 
 export function AiCoachClientLoader({
   initialRuntimeCapabilities,
+  initialMessages,
   preloadChunk = preloadAiCoachClientChunk,
 }: {
   initialRuntimeCapabilities?: RuntimeCapabilitySnapshot;
+  initialMessages?: CoachMessageRow[];
   preloadChunk?: () => Promise<unknown> | null;
 } = {}) {
   const runtime = useRuntimeCapabilities();
@@ -66,7 +82,8 @@ export function AiCoachClientLoader({
   // Streaming SSR shell components (e.g. PersonalFocusSync) can populate the
   // shared QueryClient runtime-capabilities cache before ai-coach's async
   // RouteIntlProvider subtree hydrates. Keep SSR and the initial hydration pass
-  // locked to the same skeleton so client hydration never diverges (React #418).
+  // locked to the same deterministic tree (either prefetched transcript preview
+  // or skeleton) so client hydration never diverges (React #418).
   const isClientHydrated = useSyncExternalStore(
     subscribeNoop,
     getClientHydratedSnapshot,
@@ -84,6 +101,16 @@ export function AiCoachClientLoader({
     void preloadChunk();
   }, [preloadChunk, shouldPreloadCoachChunk]);
 
+  const initialCapability = initialRuntimeCapabilities?.capabilities.ai;
+  const canShowInitialPreview =
+    Boolean(initialMessages?.length) &&
+    (!initialCapability || runtimeCapabilityAvailable(initialCapability));
+  const pendingFallback = canShowInitialPreview ? (
+    <CoachInitialTranscriptPreview rows={initialMessages!} />
+  ) : (
+    <AiCoachPageSkeleton />
+  );
+
   const capabilitiesPending =
     !isClientHydrated ||
     (Boolean(runtime.isPending) && !effectiveRuntimeData && !runtime.isError);
@@ -97,7 +124,7 @@ export function AiCoachClientLoader({
     );
   }
   if (capabilitiesPending) {
-    return <AiCoachPageSkeleton />;
+    return pendingFallback;
   }
   if (!runtimeCapabilityAvailable(capability)) {
     const selfHosted =
@@ -155,5 +182,11 @@ export function AiCoachClientLoader({
       </main>
     );
   }
-  return <AiCoachClient />;
+  return (
+    <CoachInitialPreviewContext.Provider
+      value={canShowInitialPreview ? initialMessages : undefined}
+    >
+      <AiCoachClient />
+    </CoachInitialPreviewContext.Provider>
+  );
 }

@@ -171,6 +171,35 @@ describe("Coach runtime batch 2B (Web: CR01, CR04, CR05, CR07)", () => {
 
       expect(mockDeleteSession).not.toHaveBeenCalled();
     });
+
+    it("reuses SSR-hydrated messages within staleTime without triggering a duplicate GET or loading flash", async () => {
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      // Simulate HydrationBoundary data hydrated 12s ago (typical slow 4G hydration delay).
+      queryClient.setQueryData(
+        aiCoachMessagesQueryKey("sid-handoff-1"),
+        [
+          {
+            id: "m-ssr-1",
+            role: "assistant",
+            content: "Prefetched coach response",
+            createdAt: "2026-12-14T00:00:00.000Z",
+          },
+        ],
+        { updatedAt: Date.now() - 12_000 },
+      );
+
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      );
+
+      const { result } = renderHook(() => useCoachPageState(true), { wrapper });
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.initialMessages).toHaveLength(1);
+      await Promise.resolve();
+      expect(mockFetchMessages).not.toHaveBeenCalled();
+    });
   });
 
   describe("CR04: keepalive handoff when expanding side panel to full page", () => {
