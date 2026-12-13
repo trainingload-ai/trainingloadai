@@ -2,7 +2,6 @@
 
 import { Fragment, type ReactNode } from "react";
 import type { CoachMessageRow } from "@/api/ai-coach";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { COACH_ASSISTANT_PROSE_CLASS } from "./coach-assistant-prose";
 import { coachRowsToUiMessages } from "./coach-rows-to-ui-messages";
@@ -293,6 +292,9 @@ export function CoachInitialTranscriptPreview({
   const messages = extractPreviewMessages(rows);
   if (messages.length === 0) return null;
 
+  // Keep the SSR preview focused on the opening viewport messages without
+  // guessing variable heights of deferred rich cards that would trigger CLS
+  // when interactive hydration replaces the preview with live charts.
   return (
     <div
       data-coach-ssr-preview=""
@@ -339,17 +341,6 @@ export function CoachInitialTranscriptPreview({
                             {renderLightweightMarkdown(text)}
                           </div>
                         ))}
-                        {message.hasRichCards ? (
-                          <div
-                            aria-hidden="true"
-                            className="rounded-card bg-card p-4 shadow-card"
-                          >
-                            <div className="space-y-3">
-                              <Skeleton className="h-4 w-40" />
-                              <Skeleton className="h-44 w-full rounded-control" />
-                            </div>
-                          </div>
-                        ) : null}
                       </div>
                     </div>
                   ),

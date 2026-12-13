@@ -187,8 +187,8 @@ const nextConfig: NextConfig = {
       };
     }
 
-    // Allow JS/TS (e.g. root layout preload) to resolve the exact build-hashed
-    // @fontsource-variable/inter woff2 asset emitted by CSS without hardcoding.
+    // Allow JS/TS (e.g. root layout @font-face & preload) to emit and resolve
+    // the exact build-hashed @fontsource-variable/inter woff2 assets.
     config.module = config.module || {};
     config.module.rules = config.module.rules || [];
     config.module.rules.push({
