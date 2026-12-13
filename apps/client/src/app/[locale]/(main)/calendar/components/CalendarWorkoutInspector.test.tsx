@@ -280,7 +280,7 @@ describe("calendar workout and actual activity workspace", () => {
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByText("Workout association summary")).toBeNull();
     expect(screen.queryByRole("button", { name: "logStrength" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "manageLink" })).toBeNull();
+    expect(screen.getByRole("button", { name: "manageLink" })).toBeVisible();
   });
 });
 

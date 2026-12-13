@@ -718,9 +718,12 @@ export class UserPostProcessWorkerService
     const affectedDays = new Set<string>();
     const failedIds = failedActivities.map((item) => item.id);
     if (failedIds.length > 0) {
-      const userTz = await this.userService
-        ?.getPreferredTimezone(job.userId, tx)
-        .catch(() => null);
+      const userTz =
+        typeof this.userService?.getPreferredTimezone === 'function'
+          ? await this.userService
+              .getPreferredTimezone(job.userId, tx)
+              .catch(() => null)
+          : null;
       for (const item of failedActivities) {
         if (!item.startTime) continue;
         const day = resolveActivityCalendarDayStr(

@@ -54,6 +54,7 @@ vi.mock("@/api/settings", async (importOriginal) => {
 });
 
 vi.mock("@/lib/store", () => ({
+  getCalendarPreferenceRevision: () => 0,
   useStore: (selector: (s: { loadSettings: typeof mocks.loadSettings }) => unknown) =>
     selector({ loadSettings: mocks.loadSettings }),
 }));
@@ -254,6 +255,7 @@ describe("SettingsBootstrap unified settings cache and locale idempotency", () =
       expect(mocks.loadSettings).toHaveBeenCalledWith({
         throwOnError: true,
         prefetchedSettings: { UNIT_SYSTEM: "metric" },
+        captureRevision: 0,
       });
     });
     expect(mocks.getUserSettings).toHaveBeenCalledTimes(1);

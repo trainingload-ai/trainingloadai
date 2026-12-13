@@ -6,13 +6,18 @@ import { useStore } from "@/lib/store";
 import { UserProfileSportFields } from "./UserProfileSportFields";
 import type { UserProfileSport } from "./user-profile-sport-fields-model";
 
-const updateUserSettingMock = vi.hoisted(() => vi.fn(async () => undefined));
+const updateSwimPoolSettingsApiMock = vi.hoisted(() =>
+  vi.fn(async (length: number, unit: "METER" | "YARD") => ({
+    SWIM_POOL_LENGTH: String(length),
+    SWIM_POOL_LENGTH_UNIT: unit,
+  })),
+);
 
 vi.mock("@/api/settings", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/settings")>();
   return {
     ...actual,
-    updateUserSetting: updateUserSettingMock,
+    updateSwimPoolSettingsApi: updateSwimPoolSettingsApiMock,
   };
 });
 
@@ -21,7 +26,7 @@ vi.mock("@/api/use-zone-model-previews", () => ({
 }));
 
 beforeEach(() => {
-  updateUserSettingMock.mockClear();
+  updateSwimPoolSettingsApiMock.mockClear();
   useStore.setState({
     systemUnit: "metric",
     swimPoolLength: null,
@@ -104,14 +109,7 @@ describe("UserProfileSportFields", () => {
     fireEvent.click(screen.getByRole("button", { name: messages.UserProfile.save }));
 
     await waitFor(() => {
-      expect(updateUserSettingMock).toHaveBeenCalledWith(
-        "SWIM_POOL_LENGTH",
-        "50",
-      );
-      expect(updateUserSettingMock).toHaveBeenCalledWith(
-        "SWIM_POOL_LENGTH_UNIT",
-        "METER",
-      );
+      expect(updateSwimPoolSettingsApiMock).toHaveBeenCalledWith(50, "METER");
     });
     expect(useStore.getState().swimPoolLength).toBe(50);
     expect(useStore.getState().swimPoolLengthUnit).toBe("METER");
