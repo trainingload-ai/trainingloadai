@@ -269,27 +269,20 @@ function DesktopSidebar() {
         <TooltipProvider delayDuration={180}>
           {collapsed ? (
             <div className="flex shrink-0 flex-col items-center gap-1 px-2 pb-1">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Link
-                    href="/"
-                    aria-label="Trainingload.ai"
-                    className="grid size-8 place-items-center rounded-control transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-                  >
-                    <Image
-                      src="/LOGO.png"
-                      alt="Trainingload.ai"
-                      width={24}
-                      height={24}
-                      className="size-6 rounded-[6px] object-contain dark:ring-1 dark:ring-foreground/15"
-                      priority
-                    />
-                  </Link>
-                </TooltipTrigger>
-                <TooltipContent side="right" sideOffset={8}>
-                  Trainingload.ai
-                </TooltipContent>
-              </Tooltip>
+              <Link
+                href="/"
+                aria-label="Trainingload.ai"
+                className="grid size-8 place-items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+              >
+                <Image
+                  src="/LOGO.png"
+                  alt="Trainingload.ai"
+                  width={24}
+                  height={24}
+                  className="size-6 rounded-[6px] object-contain dark:ring-1 dark:ring-foreground/15"
+                  priority
+                />
+              </Link>
               <NotificationDrawer placement="sidebar" />
             </div>
           ) : (

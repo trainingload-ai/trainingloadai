@@ -2194,9 +2194,9 @@ export class AiService {
     const take = Math.min(Math.max(Number(params.take) || 20, 1), 50);
     const offset = Math.max(0, Number(params.offset) || 0);
 
-    const sessionType =
+    const sessionTypeFilter =
       params.kind === 'all'
-        ? undefined
+        ? { in: [AiCoachSessionType.CHAT, AiCoachSessionType.REVIEW] }
         : params.kind === 'review'
           ? AiCoachSessionType.REVIEW
           : AiCoachSessionType.CHAT;
@@ -2219,8 +2219,8 @@ export class AiService {
     const rows = await this.prisma.aiCoachSession.findMany({
       where: {
         userId,
-        ...(sessionType ? { type: sessionType } : {}),
-        ...(sessionType === AiCoachSessionType.REVIEW && reviewScope
+        type: sessionTypeFilter,
+        ...(sessionTypeFilter === AiCoachSessionType.REVIEW && reviewScope
           ? { reviewScope }
           : {}),
         // 首条发送失败会留下 nextSequence=1、无消息的空壳；列表不当成对话。

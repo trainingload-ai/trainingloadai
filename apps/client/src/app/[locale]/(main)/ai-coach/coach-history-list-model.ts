@@ -243,8 +243,23 @@ export function isEmptyCoachHistorySession(
   );
 }
 
+/**
+ * Server-owned background task containers (`background:<hash>`) are never
+ * user-facing conversations. Filtering them client-side complements the server
+ * `type` filter against stale caches or version skew.
+ */
+export function isBackgroundCoachHistorySession(
+  session: Pick<CoachSessionListItem, "id">,
+): boolean {
+  return session.id.startsWith("background:");
+}
+
 export function excludeEmptyCoachHistorySessions<
   T extends CoachSessionListItem,
 >(sessions: T[]): T[] {
-  return sessions.filter((session) => !isEmptyCoachHistorySession(session));
+  return sessions.filter(
+    (session) =>
+      !isBackgroundCoachHistorySession(session) &&
+      !isEmptyCoachHistorySession(session),
+  );
 }

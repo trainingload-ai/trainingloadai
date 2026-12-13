@@ -211,11 +211,25 @@ describe("workspace sidebar", () => {
     expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
   });
 
-  it("renders the official glass brand icon in the collapsed sidebar instead of the legacy mark", () => {
+  it("renders the official glass brand icon in the collapsed sidebar without tooltip or hover background", () => {
+    vi.useFakeTimers();
     mocks.collapsed = true;
     render(<Sidebar />);
 
     const brandLink = screen.getByRole("link", { name: "Trainingload.ai" });
+    expect(brandLink).toHaveAttribute("href", "/");
+    expect(brandLink).not.toHaveAttribute("title");
+    expect(brandLink).not.toHaveAttribute("data-state");
+    expect(brandLink.className).not.toMatch(/\bhover:bg-/);
+
+    fireEvent.pointerMove(brandLink);
+    fireEvent.mouseEnter(brandLink);
+    fireEvent.focus(brandLink);
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
     const brandImage = brandLink.querySelector("img");
     expect(brandImage).not.toBeNull();
     expect(brandImage?.getAttribute("src") ?? "").toContain("LOGO.png");

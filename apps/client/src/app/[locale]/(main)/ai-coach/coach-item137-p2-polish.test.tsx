@@ -611,4 +611,82 @@ describe("P2-5 CoachHistoryFullPage search and CoachSearchDialog all-session sea
 
     expect(await screen.findByText("第 50 周训练周报")).toBeInTheDocument();
   });
+
+  it("never renders server background task sessions in CoachHistoryFullPage or CoachSearchDialog", async () => {
+    const withBackground: CoachSessionListItem[] = [
+      ...sampleSessions,
+      {
+        id: "background:111111111111111111111111",
+        title: "Background: TODAY_SUGGESTION",
+        updatedAt: "2026-12-12T09:00:00.000Z",
+        pinnedAt: null,
+        reviewScope: null,
+        lastMessagePreview: null,
+        lastReplyPreview: null,
+      },
+      {
+        id: "background:222222222222222222222222",
+        title: "Background: PLAN_EXECUTION_ADVICE",
+        updatedAt: "2026-12-12T08:00:00.000Z",
+        pinnedAt: null,
+        reviewScope: null,
+        lastMessagePreview: null,
+        lastReplyPreview: null,
+      },
+    ];
+    mocks.fetchCoachSessionsPage.mockResolvedValue({
+      items: withBackground,
+      nextOffset: null,
+    });
+
+    const historyView = renderWithProviders(
+      <CoachHistoryFullPage embedded hideHeader containerSurface="sidebar" />,
+    );
+
+    await waitFor(() => {
+      expect(mocks.fetchCoachSessionsPage).toHaveBeenCalled();
+      const virtualList = historyView.container.querySelector(
+        "[data-coach-history-scroll] .relative.w-full",
+      );
+      expect(virtualList).toHaveStyle({ height: "180px" });
+    });
+    expect(
+      screen.queryByText("Background: TODAY_SUGGESTION"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Background: PLAN_EXECUTION_ADVICE"),
+    ).not.toBeInTheDocument();
+    historyView.unmount();
+
+    renderWithProviders(
+      <CoachSearchDialog
+        open
+        onOpenChange={vi.fn()}
+        onSelectSession={vi.fn()}
+        sessions={sampleSessions}
+        trigger={<button type="button">打开搜索</button>}
+      />,
+    );
+
+    const input = screen.getByPlaceholderText(
+      zhMessages.sidebar.searchChatsPlaceholder,
+    );
+    fireEvent.change(input, { target: { value: "Background" } });
+
+    await waitFor(() => {
+      expect(mocks.fetchCoachSessionsPage).toHaveBeenCalledWith(
+        0,
+        20,
+        "all",
+        undefined,
+        expect.objectContaining({ query: "Background" }),
+      );
+    });
+    expect(
+      screen.queryByText("Background: TODAY_SUGGESTION"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Background: PLAN_EXECUTION_ADVICE"),
+    ).not.toBeInTheDocument();
+  });
 });

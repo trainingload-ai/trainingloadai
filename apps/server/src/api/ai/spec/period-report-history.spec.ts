@@ -76,4 +76,27 @@ describe('period report history', () => {
       },
     ]);
   });
+
+  it('excludes BACKGROUND system sessions when listing kind=all', async () => {
+    const service = Object.create(AiService.prototype) as AiService;
+    const findMany = jest.fn(async () => []);
+    Object.assign(service, {
+      prisma: { aiCoachSession: { findMany } },
+      reviewDigests: { findManyByIdsForUser: jest.fn(async () => []) },
+    });
+
+    await service.listCoachSessionsPage({
+      userId: 'owner',
+      kind: 'all',
+    });
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          userId: 'owner',
+          type: { in: ['CHAT', 'REVIEW'] },
+        }),
+      }),
+    );
+  });
 });
