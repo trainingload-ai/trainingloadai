@@ -3286,7 +3286,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 458
+          "line": 450
         }
       ]
     },

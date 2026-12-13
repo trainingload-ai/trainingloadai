@@ -156,6 +156,7 @@ describe('Current memory document extraction', () => {
   it('S13: defers extraction while a coach run for the session is still active', async () => {
     const f = fixture();
     const updateMany = jest.fn(async () => ({ count: 1 }));
+    const findFirstRun = jest.fn(async () => ({ id: 'run-active-1' }));
     const worker = new AiCoachMemoryExtractionWorker(
       {
         aiCoachMessage: {
@@ -171,7 +172,7 @@ describe('Current memory document extraction', () => {
         },
         aiCoachMemoryExtractionJob: { updateMany },
         coachRun: {
-          findFirst: jest.fn(async () => ({ id: 'run-active-1' })),
+          findFirst: findFirstRun,
         },
       } as never,
       { getPreferredTimezone: async () => 'Asia/Shanghai' } as never,
@@ -189,6 +190,21 @@ describe('Current memory document extraction', () => {
       sourceMessageId: 'source',
       attempts: 1,
     });
+    expect(findFirstRun).toHaveBeenCalledTimes(1);
+    const runQuery = (findFirstRun.mock.calls as unknown[][])[0]?.[0] as {
+      where?: Record<string, unknown>;
+      select?: Record<string, unknown>;
+    };
+    expect(runQuery).toEqual({
+      where: {
+        userId: 'athlete',
+        sessionId: 'session',
+        status: 'running',
+        startedAt: { gte: new Date(f.at.getTime() - 60_000) },
+      },
+      select: { id: true },
+    });
+    expect(runQuery.where).not.toHaveProperty('createdAt');
     expect(f.judge.reviseDocument).not.toHaveBeenCalled();
     expect(f.documents.apply).not.toHaveBeenCalled();
     expect(updateMany).toHaveBeenCalledWith(

@@ -335,21 +335,15 @@ export class AiCoachMemoryExtractionWorker
     job: NonNullable<Awaited<ReturnType<typeof this.claim>>>,
     messageCreatedAt: Date,
   ): Promise<boolean> {
-    const coachRun = (
-      this.prisma as unknown as {
-        coachRun?: {
-          findFirst?: (args: unknown) => Promise<{ id: string } | null>;
-        };
-      }
-    ).coachRun;
-    if (typeof coachRun?.findFirst !== 'function') return false;
-    const activeRun = await coachRun.findFirst({
-      where: {
-        userId: job.userId,
-        sessionId: job.sessionId,
-        status: { in: ['QUEUED', 'RUNNING'] },
-        createdAt: { gte: new Date(messageCreatedAt.getTime() - 60_000) },
-      },
+    if (typeof this.prisma.coachRun?.findFirst !== 'function') return false;
+    const where: Prisma.CoachRunWhereInput = {
+      userId: job.userId,
+      sessionId: job.sessionId,
+      status: 'running',
+      startedAt: { gte: new Date(messageCreatedAt.getTime() - 60_000) },
+    };
+    const activeRun = await this.prisma.coachRun.findFirst({
+      where,
       select: { id: true },
     });
     if (!activeRun) return false;
@@ -377,9 +371,7 @@ export class AiCoachMemoryExtractionWorker
     model?: string,
   ): Promise<boolean> {
     const exists = await hasExplicitMemoryProposalForSourceMessage(
-      this.prisma as unknown as Parameters<
-        typeof hasExplicitMemoryProposalForSourceMessage
-      >[0],
+      this.prisma,
       userId,
       sourceMessageId,
     );
