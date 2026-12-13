@@ -141,10 +141,47 @@ describe("ZoneSettings layout and toolbar", () => {
       "aria-description",
       "ZoneSettings.cpNoData",
     );
+    expect(cpOption).toHaveClass(
+      "flex-nowrap",
+      "whitespace-nowrap",
+      "items-center",
+      "pr-8",
+    );
     expect(cpOption.textContent).toBe("ZoneSettings.benchmark.cp");
-    expect(
-      cpOption.querySelector("[data-zone-benchmark-unavailable]"),
-    ).toBeInTheDocument();
+
+    const unavailableIcon = cpOption.querySelector(
+      "[data-zone-benchmark-unavailable]",
+    );
+    expect(unavailableIcon).toBeInTheDocument();
+
+    // Unavailable X icon must live in the shared right-aligned indicator slot,
+    // not inside SelectPrimitive.ItemText (which would drop it onto a second line).
+    const cpIndicatorSlot = cpOption.querySelector(
+      '[data-slot="select-item-indicator"]',
+    );
+    expect(cpIndicatorSlot).toBeInTheDocument();
+    expect(cpIndicatorSlot).toContainElement(unavailableIcon as HTMLElement);
+    expect(cpIndicatorSlot).toHaveClass(
+      "absolute",
+      "top-1/2",
+      "right-2",
+      "-translate-y-1/2",
+    );
+    const cpLabelId = cpOption.getAttribute("aria-labelledby");
+    expect(cpLabelId).toBeTruthy();
+    const cpItemText = cpLabelId ? document.getElementById(cpLabelId) : null;
+    expect(cpItemText).toBeInTheDocument();
+    expect(cpItemText).not.toContainElement(unavailableIcon as HTMLElement);
+
+    // Selected FTP option uses the exact same right-aligned indicator slot classes
+    const ftpOption = screen.getByRole("option", {
+      name: "ZoneSettings.benchmark.ftp",
+    });
+    const ftpIndicatorSlot = ftpOption.querySelector(
+      '[data-slot="select-item-indicator"]',
+    );
+    expect(ftpIndicatorSlot).toBeInTheDocument();
+    expect(ftpIndicatorSlot?.className).toBe(cpIndicatorSlot?.className);
 
     // Selecting custom benchmark does not render any currentUsed warning row
     const customOption = screen.getByRole("option", {

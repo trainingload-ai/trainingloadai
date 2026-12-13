@@ -200,7 +200,7 @@ export function ZoneEditorToolbar({
                               setBenchmarkPickerOpen(false);
                             }}
                           >
-                            <span className="flex-1 truncate">
+                            <span className="min-w-0 flex-1 truncate">
                               {benchmark.label}
                             </span>
                             {benchmark.disabled ? (
@@ -253,19 +253,18 @@ export function ZoneEditorToolbar({
                         ? `${benchmark.label} (${unavailableHint})`
                         : undefined
                     }
+                    trailingIndicator={
+                      benchmark.disabled ? (
+                        <HugeIcon
+                          icon={Cancel01Icon}
+                          data-zone-benchmark-unavailable=""
+                          className="size-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      ) : undefined
+                    }
                   >
                     {benchmark.label}
-                    {benchmark.disabled ? (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center"
-                      >
-                        <HugeIcon icon={Cancel01Icon}
-                          data-zone-benchmark-unavailable=""
-                          className="h-4 w-4 text-muted-foreground"
-                        />
-                      </span>
-                    ) : null}
                   </SelectItem>
                 );
               })}

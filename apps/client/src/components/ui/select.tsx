@@ -116,21 +116,29 @@ function SelectLabel({
 function SelectItem({
   className,
   children,
+  trailingIndicator,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Item>) {
+}: React.ComponentProps<typeof SelectPrimitive.Item> & {
+  trailingIndicator?: React.ReactNode;
+}) {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "focus:bg-brand-soft focus:text-accent-foreground data-[state=checked]:font-medium [&_svg:not([class*='text-'])]:text-muted-foreground relative flex h-8 w-full cursor-pointer items-center gap-2 rounded-control py-0 pr-8 pl-2 text-body outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 last:[span]:*:flex last:[span]:*:items-center last:[span]:*:gap-2",
+        "focus:bg-brand-soft focus:text-accent-foreground data-[state=checked]:font-medium [&_svg:not([class*='text-'])]:text-muted-foreground relative flex h-8 w-full cursor-pointer flex-nowrap items-center gap-2 whitespace-nowrap rounded-control py-0 pr-8 pl-2 text-body outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&>span:last-child]:flex [&>span:last-child]:min-w-0 [&>span:last-child]:items-center [&>span:last-child]:gap-2",
         className,
       )}
       {...props}
     >
-      <span className="absolute right-2 flex size-3.5 items-center justify-center">
-        <SelectPrimitive.ItemIndicator>
-          <HugeIcon icon={Tick02Icon} className="size-4" />
-        </SelectPrimitive.ItemIndicator>
+      <span
+        data-slot="select-item-indicator"
+        className="pointer-events-none absolute top-1/2 right-2 flex size-3.5 -translate-y-1/2 items-center justify-center"
+      >
+        {trailingIndicator ?? (
+          <SelectPrimitive.ItemIndicator>
+            <HugeIcon icon={Tick02Icon} className="size-4" />
+          </SelectPrimitive.ItemIndicator>
+        )}
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
