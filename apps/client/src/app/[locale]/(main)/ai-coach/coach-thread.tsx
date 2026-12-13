@@ -423,7 +423,7 @@ export function CoachThread({
                   containerSurface={containerSurface}
                   header={
                     <CoachPendingChangesBar
-                      enabled={pendingChangesEnabled && !publicDemo.active}
+                      enabled={pendingChangesEnabled}
                       running={running}
                       placementVariant={embedded ? "embedded" : "footer"}
                     />

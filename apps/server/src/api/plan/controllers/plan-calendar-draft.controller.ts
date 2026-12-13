@@ -25,6 +25,8 @@ import {
 import { Type } from 'class-transformer';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { OAuthHybridAuthGuard } from '@/oauth/oauth-hybrid-auth.guard';
+import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
+import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
 import { PlanCalendarDraftService } from '../application/plan-calendar-draft.service';
 import { CalendarEditDto } from '../dto/apply-calendar-edits.dto';
 class DraftRevisionDto {
@@ -74,7 +76,9 @@ class DraftPatchDto extends DraftRevisionDto {
 @UseGuards(OAuthHybridAuthGuard)
 export class PlanCalendarDraftController {
   constructor(private readonly drafts: PlanCalendarDraftService) {}
-  @Get() current(
+  @Get()
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.PLANS_READ)
+  current(
     @CurrentUserId() userId: string,
     @Param('planId') planId: string,
   ) {
@@ -159,7 +163,9 @@ export class PlanCalendarDraftController {
 @UseGuards(OAuthHybridAuthGuard)
 export class CalendarWorkingDraftListController {
   constructor(private readonly drafts: PlanCalendarDraftService) {}
-  @Get() list(@CurrentUserId() userId: string) {
+  @Get()
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.PLANS_READ)
+  list(@CurrentUserId() userId: string) {
     return this.drafts.list(userId);
   }
 }

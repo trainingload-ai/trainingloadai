@@ -15,6 +15,8 @@ import { CoachBranchingService } from './coach-branching.service';
 import { CoachPendingProposalService } from './coach-pending-proposal.service';
 import { CoachAssessmentCaseService } from './athlete-state/coach-assessment-case.service';
 import { RequiresRuntimeCapability } from '@/runtime-capabilities/requires-runtime-capability.decorator';
+import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
+import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
 import { SkipThrottle } from '@nestjs/throttler';
 
 type OpenBranchBody = {
@@ -307,6 +309,7 @@ export class CoachBranchingController {
     return this.branching.listPendingDecisions({ userId });
   }
   @Get('pending-course-changes')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.AI_HISTORY_READ)
   @SkipThrottle({ default: true, ai: true })
   async listPendingCourseChanges(@CurrentUserId() userId: string) {
     return this.branching.listPendingDecisions({
@@ -316,6 +319,7 @@ export class CoachBranchingController {
   }
 
   @Get('pending-proposals')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.AI_HISTORY_READ)
   @SkipThrottle({ default: true, ai: true })
   async listPendingProposals(@CurrentUserId() userId: string) {
     const proposals = this.pendingProposals

@@ -88,6 +88,7 @@ import {
 } from "@/lib/query-invalidation";
 import { toast } from "sonner";
 import { ApiFetchError } from "@/lib/api";
+import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import styles from "./CoachPendingChangesBar.module.css";
 
 type ChangeSelection = {
@@ -274,6 +275,8 @@ export function CoachPendingChangesBar({
     staleTime: 30_000,
   });
   const queryClient = useQueryClient();
+  const publicDemo = usePublicDemo();
+  const demoReadOnly = publicDemo.active;
   const t = useTranslations("CalendarMove.workingDraft");
   const schedule = useTranslations("CalendarSchedule.types");
   const [expanded, setExpanded] = useState(false);
@@ -1037,10 +1040,11 @@ export function CoachPendingChangesBar({
           conflictsByDate={groupConflictsByDate(
             overlaidConflictsByDraftId.get(draft.id) ?? [],
           )}
-          withdrawDisabled={pending || running}
-          onWithdrawItem={(itemId) =>
-            withdraw.mutate({ kind: "working", draft, itemId })
-          }
+          withdrawDisabled={pending || running || demoReadOnly}
+          onWithdrawItem={(itemId) => {
+            if (demoReadOnly) return;
+            withdraw.mutate({ kind: "working", draft, itemId });
+          }}
         />
       ))}
     </div>
@@ -1084,10 +1088,11 @@ export function CoachPendingChangesBar({
           content: (
             <CoachPendingProposalList
               proposals={items}
-              withdrawDisabled={pending || running}
-              onWithdraw={(proposalId) =>
-                withdraw.mutate({ kind: "proposal", proposalId })
-              }
+              withdrawDisabled={pending || running || demoReadOnly}
+              onWithdraw={(proposalId) => {
+                if (demoReadOnly) return;
+                withdraw.mutate({ kind: "proposal", proposalId });
+              }}
             />
           ),
         },
@@ -1116,6 +1121,7 @@ export function CoachPendingChangesBar({
       });
       return;
     }
+    if (demoReadOnly) return;
     command.mutate({ action: "confirm", selection: targetSelection });
   };
 
@@ -1266,8 +1272,11 @@ export function CoachPendingChangesBar({
               variant="ghost"
               size="sm"
               className="h-8 px-3 text-caption text-muted-foreground hover:text-foreground"
-              disabled={pending || running}
-              onClick={() => command.mutate({ action: "discard", selection })}
+              disabled={pending || running || demoReadOnly}
+              onClick={() => {
+                if (demoReadOnly) return;
+                command.mutate({ action: "discard", selection });
+              }}
             >
               {t("discardShort")}
             </Button>
@@ -1279,6 +1288,9 @@ export function CoachPendingChangesBar({
                 busy ||
                 blocked ||
                 running ||
+                (demoReadOnly &&
+                  allConflicts.length === 0 &&
+                  destructiveProposals.length === 0) ||
                 working.some((draft) => !canConfirmCalendarWorkingDraft(draft))
               }
               onClick={handleConfirmClick}
@@ -1335,8 +1347,9 @@ export function CoachPendingChangesBar({
           <AlertDialogFooter>
             <AlertDialogCancel>{t("continue")}</AlertDialogCancel>
             <AlertDialogAction
-              disabled={busy || running}
+              disabled={busy || running || demoReadOnly}
               onClick={() => {
+                if (demoReadOnly) return;
                 const pendingReview = destructiveReview;
                 setDestructiveReview(null);
                 if (pendingReview) {
@@ -1376,8 +1389,9 @@ export function CoachPendingChangesBar({
           <AlertDialogFooter>
             <AlertDialogCancel>{t("continue")}</AlertDialogCancel>
             <AlertDialogAction
-              disabled={busy || running}
+              disabled={busy || running || demoReadOnly}
               onClick={() => {
+                if (demoReadOnly) return;
                 if (conflictReview)
                   command.mutate({
                     action: "confirm",

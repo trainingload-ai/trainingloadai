@@ -188,7 +188,7 @@ export function CoachComposer({
     >
       {showPendingChanges ? (
         <CoachPendingChangesBar
-          enabled={pendingChangesEnabled && !demoReadOnly}
+          enabled={pendingChangesEnabled}
           running={isRunning}
           placementVariant={variant}
         />
