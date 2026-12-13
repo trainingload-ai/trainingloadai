@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
@@ -12,6 +13,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { useRuntimeEnvironment } from "@/hooks/use-runtime-environment";
 import { DesktopCoachCapabilityState } from "./desktop-coach-capability-state";
+
+const subscribeNoop = () => () => {};
+const getClientHydratedSnapshot = () => true;
+const getServerHydratedSnapshot = () => false;
 
 const AiCoachClient = dynamic(
   () => import("./coach-client").then((module) => module.AiCoachClient),
@@ -26,8 +31,18 @@ export function AiCoachClientLoader() {
   const capability = runtime.data?.capabilities.ai;
   const { isDesktopSelfHost } = useRuntimeEnvironment();
   const t = useTranslations("AiCoachPage.transcript");
+  // Streaming SSR shell components (e.g. PersonalFocusSync) can populate the
+  // shared QueryClient runtime-capabilities cache before ai-coach's async
+  // RouteIntlProvider subtree hydrates. Keep SSR and the initial hydration pass
+  // locked to the same skeleton so client hydration never diverges (React #418).
+  const isClientHydrated = useSyncExternalStore(
+    subscribeNoop,
+    getClientHydratedSnapshot,
+    getServerHydratedSnapshot,
+  );
   const capabilitiesPending =
-    Boolean(runtime.isPending) && !runtime.data && !runtime.isError;
+    !isClientHydrated ||
+    (Boolean(runtime.isPending) && !runtime.data && !runtime.isError);
   if (isDesktopSelfHost && !runtimeCapabilityAvailable(capability)) {
     return (
       <DesktopCoachCapabilityState

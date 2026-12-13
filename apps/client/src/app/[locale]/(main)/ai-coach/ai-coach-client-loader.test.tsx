@@ -1,4 +1,6 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -165,5 +167,59 @@ describe("AiCoachClientLoader", () => {
     expect(screen.queryByText("AI coach")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "重试" }));
     expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it("hydrates without React #418 when PersonalFocusSync resolves runtime capabilities before ai-coach streams", async () => {
+    // SSR saw pending runtime capabilities -> skeleton
+    runtimeOverride = {
+      data: undefined,
+      isPending: true,
+      isError: false,
+      isFetching: true,
+    };
+    const ssrHtml = renderToString(view());
+    expect(ssrHtml).not.toContain("AI coach");
+
+    // Client QueryClient already has resolved capabilities before hydration begins
+    runtimeOverride = {
+      data: {
+        deployment: "managed",
+        capabilities: {
+          ai: {
+            name: "ai",
+            required: false,
+            state: "enabled",
+            provider: "openai",
+            code: "OK",
+            issues: [],
+          },
+        },
+      },
+      isPending: false,
+      isError: false,
+      isFetching: false,
+    };
+
+    const container = document.createElement("div");
+    container.innerHTML = ssrHtml;
+    document.body.appendChild(container);
+    const recoverableErrors: unknown[] = [];
+    let root: ReturnType<typeof hydrateRoot> | null = null;
+    try {
+      await act(async () => {
+        root = hydrateRoot(container, view(), {
+          onRecoverableError: (error) => {
+            recoverableErrors.push(error);
+          },
+        });
+      });
+      expect(recoverableErrors).toEqual([]);
+      expect(container.textContent).toContain("AI coach");
+    } finally {
+      await act(async () => {
+        root?.unmount();
+      });
+      container.remove();
+    }
   });
 });
