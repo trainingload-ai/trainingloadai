@@ -50,6 +50,7 @@ export class FitnessAssessmentApplyService {
       applyOptionId: string;
       proposalDigest: string;
     },
+    options?: { tx?: Prisma.TransactionClient },
   ) {
     return this.apply(
       ctx,
@@ -67,6 +68,7 @@ export class FitnessAssessmentApplyService {
         },
         turnStartedAt: ctx.now,
         confirmedFromPendingProposal: true,
+        tx: options?.tx,
       },
     );
   }
@@ -79,8 +81,12 @@ export class FitnessAssessmentApplyService {
       confirmation?: FitnessConfirmation;
       turnStartedAt: Date;
       confirmedFromPendingProposal?: boolean;
+      tx?: Prisma.TransactionClient;
     },
   ) {
+    if (!current.confirmedFromPendingProposal || !current.confirmation) {
+      throw new ConflictException('CONFIRMATION_REQUIRED');
+    }
     await this.consent.assertGranted(ctx.userId);
     const initial = await this.calculations.calculation(
       ctx,
@@ -92,6 +98,7 @@ export class FitnessAssessmentApplyService {
       type: 'USER_THRESHOLD_UPDATE',
       riskTier: 'HIGH',
       sid: ctx.sessionId,
+      tx: current.tx,
       replay: async (tx) => {
         await lockFitnessUser(tx, ctx.userId);
         const row = await tx.fitnessCalculation.findUniqueOrThrow({
@@ -146,59 +153,14 @@ export class FitnessAssessmentApplyService {
           fingerprint(canonical) !== c.resultHash
         )
           throw new ConflictException('STALE');
-        if (current.confirmation) {
-          const f = current.confirmation;
-          if (
-            f.calculationId !== c.id ||
-            f.applyOptionId !== option.id ||
-            f.proposalDigest !== option.proposalDigest
-          )
-            throw new ConflictException('CONFIRMATION_REQUIRED');
-        } else {
-          const pending = await tx.fitnessCalculation.findMany({
-            where: {
-              userId: ctx.userId,
-              task: {
-                sessionId: ctx.sessionId,
-                branchId: ctx.branchId ?? null,
-              },
-              appliedAt: null,
-              presentedAt: { not: null },
-              applyExpiresAt: { gt: new Date() },
-              state: 'COMPLETED',
-            },
-            select: {
-              taskRevision: true,
-              methodId: true,
-              methodVersion: true,
-              policyVersion: true,
-              task: { select: { revision: true } },
-            },
-          });
-          const validPending = pending.filter((p) => {
-            const registered = fitnessMethod(p.methodId);
-            return (
-              p.taskRevision === p.task.revision &&
-              registered?.version === p.methodVersion &&
-              registered?.policyVersion === p.policyVersion &&
-              fitnessApplicationEnabled(p.methodId)
-            );
-          });
-          const previousAssistant = await tx.aiCoachMessage.findFirst({
-            where: {
-              userId: ctx.userId,
-              sessionId: ctx.sessionId,
-              role: 'ASSISTANT',
-            },
-            orderBy: { sequence: 'desc' },
-            select: { id: true },
-          });
-          if (
-            validPending.length !== 1 ||
-            previousAssistant?.id !== c.presentedMessageId ||
-            !isExplicitFitnessConsent(current.text)
-          )
-            throw new ConflictException('CONFIRMATION_REQUIRED');
+        const f = current.confirmation;
+        if (
+          !f ||
+          f.calculationId !== c.id ||
+          f.applyOptionId !== option.id ||
+          f.proposalDigest !== option.proposalDigest
+        ) {
+          throw new ConflictException('CONFIRMATION_REQUIRED');
         }
         if (!(await fitnessAdoptionPublicationReady(tx)))
           throw new ConflictException('FITNESS_MIGRATION_REQUIRED');
@@ -302,6 +264,7 @@ export class FitnessAssessmentApplyService {
       summary: result.summary,
       undoUntil: null,
       payload: result.payloadForUi,
+      ...(result.afterCommit ? { afterCommit: result.afterCommit } : {}),
     };
   }
 }

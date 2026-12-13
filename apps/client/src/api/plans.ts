@@ -324,6 +324,8 @@ export type UpdatePlanDto = {
     blocks?: unknown[] | string | Record<string, unknown> | null;
   }>;
   deletedWorkoutIds?: string[];
+  deletedWorkouts?: Array<{ id: string; expectedRevision: number }>;
+  deletedWorkoutExpectedRevisions?: Record<string, number>;
 };
 
 export type UpdatePlanWorkoutDto = {

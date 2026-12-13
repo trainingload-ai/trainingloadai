@@ -45,13 +45,31 @@ export function useWorkoutDetailCommands(
       if (!workout || !capabilities.delete) return false;
       setDeleting(true);
       try {
-        if (planId)
-          await updatePlan(planId, { deletedWorkoutIds: [workout.id] });
-        else await deleteIndependentWorkout(workout.id);
+        if (planId) {
+          if (typeof workout.revision !== "number") {
+            await invalidateAfterPlanMutation(queryClient, { planId });
+            toast.error(t("deleteFailed"));
+            return false;
+          }
+          await updatePlan(planId, {
+            deletedWorkoutIds: [workout.id],
+            deletedWorkouts: [
+              { id: workout.id, expectedRevision: workout.revision },
+            ],
+            deletedWorkoutExpectedRevisions: {
+              [workout.id]: workout.revision,
+            },
+          });
+        } else {
+          await deleteIndependentWorkout(workout.id);
+        }
         await invalidateAfterPlanMutation(queryClient, { planId });
         toast.success(t("deleteSuccess"));
         onDeleted?.();
       } catch {
+        if (planId) {
+          await invalidateAfterPlanMutation(queryClient, { planId });
+        }
         toast.error(t("deleteFailed"));
         return false;
       } finally {

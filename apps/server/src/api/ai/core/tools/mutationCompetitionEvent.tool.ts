@@ -1,4 +1,7 @@
-import type { CoachPendingEntityProposal } from '@shared/coach-pending-proposal';
+import type {
+  CoachPendingEntityProposal,
+  CompetitionFieldChange,
+} from '@shared/coach-pending-proposal';
 import {
   aiToolError,
   buildAiTool,
@@ -149,10 +152,25 @@ export const competitionProposeMutationTool: AiToolDef<
     const userId = ctx.session.user.id;
     let previousTitle: string | null = null;
     let previousStartDate: string | null = null;
+    let existing: {
+      title: string;
+      startDate: string;
+      endDate?: string | null;
+      sportType?: string;
+      sportDefinitionCode?: string | null;
+      distanceMeters?: number | null;
+      startTimeMinute?: number | null;
+      timezone?: string | null;
+      importance?: string;
+      goalType?: string;
+      targetTimeSeconds?: number | null;
+      location?: string | null;
+      notes?: string | null;
+    } | null = null;
 
     if (input.eventId && ctx.coachTools?.competitionEventPreview) {
       try {
-        const existing = await ctx.coachTools.competitionEventPreview(
+        existing = await ctx.coachTools.competitionEventPreview(
           ctx,
           input.eventId,
         );
@@ -165,9 +183,96 @@ export const competitionProposeMutationTool: AiToolDef<
       }
     }
 
+    const fieldChanges: CompetitionFieldChange[] = [];
+    if (input.action === 'UPDATE') {
+      const normalizeOptStr = (v: string | null | undefined) =>
+        v === undefined ? undefined : v === null ? null : v.trim() || null;
+      const compareField = (
+        field: CompetitionFieldChange['field'],
+        rawNext: string | number | null | undefined,
+        rawPrev: string | number | null | undefined,
+      ) => {
+        if (rawNext === undefined) return;
+        const prev = rawPrev === undefined ? null : rawPrev;
+        const next = rawNext;
+        if (next === null) {
+          if (existing && prev === null) return;
+          fieldChanges.push({
+            field,
+            status: 'CLEARED',
+            before: prev,
+            after: null,
+          });
+          return;
+        }
+        if (existing && prev === next) return;
+        fieldChanges.push({
+          field,
+          status: prev === null ? 'SET' : 'UPDATED',
+          before: prev,
+          after: next,
+        });
+      };
+
+      compareField('title', input.title?.trim(), existing?.title ?? null);
+      compareField('sportType', input.sportType, existing?.sportType ?? null);
+      compareField(
+        'sportDefinitionCode',
+        normalizeOptStr(input.sportDefinitionCode),
+        existing?.sportDefinitionCode ?? null,
+      );
+      compareField(
+        'distanceMeters',
+        input.distanceMeters,
+        existing?.distanceMeters ?? null,
+      );
+      compareField(
+        'startDate',
+        input.startDate,
+        existing?.startDate ? String(existing.startDate).slice(0, 10) : null,
+      );
+      compareField(
+        'endDate',
+        input.endDate,
+        existing?.endDate ? String(existing.endDate).slice(0, 10) : null,
+      );
+      compareField(
+        'startTimeMinute',
+        input.startTimeMinute,
+        existing?.startTimeMinute ?? null,
+      );
+      compareField(
+        'timezone',
+        normalizeOptStr(input.timezone),
+        existing?.timezone ?? null,
+      );
+      compareField('importance', input.importance, existing?.importance ?? null);
+      compareField('goalType', input.goalType, existing?.goalType ?? null);
+      compareField(
+        'targetTimeSeconds',
+        input.targetTimeSeconds,
+        existing?.targetTimeSeconds ?? null,
+      );
+      compareField(
+        'location',
+        normalizeOptStr(input.location),
+        existing?.location ?? null,
+      );
+      compareField(
+        'notes',
+        normalizeOptStr(input.notes),
+        existing?.notes ?? null,
+      );
+    }
+
     const displayTitle = input.title?.trim() || previousTitle || input.eventId || '';
     const displayDate = input.startDate || previousStartDate || '';
-    const summary = `${input.action} ${displayTitle}${displayDate ? ` · ${displayDate}` : ''}`.trim();
+    const changedFieldNames = fieldChanges.map((c) =>
+      c.status === 'CLEARED' ? `clear ${c.field}` : c.field,
+    );
+    const diffSuffix =
+      changedFieldNames.length > 0 ? ` (${changedFieldNames.join(', ')})` : '';
+    const summary = `${input.action} ${displayTitle}${displayDate ? ` · ${displayDate}` : ''}${diffSuffix}`.trim();
 
     const dedupeKey = input.eventId
       ? `competition:${input.eventId}`
@@ -199,6 +304,7 @@ export const competitionProposeMutationTool: AiToolDef<
         notes: input.notes,
         previousTitle,
         previousStartDate,
+        ...(fieldChanges.length > 0 ? { fieldChanges } : {}),
       },
     });
 

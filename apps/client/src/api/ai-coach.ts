@@ -589,37 +589,57 @@ export async function fetchPendingEntityProposals(): Promise<
 }
 
 export async function confirmPendingEntityProposals(
-  proposalIds?: string[],
+  proposalIds: string[],
 ): Promise<ConfirmPendingEntityProposalsResponse> {
+  const normalized = proposalIds.map((id) => id.trim()).filter(Boolean);
+  if (normalized.length === 0) {
+    throw new Error("At least one proposalId is required to confirm");
+  }
   const result = await apiFetch<ConfirmPendingEntityProposalsResponse>(
     "/ai/coach/pending-proposals/confirm",
     {
       method: "POST",
-      body: JSON.stringify(proposalIds?.length ? { proposalIds } : {}),
+      body: JSON.stringify({ proposalIds: normalized }),
       suppressErrorToast: true,
     },
   );
-  return result ?? { appliedIds: [], failed: [] };
+  return result ?? { appliedIds: [], results: [], failed: [] };
 }
 
 export async function discardPendingEntityProposals(
-  proposalIds?: string[],
-): Promise<{ discardedCount: number }> {
-  const result = await apiFetch<{ discardedCount: number }>(
-    "/ai/coach/pending-proposals/discard",
-    {
-      method: "POST",
-      body: JSON.stringify(proposalIds?.length ? { proposalIds } : {}),
-      suppressErrorToast: true,
-    },
-  );
-  return result ?? { discardedCount: 0 };
+  proposalIds: string[],
+): Promise<{ discarded: number; discardedIds?: string[] }> {
+  const normalized = proposalIds.map((id) => id.trim()).filter(Boolean);
+  if (normalized.length === 0) {
+    throw new Error("At least one proposalId is required to discard");
+  }
+  const result = await apiFetch<{
+    discarded?: number;
+    discardedCount?: number;
+    discardedIds?: string[];
+  }>("/ai/coach/pending-proposals/discard", {
+    method: "POST",
+    body: JSON.stringify({ proposalIds: normalized }),
+    suppressErrorToast: true,
+  });
+  const discarded =
+    typeof result?.discarded === "number"
+      ? result.discarded
+      : typeof result?.discardedCount === "number"
+        ? result.discardedCount
+        : 0;
+  return {
+    discarded,
+    ...(Array.isArray(result?.discardedIds)
+      ? { discardedIds: result.discardedIds }
+      : {}),
+  };
 }
 
 export async function withdrawPendingEntityProposal(
   proposalId: string,
-): Promise<{ withdrawn: boolean }> {
-  const result = await apiFetch<{ withdrawn: boolean }>(
+): Promise<{ id?: string; withdrawn: boolean }> {
+  const result = await apiFetch<{ id?: string; withdrawn: boolean }>(
     `/ai/coach/pending-proposals/${encodeURIComponent(proposalId)}`,
     {
       method: "DELETE",

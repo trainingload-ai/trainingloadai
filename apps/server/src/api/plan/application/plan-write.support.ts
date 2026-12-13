@@ -3354,7 +3354,11 @@ export class PlanWriteSupport {
     planId: string,
     dto: UpdatePlanDto,
     meta?: CoachEventMeta,
-    options?: { tx?: Tx; validatedStartDate?: string },
+    options?: {
+      tx?: Tx;
+      validatedStartDate?: string;
+      requireDeleteExpectedRevision?: boolean;
+    },
   ) {
     const run = async (tx: Tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
@@ -3382,7 +3386,41 @@ export class PlanWriteSupport {
       if (dto.workouts) {
         this.validatePlanWorkouts(dto.workouts, existing.planningMode);
       }
-      const removed = new Set(dto.deletedWorkoutIds);
+      const removed = new Set<string>(dto.deletedWorkoutIds ?? []);
+      const deletedExpectedRevisions = new Map<string, number>();
+      if (dto.deletedWorkoutExpectedRevisions) {
+        for (const [id, rev] of Object.entries(
+          dto.deletedWorkoutExpectedRevisions,
+        )) {
+          if (typeof rev === 'number' && Number.isInteger(rev) && rev >= 0) {
+            deletedExpectedRevisions.set(id, rev);
+          }
+        }
+      }
+      for (const item of dto.deletedWorkouts ?? []) {
+        if (!item?.id) continue;
+        removed.add(item.id);
+        if (
+          typeof item.expectedRevision === 'number' &&
+          Number.isInteger(item.expectedRevision) &&
+          item.expectedRevision >= 0
+        ) {
+          deletedExpectedRevisions.set(item.id, item.expectedRevision);
+        }
+      }
+      if (options?.requireDeleteExpectedRevision && removed.size > 0) {
+        const missingRevisionIds = [...removed].filter(
+          (id) => !deletedExpectedRevisions.has(id),
+        );
+        if (missingRevisionIds.length > 0) {
+          throw new ConflictException({
+            code: 'WORKOUT_REVISION_REQUIRED',
+            message:
+              'expectedRevision is required for every workout being deleted; refresh and try again',
+            missingRevisionIds,
+          });
+        }
+      }
       const edits = new Map<string, number>();
       for (const workout of dto.workouts ?? []) {
         if (!workout.id) continue;
@@ -3442,7 +3480,7 @@ export class PlanWriteSupport {
         nextPeriodWeeks != null &&
         dto.periodWeeks !== existing.periodWeeks
       ) {
-        const deletedSet = new Set(dto.deletedWorkoutIds ?? []);
+        const deletedSet = new Set(removed);
         const updatedWeekById = new Map(
           (dto.workouts ?? []).flatMap((w) =>
             w.id ? [[w.id, w.weekIndex] as const] : [],
@@ -3508,7 +3546,11 @@ export class PlanWriteSupport {
         ? await this.workouts.findMany(
             {
               where: { userId, planId, id: { in: lockWorkoutIds } },
-              select: { ...MUTABILITY_SELECT, plannedSessionRpe: true },
+              select: {
+                ...MUTABILITY_SELECT,
+                plannedSessionRpe: true,
+                revision: true,
+              },
             },
             tx,
           )
@@ -3522,6 +3564,11 @@ export class PlanWriteSupport {
         now: new Date(),
         todayByPlan: new Map<string | null, string>(),
       };
+      const deleteRevisionConflicts: Array<{
+        workoutId: string;
+        expectedRevision: number;
+        actualRevision: number;
+      }> = [];
       for (const id of lockWorkoutIds) {
         const row = lockedById.get(id);
         if (!row)
@@ -3529,6 +3576,17 @@ export class PlanWriteSupport {
             code: BUSINESS_ERROR_CODE.COMMON,
             message: 'Workout not found',
           });
+        if (removed.has(id) && deletedExpectedRevisions.has(id)) {
+          const expectedRevision = deletedExpectedRevisions.get(id)!;
+          if (row.revision !== expectedRevision) {
+            deleteRevisionConflicts.push({
+              workoutId: id,
+              expectedRevision,
+              actualRevision: row.revision,
+            });
+            continue;
+          }
+        }
         const source = this.resolveWorkoutMutability(
           { ...row, plan: changedPlan },
           preferredTimezone,
@@ -3541,6 +3599,14 @@ export class PlanWriteSupport {
         const dayOffset = edits.get(id);
         if (dayOffset !== undefined && dayOffset !== row.dayOffset)
           this.assertDestinationMutable(source, nextStartDate, dayOffset);
+      }
+      if (deleteRevisionConflicts.length > 0) {
+        throw new ConflictException({
+          code: 'WORKOUT_VERSION_CONFLICT',
+          message:
+            'One or more workouts changed before deletion; refresh the plan and try again',
+          conflicts: deleteRevisionConflicts,
+        });
       }
       if (removed.size) {
         await this.markExternalMappings(tx, [...removed], 'LOCAL_DELETED');
@@ -3705,7 +3771,7 @@ export class PlanWriteSupport {
       await this.attachActualLoadToWorkouts(full, tx);
 
       const affectedWorkoutIds = [
-        ...new Set([...(dto.deletedWorkoutIds ?? []), ...touchedWorkoutIds]),
+        ...new Set([...removed, ...touchedWorkoutIds]),
       ];
 
       await this.coachContext.appendEvent({
@@ -3725,7 +3791,7 @@ export class PlanWriteSupport {
           branchId: meta?.branchId ?? null,
           commitId: meta?.commitId ?? null,
           hasWorkoutEdits: Boolean(dto.workouts?.length),
-          deletedWorkoutCount: dto.deletedWorkoutIds?.length ?? 0,
+          deletedWorkoutCount: removed.size,
           workoutIds: affectedWorkoutIds,
         },
       });
@@ -5981,7 +6047,10 @@ export class PlanWriteSupport {
   async removeActivityPlanLinkByHash(
     userId: string,
     hashId: string,
-    options?: { tx?: Tx },
+    options?: {
+      tx?: Tx;
+      expectedLinks?: Array<{ linkId?: string | null; workoutId: string }>;
+    },
   ) {
     const run = async (tx: Tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
@@ -6006,6 +6075,7 @@ export class PlanWriteSupport {
         {
           where: { activityId: activity.id, unlinkedAt: null },
           select: {
+            id: true,
             planId: true,
             planWorkoutId: true,
             autoMarkedWorkoutDone: true,
@@ -6034,6 +6104,7 @@ export class PlanWriteSupport {
           {
             where: { activityId: activity.id, unlinkedAt: null },
             select: {
+              id: true,
               planId: true,
               planWorkoutId: true,
               autoMarkedWorkoutDone: true,
@@ -6042,13 +6113,67 @@ export class PlanWriteSupport {
           },
           tx,
         );
-        await this.links.updateMany(
+      }
+
+      if (options?.expectedLinks) {
+        const expected = options.expectedLinks;
+        const mismatch = (() => {
+          if (detached.length !== expected.length) return true;
+          const allHaveLinkId = expected.every(
+            (item) => typeof item.linkId === 'string' && item.linkId.length > 0,
+          );
+          if (allHaveLinkId) {
+            const actualPairs = detached
+              .map((link) => `${link.id}:${link.planWorkoutId}`)
+              .sort();
+            const expectedPairs = expected
+              .map((item) => `${item.linkId}:${item.workoutId}`)
+              .sort();
+            return actualPairs.some((pair, i) => pair !== expectedPairs[i]);
+          }
+          const actualWorkouts = detached
+            .map((link) => link.planWorkoutId)
+            .sort();
+          const expectedWorkouts = expected.map((item) => item.workoutId).sort();
+          return actualWorkouts.some((wid, i) => wid !== expectedWorkouts[i]);
+        })();
+        if (mismatch) {
+          throw new ConflictException({
+            code: 'VERSION_CONFLICT',
+            message:
+              'Activity workout links changed since preview; refresh and review before unlinking',
+          });
+        }
+      }
+
+      if (detached.length > 0) {
+        const detachedIds = detached
+          .map((link) => link.id)
+          .filter((id): id is string => typeof id === 'string' && id.length > 0);
+        const updated = await this.links.updateMany(
           {
-            where: { activityId: activity.id, unlinkedAt: null },
+            where: {
+              ...(detachedIds.length === detached.length
+                ? { id: { in: detachedIds } }
+                : {}),
+              activityId: activity.id,
+              unlinkedAt: null,
+            },
             data: { unlinkedAt: new Date() },
           },
           tx,
         );
+        if (
+          options?.expectedLinks &&
+          typeof updated?.count === 'number' &&
+          updated.count !== detached.length
+        ) {
+          throw new ConflictException({
+            code: 'VERSION_CONFLICT',
+            message:
+              'Activity workout links changed concurrently during unlink',
+          });
+        }
         for (const l of detached) {
           await this.revertAutoDoneIfOrphan(tx, l.planWorkoutId, {
             autoMarkedWorkoutDone: l.autoMarkedWorkoutDone,

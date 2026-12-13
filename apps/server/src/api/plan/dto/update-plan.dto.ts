@@ -80,6 +80,15 @@ class UpdatePlanWorkoutInputDto {
   blocks?: unknown;
 }
 
+class DeletePlanWorkoutInputDto {
+  @IsString()
+  id!: string;
+
+  @IsInt()
+  @Min(0)
+  expectedRevision!: number;
+}
+
 export class UpdatePlanDto {
   @IsOptional()
   @IsObject()
@@ -116,4 +125,14 @@ export class UpdatePlanDto {
   @IsArray()
   @IsString({ each: true })
   deletedWorkoutIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => DeletePlanWorkoutInputDto)
+  deletedWorkouts?: DeletePlanWorkoutInputDto[];
+
+  @IsOptional()
+  @IsObject()
+  deletedWorkoutExpectedRevisions?: Record<string, number>;
 }

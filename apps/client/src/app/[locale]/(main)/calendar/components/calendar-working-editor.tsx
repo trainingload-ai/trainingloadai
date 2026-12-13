@@ -27,6 +27,7 @@ export function CalendarWorkingEditor({
   closeRef,
   inlineWorkoutEditor,
   showStatus = true,
+  hideConfirmActions = false,
   onSaveDraft,
   coachRunning = false,
   followDate,
@@ -38,6 +39,8 @@ export function CalendarWorkingEditor({
   closeRef?: Ref<() => void>;
   inlineWorkoutEditor?: boolean;
   showStatus?: boolean;
+  /** When hosted inside /ai-coach split view, hide duplicate confirm/discard actions so confirmation stays exclusively in the left confirmation bar (Spec:S09). */
+  hideConfirmActions?: boolean;
   onSaveDraft?: (draft: CalendarWorkingDraft) => Promise<void>;
   coachRunning?: boolean;
   followDate?: string;
@@ -126,22 +129,24 @@ export function CalendarWorkingEditor({
           presentation={null}
           inlineWorkoutEditor={inlineWorkoutEditor}
           renderActions={
-            draft && accepted > 0
+            draft && accepted > 0 && (!hideConfirmActions || !canConfirm)
               ? () => (
                   <div className="absolute inset-x-0 bottom-0 z-10 mx-auto flex w-fit gap-2 rounded-control bg-background/95 p-1 shadow-sm">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={pending || evaluating}
-                      onClick={() => mutation.mutate({ action: "discard" })}
-                    >
-                      {tm("cancel")}
-                    </Button>
+                    {!hideConfirmActions ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={pending || evaluating}
+                        onClick={() => mutation.mutate({ action: "discard" })}
+                      >
+                        {tm("cancel")}
+                      </Button>
+                    ) : null}
                     <Button
                       size="sm"
                       disabled={busy || evaluating || revealed.pending}
                       onClick={() =>
-                        canConfirm
+                        canConfirm && !hideConfirmActions
                           ? mutation.mutate({ action: "confirm" })
                           : void save()
                       }
@@ -152,7 +157,9 @@ export function CalendarWorkingEditor({
                           className="size-4 motion-safe:animate-spin"
                         />
                       ) : null}
-                      {canConfirm ? t("confirm") : t("save")}
+                      {canConfirm && !hideConfirmActions
+                        ? t("confirm")
+                        : t("save")}
                     </Button>
                   </div>
                 )

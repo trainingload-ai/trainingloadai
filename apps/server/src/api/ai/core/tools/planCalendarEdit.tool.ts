@@ -564,8 +564,24 @@ export const planCalendarEditTool: AiToolDef<
       );
       const handle = await resolveDraftHandle({ allowBegin: true });
       let draft: CalendarWorkingDraft | undefined;
-      let currentRevision = handle.revision;
-      if (cancelDraftItemIds.length) {
+      const currentRevision = handle.revision;
+      if (cancelDraftItemIds.length && patchEdits.length) {
+        // Atomically apply undo + patch inside a single draft transaction so a
+        // conflicting patch never leaves the undo partially committed (Spec:S11).
+        draft = await drafts.patch(
+          userId,
+          planId,
+          handle.draftId,
+          currentRevision,
+          patchEdits,
+          {
+            ...(typeof drafts.review === 'function'
+              ? { skipLoadPreview: true }
+              : {}),
+            cancelWorkoutIds: cancelDraftItemIds,
+          },
+        );
+      } else if (cancelDraftItemIds.length) {
         draft = await drafts.undo(
           userId,
           planId,
@@ -573,9 +589,7 @@ export const planCalendarEditTool: AiToolDef<
           currentRevision,
           cancelDraftItemIds,
         );
-        currentRevision = draft.revision;
-      }
-      if (patchEdits.length) {
+      } else if (patchEdits.length) {
         // When autoReviewIfReady() will immediately follow with review(),
         // skip the intermediate loadPreview inside patch() so review()
         // computes a single fresh preview against the latest published plan.

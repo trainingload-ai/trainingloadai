@@ -9,7 +9,6 @@ export const fitnessAssessmentSkill: CoachSkillDef = {
     'fitness.evidence',
     'fitness.calculate',
     'fitness.track',
-    'mutation_apply_fitness_calculation',
     'activity.search',
     'activity.byHashId',
     'metric.current',

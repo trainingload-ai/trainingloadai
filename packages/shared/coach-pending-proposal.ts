@@ -94,6 +94,7 @@ export type DayMarkerProposalPayload = {
     date: string;
     type: CalendarDayMarkerKind;
     note: string | null;
+    updatedAt?: string | null;
   }>;
 };
 
@@ -126,9 +127,39 @@ export type FitnessMetricProposalPayload = {
   value2?: number | null;
   previousValue?: number | null;
   previousValue2?: number | null;
+  /** Distinguishes target-day manual value vs effective-on-date fallback for historical edits (Spec:S03). */
+  previousValueSource?: "TARGET_DATE_MANUAL" | "EFFECTIVE_ON_DATE" | "NONE";
+  targetDateManualRecordId?: string | null;
+  targetDateManualValue?: number | null;
+  targetDateManualValue2?: number | null;
+  targetDateEffectiveValue?: number | null;
+  targetDateEffectiveValue2?: number | null;
   unit?: string | null;
+  unit2?: string | null;
   zoneImpact?: string | null;
   assessment?: FitnessAssessmentProposalRef;
+};
+
+export type CompetitionFieldChangeStatus = "SET" | "UPDATED" | "CLEARED";
+
+export type CompetitionFieldChange = {
+  field:
+    | "title"
+    | "sportType"
+    | "sportDefinitionCode"
+    | "distanceMeters"
+    | "startDate"
+    | "endDate"
+    | "startTimeMinute"
+    | "timezone"
+    | "importance"
+    | "goalType"
+    | "targetTimeSeconds"
+    | "location"
+    | "notes";
+  status: CompetitionFieldChangeStatus;
+  before: string | number | null;
+  after: string | number | null;
 };
 
 export type CompetitionProposalPayload = {
@@ -151,6 +182,8 @@ export type CompetitionProposalPayload = {
   notes?: string | null;
   previousTitle?: string | null;
   previousStartDate?: string | null;
+  /** Unified field-level diff for UPDATE proposals (EV01). */
+  fieldChanges?: CompetitionFieldChange[];
 };
 
 export type AthleteMemoryProposalPayload = {
@@ -179,6 +212,9 @@ export type ActivityDeleteProposalPayload = {
   activityName?: string | null;
   sportType?: string | null;
   activityDate?: string | null;
+  /** Activity-local start time (HH:mm) to disambiguate same-day activities (UL01). */
+  activityTime?: string | null;
+  timezone?: string | null;
   distanceMeters?: number | null;
   durationSeconds?: number | null;
 };
@@ -204,10 +240,13 @@ export type ActivityPlanUnlinkProposalPayload = {
   activityDate?: string | null;
   sportType?: string | null;
   linkedWorkouts?: Array<{
+    linkId?: string | null;
     planId?: string | null;
     workoutId: string;
     workoutName?: string | null;
     workoutDate?: string | null;
+    source?: string | null;
+    linkedAt?: string | null;
   }>;
 };
 
@@ -231,8 +270,26 @@ export type CoachPendingEntityProposal = {
   createdAt: string;
 };
 
+export type PendingProposalTerminalStatus =
+  | "APPLIED"
+  | "ALREADY_APPLIED"
+  | "ALREADY_REJECTED"
+  | "ALREADY_SUPERSEDED"
+  | "CONFLICT"
+  | "NOT_FOUND"
+  | "FAILED";
+
+export type ConfirmPendingProposalItemResult = {
+  id: string;
+  category?: PendingProposalCategory;
+  status: PendingProposalTerminalStatus;
+  code?: string;
+  message?: string;
+};
+
 export type ConfirmPendingEntityProposalsResponse = {
   appliedIds: string[];
+  results?: ConfirmPendingProposalItemResult[];
   failed: Array<{
     id: string;
     category: PendingProposalCategory;
@@ -240,3 +297,196 @@ export type ConfirmPendingEntityProposalsResponse = {
     message: string;
   }>;
 };
+
+export type DiscardPendingEntityProposalsResponse = {
+  discarded: number;
+  discardedIds?: string[];
+};
+
+export type CalendarConflictKindLike =
+  | "REST"
+  | "SICK"
+  | "INJURED"
+  | "VACATION"
+  | "COMPETITION";
+
+export type CalendarConflictLike = {
+  date: string;
+  kind: CalendarConflictKindLike;
+  title?: string;
+};
+
+const BLOCKING_MARKER_KINDS = new Set<string>([
+  "REST",
+  "SICK",
+  "INJURED",
+  "VACATION",
+]);
+
+/**
+ * Projects pending day-marker and competition proposals onto persisted calendar
+ * context so same-batch workout + marker/race confirmations detect conflicts
+ * before any write occurs (CF06 / Spec:S10).
+ */
+export function overlayBatchCalendarConflicts(args: {
+  targetDates: readonly string[];
+  baseMarkers?: ReadonlyArray<{
+    date: string;
+    type: string;
+    note?: string | null;
+  }>;
+  baseCompetitions?: ReadonlyArray<{
+    id: string;
+    title: string;
+    startDate: string;
+    endDate?: string | null;
+  }>;
+  baseConflicts?: ReadonlyArray<CalendarConflictLike>;
+  proposals: ReadonlyArray<
+    Pick<CoachPendingEntityProposal, "id" | "payload">
+  >;
+}): CalendarConflictLike[] {
+  const sortedDates = Array.from(
+    new Set(args.targetDates.filter((d) => typeof d === "string" && d.length > 0)),
+  ).sort();
+  if (sortedDates.length === 0) return [];
+
+  const markersByDate = new Map<string, { type: string; note: string | null }>();
+  if (args.baseMarkers && args.baseMarkers.length > 0) {
+    for (const marker of args.baseMarkers) {
+      markersByDate.set(marker.date, {
+        type: String(marker.type),
+        note: marker.note ?? null,
+      });
+    }
+  } else if (args.baseConflicts) {
+    for (const conflict of args.baseConflicts) {
+      if (conflict.kind !== "COMPETITION") {
+        markersByDate.set(conflict.date, {
+          type: conflict.kind,
+          note: conflict.title ?? null,
+        });
+      }
+    }
+  }
+
+  const competitionsById = new Map<
+    string,
+    { title: string; startDate: string; endDate: string }
+  >();
+  if (args.baseCompetitions && args.baseCompetitions.length > 0) {
+    for (const event of args.baseCompetitions) {
+      competitionsById.set(event.id, {
+        title: event.title,
+        startDate: event.startDate,
+        endDate: event.endDate ?? event.startDate,
+      });
+    }
+  } else if (args.baseConflicts) {
+    for (const conflict of args.baseConflicts) {
+      if (conflict.kind === "COMPETITION") {
+        competitionsById.set(`base:${conflict.date}:${conflict.title ?? ""}`, {
+          title: conflict.title ?? "",
+          startDate: conflict.date,
+          endDate: conflict.date,
+        });
+      }
+    }
+  }
+
+  for (const proposal of args.proposals) {
+    const payload = proposal.payload;
+    if (payload.kind === "day_marker_update") {
+      for (const date of payload.dates) {
+        if (payload.type === null) {
+          markersByDate.delete(date);
+        } else {
+          markersByDate.set(date, {
+            type: payload.type,
+            note: payload.note ?? null,
+          });
+        }
+      }
+      continue;
+    }
+    if (payload.kind === "competition_event_mutation") {
+      if (payload.action === "CREATE" && payload.startDate) {
+        competitionsById.set(`pending:${proposal.id}`, {
+          title: payload.title ?? "",
+          startDate: payload.startDate,
+          endDate: payload.endDate ?? payload.startDate,
+        });
+      } else if (payload.action === "UPDATE" && payload.eventId) {
+        const prev = competitionsById.get(payload.eventId);
+        const startDate =
+          payload.startDate ?? prev?.startDate ?? payload.previousStartDate ?? null;
+        if (startDate) {
+          const endDate =
+            payload.endDate !== undefined
+              ? (payload.endDate ?? startDate)
+              : (prev?.endDate ?? startDate);
+          competitionsById.set(payload.eventId, {
+            title: payload.title ?? prev?.title ?? payload.previousTitle ?? "",
+            startDate,
+            endDate,
+          });
+        }
+      } else if (
+        (payload.action === "CANCEL" || payload.action === "DELETE") &&
+        payload.eventId
+      ) {
+        competitionsById.delete(payload.eventId);
+      }
+    }
+  }
+
+  const conflicts: CalendarConflictLike[] = [];
+  const seen = new Set<string>();
+  const pushUnique = (conflict: CalendarConflictLike) => {
+    const key = `${conflict.date}|${conflict.kind}|${conflict.title ?? ""}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    conflicts.push(conflict);
+  };
+
+  for (const date of sortedDates) {
+    const marker = markersByDate.get(date);
+    if (marker && BLOCKING_MARKER_KINDS.has(marker.type)) {
+      pushUnique({
+        date,
+        kind: marker.type as CalendarConflictKindLike,
+        ...(marker.note ? { title: marker.note } : {}),
+      });
+    }
+    for (const event of competitionsById.values()) {
+      if (event.startDate <= date && event.endDate >= date) {
+        pushUnique({
+          date,
+          kind: "COMPETITION",
+          ...(event.title ? { title: event.title } : {}),
+        });
+      }
+    }
+  }
+
+  return conflicts;
+}
+
+/**
+ * Deterministic fingerprint for a pending entity proposal so confirmation bars
+ * detect silent swaps or content edits across refetches (CF09 / UL02).
+ */
+export function pendingEntityProposalFingerprint(
+  proposal: Pick<
+    CoachPendingEntityProposal,
+    "id" | "category" | "decisionType" | "summary" | "payload"
+  >,
+): string {
+  return JSON.stringify({
+    id: proposal.id,
+    category: proposal.category,
+    decisionType: proposal.decisionType,
+    summary: proposal.summary,
+    payload: proposal.payload,
+  });
+}

@@ -305,7 +305,21 @@ export class CoachToolsService {
   async competitionEventPreview(
     ctx: AiToolContext,
     eventId: string,
-  ): Promise<{ title: string; startDate: string } | null> {
+  ): Promise<{
+    title: string;
+    startDate: string;
+    endDate: string | null;
+    sportType: string;
+    sportDefinitionCode: string | null;
+    distanceMeters: number | null;
+    startTimeMinute: number | null;
+    timezone: string | null;
+    importance: string;
+    goalType: string;
+    targetTimeSeconds: number | null;
+    location: string | null;
+    notes: string | null;
+  } | null> {
     const userId = ctx.session?.user?.id;
     if (!userId || !eventId) return null;
     try {
@@ -313,6 +327,26 @@ export class CoachToolsService {
       return {
         title: event.title,
         startDate: event.startDate,
+        endDate: event.endDate ?? null,
+        sportType: String(event.sportType),
+        sportDefinitionCode: event.sportDefinitionCode ?? null,
+        distanceMeters:
+          typeof event.distanceMeters === 'number'
+            ? event.distanceMeters
+            : null,
+        startTimeMinute:
+          typeof event.startTimeMinute === 'number'
+            ? event.startTimeMinute
+            : null,
+        timezone: event.timezone ?? null,
+        importance: String(event.importance),
+        goalType: String(event.goalType),
+        targetTimeSeconds:
+          typeof event.targetTimeSeconds === 'number'
+            ? event.targetTimeSeconds
+            : null,
+        location: event.location ?? null,
+        notes: event.notes ?? null,
       };
     } catch {
       return null;

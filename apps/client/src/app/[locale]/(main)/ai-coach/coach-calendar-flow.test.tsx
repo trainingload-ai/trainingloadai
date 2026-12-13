@@ -457,6 +457,7 @@ describe("calendar changes delivered in the conversation", () => {
         undefined,
         undefined,
         undefined,
+        ["prop-marker-1"],
       ),
     );
     await waitFor(() =>

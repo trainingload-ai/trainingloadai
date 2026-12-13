@@ -4,7 +4,6 @@ import {
   fitnessMethodsTool,
   fitnessEvidenceTool,
   fitnessCalculateTool,
-  fitnessApplyTool,
   fitnessTrackTool,
 } from './tools/fitnessAssessment.tools';
 import type { ActiveCoachSkill } from './skill.types';
@@ -171,7 +170,6 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   fitnessMethodsTool,
   fitnessEvidenceTool,
   fitnessCalculateTool,
-  fitnessApplyTool,
   fitnessTrackTool,
   presentCoachPlanDraftTool,
   planStagePhaseTool,

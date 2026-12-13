@@ -1,8 +1,10 @@
 import {
+  MetricSource,
   SportType,
   UserFitnessMetricType,
 } from '@prisma/client';
 import type { CoachPendingEntityProposal } from '@shared/coach-pending-proposal';
+import { validateFitnessMetricCandidate } from '@/api/user/fitness-metric-validator';
 import {
   aiToolError,
   buildAiTool,
@@ -100,13 +102,49 @@ function metricUnit(metricType: UserFitnessMetricType): string | null {
       return 'bpm';
     case UserFitnessMetricType.TP:
     case UserFitnessMetricType.CS:
-    case UserFitnessMetricType.AET_PACE:
       return 'm/s';
+    case UserFitnessMetricType.AET_PACE:
+      return 'sec/km';
     case UserFitnessMetricType.VO2_MAX:
       return 'ml/kg/min';
     default:
       return null;
   }
+}
+
+function metricSecondaryUnit(metricType: UserFitnessMetricType): string | null {
+  switch (metricType) {
+    case UserFitnessMetricType.CP:
+      return 'J';
+    case UserFitnessMetricType.CS:
+      return 'm';
+    default:
+      return null;
+  }
+}
+
+function formatSummaryMetricValue(
+  metricType: UserFitnessMetricType,
+  value: number,
+  unit: string | null,
+  value2?: number | null,
+  unit2?: string | null,
+): string {
+  const primary =
+    metricType === UserFitnessMetricType.AET_PACE &&
+    Number.isFinite(value) &&
+    value > 0
+      ? (() => {
+          const rounded = Math.round(value);
+          const mins = Math.floor(rounded / 60);
+          const secs = rounded % 60;
+          return `${mins}:${String(secs).padStart(2, '0')}/km`;
+        })()
+      : `${value}${unit ? ` ${unit}` : ''}`;
+  if (value2 != null && Number.isFinite(value2)) {
+    return `${primary} / ${value2}${unit2 ? ` ${unit2}` : ''}`;
+  }
+  return primary;
 }
 
 function metricZoneImpact(metricType: UserFitnessMetricType): string | null {
@@ -148,21 +186,25 @@ function promptNamesSport(
   if (!text) return false;
   switch (sport) {
     case SportType.RUN:
-      return /(?:\bruns?\b|\brunning\b|跑步|跑步功率|跑步阈值)/i.test(text);
+      return /(?:\bruns?\b|\brunning\b|\brunner\b|\blaufen\b|\blauf\b|\bläufer\b|\bcorrer\b|\bcarrera\b|\bcourse\b|\bcourir\b|\bcorsa\b|\bcorrere\b|\bcorrida\b|跑步|跑步功率|跑步阈值|跑步閾值|ランニング|ラン|달리기|러닝)/i.test(
+        text,
+      );
     case SportType.CYCLING:
-      return /(?:\bcycling\b|\bcyclist\b|\bbike\b|\bbiking\b|骑行|自行车|单车)/i.test(
+      return /(?:\bcycling\b|\bcyclist\b|\bbike\b|\bbiking\b|\bbicycle\b|\bpedal(?:ar)?\b|\bciclismo\b|\bciclista\b|\bbicicleta\b|\bbici\b|\bcyclisme\b|\bcycliste\b|\bv[eé]lo\b|\bbicyclette\b|\bbicicletta\b|\bradfahren\b|\bradsport\b|\bfahrrad\b|\brennrad\b|\bradeln\b|\bradtraining\b|\brad\b|\bbiken\b|\bzwift\b|骑行|自行车|单车|公路车|骑车|騎行|自行車|單車|腳踏車|公路車|騎車|サイクリング|自転車|バイク|ロードバイク|사이클링|사이클|자전거|라이딩|로드바이크)/i.test(
         text,
       );
     case SportType.SWIM:
-      return /(?:\bswims?\b|\bswimming\b|游泳)/i.test(text);
+      return /(?:\bswims?\b|\bswimming\b|\bswimmer\b|\bschwimmen\b|\bnataci[oó]n\b|\bnadar\b|\bnatation\b|\bnager\b|\bnuoto\b|\bnuotare\b|\bnata[cç][aã]o\b|游泳|水泳|スイム|수영)/i.test(
+        text,
+      );
     case SportType.STRETCHING:
-      return /(?:\bstretch(?:ing)?\b|拉伸)/i.test(text);
+      return /(?:\bstretch(?:ing)?\b|拉伸|ストレッチ|스트레칭)/i.test(text);
     case SportType.STRENGTH:
-      return /(?:\bstrength\b|\blifting\b|\bweight\s*training\b|力量)/i.test(
+      return /(?:\bstrength\b|\blifting\b|\bweight\s*training\b|\bkrafttraining\b|\bfuerza\b|\bmusculation\b|\bforza\b|\bfor[cç]a\b|力量|筋トレ|근력)/i.test(
         text,
       );
     case SportType.UNKNOWN:
-      return /(?:\bdefault\b|\bgeneral\b|默认档案|默认资料|通用档案)/i.test(
+      return /(?:\bdefault\b|\bgeneral\b|默认档案|默认资料|通用档案|預設檔案|通用檔案)/i.test(
         text,
       );
   }
@@ -202,34 +244,96 @@ async function hasServerVerifiedSportEvidence(
   );
 }
 
-async function lookupPreviousMetricValue(
+type TargetDateMetricSnapshot = {
+  previousValue: number | null;
+  previousValue2: number | null;
+  previousValueSource: 'TARGET_DATE_MANUAL' | 'EFFECTIVE_ON_DATE' | 'NONE';
+  targetDateManualRecordId: string | null;
+  targetDateManualValue: number | null;
+  targetDateManualValue2: number | null;
+  targetDateEffectiveValue: number | null;
+  targetDateEffectiveValue2: number | null;
+};
+
+function finiteNum(raw: unknown): number | null {
+  if (raw === null || raw === undefined) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+async function lookupTargetDateMetricSnapshot(
   ctx: AiToolContext,
   userId: string,
   metricType: UserFitnessMetricType,
   sport: SportType,
-): Promise<{ previousValue: number | null; previousValue2: number | null }> {
+  effectiveDate: string,
+): Promise<TargetDateMetricSnapshot> {
+  const empty: TargetDateMetricSnapshot = {
+    previousValue: null,
+    previousValue2: null,
+    previousValueSource: 'NONE',
+    targetDateManualRecordId: null,
+    targetDateManualValue: null,
+    targetDateManualValue2: null,
+    targetDateEffectiveValue: null,
+    targetDateEffectiveValue2: null,
+  };
+  const metricRepo = ctx.users?.fitnessMetrics?.();
+  if (!metricRepo?.findFirst) return empty;
   try {
-    const latest = await ctx.users?.fitnessMetrics?.()?.findFirst?.({
-      where: { userId, type: metricType, sport },
-      orderBy: { recordedAt: 'desc' },
+    const targetDay = new Date(`${effectiveDate}T00:00:00.000Z`);
+    const manualOnDate = await metricRepo.findFirst({
+      where: {
+        userId,
+        type: metricType,
+        sport,
+        source: MetricSource.MANUAL,
+        recordedAt: targetDay,
+      },
+      select: { id: true, value: true, value2: true },
+    });
+    const effectiveOnDate = await metricRepo.findFirst({
+      where: {
+        userId,
+        type: metricType,
+        sport,
+        recordedAt: { lte: targetDay },
+      },
+      orderBy: [{ recordedAt: 'desc' }, { createdAt: 'desc' }],
       select: { value: true, value2: true },
     });
-    if (latest) {
+    const manualVal = finiteNum(manualOnDate?.value);
+    const manualVal2 = finiteNum(manualOnDate?.value2);
+    const effVal = finiteNum(effectiveOnDate?.value);
+    const effVal2 = finiteNum(effectiveOnDate?.value2);
+    if (manualOnDate && manualVal !== null) {
       return {
-        previousValue:
-          latest.value != null && Number.isFinite(Number(latest.value))
-            ? Number(latest.value)
-            : null,
-        previousValue2:
-          latest.value2 != null && Number.isFinite(Number(latest.value2))
-            ? Number(latest.value2)
-            : null,
+        previousValue: manualVal,
+        previousValue2: manualVal2,
+        previousValueSource: 'TARGET_DATE_MANUAL',
+        targetDateManualRecordId: manualOnDate.id ?? null,
+        targetDateManualValue: manualVal,
+        targetDateManualValue2: manualVal2,
+        targetDateEffectiveValue: effVal ?? manualVal,
+        targetDateEffectiveValue2: effVal2 ?? manualVal2,
+      };
+    }
+    if (effVal !== null) {
+      return {
+        previousValue: effVal,
+        previousValue2: effVal2,
+        previousValueSource: 'EFFECTIVE_ON_DATE',
+        targetDateManualRecordId: null,
+        targetDateManualValue: null,
+        targetDateManualValue2: null,
+        targetDateEffectiveValue: effVal,
+        targetDateEffectiveValue2: effVal2,
       };
     }
   } catch {
     // Non-fatal preview lookup
   }
-  return { previousValue: null, previousValue2: null };
+  return empty;
 }
 
 /**
@@ -272,11 +376,12 @@ export const metricProposeMutationTool: AiToolDef<
       value: {
         type: 'number',
         description:
-          'Metric value in canonical units (FTP/CP/P_MAX in watts, W_PRIME in joules, HR in bpm, TP/CS in m/s, VO2_MAX in ml/kg/min). Required unless action is DELETE.',
+          'Metric value in canonical storage units: FTP/CP/P_MAX in W, W_PRIME in J, LTHR/MAX_HR/RESTING_HR/AET_HR in bpm, TP/CS in m/s, AET_PACE in sec/km (e.g. 300 for 5:00/km — NEVER m/s), VO2_MAX in ml/kg/min. Required unless action is DELETE.',
       },
       value2: {
         type: 'number',
-        description: "Optional second value (e.g. CS D')",
+        description:
+          "Optional second value in canonical units: CP W' in J (joules), CS D' in m (meters).",
       },
       sportType: {
         type: 'string',
@@ -362,6 +467,27 @@ export const metricProposeMutationTool: AiToolDef<
         'INVALID_INPUT',
       );
     }
+    if (action !== 'DELETE' && typeof input.value === 'number') {
+      const effectiveSport =
+        (metricType as UserFitnessMetricType) === UserFitnessMetricType.VO2_MAX
+          ? SportType.UNKNOWN
+          : (sport ?? SportType.UNKNOWN);
+      const intrinsic = validateFitnessMetricCandidate({
+        type: metricType as UserFitnessMetricType,
+        value: input.value,
+        value2:
+          input.value2 !== undefined && Number.isFinite(input.value2)
+            ? input.value2
+            : undefined,
+        sport: effectiveSport,
+      });
+      if (intrinsic.valid === false) {
+        return aiToolError(
+          `Invalid value for ${metricType} (${metricUnit(metricType as UserFitnessMetricType) ?? 'canonical unit'}): ${intrinsic.reason}`,
+          'INVALID_INPUT',
+        );
+      }
+    }
     return { ok: true };
   },
   checkPermissions: async (ctx) =>
@@ -369,7 +495,7 @@ export const metricProposeMutationTool: AiToolDef<
     ctx.activeSkillName === 'fitness-assessment' ||
     ctx.fitnessConfirmation
       ? aiToolError(
-          'Use the displayed calculation and mutation_apply_fitness_calculation',
+          'Use the bottom confirmation bar to adopt the displayed fitness assessment',
           'CONFIRMATION_REQUIRED',
         )
       : requireSignedInUser(ctx),
@@ -388,21 +514,41 @@ export const metricProposeMutationTool: AiToolDef<
       throw new Error('Invalid effectiveDate');
     }
     const effectiveDate = resolvedDate.effectiveDate;
-    const { previousValue, previousValue2 } = await lookupPreviousMetricValue(
+    const snapshot = await lookupTargetDateMetricSnapshot(
       ctx,
       userId,
       metricType,
       sport,
+      effectiveDate,
     );
     const unit = metricUnit(metricType);
+    const unit2 = metricSecondaryUnit(metricType);
     const zoneImpact = metricZoneImpact(metricType);
 
+    const prevText =
+      snapshot.previousValue != null
+        ? `${formatSummaryMetricValue(
+            metricType,
+            snapshot.previousValue,
+            unit,
+            snapshot.previousValue2,
+            unit2,
+          )} → `
+        : '';
+    const nextText =
+      action === 'DELETE'
+        ? ''
+        : formatSummaryMetricValue(
+            metricType,
+            input.value!,
+            unit,
+            input.value2,
+            unit2,
+          );
     const valueDisplay =
       action === 'DELETE'
         ? `Delete ${metricType} (${sport}) on ${effectiveDate}`
-        : `${sport} ${metricType}: ${
-            previousValue != null ? `${previousValue}${unit ?? ''} → ` : ''
-          }${input.value}${unit ?? ''} (${effectiveDate})`;
+        : `${sport} ${metricType}: ${prevText}${nextText} (${effectiveDate})`;
 
     const proposal = await ctx.pendingProposals!.createProposal({
       userId,
@@ -424,9 +570,16 @@ export const metricProposeMutationTool: AiToolDef<
                 ? { value2: input.value2 }
                 : {}),
             }),
-        previousValue,
-        previousValue2,
+        previousValue: snapshot.previousValue,
+        previousValue2: snapshot.previousValue2,
+        previousValueSource: snapshot.previousValueSource,
+        targetDateManualRecordId: snapshot.targetDateManualRecordId,
+        targetDateManualValue: snapshot.targetDateManualValue,
+        targetDateManualValue2: snapshot.targetDateManualValue2,
+        targetDateEffectiveValue: snapshot.targetDateEffectiveValue,
+        targetDateEffectiveValue2: snapshot.targetDateEffectiveValue2,
         unit,
+        unit2,
         zoneImpact,
       },
     });

@@ -24,7 +24,10 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { writeCalendarWorkingDraft } from "@/api/calendar-working-draft";
+import {
+  getCalendarWorkingDraft,
+  writeCalendarWorkingDraft,
+} from "@/api/calendar-working-draft";
 import { Button } from "@/components/ui/button";
 import {
   CoachPlanChangeComparison,
@@ -66,12 +69,18 @@ import {
   fetchPendingEntityProposals,
   withdrawPendingEntityProposal,
 } from "@/api/ai-coach";
-import type {
-  CoachPendingEntityProposal,
-  PendingProposalCategory,
+import {
+  overlayBatchCalendarConflicts,
+  pendingEntityProposalFingerprint,
+  type ActivityDeleteProposalPayload,
+  type CoachPendingEntityProposal,
+  type PendingProposalCategory,
 } from "@shared/coach-pending-proposal";
 import { CALENDAR_MARKER_QUERY_KEY } from "@/api/calendar-markers";
-import { CoachPendingProposalList } from "./CoachPendingProposalItems";
+import {
+  CoachPendingProposalList,
+  formatActivityDeleteMeta,
+} from "./CoachPendingProposalItems";
 import { queryKeys } from "@/lib/query-keys";
 import {
   invalidateActivityDerivedCaches,
@@ -88,6 +97,12 @@ type ChangeSelection = {
 type ConflictReview = {
   context: CalendarDateContext;
   selection: ChangeSelection;
+};
+type DestructiveReview = {
+  selection: ChangeSelection;
+  items: Array<
+    CoachPendingEntityProposal & { payload: ActivityDeleteProposalPayload }
+  >;
 };
 
 /**
@@ -265,6 +280,10 @@ export function CoachPendingChangesBar({
   const [conflictReview, setConflictReview] = useState<ConflictReview | null>(
     null,
   );
+  const [destructiveReview, setDestructiveReview] =
+    useState<DestructiveReview | null>(null);
+  const lastReviewedSignatureRef = useRef<string | null>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const calendarPending = useIsMutating({
     mutationKey: ["calendar-working-command"],
   });
@@ -364,16 +383,32 @@ export function CoachPendingChangesBar({
     };
   }, [expanded, measurePopoverBounds]);
 
+  const currentBatchSignature = JSON.stringify({
+    drafts: working
+      .map((d) => `${d.id}:${d.revision}:${d.edits.length}`)
+      .sort(),
+    proposals: pendingProposals
+      .map((p) => pendingEntityProposalFingerprint(p))
+      .sort(),
+  });
+
   useEffect(() => {
-    if (count === 0 && expanded) {
-      setExpanded(false);
+    if (expanded && count > 0) {
+      lastReviewedSignatureRef.current = currentBatchSignature;
+    }
+  }, [expanded, count, currentBatchSignature]);
+
+  useEffect(() => {
+    if (count === 0) {
+      lastReviewedSignatureRef.current = null;
+      if (expanded) setExpanded(false);
     }
   }, [count, expanded]);
 
   useEffect(() => {
     if (!expanded) return;
     const handleOutside = (event: MouseEvent | PointerEvent) => {
-      if (conflictReview || hasOpenModalDialog()) return;
+      if (conflictReview || destructiveReview || hasOpenModalDialog()) return;
       const target = event.target;
       if (
         target instanceof Node &&
@@ -387,7 +422,7 @@ export function CoachPendingChangesBar({
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (conflictReview || hasOpenModalDialog()) return;
+      if (conflictReview || destructiveReview || hasOpenModalDialog()) return;
       event.preventDefault();
       setExpanded(false);
       triggerRef.current?.focus({ preventScroll: true });
@@ -400,7 +435,7 @@ export function CoachPendingChangesBar({
       document.removeEventListener("mousedown", handleOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [expanded, conflictReview]);
+  }, [expanded, conflictReview, destructiveReview]);
 
   const invalidatePendingQueries = () => {
     void Promise.all([
@@ -535,21 +570,52 @@ export function CoachPendingChangesBar({
       const confirmedPlanIds: string[] = [];
       let appliedProposals: CoachPendingEntityProposal[] = [];
       try {
+        const batchProposalIds = selection.proposals.map((item) => item.id);
         for (const draft of selection.drafts) {
           failedDraftId = draft.id;
           failedPlanId = draft.planId;
           await queryClient.cancelQueries({
             queryKey: calendarWorkingDraftKey(draft.planId),
           });
-          const next = await writeCalendarWorkingDraft(
-            draft,
-            action,
-            undefined,
-            undefined,
-            action === "confirm"
-              ? draft.calendarContext?.confirmationToken
-              : undefined,
-          );
+          let targetDraft = draft;
+          if (
+            action === "confirm" &&
+            !targetDraft.calendarContext?.confirmationToken &&
+            batchProposalIds.length > 0 &&
+            overlayBatchCalendarConflicts({
+              targetDates: targetDraft.edits.flatMap((e) =>
+                e.kind === "ADD" || e.kind === "UPDATE" ? [e.targetDate] : [],
+              ),
+              baseMarkers: targetDraft.calendarContext?.markers,
+              baseCompetitions: targetDraft.calendarContext?.competitions,
+              baseConflicts: targetDraft.calendarContext?.conflicts,
+              proposals: selection.proposals,
+            }).length > 0
+          ) {
+            const refreshed = await getCalendarWorkingDraft(targetDraft.planId);
+            if (refreshed && refreshed.id === targetDraft.id) {
+              targetDraft = refreshed;
+            }
+          }
+          const next =
+            action === "confirm" && batchProposalIds.length > 0
+              ? await writeCalendarWorkingDraft(
+                  targetDraft,
+                  action,
+                  undefined,
+                  undefined,
+                  targetDraft.calendarContext?.confirmationToken,
+                  batchProposalIds,
+                )
+              : await writeCalendarWorkingDraft(
+                  targetDraft,
+                  action,
+                  undefined,
+                  undefined,
+                  action === "confirm"
+                    ? targetDraft.calendarContext?.confirmationToken
+                    : undefined,
+                );
           const finalized = ["APPLIED", "DISCARDED"].includes(next.stage);
           queryClient.setQueryData(
             calendarWorkingDraftKey(draft.planId),
@@ -570,12 +636,21 @@ export function CoachPendingChangesBar({
           }
         }
         if (selection.proposals.length > 0) {
-          const proposalIds = selection.proposals.map((item) => item.id);
+          const proposalIds = batchProposalIds;
           if (action === "discard") {
             const res = await discardPendingEntityProposals(proposalIds);
-            completedChanges += res.discardedCount;
-            if (res.discardedCount >= proposalIds.length) {
-              const discardedSet = new Set(proposalIds);
+            const discardedCount = Number.isFinite(res.discarded)
+              ? res.discarded
+              : 0;
+            completedChanges += discardedCount;
+            const removedIds =
+              res.discardedIds && res.discardedIds.length > 0
+                ? res.discardedIds
+                : discardedCount >= proposalIds.length
+                  ? proposalIds
+                  : [];
+            if (removedIds.length > 0) {
+              const discardedSet = new Set(removedIds);
               queryClient.setQueryData<CoachPendingEntityProposal[]>(
                 COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY,
                 (current) =>
@@ -583,13 +658,16 @@ export function CoachPendingChangesBar({
                   current,
               );
             }
+            if (discardedCount < proposalIds.length) {
+              throw new Error(t("changed"));
+            }
           } else {
             const res = await confirmPendingEntityProposals(proposalIds);
             const appliedSet = new Set(res.appliedIds);
             appliedProposals = selection.proposals.filter((item) =>
               appliedSet.has(item.id),
             );
-            completedChanges += res.appliedIds.length;
+            completedChanges += appliedProposals.length;
             if (appliedSet.size > 0) {
               queryClient.setQueryData<CoachPendingEntityProposal[]>(
                 COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY,
@@ -598,8 +676,9 @@ export function CoachPendingChangesBar({
                   current,
               );
             }
-            if (res.failed.length > 0) {
-              throw new Error(res.failed[0]?.message || t("failed"));
+            const missingIds = proposalIds.filter((id) => !appliedSet.has(id));
+            if (res.failed.length > 0 || missingIds.length > 0) {
+              throw new Error(res.failed[0]?.message || t("changed"));
             }
           }
         }
@@ -679,7 +758,10 @@ export function CoachPendingChangesBar({
         | { kind: "proposal"; proposalId: string },
     ) => {
       if (target.kind === "proposal") {
-        await withdrawPendingEntityProposal(target.proposalId);
+        const res = await withdrawPendingEntityProposal(target.proposalId);
+        if (!res.withdrawn) {
+          throw new Error(t("changed"));
+        }
         return;
       }
       await queryClient.cancelQueries({
@@ -701,6 +783,21 @@ export function CoachPendingChangesBar({
           ? null
           : next,
       );
+    },
+    onSuccess: () => {
+      requestAnimationFrame(() => {
+        if (!expanded) return;
+        const active = document.activeElement;
+        if (active && containerRef.current?.contains(active)) return;
+        const nextFocusable = popoverRef.current?.querySelector<HTMLElement>(
+          'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+        );
+        if (nextFocusable) {
+          nextFocusable.focus({ preventScroll: true });
+        } else {
+          triggerRef.current?.focus({ preventScroll: true });
+        }
+      });
     },
     onError: (error) => {
       const classified =
@@ -808,16 +905,40 @@ export function CoachPendingChangesBar({
     proposals: pendingProposals,
   };
 
+  const overlaidConflictsByDraftId = new Map(
+    working.map((draft) => {
+      const targetDates = draft.edits.flatMap((edit) =>
+        edit.kind === "ADD" || edit.kind === "UPDATE" ? [edit.targetDate] : [],
+      );
+      const overlaid = overlayBatchCalendarConflicts({
+        targetDates,
+        baseMarkers: draft.calendarContext?.markers,
+        baseCompetitions: draft.calendarContext?.competitions,
+        baseConflicts: draft.calendarContext?.conflicts,
+        proposals: pendingProposals,
+      });
+      return [draft.id, overlaid] as const;
+    }),
+  );
+
   const allConflicts = [
     ...new Map(
       working
-        .flatMap((draft) => draft.calendarContext?.conflicts ?? [])
+        .flatMap((draft) => overlaidConflictsByDraftId.get(draft.id) ?? [])
         .map((conflict) => [
           `${conflict.date}:${conflict.kind}:${conflict.title ?? ""}`,
           conflict,
         ]),
     ).values(),
   ];
+
+  const destructiveProposals = pendingProposals.filter(
+    (
+      proposal,
+    ): proposal is CoachPendingEntityProposal & {
+      payload: ActivityDeleteProposalPayload;
+    } => proposal.payload.kind === "activity_delete",
+  );
 
   const blockingIssues = working.flatMap((draft) =>
     (draft.issues ?? []).map((issue, idx) => ({
@@ -914,7 +1035,7 @@ export function CoachPendingChangesBar({
           mode="SCHEDULE"
           layout="compact"
           conflictsByDate={groupConflictsByDate(
-            draft.calendarContext?.conflicts ?? [],
+            overlaidConflictsByDraftId.get(draft.id) ?? [],
           )}
           withdrawDisabled={pending || running}
           onWithdrawItem={(itemId) =>
@@ -983,6 +1104,52 @@ export function CoachPendingChangesBar({
         ? t("summaryWaitingCoach", { count })
         : t("summaryReady", { count });
 
+  const openConflictOrConfirm = (targetSelection: ChangeSelection) => {
+    if (allConflicts.length) {
+      setConflictReview({
+        selection: targetSelection,
+        context: {
+          markers: [],
+          competitions: [],
+          conflicts: allConflicts,
+        },
+      });
+      return;
+    }
+    command.mutate({ action: "confirm", selection: targetSelection });
+  };
+
+  const handleConfirmClick = () => {
+    const changedWhileCollapsed =
+      !expanded &&
+      lastReviewedSignatureRef.current !== null &&
+      lastReviewedSignatureRef.current !== currentBatchSignature;
+
+    if (changedWhileCollapsed) {
+      setExpanded(true);
+      if (t.has("pendingChangedNotice")) {
+        toast.message(t("pendingChangedNotice"));
+      }
+      if (destructiveProposals.length > 0) {
+        setDestructiveReview({
+          selection,
+          items: destructiveProposals,
+        });
+      }
+      return;
+    }
+
+    if (destructiveProposals.length > 0) {
+      setDestructiveReview({
+        selection,
+        items: destructiveProposals,
+      });
+      return;
+    }
+
+    openConflictOrConfirm(selection);
+  };
+
   return (
     <>
       <div
@@ -990,54 +1157,6 @@ export function CoachPendingChangesBar({
         data-calendar-pending-changes=""
         className="relative"
       >
-        {expanded ? (
-          <div
-            id={panelId}
-            role="region"
-            aria-label={summaryLabel}
-            data-coach-pending-popover=""
-            data-placement={popoverPlacement}
-            style={
-              popoverMaxHeight !== null
-                ? { maxHeight: `${popoverMaxHeight}px` }
-                : undefined
-            }
-            className={cn(
-              "absolute inset-x-0 z-30 flex flex-col overflow-hidden rounded-popover bg-popover py-2 text-popover-foreground shadow-popover ring-1 ring-divider",
-              popoverPlacement === "top" ? "bottom-full mb-2" : "top-full mt-2",
-              popoverMaxHeight === null &&
-                (placementVariant === "start"
-                  ? "max-h-[min(42dvh,360px)]"
-                  : "max-h-[min(52dvh,440px)]"),
-            )}
-          >
-            <div
-              ref={scrollRef}
-              data-coach-change-scroll=""
-              className={cn(
-                "min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-1",
-                styles.scroll,
-              )}
-            >
-              <div className="space-y-3 pb-1">
-                {groups.map((group) => (
-                  <section
-                    key={group.id}
-                    data-pending-group={group.id}
-                    className="space-y-2"
-                  >
-                    {showGroupHeaders ? (
-                      <h3 className="px-1 text-caption font-medium tabular-nums text-muted-foreground">
-                        {group.label} ({group.count})
-                      </h3>
-                    ) : null}
-                    {group.content}
-                  </section>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : null}
         <div
           data-coach-pending-anchor=""
           className="flex min-h-9 items-center justify-between gap-2 rounded-card bg-surface px-2 py-2 text-foreground ring-1 ring-divider dark:bg-surface-strong"
@@ -1091,6 +1210,57 @@ export function CoachPendingChangesBar({
               </span>
             ) : null}
           </Button>
+          {expanded ? (
+            <div
+              ref={popoverRef}
+              id={panelId}
+              role="region"
+              aria-label={summaryLabel}
+              data-coach-pending-popover=""
+              data-placement={popoverPlacement}
+              style={
+                popoverMaxHeight !== null
+                  ? { maxHeight: `${popoverMaxHeight}px` }
+                  : undefined
+              }
+              className={cn(
+                "absolute inset-x-0 z-30 flex flex-col overflow-hidden rounded-popover bg-popover py-2 text-popover-foreground shadow-popover ring-1 ring-divider",
+                popoverPlacement === "top"
+                  ? "bottom-full mb-2"
+                  : "top-full mt-2",
+                popoverMaxHeight === null &&
+                  (placementVariant === "start"
+                    ? "max-h-[min(42dvh,360px)]"
+                    : "max-h-[min(52dvh,440px)]"),
+              )}
+            >
+              <div
+                ref={scrollRef}
+                data-coach-change-scroll=""
+                className={cn(
+                  "min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-1",
+                  styles.scroll,
+                )}
+              >
+                <div className="space-y-3 pb-1">
+                  {groups.map((group) => (
+                    <section
+                      key={group.id}
+                      data-pending-group={group.id}
+                      className="space-y-2"
+                    >
+                      {showGroupHeaders ? (
+                        <h3 className="px-1 text-caption font-medium tabular-nums text-muted-foreground">
+                          {group.label} ({group.count})
+                        </h3>
+                      ) : null}
+                      {group.content}
+                    </section>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : null}
           <div className="flex shrink-0 items-center gap-2">
             <Button
               variant="ghost"
@@ -1111,18 +1281,7 @@ export function CoachPendingChangesBar({
                 running ||
                 working.some((draft) => !canConfirmCalendarWorkingDraft(draft))
               }
-              onClick={() => {
-                if (allConflicts.length)
-                  setConflictReview({
-                    selection,
-                    context: {
-                      markers: [],
-                      competitions: [],
-                      conflicts: allConflicts,
-                    },
-                  });
-                else command.mutate({ action: "confirm", selection });
-              }}
+              onClick={handleConfirmClick}
             >
               {command.isPending ? (
                 <HugeIcon
@@ -1136,6 +1295,62 @@ export function CoachPendingChangesBar({
           </div>
         </div>
       </div>
+      <AlertDialog
+        open={Boolean(destructiveReview)}
+        onOpenChange={(open) => {
+          if (!open) setDestructiveReview(null);
+        }}
+      >
+        <AlertDialogContent data-destructive-review-dialog="">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t.has("destructiveReviewTitle")
+                ? t("destructiveReviewTitle")
+                : t("confirmChanges")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t.has("destructiveReviewDescription")
+                ? t("destructiveReviewDescription")
+                : t("proposalDeleteWarning")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <ul className="space-y-2 text-sm">
+            {destructiveReview?.items.map((item) => {
+              const meta = formatActivityDeleteMeta(item.payload);
+              return (
+                <li
+                  key={item.id}
+                  className="rounded-control bg-destructive-soft px-3 py-2 text-destructive"
+                >
+                  <p className="font-medium">
+                    {item.payload.activityName || item.summary}
+                  </p>
+                  {meta ? (
+                    <p className="mt-1 text-caption tabular-nums">{meta}</p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("continue")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={busy || running}
+              onClick={() => {
+                const pendingReview = destructiveReview;
+                setDestructiveReview(null);
+                if (pendingReview) {
+                  openConflictOrConfirm(pendingReview.selection);
+                }
+              }}
+            >
+              {t.has("confirmDestructive")
+                ? t("confirmDestructive")
+                : t("confirmChanges")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog
         open={Boolean(conflictReview)}
         onOpenChange={(open) => {

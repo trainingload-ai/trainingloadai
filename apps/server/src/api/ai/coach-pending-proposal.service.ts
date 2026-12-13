@@ -1,4 +1,11 @@
-import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import {
   CalendarDayMarkerType,
   CoachDecisionRiskTier,
@@ -8,6 +15,7 @@ import {
   CompetitionEventSource,
   CompetitionGoalType,
   CompetitionImportance,
+  MetricSource,
   SportType,
   UserFitnessMetricType,
   type Prisma,
@@ -25,7 +33,9 @@ import {
   type CoachPendingEntityProposalPayload,
   type CompetitionProposalPayload,
   type ConfirmPendingEntityProposalsResponse,
+  type ConfirmPendingProposalItemResult,
   type DayMarkerProposalPayload,
+  type DiscardPendingEntityProposalsResponse,
   type FitnessMetricProposalPayload,
   type PendingProposalCategory,
 } from '@shared/coach-pending-proposal';
@@ -274,117 +284,254 @@ export class CoachPendingProposalService {
     });
   }
 
-  async discardAll(userId: string, proposalIds?: string[]): Promise<{ discarded: number }> {
-    const ids = Array.isArray(proposalIds)
-      ? Array.from(new Set(proposalIds.map((id) => id.trim()).filter(Boolean))).sort()
-      : undefined;
+  private normalizeRequiredProposalIds(proposalIds?: unknown): string[] {
+    if (!Array.isArray(proposalIds) || proposalIds.length === 0) {
+      throw new BadRequestException({
+        code: 'INVALID_PROPOSAL_IDS',
+        message: 'proposalIds must be a non-empty array of valid proposal IDs',
+      });
+    }
+    const normalized: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of proposalIds) {
+      if (typeof raw !== 'string' || raw.trim().length === 0) {
+        throw new BadRequestException({
+          code: 'INVALID_PROPOSAL_IDS',
+          message: 'Every proposalId must be a non-empty string',
+        });
+      }
+      const trimmed = raw.trim();
+      if (!seen.has(trimmed)) {
+        seen.add(trimmed);
+        normalized.push(trimmed);
+      }
+    }
+    if (normalized.length === 0 || normalized.length > 100) {
+      throw new BadRequestException({
+        code: 'INVALID_PROPOSAL_IDS',
+        message: 'proposalIds must contain between 1 and 100 unique IDs',
+      });
+    }
+    return normalized;
+  }
+
+  private extractStructuredErrorCode(error: unknown): string | null {
+    if (!error || typeof error !== 'object') return null;
+    const maybeResponse =
+      typeof (error as { getResponse?: () => unknown }).getResponse ===
+      'function'
+        ? (error as { getResponse: () => unknown }).getResponse()
+        : undefined;
+    if (maybeResponse && typeof maybeResponse === 'object') {
+      const code = (maybeResponse as { code?: unknown }).code;
+      if (typeof code === 'string' && code.trim()) return code.trim();
+    }
+    const directCode = (error as { code?: unknown }).code;
+    if (typeof directCode === 'string' && directCode.trim()) {
+      return directCode.trim();
+    }
+    return null;
+  }
+
+  async discardAll(
+    userId: string,
+    proposalIds: string[],
+  ): Promise<DiscardPendingEntityProposalsResponse> {
+    const ids = [...this.normalizeRequiredProposalIds(proposalIds)].sort();
     return this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
+      const pendingRows = await tx.coachDecision.findMany({
+        where: {
+          state: CoachDecisionState.PROPOSED,
+          decisionType: { in: [...ALL_ENTITY_PROPOSAL_DECISION_TYPES] },
+          context: { userId },
+          id: { in: ids },
+        },
+        select: { id: true },
+      });
+      const targetIds = pendingRows.map((row) => row.id);
+      if (targetIds.length === 0) {
+        return { discarded: 0, discardedIds: [] };
+      }
       const updated = await tx.coachDecision.updateMany({
         where: {
           state: CoachDecisionState.PROPOSED,
           decisionType: { in: [...ALL_ENTITY_PROPOSAL_DECISION_TYPES] },
           context: { userId },
-          ...(ids?.length ? { id: { in: ids } } : {}),
+          id: { in: targetIds },
         },
         data: {
           state: CoachDecisionState.REJECTED,
         },
       });
-      return { discarded: updated.count };
+      return {
+        discarded: updated.count,
+        discardedIds: updated.count === targetIds.length ? targetIds : [],
+      };
     });
   }
 
   async confirmProposals(
     userId: string,
-    proposalIds?: string[],
+    proposalIds: string[],
   ): Promise<ConfirmPendingEntityProposalsResponse> {
-    const ids = Array.isArray(proposalIds)
-      ? proposalIds.map((id) => id.trim()).filter(Boolean)
-      : undefined;
-
-    const candidates = await this.prisma.coachDecision.findMany({
-      where: {
-        state: CoachDecisionState.PROPOSED,
-        decisionType: { in: [...ALL_ENTITY_PROPOSAL_DECISION_TYPES] },
-        context: { userId },
-        ...(ids?.length ? { id: { in: ids } } : {}),
-      },
-      orderBy: { createdAt: 'asc' },
-      take: 100,
-    });
+    const requestedIds = this.normalizeRequiredProposalIds(proposalIds);
 
     const appliedIds: string[] = [];
+    const results: ConfirmPendingProposalItemResult[] = [];
     const failed: ConfirmPendingEntityProposalsResponse['failed'] = [];
 
-    for (const row of candidates) {
-      const dto = this.toDto(row);
-      if (!dto) continue;
+    for (const proposalId of requestedIds) {
       try {
-        await this.applySingleProposal(userId, dto);
-        appliedIds.push(dto.id);
+        const outcome = await this.applySingleProposalById(userId, proposalId);
+        results.push(outcome);
+        if (outcome.status === 'APPLIED') {
+          appliedIds.push(proposalId);
+        } else {
+          failed.push({
+            id: proposalId,
+            category: outcome.category ?? 'activities',
+            code: outcome.code ?? outcome.status,
+            message: outcome.message ?? outcome.status,
+          });
+        }
       } catch (error) {
         const message =
           error instanceof Error ? error.message : String(error ?? 'Failed');
+        const structuredCode = this.extractStructuredErrorCode(error);
+        const isConflict =
+          structuredCode === 'VERSION_CONFLICT' ||
+          structuredCode === 'REFERENCE_CONFLICT' ||
+          error instanceof ConflictException ||
+          /version|conflict|stale|mismatch|409/i.test(message);
         const code =
-          /version|conflict|stale|mismatch|409/i.test(message)
-            ? 'VERSION_CONFLICT'
-            : 'APPLY_FAILED';
+          structuredCode || (isConflict ? 'VERSION_CONFLICT' : 'APPLY_FAILED');
+        const category =
+          (error as { proposalCategory?: PendingProposalCategory })
+            ?.proposalCategory ?? 'activities';
         this.logger.warn(
-          `[PendingProposal] Failed to apply proposalId=${dto.id} category=${dto.category}: ${message}`,
+          `[PendingProposal] Failed to apply proposalId=${proposalId} category=${category}: ${message}`,
         );
+        results.push({
+          id: proposalId,
+          category,
+          status: isConflict ? 'CONFLICT' : 'FAILED',
+          code,
+          message,
+        });
         failed.push({
-          id: dto.id,
-          category: dto.category,
+          id: proposalId,
+          category,
           code,
           message,
         });
       }
     }
 
-    return { appliedIds, failed };
+    return { appliedIds, results, failed };
   }
 
-  private async applySingleProposal(
+  private async applySingleProposalById(
     userId: string,
-    proposal: CoachPendingEntityProposal,
-  ): Promise<void> {
-    if (
-      proposal.payload.kind === 'fitness_metric_mutation' &&
-      proposal.payload.assessment
-    ) {
-      await this.applyAssessmentFitnessProposal(
-        userId,
-        proposal.id,
-        proposal.payload,
-      );
-      return;
-    }
-
+    proposalId: string,
+  ): Promise<ConfirmPendingProposalItemResult> {
     const postCommitCallbacks: Array<() => Promise<void>> = [];
+    let resolvedCategory: PendingProposalCategory | undefined;
 
-    await this.prisma.$transaction(async (tx) => {
+    const outcome = await this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
 
-      if (proposal.payload.kind === 'athlete_memory_update') {
-        const pending = await tx.coachDecision.findFirst({
-          where: {
+      const row = await tx.coachDecision.findUnique({
+        where: { id: proposalId },
+        include: { context: { select: { userId: true } } },
+      });
+      const rowCategory = row
+        ? categoryForEntityProposalDecisionType(row.decisionType)
+        : null;
+      if (!row || row.context.userId !== userId || !rowCategory) {
+        return {
+          id: proposalId,
+          status: 'NOT_FOUND' as const,
+          code: 'NOT_FOUND',
+          message: 'Pending proposal not found',
+        };
+      }
+      resolvedCategory = rowCategory;
+      const proposal = this.toDto(row);
+      if (!proposal) {
+        return {
+          id: proposalId,
+          category: rowCategory,
+          status: 'FAILED' as const,
+          code: 'INVALID_PROPOSAL',
+          message: 'Invalid pending proposal payload',
+        };
+      }
+
+      if (row.state !== CoachDecisionState.PROPOSED) {
+        if (row.state === CoachDecisionState.APPLIED) {
+          return {
+            id: proposalId,
+            category: proposal.category,
+            status: 'ALREADY_APPLIED' as const,
+            code: 'ALREADY_APPLIED',
+            message: 'Proposal was already applied',
+          };
+        }
+        if (row.state === CoachDecisionState.SUPERSEDED) {
+          return {
+            id: proposalId,
+            category: proposal.category,
+            status: 'ALREADY_SUPERSEDED' as const,
+            code: 'ALREADY_SUPERSEDED',
+            message: 'Proposal was superseded by a newer proposal',
+          };
+        }
+        return {
+          id: proposalId,
+          category: proposal.category,
+          status: 'ALREADY_REJECTED' as const,
+          code: 'ALREADY_REJECTED',
+          message: 'Proposal was already withdrawn or discarded',
+        };
+      }
+
+      try {
+        if (proposal.payload.kind === 'athlete_memory_update') {
+          const cb = await this.applyMemoryProposalInTransaction(
+            tx,
+            userId,
+            proposal.payload,
+          );
+          if (cb) postCommitCallbacks.push(cb);
+
+          const claimed = await tx.coachDecision.updateMany({
+            where: {
+              id: proposal.id,
+              state: CoachDecisionState.PROPOSED,
+              context: { userId },
+            },
+            data: {
+              state: CoachDecisionState.APPLIED,
+              approvedBy: userId,
+              approvedAt: new Date(),
+              appliedAt: new Date(),
+            },
+          });
+          if (claimed.count !== 1) {
+            throw new ConflictException({
+              code: 'ALREADY_REJECTED',
+              message: 'Proposal state changed before completion',
+            });
+          }
+          return {
             id: proposal.id,
-            state: CoachDecisionState.PROPOSED,
-            context: { userId },
-          },
-          select: { id: true },
-        });
-        if (!pending) return;
+            category: proposal.category,
+            status: 'APPLIED' as const,
+          };
+        }
 
-        const cb = await this.applyMemoryProposalInTransaction(
-          tx,
-          userId,
-          proposal.payload,
-        );
-        if (cb) postCommitCallbacks.push(cb);
-
-        await tx.coachDecision.updateMany({
+        const claimed = await tx.coachDecision.updateMany({
           where: {
             id: proposal.id,
             state: CoachDecisionState.PROPOSED,
@@ -397,89 +544,127 @@ export class CoachPendingProposalService {
             appliedAt: new Date(),
           },
         });
-        return;
-      }
+        if (claimed.count !== 1) {
+          const latest = await tx.coachDecision.findUnique({
+            where: { id: proposal.id },
+            select: { state: true },
+          });
+          if (latest?.state === CoachDecisionState.APPLIED) {
+            return {
+              id: proposal.id,
+              category: proposal.category,
+              status: 'ALREADY_APPLIED' as const,
+              code: 'ALREADY_APPLIED',
+              message: 'Proposal was already applied',
+            };
+          }
+          if (latest?.state === CoachDecisionState.SUPERSEDED) {
+            return {
+              id: proposal.id,
+              category: proposal.category,
+              status: 'ALREADY_SUPERSEDED' as const,
+              code: 'ALREADY_SUPERSEDED',
+              message: 'Proposal was superseded by a newer proposal',
+            };
+          }
+          return {
+            id: proposal.id,
+            category: proposal.category,
+            status: 'ALREADY_REJECTED' as const,
+            code: 'ALREADY_REJECTED',
+            message: 'Proposal was already withdrawn or discarded',
+          };
+        }
 
-      const claimed = await tx.coachDecision.updateMany({
-        where: {
+        switch (proposal.payload.kind) {
+          case 'day_marker_update':
+            await this.applyDayMarkerProposal(tx, userId, proposal.payload);
+            break;
+          case 'fitness_metric_mutation': {
+            if (proposal.payload.assessment) {
+              const cb = await this.applyAssessmentFitnessProposalInTransaction(
+                tx,
+                userId,
+                proposal.payload,
+              );
+              if (cb) postCommitCallbacks.push(cb);
+            } else {
+              const cb = await this.applyFitnessMetricProposal(
+                tx,
+                userId,
+                proposal.payload,
+              );
+              if (cb) postCommitCallbacks.push(cb);
+            }
+            break;
+          }
+          case 'competition_event_mutation':
+            await this.applyCompetitionProposal(
+              tx,
+              userId,
+              proposal.id,
+              proposal.payload,
+            );
+            break;
+          case 'activity_delete': {
+            const cb = await this.applyActivityDeleteProposal(
+              tx,
+              userId,
+              proposal.payload,
+            );
+            if (cb) postCommitCallbacks.push(cb);
+            break;
+          }
+          case 'activity_plan_link': {
+            const cb = await this.applyActivityPlanLinkProposal(
+              tx,
+              userId,
+              proposal.id,
+              proposal.payload,
+            );
+            if (cb) postCommitCallbacks.push(cb);
+            break;
+          }
+          case 'activity_plan_unlink': {
+            const cb = await this.applyActivityPlanUnlinkProposal(
+              tx,
+              userId,
+              proposal.payload,
+            );
+            if (cb) postCommitCallbacks.push(cb);
+            break;
+          }
+        }
+
+        return {
           id: proposal.id,
-          state: CoachDecisionState.PROPOSED,
-          context: { userId },
-        },
-        data: {
-          state: CoachDecisionState.APPLIED,
-          approvedBy: userId,
-          approvedAt: new Date(),
-          appliedAt: new Date(),
-        },
-      });
-      if (claimed.count !== 1) {
-        return;
-      }
-
-      switch (proposal.payload.kind) {
-        case 'day_marker_update':
-          await this.applyDayMarkerProposal(tx, userId, proposal.payload);
-          break;
-        case 'fitness_metric_mutation': {
-          const cb = await this.applyFitnessMetricProposal(
-            tx,
-            userId,
-            proposal.payload,
-          );
-          if (cb) postCommitCallbacks.push(cb);
-          break;
+          category: proposal.category,
+          status: 'APPLIED' as const,
+        };
+      } catch (err) {
+        if (err && typeof err === 'object' && resolvedCategory) {
+          (err as { proposalCategory?: PendingProposalCategory }).proposalCategory =
+            resolvedCategory;
         }
-        case 'competition_event_mutation':
-          await this.applyCompetitionProposal(
-            tx,
-            userId,
-            proposal.id,
-            proposal.payload,
-          );
-          break;
-        case 'activity_delete': {
-          const cb = await this.applyActivityDeleteProposal(
-            tx,
-            userId,
-            proposal.payload,
-          );
-          if (cb) postCommitCallbacks.push(cb);
-          break;
-        }
-        case 'activity_plan_link': {
-          const cb = await this.applyActivityPlanLinkProposal(
-            tx,
-            userId,
-            proposal.id,
-            proposal.payload,
-          );
-          if (cb) postCommitCallbacks.push(cb);
-          break;
-        }
-        case 'activity_plan_unlink': {
-          const cb = await this.applyActivityPlanUnlinkProposal(
-            tx,
-            userId,
-            proposal.payload,
-          );
-          if (cb) postCommitCallbacks.push(cb);
-          break;
-        }
+        throw err;
       }
     });
 
-    for (const cb of postCommitCallbacks) {
-      try {
-        await cb();
-      } catch (error) {
-        this.logger.warn(
-          `[PendingProposal] afterCommit failed proposalId=${proposal.id}: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
+    if (outcome.status === 'APPLIED') {
+      for (const cb of postCommitCallbacks) {
+        try {
+          await cb();
+        } catch (error) {
+          this.logger.warn(
+            `[PendingProposal] afterCommit failed proposalId=${proposalId}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        }
       }
     }
+
+    return outcome;
   }
 
   private async applyDayMarkerProposal(
@@ -487,10 +672,68 @@ export class CoachPendingProposalService {
     userId: string,
     payload: DayMarkerProposalPayload,
   ) {
-    const parsedDates = Array.from(new Set(payload.dates))
-      .sort()
-      .map((dateStr) => new Date(`${dateStr}T00:00:00.000Z`));
+    const uniqueDateStrings = Array.from(new Set(payload.dates)).sort();
+    const parsedDates = uniqueDateStrings.map(
+      (dateStr) => new Date(`${dateStr}T00:00:00.000Z`),
+    );
     if (parsedDates.length === 0) return;
+
+    if (
+      Array.isArray(payload.existingMarkers) &&
+      typeof tx.calendarDayMarker?.findMany === 'function'
+    ) {
+      const currentRows = await tx.calendarDayMarker.findMany({
+        where: {
+          userId,
+          date: { in: parsedDates },
+        },
+        orderBy: { date: 'asc' },
+      });
+      const currentByDate = new Map(
+        currentRows.map((row) => [
+          row.date.toISOString().slice(0, 10),
+          {
+            type: String(row.type),
+            note: row.note ?? null,
+            updatedAt:
+              row.updatedAt instanceof Date
+                ? row.updatedAt.toISOString()
+                : typeof row.updatedAt === 'string'
+                  ? row.updatedAt
+                  : null,
+          },
+        ]),
+      );
+      const expectedByDate = new Map(
+        payload.existingMarkers.map((item) => [
+          item.date,
+          {
+            type: String(item.type),
+            note: item.note ?? null,
+            updatedAt: item.updatedAt ?? undefined,
+          },
+        ]),
+      );
+      for (const dateStr of uniqueDateStrings) {
+        const current = currentByDate.get(dateStr) ?? null;
+        const expected = expectedByDate.get(dateStr) ?? null;
+        if (!current && !expected) continue;
+        if (
+          !current ||
+          !expected ||
+          current.type !== expected.type ||
+          current.note !== expected.note ||
+          (expected.updatedAt !== undefined &&
+            current.updatedAt !== null &&
+            current.updatedAt !== expected.updatedAt)
+        ) {
+          throw new ConflictException({
+            code: 'VERSION_CONFLICT',
+            message: `Calendar day marker on ${dateStr} changed since proposal preview; refresh and review before confirming`,
+          });
+        }
+      }
+    }
 
     if (payload.type === null) {
       await tx.calendarDayMarker.deleteMany({
@@ -537,6 +780,61 @@ export class CoachPendingProposalService {
       metricType === UserFitnessMetricType.VO2_MAX
         ? SportType.UNKNOWN
         : ((payload.sportType as SportType) ?? SportType.UNKNOWN);
+
+    if (
+      (payload.targetDateManualRecordId !== undefined ||
+        payload.previousValueSource !== undefined) &&
+      typeof tx.userFitnessMetric?.findFirst === 'function'
+    ) {
+      const datePart = String(payload.effectiveDate ?? '')
+        .trim()
+        .slice(0, 10);
+      const recordedAt = new Date(`${datePart}T00:00:00.000Z`);
+      const currentRow = await tx.userFitnessMetric.findFirst({
+        where: {
+          userId,
+          type: metricType,
+          source: MetricSource.MANUAL,
+          sport,
+          recordedAt,
+        },
+        select: { id: true, value: true, value2: true },
+      });
+      const expectedHadManual =
+        payload.targetDateManualRecordId != null ||
+        payload.targetDateManualValue != null ||
+        payload.previousValueSource === 'TARGET_DATE_MANUAL';
+      if (!expectedHadManual) {
+        if (currentRow) {
+          throw new ConflictException({
+            code: 'VERSION_CONFLICT',
+            message: `${metricType} (${sport}) on ${datePart} was updated concurrently; refresh and review before confirming`,
+          });
+        }
+      } else {
+        const valueMismatch =
+          !currentRow ||
+          (payload.targetDateManualRecordId != null &&
+            currentRow.id !== payload.targetDateManualRecordId) ||
+          (payload.targetDateManualValue != null &&
+            Math.abs(Number(currentRow.value) - payload.targetDateManualValue) >
+              1e-6) ||
+          (payload.targetDateManualValue2 !== undefined &&
+            ((currentRow.value2 == null) !==
+              (payload.targetDateManualValue2 == null) ||
+              (currentRow.value2 != null &&
+                payload.targetDateManualValue2 != null &&
+                Math.abs(
+                  Number(currentRow.value2) - payload.targetDateManualValue2,
+                ) > 1e-6)));
+        if (valueMismatch) {
+          throw new ConflictException({
+            code: 'VERSION_CONFLICT',
+            message: `${metricType} (${sport}) on ${datePart} changed since proposal preview; refresh and review before confirming`,
+          });
+        }
+      }
+    }
 
     if (payload.action === 'DELETE') {
       const result = await this.userService.deleteManualFitnessMetricByDate({
@@ -658,30 +956,20 @@ export class CoachPendingProposalService {
     });
   }
 
-  private async applyAssessmentFitnessProposal(
+  private async applyAssessmentFitnessProposalInTransaction(
+    tx: PrismaTx,
     userId: string,
-    proposalId: string,
     payload: FitnessMetricProposalPayload,
-  ): Promise<void> {
+  ): Promise<(() => Promise<void>) | undefined> {
     const assessment = payload.assessment;
-    if (!assessment) return;
+    if (!assessment) return undefined;
     if (!this.fitnessApply) {
       throw new Error('Fitness assessment apply service is unavailable');
     }
 
-    const stillPending = await this.prisma.coachDecision.findFirst({
-      where: {
-        id: proposalId,
-        state: CoachDecisionState.PROPOSED,
-        context: { userId },
-      },
-      select: { id: true },
-    });
-    if (!stillPending) return;
-
     // Run full strong verification (proposalDigest, hashes, baseline, expiry)
-    // before marking the proposal APPLIED.
-    await this.fitnessApply.applyFromPendingProposal(
+    // and metric write inside the same user-locked transaction as CoachDecision.
+    const applied = await this.fitnessApply.applyFromPendingProposal(
       {
         userId,
         sessionId: assessment.sessionId?.trim() || 'default',
@@ -693,24 +981,9 @@ export class CoachPendingProposalService {
         applyOptionId: assessment.applyOptionId,
         proposalDigest: assessment.proposalDigest,
       },
+      { tx },
     );
-
-    await this.prisma.$transaction(async (tx) => {
-      await acquireHashtextAdvisoryXactLock(tx, userId);
-      await tx.coachDecision.updateMany({
-        where: {
-          id: proposalId,
-          state: CoachDecisionState.PROPOSED,
-          context: { userId },
-        },
-        data: {
-          state: CoachDecisionState.APPLIED,
-          approvedBy: userId,
-          approvedAt: new Date(),
-          appliedAt: new Date(),
-        },
-      });
-    });
+    return (applied as { afterCommit?: () => Promise<void> })?.afterCommit;
   }
 
   private async applyActivityDeleteProposal(
@@ -763,10 +1036,16 @@ export class CoachPendingProposalService {
     userId: string,
     payload: ActivityPlanUnlinkProposalPayload,
   ): Promise<(() => Promise<void>) | undefined> {
+    const expectedLinks = payload.linkedWorkouts?.length
+      ? payload.linkedWorkouts.map((item) => ({
+          ...(item.linkId ? { linkId: item.linkId } : {}),
+          workoutId: item.workoutId,
+        }))
+      : undefined;
     await this.planService.removeActivityPlanLinkByHash(
       userId,
       payload.hashId,
-      { tx },
+      expectedLinks ? { tx, expectedLinks } : { tx },
     );
     if (typeof this.planService.notifyActivityLinkChanged === 'function') {
       return () =>

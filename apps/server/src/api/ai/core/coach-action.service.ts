@@ -59,6 +59,8 @@ export type RecordCoachActionInput<UiPayload> = {
   messageId?: string | null;
   /** 可选：教练会话 sid，便于按会话过滤「我都帮你做了什么」 */
   sid?: string | null;
+  /** Optional outer transaction when the caller owns the transaction boundary. */
+  tx?: Prisma.TransactionClient;
   /** Optional transaction-local lock/idempotency check; never called outside this transaction. */
   replay?: (
     tx: Prisma.TransactionClient,
@@ -83,6 +85,8 @@ export type RecordCoachActionResult<UiPayload> = {
   undoUntil: Date | null;
   payloadForUi: UiPayload;
   createdAt: Date;
+  /** Optional afterCommit callback returned to the caller when run inside an outer tx. */
+  afterCommit?: () => Promise<void>;
 };
 
 export type CoachActionListItem = Pick<
@@ -133,42 +137,43 @@ export class CoachActionService {
         ? new Date(Date.now() + LOW_TIER_UNDO_WINDOW_MS)
         : null;
 
-    const transaction = await this.prisma.$transaction(
-      async (tx) => {
-        const replay = await input.replay?.(tx);
-        if (replay) return { replay, action: null, exec: null };
-        const exec = await input.exec(tx);
-        const action = await tx.coachAction.create({
-          data: {
-            userId: input.userId,
-            type: input.type,
-            riskTier: input.riskTier,
-            summary: exec.summary,
-            forwardData: exec.forwardData,
-            reverseData: exec.reverseData,
-            messageId: input.messageId ?? null,
-            sid: input.sid ?? null,
-            undoUntil,
-          },
-        });
-        await input.finalize?.(tx, {
-          actionId: action.id,
-          type: action.type,
-          riskTier: action.riskTier,
-          summary: action.summary,
-          undoUntil: action.undoUntil,
-          payloadForUi: exec.payloadForUi,
-          createdAt: action.createdAt,
-        });
-        return { action, exec, replay: null };
-      },
-      { timeout: 60_000 },
-    );
+    const executeInTx = async (tx: Prisma.TransactionClient) => {
+      const replay = await input.replay?.(tx);
+      if (replay) return { replay, action: null, exec: null };
+      const exec = await input.exec(tx);
+      const action = await tx.coachAction.create({
+        data: {
+          userId: input.userId,
+          type: input.type,
+          riskTier: input.riskTier,
+          summary: exec.summary,
+          forwardData: exec.forwardData,
+          reverseData: exec.reverseData,
+          messageId: input.messageId ?? null,
+          sid: input.sid ?? null,
+          undoUntil,
+        },
+      });
+      await input.finalize?.(tx, {
+        actionId: action.id,
+        type: action.type,
+        riskTier: action.riskTier,
+        summary: action.summary,
+        undoUntil: action.undoUntil,
+        payloadForUi: exec.payloadForUi,
+        createdAt: action.createdAt,
+      });
+      return { action, exec, replay: null };
+    };
+
+    const transaction = input.tx
+      ? await executeInTx(input.tx)
+      : await this.prisma.$transaction(executeInTx, { timeout: 60_000 });
 
     if (transaction.replay) return transaction.replay;
     const { action, exec } = transaction;
 
-    if (exec.afterCommit) {
+    if (!input.tx && exec.afterCommit) {
       try {
         await exec.afterCommit();
       } catch (error) {
@@ -188,6 +193,7 @@ export class CoachActionService {
       undoUntil: action.undoUntil,
       payloadForUi: exec.payloadForUi,
       createdAt: action.createdAt,
+      ...(input.tx && exec.afterCommit ? { afterCommit: exec.afterCommit } : {}),
     };
   }
 

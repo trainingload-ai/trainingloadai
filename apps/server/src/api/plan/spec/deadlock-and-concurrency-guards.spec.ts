@@ -172,7 +172,9 @@ describe('Deadlock & concurrency guards (Phase A regressions)', () => {
         updateMany: jest.fn(async ({ where, data }: any) => {
           let count = 0;
           for (const row of stored) {
-            if (where.id && row.id !== where.id) continue;
+            if (where.id && typeof where.id === 'string' && row.id !== where.id)
+              continue;
+            if (where.id?.in && !where.id.in.includes(row.id)) continue;
             if (where.state && row.state !== where.state) continue;
             row.state = data.state;
             count += 1;
@@ -205,7 +207,10 @@ describe('Deadlock & concurrency guards (Phase A regressions)', () => {
       memoryDocuments,
     );
 
-    const res = await service.confirmProposals('u-1');
+    const res = await service.confirmProposals('u-1', [
+      'prop-mem-1',
+      'prop-marker-1',
+    ]);
     expect(res.appliedIds).toEqual(['prop-mem-1', 'prop-marker-1']);
     expect(memoryDocuments.save).toHaveBeenCalledWith(
       { userId: 'u-1', markdown: 'new', expectedVersion: 3 },
@@ -216,8 +221,8 @@ describe('Deadlock & concurrency guards (Phase A regressions)', () => {
 
     lockKeys.length = 0;
     await service.withdrawProposal('u-1', 'prop-mem-1');
-    await service.discardAll('u-1');
-    expect(lockKeys.filter((k) => k === 'u-1').length).toBeGreaterThanOrEqual(4);
+    await service.discardAll('u-1', ['prop-mem-1', 'prop-marker-1']);
+    expect(lockKeys.filter((k) => k === 'u-1').length).toBeGreaterThanOrEqual(2);
   });
 
   it('PlanCalendarDraftService.current avoids Serializable write transaction when no edits are expired', async () => {

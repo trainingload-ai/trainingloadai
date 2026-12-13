@@ -143,6 +143,12 @@ export const calendarDayMarkersProposeUpdateTool: AiToolDef<
       date: row.date.toISOString().slice(0, 10),
       type: row.type as CalendarDayMarkerKind,
       note: row.note ?? null,
+      updatedAt:
+        row.updatedAt instanceof Date
+          ? row.updatedAt.toISOString()
+          : typeof row.updatedAt === 'string'
+            ? row.updatedAt
+            : null,
     }));
 
     const rangeLabel = formatDateRangeLabel(dates);

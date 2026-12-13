@@ -19,6 +19,7 @@ import type {
   ActivityPlanUnlinkProposalPayload,
   AthleteMemoryProposalPayload,
   CoachPendingEntityProposal,
+  CompetitionFieldChange,
   CompetitionProposalPayload,
   DayMarkerProposalPayload,
   FitnessMetricProposalPayload,
@@ -55,14 +56,246 @@ function badgeClassName(tone: BadgeTone): string {
   }
 }
 
-function formatMetricNumber(
+function formatPaceSecPerKm(secondsPerKm: number): string {
+  const total = Math.round(secondsPerKm);
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${mins}:${String(secs).padStart(2, "0")}/km`;
+}
+
+function defaultMetricUnits(metricType: string): {
+  unit: string | null;
+  unit2: string | null;
+} {
+  switch (metricType) {
+    case "FTP":
+    case "P_MAX":
+      return { unit: "W", unit2: null };
+    case "CP":
+      return { unit: "W", unit2: "J" };
+    case "W_PRIME":
+      return { unit: "J", unit2: null };
+    case "LTHR":
+    case "MAX_HR":
+    case "RESTING_HR":
+    case "AET_HR":
+      return { unit: "bpm", unit2: null };
+    case "TP":
+      return { unit: "m/s", unit2: null };
+    case "CS":
+      return { unit: "m/s", unit2: "m" };
+    case "AET_PACE":
+      return { unit: "sec/km", unit2: null };
+    case "VO2_MAX":
+      return { unit: "ml/kg/min", unit2: null };
+    default:
+      return { unit: null, unit2: null };
+  }
+}
+
+export function formatMetricNumber(
   value: number | null | undefined,
   value2?: number | null,
   unit?: string | null,
+  metricType?: string,
+  unit2?: string | null,
 ): string {
   if (value == null) return "—";
-  const base = value2 != null ? `${value} / ${value2}` : String(value);
-  return unit ? `${base} ${unit}` : base;
+  const defaults = metricType ? defaultMetricUnits(metricType) : { unit: null, unit2: null };
+  const resolvedUnit =
+    metricType === "AET_PACE" ? "sec/km" : (unit ?? defaults.unit);
+  const resolvedUnit2 = unit2 ?? defaults.unit2;
+  const isPaceMetric =
+    (metricType === "AET_PACE" || resolvedUnit === "sec/km") &&
+    Number.isFinite(value) &&
+    value > 0;
+  if (isPaceMetric) {
+    const primary = formatPaceSecPerKm(value);
+    if (value2 != null) {
+      const secondary = resolvedUnit2
+        ? `${value2} ${resolvedUnit2}`
+        : String(value2);
+      return `${primary} / ${secondary}`;
+    }
+    return primary;
+  }
+  if (value2 != null) {
+    if (resolvedUnit2) {
+      const primary = resolvedUnit ? `${value} ${resolvedUnit}` : String(value);
+      return `${primary} / ${value2} ${resolvedUnit2}`;
+    }
+    const base = `${value} / ${value2}`;
+    return resolvedUnit ? `${base} ${resolvedUnit}` : base;
+  }
+  return resolvedUnit ? `${value} ${resolvedUnit}` : String(value);
+}
+
+function localizeZoneImpact(
+  zoneImpact: string | null | undefined,
+  t: ReturnType<typeof useTranslations<"CalendarMove.workingDraft">>,
+): string {
+  const raw = zoneImpact?.trim();
+  if (!raw) return "";
+  switch (raw) {
+    case "power_zones":
+      return t.has("zoneImpactPower") ? t("zoneImpactPower") : raw;
+    case "hr_zones":
+      return t.has("zoneImpactHr") ? t("zoneImpactHr") : raw;
+    case "pace_zones":
+      return t.has("zoneImpactPace") ? t("zoneImpactPace") : raw;
+    case "vo2max_reference":
+      return t.has("zoneImpactVo2max") ? t("zoneImpactVo2max") : raw;
+    default:
+      return raw;
+  }
+}
+
+function formatDurationCompact(seconds: number | null | undefined): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return "";
+  const totalSec = Math.round(seconds);
+  const hours = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (hours > 0) {
+    return `${hours}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
+function formatStartTimeMinute(minute: number | null | undefined): string {
+  if (minute == null || !Number.isFinite(minute)) return "";
+  const clamped = Math.max(0, Math.min(1439, Math.round(minute)));
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+function formatDistanceMeters(meters: number | null | undefined): string {
+  if (meters == null || !Number.isFinite(meters) || meters <= 0) return "";
+  const km = meters / 1000;
+  const formatted = Number.isInteger(km)
+    ? String(km)
+    : Number(km.toFixed(4)).toString();
+  return `${formatted} km`;
+}
+
+export function formatActivityDeleteMeta(
+  payload: ActivityDeleteProposalPayload,
+): string {
+  const dateTime = [payload.activityDate, payload.activityTime]
+    .filter(Boolean)
+    .join(" ");
+  const distance =
+    payload.distanceMeters != null &&
+    Number.isFinite(payload.distanceMeters) &&
+    payload.distanceMeters > 0
+      ? `${(payload.distanceMeters / 1000).toFixed(1)} km`
+      : null;
+  const duration = formatDurationCompact(payload.durationSeconds);
+  return [dateTime || null, distance, duration || null, payload.sportType]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function deriveCompetitionFieldChanges(
+  payload: CompetitionProposalPayload,
+): CompetitionFieldChange[] {
+  if (Array.isArray(payload.fieldChanges) && payload.fieldChanges.length > 0) {
+    return payload.fieldChanges;
+  }
+  if (payload.action !== "UPDATE") return [];
+  const derived: CompetitionFieldChange[] = [];
+  const push = (
+    field: CompetitionFieldChange["field"],
+    value: string | number | null | undefined,
+    prev: string | number | null = null,
+  ) => {
+    if (value === undefined) return;
+    if (value === null) {
+      derived.push({ field, status: "CLEARED", before: prev, after: null });
+      return;
+    }
+    derived.push({
+      field,
+      status: prev == null ? "SET" : "UPDATED",
+      before: prev,
+      after: value,
+    });
+  };
+  push("title", payload.title, payload.previousTitle ?? null);
+  push("sportType", payload.sportType);
+  push("distanceMeters", payload.distanceMeters);
+  push("startDate", payload.startDate, payload.previousStartDate ?? null);
+  push("endDate", payload.endDate);
+  push("startTimeMinute", payload.startTimeMinute);
+  push("timezone", payload.timezone);
+  push("importance", payload.importance);
+  push("goalType", payload.goalType);
+  push("targetTimeSeconds", payload.targetTimeSeconds);
+  push("location", payload.location);
+  push("notes", payload.notes);
+  return derived;
+}
+
+function competitionFieldLabel(
+  field: CompetitionFieldChange["field"],
+  t: ReturnType<typeof useTranslations<"CalendarMove.workingDraft">>,
+): string {
+  const map: Record<CompetitionFieldChange["field"], string> = {
+    title: "proposalTitle",
+    sportType: "proposalSport",
+    sportDefinitionCode: "proposalSport",
+    distanceMeters: "proposalDistance",
+    startDate: "proposalDate",
+    endDate: "proposalEndDate",
+    startTimeMinute: "proposalStartTime",
+    timezone: "proposalTimezone",
+    importance: "proposalImportance",
+    goalType: "proposalGoalType",
+    targetTimeSeconds: "proposalTargetTime",
+    location: "proposalLocation",
+    notes: "proposalNote",
+  };
+  const key = map[field];
+  return t.has(key as never) ? t(key as never) : field;
+}
+
+function formatCompetitionFieldValue(
+  field: CompetitionFieldChange["field"],
+  value: string | number | null,
+): string {
+  if (value === null || value === "") return "—";
+  if (field === "distanceMeters" && typeof value === "number") {
+    return formatDistanceMeters(value) || `${value} m`;
+  }
+  if (field === "targetTimeSeconds" && typeof value === "number") {
+    return formatDurationCompact(value) || `${value}s`;
+  }
+  if (field === "startTimeMinute" && typeof value === "number") {
+    return formatStartTimeMinute(value);
+  }
+  return String(value);
+}
+
+function formatCompetitionFieldChangeRow(
+  change: CompetitionFieldChange,
+  t: ReturnType<typeof useTranslations<"CalendarMove.workingDraft">>,
+): { label: string; display: string } {
+  const label = competitionFieldLabel(change.field, t);
+  const clearedLabel = t.has("proposalCleared") ? t("proposalCleared") : "Cleared";
+  if (change.status === "CLEARED") {
+    const before =
+      change.before != null
+        ? `${formatCompetitionFieldValue(change.field, change.before)} → `
+        : "";
+    return { label, display: `${before}${clearedLabel}` };
+  }
+  const after = formatCompetitionFieldValue(change.field, change.after);
+  if (change.before != null) {
+    const before = formatCompetitionFieldValue(change.field, change.before);
+    return { label, display: `${before} → ${after}` };
+  }
+  return { label, display: after };
 }
 
 function DayMarkerProposalDrawer({
@@ -144,6 +377,15 @@ function FitnessMetricProposalDrawer({
   summary: string;
 }) {
   const t = useTranslations("CalendarMove.workingDraft");
+  const zoneImpactLabel = localizeZoneImpact(payload.zoneImpact, t);
+  const beforeTitle =
+    payload.previousValueSource === "TARGET_DATE_MANUAL" &&
+    t.has("proposalTargetDayManual")
+      ? t("proposalTargetDayManual")
+      : payload.previousValueSource === "EFFECTIVE_ON_DATE" &&
+          t.has("proposalTargetDayEffective")
+        ? t("proposalTargetDayEffective")
+        : t("proposalBefore");
   return (
     <div className="space-y-4 text-sm">
       <div className="space-y-1">
@@ -154,12 +396,14 @@ function FitnessMetricProposalDrawer({
       </div>
       <dl className="grid grid-cols-2 gap-2">
         <div className="rounded-control bg-surface p-3">
-          <dt className="text-caption text-muted-foreground">{t("proposalBefore")}</dt>
+          <dt className="text-caption text-muted-foreground">{beforeTitle}</dt>
           <dd className="mt-1 font-semibold tabular-nums text-foreground">
             {formatMetricNumber(
               payload.previousValue,
               payload.previousValue2,
               payload.unit,
+              payload.metricType,
+              payload.unit2,
             )}
           </dd>
         </div>
@@ -168,17 +412,23 @@ function FitnessMetricProposalDrawer({
           <dd className="mt-1 font-semibold tabular-nums text-foreground">
             {payload.action === "DELETE"
               ? t("badgeDelete")
-              : formatMetricNumber(payload.value, payload.value2, payload.unit)}
+              : formatMetricNumber(
+                  payload.value,
+                  payload.value2,
+                  payload.unit,
+                  payload.metricType,
+                  payload.unit2,
+                )}
           </dd>
         </div>
       </dl>
-      {payload.zoneImpact ? (
+      {zoneImpactLabel ? (
         <div className="space-y-1">
           <h4 className="text-caption font-semibold text-muted-foreground">
             {t("proposalZoneImpact")}
           </h4>
           <p className="rounded-control bg-surface p-3 text-caption text-foreground">
-            {payload.zoneImpact}
+            {zoneImpactLabel}
           </p>
         </div>
       ) : null}
@@ -194,6 +444,7 @@ function CompetitionProposalDrawer({
   summary: string;
 }) {
   const t = useTranslations("CalendarMove.workingDraft");
+  const changes = deriveCompetitionFieldChanges(payload);
   return (
     <div className="space-y-4 text-sm">
       <div className="space-y-1">
@@ -203,47 +454,114 @@ function CompetitionProposalDrawer({
         <p className="text-xs text-muted-foreground">
           {payload.action}
           {payload.sportType ? ` · ${payload.sportType}` : ""}
-          {payload.startDate ? ` · ${payload.startDate}` : ""}
+          {payload.startDate || payload.previousStartDate
+            ? ` · ${payload.startDate || payload.previousStartDate}`
+            : ""}
           {payload.endDate && payload.endDate !== payload.startDate
             ? ` — ${payload.endDate}`
             : ""}
         </p>
       </div>
-      {(payload.previousTitle || payload.previousStartDate) &&
-      payload.action === "UPDATE" ? (
-        <div className="rounded-control bg-surface p-3 text-caption text-muted-foreground">
-          {t("proposalBefore")}: {payload.previousTitle ?? "—"}
-          {payload.previousStartDate ? ` · ${payload.previousStartDate}` : ""}
-        </div>
-      ) : null}
-      <dl className="grid grid-cols-2 gap-2 text-caption">
-        {payload.importance ? (
-          <div className="rounded-control bg-surface p-3">
-            <dt className="text-muted-foreground">{t("proposalImportance")}</dt>
-            <dd className="mt-1 font-medium text-foreground">
-              {payload.importance}
-            </dd>
-          </div>
-        ) : null}
-        {payload.location ? (
-          <div className="rounded-control bg-surface p-3">
-            <dt className="text-muted-foreground">{t("proposalLocation")}</dt>
-            <dd className="mt-1 font-medium text-foreground">
-              {payload.location}
-            </dd>
-          </div>
-        ) : null}
-      </dl>
-      {payload.notes ? (
-        <div className="space-y-1">
+      {changes.length > 0 ? (
+        <div className="space-y-2">
           <h4 className="text-caption font-semibold text-muted-foreground">
-            {t("proposalNote")}
+            {t.has("proposalChanges") ? t("proposalChanges") : t("proposalAfter")}
           </h4>
-          <p className="rounded-control bg-surface p-3 text-caption text-foreground">
-            {payload.notes}
-          </p>
+          <dl className="space-y-2 text-caption">
+            {changes.map((change) => {
+              const formatted = formatCompetitionFieldChangeRow(change, t);
+              return (
+                <div
+                  key={change.field}
+                  data-competition-field-change={change.field}
+                  className="rounded-control bg-surface p-3"
+                >
+                  <dt className="text-muted-foreground">{formatted.label}</dt>
+                  <dd
+                    className={cn(
+                      "mt-1 font-medium tabular-nums",
+                      change.status === "CLEARED"
+                        ? "text-destructive"
+                        : "text-foreground",
+                    )}
+                  >
+                    {formatted.display}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
         </div>
-      ) : null}
+      ) : (
+        <>
+          {(payload.previousTitle || payload.previousStartDate) &&
+          payload.action === "UPDATE" ? (
+            <div className="rounded-control bg-surface p-3 text-caption text-muted-foreground">
+              {t("proposalBefore")}: {payload.previousTitle ?? "—"}
+              {payload.previousStartDate ? ` · ${payload.previousStartDate}` : ""}
+            </div>
+          ) : null}
+          <dl className="grid grid-cols-2 gap-2 text-caption">
+            {payload.distanceMeters != null ? (
+              <div className="rounded-control bg-surface p-3">
+                <dt className="text-muted-foreground">
+                  {t.has("proposalDistance") ? t("proposalDistance") : "Distance"}
+                </dt>
+                <dd className="mt-1 font-medium tabular-nums text-foreground">
+                  {formatDistanceMeters(payload.distanceMeters)}
+                </dd>
+              </div>
+            ) : null}
+            {payload.targetTimeSeconds != null ? (
+              <div className="rounded-control bg-surface p-3">
+                <dt className="text-muted-foreground">
+                  {t.has("proposalTargetTime") ? t("proposalTargetTime") : "Goal time"}
+                </dt>
+                <dd className="mt-1 font-medium tabular-nums text-foreground">
+                  {formatDurationCompact(payload.targetTimeSeconds)}
+                </dd>
+              </div>
+            ) : null}
+            {payload.startTimeMinute != null ? (
+              <div className="rounded-control bg-surface p-3">
+                <dt className="text-muted-foreground">
+                  {t.has("proposalStartTime") ? t("proposalStartTime") : "Start time"}
+                </dt>
+                <dd className="mt-1 font-medium tabular-nums text-foreground">
+                  {formatStartTimeMinute(payload.startTimeMinute)}
+                  {payload.timezone ? ` (${payload.timezone})` : ""}
+                </dd>
+              </div>
+            ) : null}
+            {payload.importance ? (
+              <div className="rounded-control bg-surface p-3">
+                <dt className="text-muted-foreground">{t("proposalImportance")}</dt>
+                <dd className="mt-1 font-medium text-foreground">
+                  {payload.importance}
+                </dd>
+              </div>
+            ) : null}
+            {payload.location ? (
+              <div className="rounded-control bg-surface p-3">
+                <dt className="text-muted-foreground">{t("proposalLocation")}</dt>
+                <dd className="mt-1 font-medium text-foreground">
+                  {payload.location}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+          {payload.notes ? (
+            <div className="space-y-1">
+              <h4 className="text-caption font-semibold text-muted-foreground">
+                {t("proposalNote")}
+              </h4>
+              <p className="rounded-control bg-surface p-3 text-caption text-foreground">
+                {payload.notes}
+              </p>
+            </div>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
@@ -430,10 +748,8 @@ function ActivityDeleteProposalDrawer({
           <p className="font-medium text-foreground">
             {payload.activityName || summary}
           </p>
-          <p className="text-xs text-muted-foreground">
-            {[payload.activityDate, payload.sportType]
-              .filter(Boolean)
-              .join(" · ")}
+          <p className="text-xs tabular-nums text-muted-foreground">
+            {formatActivityDeleteMeta(payload)}
           </p>
         </div>
       )}
@@ -450,6 +766,7 @@ function summarizeProposal(
   tone: BadgeTone;
   title: string;
   detail: string;
+  withdrawLabel: string;
   drawerTitle: string;
   target: CoachLocalPreviewTarget | null;
 } {
@@ -467,11 +784,13 @@ function summarizeProposal(
         payload.dates.length > 1 && firstDate && lastDate
           ? `${firstDate} – ${lastDate}`
           : (firstDate ?? "");
+      const title = `${dateRange} · ${typeLabel}`;
       return {
         badge: payload.type ? t("badgeUpdate") : t("badgeClear"),
         tone: payload.type ? "update" : "delete",
-        title: `${dateRange} · ${typeLabel}`,
+        title,
         detail: payload.note?.trim() || "",
+        withdrawLabel: `${t("undo")} · ${title}`,
         drawerTitle: t("groupDayMarkers"),
         target: { kind: "day_markers", date: firstDate },
       };
@@ -481,11 +800,24 @@ function summarizeProposal(
         payload.previousValue,
         payload.previousValue2,
         payload.unit,
+        payload.metricType,
+        payload.unit2,
       );
       const after =
         payload.action === "DELETE"
           ? t("badgeDelete")
-          : formatMetricNumber(payload.value, payload.value2, payload.unit);
+          : formatMetricNumber(
+              payload.value,
+              payload.value2,
+              payload.unit,
+              payload.metricType,
+              payload.unit2,
+            );
+      const title = `${payload.metricType} (${payload.sportType}) · ${before} → ${after}`;
+      const localizedImpact = localizeZoneImpact(payload.zoneImpact, t);
+      const detail = [payload.effectiveDate, localizedImpact]
+        .filter(Boolean)
+        .join(" · ");
       return {
         badge:
           payload.action === "DELETE"
@@ -499,8 +831,9 @@ function summarizeProposal(
             : payload.previousValue != null
               ? "update"
               : "add",
-        title: `${payload.metricType} (${payload.sportType}) · ${before} → ${after}`,
-        detail: payload.zoneImpact?.trim() || payload.effectiveDate,
+        title,
+        detail,
+        withdrawLabel: `${t("undo")} · ${title} · ${payload.effectiveDate}`,
         drawerTitle: t("groupMetrics"),
         target: { kind: "fitness_metrics" },
       };
@@ -517,21 +850,42 @@ function summarizeProposal(
         DELETE: { label: t("badgeDelete"), tone: "delete" },
       };
       const badge = badgeMap[payload.action];
+      const title = payload.title || payload.previousTitle || proposal.summary;
+      const changes = deriveCompetitionFieldChanges(payload);
+      const changeSummary = changes
+        .map((c) => {
+          const row = formatCompetitionFieldChangeRow(c, t);
+          return `${row.label}: ${row.display}`;
+        })
+        .join(" · ");
+      const fallbackDetail = [
+        payload.startDate || payload.previousStartDate,
+        payload.sportType,
+        payload.distanceMeters != null
+          ? formatDistanceMeters(payload.distanceMeters)
+          : null,
+        payload.targetTimeSeconds != null
+          ? formatDurationCompact(payload.targetTimeSeconds)
+          : null,
+        payload.importance,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const detail = changeSummary || fallbackDetail;
       return {
         badge: badge.label,
         tone: badge.tone,
-        title: payload.title || payload.previousTitle || proposal.summary,
-        detail: [payload.startDate, payload.sportType, payload.importance]
-          .filter(Boolean)
-          .join(" · "),
+        title,
+        detail,
+        withdrawLabel: `${t("undo")} · ${title}${detail ? ` · ${detail}` : ""}`,
         drawerTitle: t("groupCompetitions"),
         target: {
           kind: "competitions",
           eventId: payload.eventId,
           year:
-            typeof payload.startDate === "string" &&
-            /^\d{4}-/.test(payload.startDate)
-              ? payload.startDate.slice(0, 4)
+            typeof (payload.startDate || payload.previousStartDate) === "string" &&
+            /^\d{4}-/.test(payload.startDate || payload.previousStartDate || "")
+              ? (payload.startDate || payload.previousStartDate || "").slice(0, 4)
               : undefined,
         },
       };
@@ -539,11 +893,12 @@ function summarizeProposal(
     case "athlete_memory_update": {
       const diffCount =
         payload.addedLines.length + payload.removedLines.length;
+      const title = payload.summary || proposal.summary;
       return {
         badge:
           payload.operation === "FORGET" ? t("badgeForget") : t("badgeUpdate"),
         tone: payload.operation === "FORGET" ? "delete" : "update",
-        title: payload.summary || proposal.summary,
+        title,
         detail: [
           "athlete.md",
           payload.section,
@@ -551,18 +906,20 @@ function summarizeProposal(
         ]
           .filter(Boolean)
           .join(" · "),
+        withdrawLabel: `${t("undo")} · ${title}`,
         drawerTitle: t("groupMemory"),
         target: { kind: "athlete_memory" },
       };
     }
     case "activity_delete": {
+      const title = payload.activityName || proposal.summary;
+      const detail = formatActivityDeleteMeta(payload);
       return {
         badge: t("badgeDelete"),
         tone: "delete",
-        title: payload.activityName || proposal.summary,
-        detail: [payload.activityDate, payload.sportType]
-          .filter(Boolean)
-          .join(" · "),
+        title,
+        detail,
+        withdrawLabel: `${t("undo")} · ${title}${detail ? ` · ${detail}` : ""}`,
         drawerTitle: t("groupActivities"),
         target: {
           kind: "activities",
@@ -575,15 +932,17 @@ function summarizeProposal(
       const workoutLabel = [payload.workoutDate, payload.workoutName?.trim()]
         .filter(Boolean)
         .join(" ");
+      const title = workoutLabel
+        ? `${actTitle} → ${workoutLabel}`
+        : proposal.summary || actTitle;
       return {
         badge: t("badgeLink"),
         tone: payload.previousWorkoutId ? "update" : "add",
-        title: workoutLabel
-          ? `${actTitle} → ${workoutLabel}`
-          : proposal.summary || actTitle,
+        title,
         detail: [payload.activityDate, payload.sportType]
           .filter(Boolean)
           .join(" · "),
+        withdrawLabel: `${t("undo")} · ${title}`,
         drawerTitle: t("groupActivities"),
         target: {
           kind: "activities",
@@ -599,15 +958,17 @@ function summarizeProposal(
             .filter(Boolean)
             .join(" ")
         : "";
+      const title = workoutLabel
+        ? `${actTitle} ↔ ${workoutLabel}`
+        : proposal.summary || actTitle;
       return {
         badge: t("badgeUnlink"),
         tone: "update",
-        title: workoutLabel
-          ? `${actTitle} ↔ ${workoutLabel}`
-          : proposal.summary || actTitle,
+        title,
         detail: [payload.activityDate, payload.sportType]
           .filter(Boolean)
           .join(" · "),
+        withdrawLabel: `${t("undo")} · ${title}`,
         drawerTitle: t("groupActivities"),
         target: {
           kind: "activities",
@@ -779,7 +1140,7 @@ export function CoachPendingProposalList({
               variant="ghost"
               size="icon-compact"
               disabled={withdrawDisabled}
-              aria-label={`${t("undo")} · ${info.title}`}
+              aria-label={info.withdrawLabel}
               className="size-6 shrink-0 text-muted-foreground opacity-40 transition-opacity hover:text-foreground group-hover/proposal:opacity-100 group-focus-within/proposal:opacity-100 focus-visible:opacity-100 sm:opacity-20"
               onClick={() => onWithdraw(proposal.id)}
             >

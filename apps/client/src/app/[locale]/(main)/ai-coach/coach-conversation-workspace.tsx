@@ -94,6 +94,7 @@ export function CoachEditableCalendar({
   return (
     <CalendarEditor
       {...editor}
+      hideConfirmActions
       coachRunning={coachRunning}
       onSaveDraft={async (draft) => {
         try {

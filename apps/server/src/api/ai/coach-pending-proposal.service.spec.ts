@@ -17,8 +17,13 @@ function makeServiceFixture() {
   }> = [];
 
   const calendarDayMarker = {
+    findMany: jest.fn(async () => []),
     deleteMany: jest.fn(async () => ({ count: 1 })),
     upsert: jest.fn(async () => ({})),
+  };
+
+  const userFitnessMetric = {
+    findFirst: jest.fn(async () => null),
   };
 
   const tx: any = {
@@ -102,6 +107,7 @@ function makeServiceFixture() {
       }),
     },
     calendarDayMarker,
+    userFitnessMetric,
   };
 
   const prisma: any = {
@@ -172,6 +178,7 @@ function makeServiceFixture() {
     service,
     stored,
     calendarDayMarker,
+    userFitnessMetric,
     planService,
     userService,
     activityService,
@@ -285,7 +292,11 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
     });
 
     // Confirm remaining proposals via UI confirmation endpoint
-    const result = await f.service.confirmProposals('u-1');
+    const result = await f.service.confirmProposals('u-1', [
+      dm.id,
+      m2.id,
+      mem.id,
+    ]);
     expect(result.failed).toEqual([]);
     expect(result.appliedIds).toEqual([dm.id, m2.id, mem.id]);
     expect(f.calendarDayMarker.upsert).toHaveBeenCalledTimes(3);
@@ -382,6 +393,7 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
         applyOptionId: 'opt-1',
         proposalDigest: 'digest-123',
       },
+      { tx: expect.anything() },
     );
     expect(
       f.userService.replaceManualFitnessMetricsForDialog,
@@ -467,7 +479,10 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
     expect(f.planService.removeActivityPlanLinkByHash).toHaveBeenCalledWith(
       'u-1',
       'act-2',
-      { tx: expect.anything() },
+      {
+        tx: expect.anything(),
+        expectedLinks: [{ workoutId: 'wk-2' }],
+      },
     );
     expect(f.planService.replaceActivityPlanLinkByHash).toHaveBeenCalledWith(
       'u-1',
@@ -487,5 +502,208 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
       ['wk-1'],
       'plan-1',
     );
+  });
+
+  it('CF01: returns exact per-ID terminal states and never reports withdrawn/superseded/missing proposals as applied', async () => {
+    const f = makeServiceFixture();
+    const p1 = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'dayMarkers',
+      summary: 'Mark REST',
+      dedupeKey: 'dm:1',
+      payload: {
+        kind: 'day_marker_update',
+        dates: ['2026-12-15'],
+        type: 'REST',
+        note: null,
+        existingMarkers: [],
+      },
+    });
+    const p2 = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'dayMarkers',
+      summary: 'Mark SICK',
+      dedupeKey: 'dm:2',
+      payload: {
+        kind: 'day_marker_update',
+        dates: ['2026-12-16'],
+        type: 'SICK',
+        note: null,
+        existingMarkers: [],
+      },
+    });
+    await f.service.withdrawProposal('u-1', p1.id);
+
+    const res = await f.service.confirmProposals('u-1', [
+      p1.id,
+      p2.id,
+      'missing-id',
+    ]);
+    expect(res.appliedIds).toEqual([p2.id]);
+    expect(res.results).toEqual([
+      expect.objectContaining({ id: p1.id, status: 'ALREADY_REJECTED' }),
+      expect.objectContaining({ id: p2.id, status: 'APPLIED' }),
+      expect.objectContaining({ id: 'missing-id', status: 'NOT_FOUND' }),
+    ]);
+    expect(res.failed.map((x) => [x.id, x.code])).toEqual([
+      [p1.id, 'ALREADY_REJECTED'],
+      ['missing-id', 'NOT_FOUND'],
+    ]);
+    // Re-confirming p2 reports ALREADY_APPLIED and never re-applies.
+    const replay = await f.service.confirmProposals('u-1', [p2.id]);
+    expect(replay.appliedIds).toEqual([]);
+    expect(replay.results).toEqual([
+      expect.objectContaining({ id: p2.id, status: 'ALREADY_APPLIED' }),
+    ]);
+  });
+
+  it('CF02: rejects empty, whitespace, missing, or oversized proposalIds on confirm and discard without writing', async () => {
+    const f = makeServiceFixture();
+    await f.service.createProposal({
+      userId: 'u-1',
+      category: 'dayMarkers',
+      summary: 'Mark REST',
+      payload: {
+        kind: 'day_marker_update',
+        dates: ['2026-12-15'],
+        type: 'REST',
+        note: null,
+        existingMarkers: [],
+      },
+    });
+
+    await expect(f.service.confirmProposals('u-1', [])).rejects.toThrow(
+      /non-empty/i,
+    );
+    await expect(f.service.confirmProposals('u-1', ['   '])).rejects.toThrow(
+      /non-empty/i,
+    );
+    await expect(f.service.discardAll('u-1', [])).rejects.toThrow(/non-empty/i);
+    await expect(
+      f.service.discardAll(
+        'u-1',
+        Array.from({ length: 101 }, (_, i) => `p-${i}`),
+      ),
+    ).rejects.toThrow(/100/i);
+    expect(f.calendarDayMarker.upsert).not.toHaveBeenCalled();
+    expect((await f.service.listPending('u-1')).length).toBe(1);
+  });
+
+  it('CF03: detects concurrent calendar day marker changes against existingMarkers snapshot and returns VERSION_CONFLICT', async () => {
+    const f = makeServiceFixture();
+    const clearProposal = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'dayMarkers',
+      summary: 'Clear REST on 2026-12-18',
+      payload: {
+        kind: 'day_marker_update',
+        dates: ['2026-12-18'],
+        type: null,
+        note: null,
+        existingMarkers: [
+          {
+            date: '2026-12-18',
+            type: 'REST',
+            note: null,
+            updatedAt: '2026-12-10T00:00:00.000Z',
+          },
+        ],
+      },
+    });
+    // Another client changed 2026-12-18 from REST to INJURED before confirm.
+    f.calendarDayMarker.findMany.mockResolvedValueOnce([
+      {
+        date: new Date('2026-12-18T00:00:00.000Z'),
+        type: 'INJURED',
+        note: 'Left hamstring',
+        updatedAt: new Date('2026-12-12T00:00:00.000Z'),
+      },
+    ] as never);
+
+    const res = await f.service.confirmProposals('u-1', [clearProposal.id]);
+    expect(res.appliedIds).toEqual([]);
+    expect(res.failed).toEqual([
+      expect.objectContaining({
+        id: clearProposal.id,
+        category: 'dayMarkers',
+        code: 'VERSION_CONFLICT',
+      }),
+    ]);
+    expect(f.calendarDayMarker.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('Spec:S03: detects concurrent same-day manual fitness metric change and refuses stale overwrite', async () => {
+    const f = makeServiceFixture();
+    const ftpProposal = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'metrics',
+      summary: 'CYCLING FTP: 220 W → 255 W (2026-12-10)',
+      payload: {
+        kind: 'fitness_metric_mutation',
+        action: 'UPSERT',
+        metricType: 'FTP',
+        sportType: 'CYCLING',
+        effectiveDate: '2026-12-10',
+        value: 255,
+        previousValue: 220,
+        previousValueSource: 'TARGET_DATE_MANUAL',
+        targetDateManualRecordId: 'metric-row-1',
+        targetDateManualValue: 220,
+        targetDateManualValue2: null,
+      },
+    });
+    // Another client updated 2026-12-10 FTP to 235W before confirm.
+    f.userFitnessMetric.findFirst.mockResolvedValueOnce({
+      id: 'metric-row-1',
+      value: 235,
+      value2: null,
+    } as never);
+
+    const res = await f.service.confirmProposals('u-1', [ftpProposal.id]);
+    expect(res.appliedIds).toEqual([]);
+    expect(res.failed).toEqual([
+      expect.objectContaining({
+        id: ftpProposal.id,
+        category: 'metrics',
+        code: 'VERSION_CONFLICT',
+      }),
+    ]);
+    expect(
+      f.userService.replaceManualFitnessMetricsForDialog,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('CF05: blocks assessment metric write if proposal was withdrawn before entering locked transaction', async () => {
+    const f = makeServiceFixture();
+    const proposal = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'metrics',
+      summary: 'RUN LTHR: 177 bpm → 176 bpm (2026-12-11)',
+      payload: {
+        kind: 'fitness_metric_mutation',
+        action: 'UPSERT',
+        metricType: 'LTHR',
+        sportType: 'RUN',
+        effectiveDate: '2026-12-11',
+        value: 176,
+        previousValue: 177,
+        unit: 'bpm',
+        assessment: {
+          calculationId: 'calc-race',
+          applyOptionId: 'opt-race',
+          proposalDigest: 'digest-race',
+          sessionId: 'sid-1',
+          branchId: null,
+        },
+      },
+    });
+    await f.service.withdrawProposal('u-1', proposal.id);
+
+    const res = await f.service.confirmProposals('u-1', [proposal.id]);
+    expect(res.appliedIds).toEqual([]);
+    expect(res.results).toEqual([
+      expect.objectContaining({ id: proposal.id, status: 'ALREADY_REJECTED' }),
+    ]);
+    expect(f.fitnessApply.applyFromPendingProposal).not.toHaveBeenCalled();
   });
 });

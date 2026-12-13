@@ -740,28 +740,8 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
     expect(await db.coachAction.count({ where: { userId: uid } })).toBe(0);
   }, 30000);
 
-  it('natural consent applies only the unique proposal from the preceding assistant turn', async () => {
+  it('rejects chat-text consent and only applies through confirmed pending proposals with proposalDigest', async () => {
     const r = await proposal();
-    // An obsolete task revision is not a second valid proposal.
-    const original = await db.fitnessCalculation.findUniqueOrThrow({
-      where: { id: r.calculationId },
-    });
-    await db.fitnessCalculation.create({
-      data: {
-        ...original,
-        id: `obsolete-${original.id}`,
-        taskRevision: original.taskRevision - 1,
-      } as never,
-    });
-    await db.aiCoachMessage.create({
-      data: {
-        userId: uid,
-        sessionId: 'fitness-it',
-        sequence: 2,
-        role: 'ASSISTANT',
-        content: 'Unrelated later answer',
-      },
-    });
     await expect(
       apply.apply(
         context(),
@@ -769,7 +749,13 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
         { text: '应用吧', turnStartedAt: new Date(Date.now() + 2000) },
       ),
     ).rejects.toThrow('CONFIRMATION_REQUIRED');
-    await db.aiCoachMessage.deleteMany({ where: { userId: uid, sequence: 2 } });
+    await expect(
+      apply.apply(
+        context(),
+        { calculationId: r.calculationId, applyOptionId: 'target' },
+        { text: 'apply it', turnStartedAt: new Date(Date.now() + 2000) },
+      ),
+    ).rejects.toThrow('CONFIRMATION_REQUIRED');
     await expect(
       apply.apply(
         context(),
@@ -779,11 +765,11 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
     ).rejects.toThrow('CONFIRMATION_REQUIRED');
     expect(
       (
-        await apply.apply(
-          context(),
-          { calculationId: r.calculationId, applyOptionId: 'target' },
-          { text: '应用吧', turnStartedAt: new Date(Date.now() + 2000) },
-        )
+        await apply.applyFromPendingProposal(context(), {
+          calculationId: r.calculationId,
+          applyOptionId: 'target',
+          proposalDigest: r.applyOptions[0]!.proposalDigest,
+        })
       ).ok,
     ).toBe(true);
   }, 30000);

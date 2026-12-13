@@ -433,7 +433,9 @@ export class PlanController {
     @CurrentUserId() userId: string,
     @Body() dto?: UpdatePlanDto,
   ) {
-    return this.planService.updatePlan(userId, planId, dto!);
+    return this.planService.updatePlan(userId, planId, dto!, undefined, {
+      requireDeleteExpectedRevision: true,
+    });
   }
 
   @Get(':planId/official-start')

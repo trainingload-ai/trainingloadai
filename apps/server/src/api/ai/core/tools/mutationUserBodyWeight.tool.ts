@@ -44,9 +44,11 @@ function promptNamesWeightUnit(
   const text = String(prompt ?? '').trim();
   if (!text) return false;
   if (unit === 'kg') {
-    return /(?:\bkg(?:s)?\b|\bkilograms?\b|公斤|千克)/i.test(text);
+    return /(?:(?<![a-zA-Z])(?:kgs?|kilograms?)(?![a-zA-Z])|公斤|千克)/i.test(
+      text,
+    );
   }
-  return /(?:\blbs?\b|\bpounds?\b|磅)/i.test(text);
+  return /(?:(?<![a-zA-Z])(?:lbs?|pounds?)(?![a-zA-Z])|磅)/i.test(text);
 }
 
 function strictDateKey(value: string): string | null {

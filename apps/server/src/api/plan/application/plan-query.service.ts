@@ -991,9 +991,11 @@ export class PlanQueryService {
           where: { unlinkedAt: null, planWorkout: { userId } },
           orderBy: [{ linkedAt: 'desc' }, { id: 'asc' }],
           select: {
+            id: true,
             planId: true,
             planWorkoutId: true,
             source: true,
+            linkedAt: true,
             planWorkout: { select: { name: true, scheduledDate: true } },
           },
         },

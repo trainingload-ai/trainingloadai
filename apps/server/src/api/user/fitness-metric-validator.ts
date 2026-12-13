@@ -38,6 +38,20 @@ export function validateFitnessMetricCandidate(
   if (bounds && (value < bounds.min || value > bounds.max)) {
     return invalid(`outside_intrinsic_range:${bounds.min}-${bounds.max}`);
   }
+  if (candidate.value2 !== undefined && candidate.value2 !== null) {
+    if (!Number.isFinite(candidate.value2)) {
+      return invalid('value2_not_finite');
+    }
+    const secondary = intrinsicSecondaryBounds(type);
+    if (
+      secondary &&
+      (candidate.value2 < secondary.min || candidate.value2 > secondary.max)
+    ) {
+      return invalid(
+        `value2_outside_intrinsic_range:${secondary.min}-${secondary.max}`,
+      );
+    }
+  }
   if (
     type === UserFitnessMetricType.CS &&
     candidate.sport === SportType.RUN &&
@@ -147,8 +161,26 @@ function intrinsicBounds(
       return sport === SportType.SWIM
         ? { min: 0.3, max: 3 }
         : { min: 0.3, max: 12 };
+    case UserFitnessMetricType.AET_PACE:
+      // Stored in seconds per kilometer (e.g. 300 = 5:00/km); rejects m/s values like 3.333.
+      return { min: 120, max: 1200 };
     case UserFitnessMetricType.VO2_MAX:
       return { min: 10, max: 100 };
+    default:
+      return null;
+  }
+}
+
+function intrinsicSecondaryBounds(
+  type: UserFitnessMetricType,
+): { min: number; max: number } | null {
+  switch (type) {
+    case UserFitnessMetricType.CP:
+      // W' in Joules
+      return { min: 500, max: 100_000 };
+    case UserFitnessMetricType.CS:
+      // D' in meters
+      return { min: 10, max: 2000 };
     default:
       return null;
   }

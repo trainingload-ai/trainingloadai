@@ -6,7 +6,13 @@ import {
   Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { CoachDecisionState, Prisma } from '@prisma/client';
+import {
+  COACH_ENTITY_PROPOSAL_DECISION_TYPES,
+  overlayBatchCalendarConflicts,
+  type CoachPendingEntityProposal,
+  type CoachPendingEntityProposalPayload,
+} from '@shared/coach-pending-proposal';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@/prisma/prisma.service';
 import { BusinessException } from '@/filters/business-exception/business.exception';
@@ -292,15 +298,84 @@ export class PlanCalendarDraftService {
     return { markers, competitions, conflicts };
   }
 
+  private async loadPendingConflictProposals(
+    userId: string,
+    tx: PlanDb,
+    pendingProposalIds?: string[],
+  ): Promise<Array<Pick<CoachPendingEntityProposal, 'id' | 'payload'>>> {
+    const client = tx as PrismaService;
+    if (typeof client?.coachDecision?.findMany !== 'function') return [];
+    const normalizedIds = Array.isArray(pendingProposalIds)
+      ? Array.from(
+          new Set(
+            pendingProposalIds
+              .filter((v): v is string => typeof v === 'string')
+              .map((v) => v.trim())
+              .filter(Boolean),
+          ),
+        )
+      : undefined;
+    if (Array.isArray(pendingProposalIds) && normalizedIds?.length === 0) {
+      return [];
+    }
+    const rows = await client.coachDecision.findMany({
+      where: {
+        state: CoachDecisionState.PROPOSED,
+        decisionType: {
+          in: [
+            COACH_ENTITY_PROPOSAL_DECISION_TYPES.dayMarkers,
+            COACH_ENTITY_PROPOSAL_DECISION_TYPES.competitions,
+          ],
+        },
+        context: { userId },
+        ...(normalizedIds?.length ? { id: { in: normalizedIds } } : {}),
+      },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, payload: true },
+    });
+    const parsed: Array<Pick<CoachPendingEntityProposal, 'id' | 'payload'>> = [];
+    for (const row of rows) {
+      const raw = row.payload as { payload?: unknown } | null;
+      const inner = raw?.payload as CoachPendingEntityProposalPayload | undefined;
+      if (
+        inner &&
+        (inner.kind === 'day_marker_update' ||
+          inner.kind === 'competition_event_mutation')
+      ) {
+        parsed.push({ id: row.id, payload: inner });
+      }
+    }
+    return parsed;
+  }
+
   private async contextForDraft(
     userId: string,
     draft: CalendarWorkingDraft,
     tx: PlanDb,
+    pendingProposalIds?: string[],
   ) {
     const dates = draft.edits.flatMap((edit) =>
       edit.kind === 'ADD' || edit.kind === 'UPDATE' ? [edit.targetDate] : [],
     );
-    const context = await this.dateContext(userId, dates, tx);
+    const base = await this.dateContext(userId, dates, tx);
+    const pendingProposals = await this.loadPendingConflictProposals(
+      userId,
+      tx,
+      pendingProposalIds,
+    );
+    const conflicts = pendingProposals.length
+      ? overlayBatchCalendarConflicts({
+          targetDates: dates,
+          baseMarkers: base.markers,
+          baseCompetitions: base.competitions,
+          proposals: pendingProposals,
+        })
+      : base.conflicts;
+    const context: CalendarDateContext = {
+      ...base,
+      conflicts,
+    };
+    const overlayProposalIds = pendingProposals.map((p) => p.id).sort();
     return {
       ...context,
       ...(context.conflicts.length
@@ -309,6 +384,7 @@ export class PlanCalendarDraftService {
               id: draft.id,
               revision: draft.revision,
               context,
+              ...(overlayProposalIds.length ? { overlayProposalIds } : {}),
             }),
           }
         : {}),
@@ -464,16 +540,38 @@ export class PlanCalendarDraftService {
     id: string,
     revision: number,
     edits: CalendarWorkingEdit[],
-    options?: { skipLoadPreview?: boolean },
+    options?: { skipLoadPreview?: boolean; cancelWorkoutIds?: string[] },
   ) {
     await this.reconcile(userId, planId);
     return this.transaction(userId, async (tx) => {
       const draft = await this.require(userId, planId, id, revision, tx);
-      if (draft.stage === 'ARRANGING')
+      if (
+        draft.stage === 'ARRANGING' ||
+        (options?.cancelWorkoutIds?.length && draft.stage === 'CHECKING')
+      )
         throw new ConflictException({
           code: 'CALENDAR_DRAFT_OPERATION_IN_PROGRESS',
           message: 'A calendar operation is still running',
         });
+      if (options?.cancelWorkoutIds?.length) {
+        const cancelIds = new Set(options.cancelWorkoutIds);
+        for (const workoutId of cancelIds) {
+          delete draft.afterWorkouts?.[workoutId];
+          delete draft.workouts[workoutId];
+        }
+        draft.edits = draft.edits.filter(
+          (e) =>
+            !cancelIds.has(e.kind === 'ADD' ? e.candidateKey : e.workoutId),
+        );
+        if (draft.warnings?.length) {
+          const remaining = draft.warnings.filter(
+            (w) =>
+              !cancelIds.has(w.draftItemId) &&
+              !cancelIds.has(w.existingDraftItemId),
+          );
+          draft.warnings = remaining.length ? remaining : undefined;
+        }
+      }
       const plan = await this.storage.source(planId, tx);
       if (!plan || plan.userId !== userId)
         throw new NotFoundException('Plan not found');
@@ -1527,6 +1625,7 @@ export class PlanCalendarDraftService {
     id: string,
     revision: number,
     conflictAcknowledgement?: string,
+    pendingProposalIds?: string[],
   ) {
     // Persist date rollover before a stale command can reject its own transaction.
     await this.reconcile(userId, planId);
@@ -1541,7 +1640,12 @@ export class PlanCalendarDraftService {
           code: 'CALENDAR_DRAFT_REVIEW_REQUIRED',
           message: 'Review this draft before confirming',
         });
-      const context = await this.contextForDraft(userId, draft, tx);
+      const context = await this.contextForDraft(
+        userId,
+        draft,
+        tx,
+        pendingProposalIds,
+      );
       if (
         context.conflicts.length &&
         conflictAcknowledgement !== context.confirmationToken

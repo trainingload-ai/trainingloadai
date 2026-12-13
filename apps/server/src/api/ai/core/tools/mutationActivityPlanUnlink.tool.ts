@@ -97,11 +97,19 @@ export const activityPlanUnlinkMutationTool: AiToolDef<
       throw new Error('Activity is not linked to any planned workout');
     }
     const linkedWorkouts = activeLinks.map((item) => ({
+      linkId: item.id ?? null,
       planId: item.planId ?? null,
       workoutId: item.planWorkoutId,
       workoutName: item.planWorkout?.name ?? null,
       workoutDate:
         item.planWorkout?.scheduledDate?.toISOString().slice(0, 10) ?? null,
+      source: item.source ? String(item.source) : null,
+      linkedAt:
+        item.linkedAt instanceof Date
+          ? item.linkedAt.toISOString()
+          : typeof item.linkedAt === 'string'
+            ? item.linkedAt
+            : null,
     }));
 
     const actLabel = activityName?.trim() || hashId.slice(0, 8);

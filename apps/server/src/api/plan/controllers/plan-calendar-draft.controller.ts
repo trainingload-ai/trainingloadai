@@ -35,6 +35,12 @@ class DraftConfirmDto extends DraftRevisionDto {
   @IsString()
   @Matches(/^[a-f0-9]{64}$/)
   conflictAcknowledgement?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  pendingProposalIds?: string[];
 }
 class WorkingCalendarEditDto extends OmitType(CalendarEditDto, [
   'kind',
@@ -136,6 +142,7 @@ export class PlanCalendarDraftController {
       id,
       input.revision,
       input.conflictAcknowledgement,
+      input.pendingProposalIds,
     );
   }
   @Delete(':id') discard(

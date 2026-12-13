@@ -1,6 +1,11 @@
 import type { CoachPendingEntityProposal } from '@shared/coach-pending-proposal';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import {
+  activityLocalTimingInZone,
+  resolveActivityCalendarDayStr,
+} from '@/api/plan/plan-link-calendar.util';
+import { normalizeIanaTimezone } from '@/timezone/athlete-timezone';
+import {
   aiToolError,
   buildAiTool,
   hasSignedInUser,
@@ -73,6 +78,8 @@ export const activityProposeDeleteTool: AiToolDef<
     let activityName: string | null = null;
     let sportType: string | null = null;
     let activityDate: string | null = null;
+    let activityTime: string | null = null;
+    let activityTimezone: string | null = null;
     let distanceMeters: number | null = null;
     let durationSeconds: number | null = null;
 
@@ -84,6 +91,7 @@ export const activityProposeDeleteTool: AiToolDef<
             activityName: true,
             sportType: true,
             startTime: true,
+            timezone: true,
             distance: true,
             timerTime: true,
             elapsedTime: true,
@@ -97,9 +105,23 @@ export const activityProposeDeleteTool: AiToolDef<
         }
         activityName = row.activityName ?? null;
         sportType = row.sportType ? String(row.sportType) : null;
-        activityDate = row.startTime
-          ? new Date(row.startTime).toISOString().slice(0, 10)
-          : null;
+        const resolvedTz =
+          normalizeIanaTimezone(row.timezone) ??
+          normalizeIanaTimezone(ctx.currentTurnCalendar?.timezone) ??
+          'UTC';
+        activityTimezone = resolvedTz;
+        if (row.startTime) {
+          const timing = activityLocalTimingInZone(row.startTime, resolvedTz);
+          activityDate =
+            timing?.localDate ??
+            resolveActivityCalendarDayStr(
+              row.startTime,
+              row.timezone,
+              null,
+              ctx.currentTurnCalendar?.timezone,
+            );
+          activityTime = timing?.localTime ?? null;
+        }
         distanceMeters =
           typeof row.distance === 'number' && Number.isFinite(row.distance)
             ? row.distance
@@ -122,8 +144,15 @@ export const activityProposeDeleteTool: AiToolDef<
       distanceMeters != null && distanceMeters > 0
         ? ` ${(distanceMeters / 1000).toFixed(1)} km`
         : '';
+    const durText =
+      !kmText && durationSeconds != null && durationSeconds > 0
+        ? ` ${Math.max(1, Math.round(durationSeconds / 60))} min`
+        : '';
     const title = activityName?.trim() || sportType || hashId.slice(0, 8);
-    const summary = `Delete ${activityDate ? `${activityDate} ` : ''}${title}${kmText}`;
+    const whenText = activityDate
+      ? `${activityDate}${activityTime ? ` ${activityTime}` : ''} `
+      : '';
+    const summary = `Delete ${whenText}${title}${kmText}${durText}`;
 
     const proposal = await ctx.pendingProposals!.createProposal({
       userId,
@@ -137,6 +166,8 @@ export const activityProposeDeleteTool: AiToolDef<
         activityName,
         sportType,
         activityDate,
+        activityTime,
+        timezone: activityTimezone,
         distanceMeters,
         durationSeconds,
       },
