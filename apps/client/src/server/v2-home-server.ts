@@ -69,32 +69,65 @@ function todayKey(timezone?: string | null) {
   return formatter.format(new Date());
 }
 
-async function fetchServerData<T>(
+const DEFAULT_CRITICAL_TIMEOUT_MS = 5_000;
+const DEFAULT_NON_CRITICAL_TIMEOUT_MS = 1_200;
+
+type FetchResult<T> =
+  | { ok: true; data: T | null }
+  | { ok: false; status: number | null; timedOut?: boolean };
+
+export type FetchV2HomeDirectOptions = {
+  criticalTimeoutMs?: number;
+  nonCriticalTimeoutMs?: number;
+};
+
+async function fetchServerResult<T>(
   sourceHeaders: Headers,
   path: string,
-): Promise<T | null> {
-  const response = await fetch(`${getServerApiBaseUrl()}${path}`, {
-    method: "GET",
-    headers: buildBffServiceHeaders(sourceHeaders, {
-      cookie: sourceHeaders.get("cookie") || "",
-      "x-lang": sourceHeaders.get("x-lang") || "en",
-      "X-Region": sourceHeaders.get("x-region") || "international",
-    }),
-    cache: "no-store",
-  });
+  options?: { timeoutMs?: number },
+): Promise<FetchResult<T>> {
+  const controller =
+    typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timeoutMs = options?.timeoutMs;
+  let timedOut = false;
+  const timer =
+    controller && typeof timeoutMs === "number" && timeoutMs > 0
+      ? setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, timeoutMs)
+      : null;
 
-  if (response.status === 401) throw new UpstreamUnauthorizedError();
-  if (!response.ok) return null;
+  try {
+    const response = await fetch(`${getServerApiBaseUrl()}${path}`, {
+      method: "GET",
+      headers: buildBffServiceHeaders(sourceHeaders, {
+        cookie: sourceHeaders.get("cookie") || "",
+        "x-lang": sourceHeaders.get("x-lang") || "en",
+        "X-Region": sourceHeaders.get("x-region") || "international",
+      }),
+      cache: "no-store",
+      signal: controller?.signal,
+    });
 
-  const payload = (await response.json().catch(() => null)) as
-    | ApiEnvelope<T>
-    | T
-    | null;
-  if (!payload) return null;
-  if (typeof payload === "object" && "data" in payload) {
-    return payload.data ?? null;
+    if (response.status === 401) throw new UpstreamUnauthorizedError();
+    if (!response.ok) return { ok: false, status: response.status };
+
+    const payload = (await response.json().catch(() => null)) as
+      | ApiEnvelope<T>
+      | T
+      | null;
+    if (!payload) return { ok: true, data: null };
+    if (typeof payload === "object" && "data" in payload) {
+      return { ok: true, data: payload.data ?? null };
+    }
+    return { ok: true, data: payload as T };
+  } catch (error) {
+    if (error instanceof UpstreamUnauthorizedError) throw error;
+    return { ok: false, status: null, timedOut };
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  return payload as T;
 }
 
 function toRecentActivity(item: V2ActivityListItem | undefined) {
@@ -137,6 +170,7 @@ function normalizeHeaders(
 export async function fetchV2HomeDirect(
   requestHeaders: Headers | Pick<Headers, "get"> | null,
   explicitLocale?: string | null,
+  options?: FetchV2HomeDirectOptions,
 ): Promise<V2HomeResponse> {
   const sourceHeaders = normalizeHeaders(requestHeaders);
   if (!hasSupportedSessionCookie(sourceHeaders)) {
@@ -145,65 +179,143 @@ export async function fetchV2HomeDirect(
 
   const locale =
     explicitLocale?.trim() || sourceHeaders.get("x-lang")?.trim() || "en";
+  const criticalTimeoutMs =
+    options?.criticalTimeoutMs ?? DEFAULT_CRITICAL_TIMEOUT_MS;
+  const nonCriticalTimeoutMs =
+    options?.nonCriticalTimeoutMs ?? DEFAULT_NON_CRITICAL_TIMEOUT_MS;
 
-  const homeSources = await Promise.all([
-    fetchServerData<ActivePlanResponse>(sourceHeaders, "/plans/active?scope=home"),
-    fetchActivitiesFeedDirect(sourceHeaders, {
-      page: 1,
-      perPage: 1,
-      orderBy: "startTime",
-      orderDirection: "desc",
-    })
-      .then((result) => {
-        if (!result.ok) {
-          if (result.status === 401) throw new UpstreamUnauthorizedError();
-          return null;
-        }
-        return result.data;
-      })
-      .catch((error) => {
-        if (error instanceof UpstreamUnauthorizedError) throw error;
+  // Start profile reads independently so /plans/scheduled-workouts is never
+  // blocked by slow non-critical reads like /pmc/extremes (HP02).
+  const cyclingProfilePromise = fetchServerResult<UserProfile>(
+    sourceHeaders,
+    "/users/profile?sport=CYCLING",
+    { timeoutMs: criticalTimeoutMs },
+  );
+  const runProfilePromise = fetchServerResult<UserProfile>(
+    sourceHeaders,
+    "/users/profile?sport=RUN",
+    { timeoutMs: criticalTimeoutMs },
+  );
+  const swimProfilePromise = fetchServerResult<UserProfile>(
+    sourceHeaders,
+    "/users/profile?sport=SWIM",
+    { timeoutMs: criticalTimeoutMs },
+  );
+
+  const scheduledPromise = Promise.all([
+    cyclingProfilePromise,
+    runProfilePromise,
+    swimProfilePromise,
+  ]).then(async ([cyclingRes, runRes, swimRes]) => {
+    const profileForDate =
+      cyclingRes.ok && cyclingRes.data
+        ? cyclingRes.data
+        : runRes.ok && runRes.data
+          ? runRes.data
+          : swimRes.ok && swimRes.data
+            ? swimRes.data
+            : null;
+    const date = todayKey(profileForDate?.timezone);
+    const result = await fetchServerResult<ScheduledWorkoutsResponse>(
+      sourceHeaders,
+      `/plans/scheduled-workouts?start=${date}&end=${date}`,
+      { timeoutMs: criticalTimeoutMs },
+    );
+    return { date, result };
+  });
+
+  const activePlanPromise = fetchServerResult<ActivePlanResponse>(
+    sourceHeaders,
+    "/plans/active?scope=home",
+    { timeoutMs: criticalTimeoutMs },
+  );
+  const activitiesFeedPromise = fetchActivitiesFeedDirect(sourceHeaders, {
+    page: 1,
+    perPage: 1,
+    orderBy: "startTime",
+    orderDirection: "desc",
+  })
+    .then((result) => {
+      if (!result.ok) {
+        if (result.status === 401) throw new UpstreamUnauthorizedError();
         return null;
-      }),
-    fetchServerData<FitnessStatusData>(sourceHeaders, "/pmc/status"),
-    fetchServerData<PMCExtremes>(sourceHeaders, "/pmc/extremes"),
-    fetchServerData<UserProfile>(sourceHeaders, "/users/profile?sport=CYCLING"),
-    fetchServerData<UserProfile>(sourceHeaders, "/users/profile?sport=RUN"),
-    fetchServerData<UserProfile>(sourceHeaders, "/users/profile?sport=SWIM"),
-    fetchServerData<AiTodaySuggestionResponse>(
+      }
+      return result.data;
+    })
+    .catch((error) => {
+      if (error instanceof UpstreamUnauthorizedError) throw error;
+      return null;
+    });
+  const fitnessStatusPromise = fetchServerResult<FitnessStatusData>(
+    sourceHeaders,
+    "/pmc/status",
+    { timeoutMs: nonCriticalTimeoutMs },
+  );
+  const pmcExtremesPromise = fetchServerResult<PMCExtremes>(
+    sourceHeaders,
+    "/pmc/extremes",
+    { timeoutMs: nonCriticalTimeoutMs },
+  );
+  const cachedTodaySuggestionPromise =
+    fetchServerResult<AiTodaySuggestionResponse>(
       sourceHeaders,
       `/ai/today-suggestion?locale=${encodeURIComponent(locale)}&cachedOnly=1`,
-    ).catch((error) => {
-      if (error instanceof UpstreamUnauthorizedError) throw error;
-      return null;
-    }),
-    fetchServerData<AiDataConsentStatus>(
-      sourceHeaders,
-      "/ai/data-consent",
-    ).catch((error) => {
-      if (error instanceof UpstreamUnauthorizedError) throw error;
-      return null;
-    }),
-    fetchServerData<UserSettings>(sourceHeaders, "/users/settings").catch(
-      (error) => {
-        if (error instanceof UpstreamUnauthorizedError) throw error;
-        return null;
-      },
-    ),
-  ] as const);
+      { timeoutMs: nonCriticalTimeoutMs },
+    );
+  const aiDataConsentPromise = fetchServerResult<AiDataConsentStatus>(
+    sourceHeaders,
+    "/ai/data-consent",
+    { timeoutMs: criticalTimeoutMs },
+  );
+  const userSettingsPromise = fetchServerResult<UserSettings>(
+    sourceHeaders,
+    "/users/settings",
+    { timeoutMs: criticalTimeoutMs },
+  );
 
   const [
-    activePlan,
+    activePlanRes,
     activitiesFeed,
-    fitnessStatus,
-    pmcExtremes,
-    cyclingProfile,
-    runProfile,
-    swimProfile,
-    cachedTodaySuggestion,
-    aiDataConsent,
-    userSettings,
-  ] = homeSources;
+    fitnessStatusRes,
+    pmcExtremesRes,
+    cyclingProfileRes,
+    runProfileRes,
+    swimProfileRes,
+    cachedTodaySuggestionRes,
+    aiDataConsentRes,
+    userSettingsRes,
+    scheduledWithDate,
+  ] = await Promise.all([
+    activePlanPromise,
+    activitiesFeedPromise,
+    fitnessStatusPromise,
+    pmcExtremesPromise,
+    cyclingProfilePromise,
+    runProfilePromise,
+    swimProfilePromise,
+    cachedTodaySuggestionPromise,
+    aiDataConsentPromise,
+    userSettingsPromise,
+    scheduledPromise,
+  ]);
+
+  const activePlanData = activePlanRes.ok ? activePlanRes.data : null;
+  const fitnessStatus = fitnessStatusRes.ok ? fitnessStatusRes.data : null;
+  const pmcExtremes = pmcExtremesRes.ok ? pmcExtremesRes.data : null;
+  const cyclingProfile = cyclingProfileRes.ok ? cyclingProfileRes.data : null;
+  const runProfile = runProfileRes.ok ? runProfileRes.data : null;
+  const swimProfile = swimProfileRes.ok ? swimProfileRes.data : null;
+  const aiDataConsent = aiDataConsentRes.ok ? aiDataConsentRes.data : null;
+  // Never surface cached advice if the user explicitly declined AI consent.
+  const cachedTodaySuggestion =
+    aiDataConsent?.granted === false
+      ? null
+      : cachedTodaySuggestionRes.ok
+        ? cachedTodaySuggestionRes.data
+        : null;
+  const userSettings = userSettingsRes.ok ? userSettingsRes.data : null;
+  const { date, result: scheduledRes } = scheduledWithDate;
+  const scheduled = scheduledRes.ok ? scheduledRes.data : null;
 
   const profileForDate = cyclingProfile ?? runProfile ?? swimProfile ?? null;
   const ftpPicked = pickPositiveWithSource([
@@ -223,29 +335,52 @@ export async function fetchV2HomeDirect(
     { sport: "SWIM", value: swimProfile?.cs },
   ]);
 
-  const date = todayKey(profileForDate?.timezone);
-  const homePlan = activePlan?.plan
-    ? mapTrainingPlanToHomePlan(activePlan.plan, date)
+  const homePlan = activePlanData?.plan
+    ? mapTrainingPlanToHomePlan(activePlanData.plan, date)
     : null;
+  const activePlanStatus = !activePlanRes.ok
+    ? ("error" as const)
+    : homePlan
+      ? ("ok" as const)
+      : ("empty" as const);
 
-  const scheduled = await fetchServerData<ScheduledWorkoutsResponse>(
-    sourceHeaders,
-    `/plans/scheduled-workouts?start=${date}&end=${date}`,
+  // Preserve scheduled.inPlan workouts when /plans/active fails (HP01) and let
+  // the fresher scheduled-workouts read override matching IDs if a workout was
+  // edited between reads.
+  const scheduledInPlan = (scheduled?.inPlan ?? []).map((workout) =>
+    mapWorkoutToHomeWorkout(workout),
+  );
+  const scheduledIndependent = (scheduled?.independent ?? []).map((workout) =>
+    mapWorkoutToHomeWorkout(workout),
+  );
+  const workoutMap = new Map(
+    (homePlan?.todayWorkouts ?? []).map((workout) => [workout.id, workout]),
+  );
+  for (const workout of scheduledInPlan) {
+    workoutMap.set(workout.id, workout);
+  }
+  for (const workout of scheduledIndependent) {
+    workoutMap.set(workout.id, workout);
+  }
+  const todayWorkouts = [...workoutMap.values()].sort(
+    (a, b) => a.sessionIndex - b.sessionIndex || a.id.localeCompare(b.id),
   );
 
-  const todayWorkouts = [
-    ...new Map(
-      [
-        ...(homePlan?.todayWorkouts ?? []),
-        ...(scheduled?.independent ?? []).map((workout) =>
-          mapWorkoutToHomeWorkout(workout),
-        ),
-      ].map((workout) => [workout.id, workout]),
-    ).values(),
-  ].sort((a, b) => a.sessionIndex - b.sessionIndex || a.id.localeCompare(b.id));
+  const sectionErrors = {
+    ...(activePlanRes.ok ? {} : { activePlan: true }),
+    ...(scheduledRes.ok ? {} : { scheduledWorkouts: true }),
+    ...(fitnessStatusRes.ok ? {} : { fitnessStatus: true }),
+    ...(pmcExtremesRes.ok ? {} : { pmcExtremes: true }),
+    ...(!cyclingProfileRes.ok && !runProfileRes.ok && !swimProfileRes.ok
+      ? { profile: true }
+      : {}),
+    ...(userSettingsRes.ok ? {} : { userSettings: true }),
+  };
 
   return {
     activePlan: homePlan,
+    activePlanStatus,
+    ...(Object.keys(sectionErrors).length > 0 ? { sectionErrors } : {}),
     todayDate: date,
     todayWorkouts,
     recentActivity: toRecentActivity(activitiesFeed?.items?.[0]),
@@ -272,6 +407,12 @@ export async function fetchV2HomeDirect(
     aiTodaySuggestion: cachedTodaySuggestion,
     aiDataConsent,
     workbenchLayout: userSettings?.HOME_WORKBENCH_LAYOUT ?? null,
+    userSettings,
+    sportProfiles: {
+      ...(runProfile ? { RUN: runProfile } : {}),
+      ...(cyclingProfile ? { CYCLING: cyclingProfile } : {}),
+      ...(swimProfile ? { SWIM: swimProfile } : {}),
+    },
   };
 }
 

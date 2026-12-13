@@ -143,6 +143,8 @@ function createMockWorkbench(
     selectPreset: vi.fn(),
     isHydrated: true,
     settingsUnavailable: false,
+    profileUnavailable: false,
+    retrySettings: vi.fn(),
     saveFailed: false,
     retrySave: vi.fn(),
     previewPreset: vi.fn(),
@@ -344,8 +346,11 @@ describe("MobileHomeHeaderControls", () => {
     });
   });
 
-  it("shows customized badge and resets current preset with toast in MobilePresetSheet", async () => {
-    const resetCurrentPreset = vi.fn();
+  it("shows customized badge and resets current preset with toast in MobilePresetSheet only after save confirms (HOME-22)", async () => {
+    let savedCallback: (() => void) | undefined;
+    const resetCurrentPreset = vi.fn((onSaved?: () => void) => {
+      savedCallback = onSaved;
+    });
     const selectPreset = vi.fn();
     const workbench = createMockWorkbench("cycling", {
       isCurrentPresetCustomized: true,
@@ -376,6 +381,9 @@ describe("MobileHomeHeaderControls", () => {
     fireEvent.click(resetBtn);
 
     expect(resetCurrentPreset).toHaveBeenCalledTimes(1);
+    // Toast must NOT fire prematurely before save completes
+    expect(toastSuccess).not.toHaveBeenCalled();
+    savedCallback?.();
     expect(toastSuccess).toHaveBeenCalledWith("已恢复当前预设默认布局");
   });
 
@@ -645,7 +653,7 @@ describe("MobileHomeHeaderControls", () => {
     fireEvent.click(healthTab);
     expect(healthTab).toHaveAttribute("aria-selected", "true");
 
-    fireEvent.click(await screen.findByRole("button", { name: "睡眠" }));
+    fireEvent.click(await screen.findByRole("button", { name: /睡眠/ }));
 
     const newInputAgain = screen.getAllByLabelText("输入新建区块标题...")[0];
     fireEvent.change(newInputAgain, { target: { value: "比赛备战" } });
@@ -699,10 +707,11 @@ describe("MobileHomeHeaderControls", () => {
         selectPreset: (presetId) => {
           setSaved((curr) => switchHomeWorkbenchPreset(curr, presetId, "zh"));
         },
-        resetCurrentPreset: () => {
+        resetCurrentPreset: (onSaved?: () => void) => {
           setSaved((curr) =>
             resetHomeWorkbenchPreset(curr, curr.presetId, "zh"),
           );
+          onSaved?.();
         },
         addSection: (col, title) =>
           updateDraft((c) => ({

@@ -21,7 +21,7 @@ export type SummaryPeriod = 'day' | 'week' | 'month' | 'year';
 export type SummaryAggregation = 'avg' | 'min' | 'max' | 'sum';
 
 export type SummaryRow = {
-  period: Date | null;
+  period: Date | string | null;
   value: number | bigint | null;
 };
 
@@ -34,7 +34,7 @@ export type MetricSummaryRow = SummaryRow & {
 };
 
 export type ActivityStats = {
-  period: Date | null;
+  period: Date | string | null;
   isTotal: number;
   samples: bigint;
   avg?: number | null;
@@ -132,12 +132,19 @@ export function activityAggregation(
   };
 }
 
+function formatPeriodTime(period: Date | string): string {
+  if (typeof period === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(period)) {
+    return period;
+  }
+  return new Date(period).toISOString();
+}
+
 export function activityPoints(rows: ActivityStats[], agg: SummaryAggregation) {
   return rows.flatMap((row) => {
     if (row.isTotal || !row.period) return [];
     const value = row[agg];
     return {
-      time: new Date(row.period).toISOString(),
+      time: formatPeriodTime(row.period),
       value: value == null ? null : Number(Number(value).toFixed(2)),
       samples: Number(row.samples),
     };
@@ -161,7 +168,7 @@ export function activityMetadata(metric: Metric, row?: ActivityStats) {
 export function summaryFilter(
   userId: string,
   sportType?: SportType,
-  range?: { start: Date; end: Date },
+  range?: { start: Date; end: Date; exclusiveEnd?: boolean },
 ) {
   const filters = [
     Prisma.sql`"user_id" = ${userId}`,
@@ -170,21 +177,40 @@ export function summaryFilter(
   if (sportType)
     filters.push(Prisma.sql`"sport_type" = ${sportType}::"enum_sport_type"`);
   if (range) {
-    if (!(range.start <= range.end))
-      throw new BadRequestException('Invalid chart range');
+    const valid = range.exclusiveEnd
+      ? range.start < range.end
+      : range.start <= range.end;
+    if (!valid) throw new BadRequestException('Invalid chart range');
     // Prisma binds Date as timestamptz. start_time stores UTC without a zone.
-    filters.push(
-      Prisma.sql`"start_time" BETWEEN (${range.start}::timestamptz AT TIME ZONE 'UTC')
-        AND (${range.end}::timestamptz AT TIME ZONE 'UTC')`,
-    );
+    if (range.exclusiveEnd) {
+      filters.push(
+        Prisma.sql`"start_time" >= (${range.start}::timestamptz AT TIME ZONE 'UTC')
+          AND "start_time" < (${range.end}::timestamptz AT TIME ZONE 'UTC')`,
+      );
+    } else {
+      filters.push(
+        Prisma.sql`"start_time" BETWEEN (${range.start}::timestamptz AT TIME ZONE 'UTC')
+          AND (${range.end}::timestamptz AT TIME ZONE 'UTC')`,
+      );
+    }
   }
   return Prisma.join(filters, ' AND ');
 }
 
 export function summaryPoints(rows: SummaryRow[]) {
   return rows.map((row) => ({
-    time: new Date(row.period ?? 0).toISOString(),
+    time: row.period != null ? formatPeriodTime(row.period) : new Date(0).toISOString(),
     value: Number(Number(row.value ?? 0).toFixed(2)),
+  }));
+}
+
+export function summaryPointsNullable(rows: SummaryRow[], nullableMissing: boolean) {
+  return rows.map((row) => ({
+    time: row.period != null ? formatPeriodTime(row.period) : new Date(0).toISOString(),
+    value:
+      nullableMissing && row.value == null
+        ? null
+        : Number(Number(row.value ?? 0).toFixed(2)),
   }));
 }
 

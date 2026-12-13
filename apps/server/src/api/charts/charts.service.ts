@@ -13,6 +13,7 @@ import { $Enums, Prisma } from '@prisma/client';
 import dayjs = require('dayjs');
 import isoWeek = require('dayjs/plugin/isoWeek');
 import utc = require('dayjs/plugin/utc');
+import timezonePlugin = require('dayjs/plugin/timezone');
 import { round } from 'lodash';
 import { SeriesStatistics } from '@/sensor/series-statistics';
 import { I18nService } from 'nestjs-i18n';
@@ -21,6 +22,10 @@ import { ActivityReadService } from '../activity/activity-read.service';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
+import {
+  calendarDateInTimezone,
+  normalizeIanaTimezone,
+} from '@/timezone/athlete-timezone';
 import {
   type ActivityStats,
   type MetricSummaryRow,
@@ -35,6 +40,7 @@ import {
   summaryFilter,
   summaryMetric,
   summaryPoints,
+  summaryPointsNullable,
 } from './activity-summary';
 import {
   CALCULATED_POWER_MODEL_VERSION,
@@ -45,6 +51,74 @@ import {
 
 dayjs.extend(isoWeek['default'] || isoWeek);
 dayjs.extend(utc);
+dayjs.extend(timezonePlugin);
+
+const CALENDAR_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function isCalendarDateString(value: unknown): value is string {
+  return typeof value === 'string' && CALENDAR_DATE_PATTERN.test(value);
+}
+
+function parseCalendarDate(value: string): string {
+  const match = CALENDAR_DATE_PATTERN.exec(value);
+  if (!match) {
+    throw new BadRequestException('Invalid chart date');
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    throw new BadRequestException('Invalid chart date');
+  }
+  return value;
+}
+
+function requireChartTimezone(timezone?: string): string {
+  if (!timezone) return 'UTC';
+  const normalized = normalizeIanaTimezone(timezone);
+  if (!normalized) {
+    throw new BadRequestException('Invalid chart timezone');
+  }
+  return normalized;
+}
+
+function addCalendarDays(dateKey: string, delta: number): string {
+  return dayjs.utc(dateKey).add(delta, 'day').format('YYYY-MM-DD');
+}
+
+function localDayStartUtc(dateKey: string, timezone: string): Date {
+  if (timezone === 'UTC') {
+    return new Date(`${dateKey}T00:00:00.000Z`);
+  }
+  return dayjs.tz(`${dateKey} 00:00:00`, timezone).utc().toDate();
+}
+
+function localDayEndExclusiveUtc(dateKey: string, timezone: string): Date {
+  return localDayStartUtc(addCalendarDays(dateKey, 1), timezone);
+}
+
+function resolveCalendarAnchorDate(
+  explicitDate: string | undefined,
+  fallbackInstantOrDate: string | undefined,
+  timezone: string,
+): string {
+  if (explicitDate) return parseCalendarDate(explicitDate);
+  if (!fallbackInstantOrDate) {
+    throw new BadRequestException('Invalid chart date');
+  }
+  if (isCalendarDateString(fallbackInstantOrDate)) {
+    return parseCalendarDate(fallbackInstantOrDate);
+  }
+  return calendarDateInTimezone(
+    chartDate(fallbackInstantOrDate).toDate(),
+    timezone,
+  );
+}
 
 function chartDate(end: string) {
   // Activity timestamps are stored as UTC. Match PostgreSQL date_trunc even
@@ -736,6 +810,8 @@ export class ChartsService {
     key: SummaryKey,
     opts?: {
       timeRange?: { start: string; end: string };
+      calendarRange?: { startDate: string; endDate: string };
+      timezone?: string;
       sportType?: 'all' | 'Cycling' | 'Run';
       agg?: SummaryAggregation;
       aggVersion?: '1' | '2';
@@ -746,40 +822,86 @@ export class ChartsService {
     if (version !== undefined && version !== '1' && version !== '2') {
       throw new BadRequestException('Unsupported chart aggregation version');
     }
+    const useLocalCalendar = Boolean(opts?.timezone || opts?.calendarRange);
+    const tz = opts?.timezone ? requireChartTimezone(opts.timezone) : 'UTC';
     const range = opts?.timeRange;
+    const calendarRange = opts?.calendarRange;
+
+    let filterRange:
+      | { start: Date; end: Date; exclusiveEnd?: boolean }
+      | undefined;
+    let fillCalendar: { startDate: string; endDate: string } | undefined;
+
+    if (calendarRange) {
+      const startDate = parseCalendarDate(calendarRange.startDate);
+      const endDate = parseCalendarDate(calendarRange.endDate);
+      if (startDate > endDate) {
+        throw new BadRequestException('Invalid chart range');
+      }
+      filterRange = {
+        start: localDayStartUtc(startDate, tz),
+        end: localDayEndExclusiveUtc(endDate, tz),
+        exclusiveEnd: true,
+      };
+      fillCalendar = { startDate, endDate };
+    } else if (range) {
+      const startUtc = chartDate(range.start).toDate();
+      const endUtc = chartDate(range.end).toDate();
+      filterRange = { start: startUtc, end: endUtc };
+      if (useLocalCalendar) {
+        fillCalendar = {
+          startDate: calendarDateInTimezone(startUtc, tz),
+          endDate: calendarDateInTimezone(endUtc, tz),
+        };
+      }
+    }
+
     const where = summaryFilter(
       userId,
       this.mapSportType(opts?.sportType),
-      range && {
-        start: chartDate(range.start).toDate(),
-        end: chartDate(range.end).toDate(),
-      },
+      filterRange,
     );
+    const periodExpr = useLocalCalendar
+      ? Prisma.sql`to_char(date_trunc('day', ("start_time" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}), 'YYYY-MM-DD')`
+      : Prisma.sql`date_trunc('day', "start_time")`;
+
     // One scan and one snapshot for the daily series and full-range metadata.
-    // GROUPING also distinguishes the total from activities without a start time.
+    // Computing `period` once in a subquery lets PostgreSQL match GROUPING(period)
+    // against GROUPING SETS ((period), ()) even when `period` uses a bound timezone parameter.
     const read = <T>(columns: Prisma.Sql) =>
       this.prisma.$queryRaw<T[]>(Prisma.sql`
-        SELECT date_trunc('day', "start_time") AS period,
-               GROUPING(date_trunc('day', "start_time")) AS "isTotal",
+        SELECT period,
+               GROUPING(period) AS "isTotal",
                ${columns}
-        FROM "t_activity"
-        WHERE ${where}
-        ${version === '2' && !range ? Prisma.sql`AND "start_time" IS NOT NULL` : Prisma.empty}
-        GROUP BY GROUPING SETS ((date_trunc('day', "start_time")), ())
+        FROM (
+          SELECT "t_activity".*,
+                 ${periodExpr} AS period
+          FROM "t_activity"
+          WHERE ${where}
+          ${version === '2' && !filterRange ? Prisma.sql`AND "start_time" IS NOT NULL` : Prisma.empty}
+        ) AS bucketed
+        GROUP BY GROUPING SETS ((period), ())
         ORDER BY 1 ASC
       `);
     if (version === '2') {
       const { agg, columns } = activityAggregation(metric, opts?.agg);
       const rows = await read<ActivityStats>(columns);
       const points = activityPoints(rows, agg);
+      const filled = fillCalendar
+        ? this.fillMissingCalendarDays(points, fillCalendar, (time) => ({
+            time,
+            value: metric.kind === 'count' ? 0 : null,
+            samples: 0,
+          }))
+        : this.fillMissingTimePoints(points, range, 'day', (time) => ({
+            time,
+            value: metric.kind === 'count' ? 0 : null,
+            samples: 0,
+          }));
       return {
         aggVersion: 2 as const,
         agg,
-        rows: this.fillMissingTimePoints(points, range, 'day', (time) => ({
-          time,
-          value: metric.kind === 'count' ? 0 : null,
-          samples: 0,
-        })),
+        rows: filled,
         metadata: activityMetadata(
           metric,
           rows.find((row) => row.isTotal),
@@ -791,10 +913,15 @@ export class ChartsService {
     );
     const points = summaryPoints(rows.filter((row) => !row.isTotal));
     return {
-      rows: this.fillMissingTimePoints(points, range, 'day', (time) => ({
-        time,
-        value: 0,
-      })),
+      rows: fillCalendar
+        ? this.fillMissingCalendarDays(points, fillCalendar, (time) => ({
+            time,
+            value: 0,
+          }))
+        : this.fillMissingTimePoints(points, range, 'day', (time) => ({
+            time,
+            value: 0,
+          })),
       metadata: rangeMetadata(
         metric,
         rows.find((row) => row.isTotal),
@@ -808,12 +935,76 @@ export class ChartsService {
     opts: {
       mode: SummaryPeriod;
       end: string;
+      endDate?: string;
+      timezone?: string;
       days?: number;
       sportType?: 'all' | 'Cycling' | 'Run';
     },
-  ): Promise<Array<{ time: string; value: number }>> {
+  ): Promise<Array<{ time: string; value: number | null }>> {
     const metric = summaryMetric(key);
     const { mode, end } = opts;
+    if (!['day', 'week', 'month', 'year'].includes(mode)) {
+      throw new BadRequestException('Invalid chart period');
+    }
+
+    const useLocalCalendar = Boolean(opts.timezone || opts.endDate);
+    if (useLocalCalendar) {
+      const tz = opts.timezone ? requireChartTimezone(opts.timezone) : 'UTC';
+      const endKey = resolveCalendarAnchorDate(opts.endDate, end, tz);
+      if (mode === 'day' && opts.days != null && !Number.isFinite(opts.days)) {
+        throw new BadRequestException('Invalid chart day count');
+      }
+      const endUtcDate = dayjs.utc(endKey);
+      let startKey = endKey;
+      switch (mode) {
+        case 'day': {
+          const dayCount = Math.min(90, Math.max(1, Math.round(opts.days ?? 30)));
+          startKey = addCalendarDays(endKey, -(dayCount - 1));
+          break;
+        }
+        case 'week':
+          startKey = endUtcDate
+            .subtract(7, 'week')
+            .startOf('isoWeek')
+            .format('YYYY-MM-DD');
+          break;
+        case 'month':
+          startKey = endUtcDate
+            .subtract(11, 'month')
+            .startOf('month')
+            .format('YYYY-MM-DD');
+          break;
+        case 'year':
+          startKey = endUtcDate
+            .subtract(4, 'year')
+            .startOf('year')
+            .format('YYYY-MM-DD');
+          break;
+      }
+
+      const where = summaryFilter(userId, this.mapSportType(opts.sportType), {
+        start: localDayStartUtc(startKey, tz),
+        end: localDayEndExclusiveUtc(endKey, tz),
+        exclusiveEnd: true,
+      });
+      const rows = await this.prisma.$queryRaw<SummaryRow[]>(Prisma.sql`
+        SELECT to_char(date_trunc(${mode}::text, ("start_time" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}), 'YYYY-MM-DD') AS period,
+               ${metric.value} AS value
+        FROM "t_activity"
+        WHERE ${where}
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `);
+      const nullableMissing = metric.kind === 'avg';
+      const points = summaryPointsNullable(rows, nullableMissing);
+      return this.fillMissingCalendarPeriods(
+        points,
+        { startDate: startKey, endDate: endKey },
+        mode,
+        (time) => ({ time, value: nullableMissing ? null : 0 }),
+      );
+    }
+
     const endDate = chartEnd(mode, end);
     let startDate = endDate;
     switch (mode) {
@@ -865,16 +1056,42 @@ export class ChartsService {
     opts: {
       mode: SummaryPeriod;
       end: string;
+      endDate?: string;
+      timezone?: string;
       sportType?: 'all' | 'Cycling' | 'Run';
     },
   ): Promise<{ avg?: string; sum?: string }> {
     const metric = summaryMetric(key);
     const { mode, end } = opts;
-    const endDate = chartEnd(mode, end);
-    const where = summaryFilter(userId, this.mapSportType(opts.sportType), {
-      start: endDate.startOf(mode === 'week' ? 'isoWeek' : mode).toDate(),
-      end: endDate.endOf('day').toDate(),
-    });
+    if (!['day', 'week', 'month', 'year'].includes(mode)) {
+      throw new BadRequestException('Invalid chart period');
+    }
+    const useLocalCalendar = Boolean(opts.timezone || opts.endDate);
+    let filterRange: { start: Date; end: Date; exclusiveEnd?: boolean };
+    if (useLocalCalendar) {
+      const tz = opts.timezone ? requireChartTimezone(opts.timezone) : 'UTC';
+      const endKey = resolveCalendarAnchorDate(opts.endDate, end, tz);
+      const startKey = dayjs
+        .utc(endKey)
+        .startOf(mode === 'week' ? 'isoWeek' : mode)
+        .format('YYYY-MM-DD');
+      filterRange = {
+        start: localDayStartUtc(startKey, tz),
+        end: localDayEndExclusiveUtc(endKey, tz),
+        exclusiveEnd: true,
+      };
+    } else {
+      const endDate = chartEnd(mode, end);
+      filterRange = {
+        start: endDate.startOf(mode === 'week' ? 'isoWeek' : mode).toDate(),
+        end: endDate.endOf('day').toDate(),
+      };
+    }
+    const where = summaryFilter(
+      userId,
+      this.mapSportType(opts.sportType),
+      filterRange,
+    );
     const [row] = await this.prisma.$queryRaw<
       Pick<SummaryRow, 'value'>[]
     >(Prisma.sql`
@@ -887,14 +1104,18 @@ export class ChartsService {
   }
 
   /**
-   * 获取周摘要对
-   * @param userId
-   * @param opts
-   * @returns
+   * Weekly or rolling-7-day summary pair for home stat cards.
    */
   async getWeeklySummaryPair(
     userId: string,
-    opts: { end: string; sportType?: string },
+    opts: {
+      end?: string;
+      weekDate?: string;
+      endDate?: string;
+      timezone?: string;
+      window?: 'week' | 'rolling7d';
+      sportType?: string;
+    },
   ): Promise<
     Record<
       | 'weekPressure'
@@ -906,11 +1127,103 @@ export class ChartsService {
       | 'weekHeartRate'
       | 'weekClimb'
       | 'weekCalories',
-      { current: number; previous: number }
+      { current: number | null; previous: number | null }
     >
   > {
-    const currentEnd = chartDate(opts.end).endOf('isoWeek');
-    const prevEnd = currentEnd.subtract(1, 'week').endOf('isoWeek');
+    if (
+      opts.window !== undefined &&
+      opts.window !== 'week' &&
+      opts.window !== 'rolling7d'
+    ) {
+      throw new BadRequestException('Invalid summary window');
+    }
+
+    type WindowSpec = {
+      activityStart: Date;
+      activityEnd: Date;
+      exclusiveEnd: boolean;
+      pmcStart: Date;
+      pmcEnd: Date;
+    };
+
+    const useCalendarWindow = Boolean(
+      opts.window === 'rolling7d' ||
+        opts.weekDate ||
+        opts.endDate ||
+        opts.timezone,
+    );
+
+    let currentWindow: WindowSpec;
+    let previousWindow: WindowSpec;
+
+    if (useCalendarWindow) {
+      const tz = opts.timezone ? requireChartTimezone(opts.timezone) : 'UTC';
+      const anchorKey = resolveCalendarAnchorDate(
+        opts.endDate ?? opts.weekDate,
+        opts.end,
+        tz,
+      );
+
+      if (opts.window === 'rolling7d') {
+        const curStartKey = addCalendarDays(anchorKey, -6);
+        const curEndKey = anchorKey;
+        const prevStartKey = addCalendarDays(anchorKey, -13);
+        const prevEndKey = addCalendarDays(anchorKey, -7);
+        currentWindow = {
+          activityStart: localDayStartUtc(curStartKey, tz),
+          activityEnd: localDayEndExclusiveUtc(curEndKey, tz),
+          exclusiveEnd: true,
+          pmcStart: dayjs.utc(curStartKey).startOf('day').toDate(),
+          pmcEnd: dayjs.utc(curEndKey).endOf('day').toDate(),
+        };
+        previousWindow = {
+          activityStart: localDayStartUtc(prevStartKey, tz),
+          activityEnd: localDayEndExclusiveUtc(prevEndKey, tz),
+          exclusiveEnd: true,
+          pmcStart: dayjs.utc(prevStartKey).startOf('day').toDate(),
+          pmcEnd: dayjs.utc(prevEndKey).endOf('day').toDate(),
+        };
+      } else {
+        const curMondayKey = dayjs
+          .utc(anchorKey)
+          .startOf('isoWeek')
+          .format('YYYY-MM-DD');
+        const curSundayKey = addCalendarDays(curMondayKey, 6);
+        const prevMondayKey = addCalendarDays(curMondayKey, -7);
+        const prevSundayKey = addCalendarDays(curMondayKey, -1);
+        currentWindow = {
+          activityStart: localDayStartUtc(curMondayKey, tz),
+          activityEnd: localDayEndExclusiveUtc(curSundayKey, tz),
+          exclusiveEnd: true,
+          pmcStart: dayjs.utc(curMondayKey).startOf('day').toDate(),
+          pmcEnd: dayjs.utc(curSundayKey).endOf('day').toDate(),
+        };
+        previousWindow = {
+          activityStart: localDayStartUtc(prevMondayKey, tz),
+          activityEnd: localDayEndExclusiveUtc(prevSundayKey, tz),
+          exclusiveEnd: true,
+          pmcStart: dayjs.utc(prevMondayKey).startOf('day').toDate(),
+          pmcEnd: dayjs.utc(prevSundayKey).endOf('day').toDate(),
+        };
+      }
+    } else {
+      const currentEnd = chartDate(opts.end ?? '').endOf('isoWeek');
+      const prevEnd = currentEnd.subtract(1, 'week').endOf('isoWeek');
+      currentWindow = {
+        activityStart: currentEnd.startOf('isoWeek').startOf('day').toDate(),
+        activityEnd: currentEnd.endOf('day').toDate(),
+        exclusiveEnd: false,
+        pmcStart: currentEnd.startOf('isoWeek').startOf('day').toDate(),
+        pmcEnd: currentEnd.endOf('day').toDate(),
+      };
+      previousWindow = {
+        activityStart: prevEnd.startOf('isoWeek').startOf('day').toDate(),
+        activityEnd: prevEnd.endOf('day').toDate(),
+        exclusiveEnd: false,
+        pmcStart: prevEnd.startOf('isoWeek').startOf('day').toDate(),
+        pmcEnd: prevEnd.endOf('day').toDate(),
+      };
+    }
 
     type WeeklyPairKey =
       | 'weekPressure'
@@ -922,27 +1235,34 @@ export class ChartsService {
       | 'weekHeartRate'
       | 'weekClimb'
       | 'weekCalories';
-    const result: Record<WeeklyPairKey, { current: number; previous: number }> =
-      {
-        weekPressure: { current: 0, previous: 0 },
-        weekCount: { current: 0, previous: 0 },
-        weekDuration: { current: 0, previous: 0 },
-        weekDistance: { current: 0, previous: 0 },
-        weekSpeed: { current: 0, previous: 0 },
-        weekPower: { current: 0, previous: 0 },
-        weekHeartRate: { current: 0, previous: 0 },
-        weekClimb: { current: 0, previous: 0 },
-        weekCalories: { current: 0, previous: 0 },
-      };
+    const result: Record<
+      WeeklyPairKey,
+      { current: number | null; previous: number | null }
+    > = {
+      weekPressure: { current: 0, previous: 0 },
+      weekCount: { current: 0, previous: 0 },
+      weekDuration: { current: 0, previous: 0 },
+      weekDistance: { current: 0, previous: 0 },
+      weekSpeed: { current: null, previous: null },
+      weekPower: { current: null, previous: null },
+      weekHeartRate: { current: null, previous: null },
+      weekClimb: { current: 0, previous: 0 },
+      weekCalories: { current: 0, previous: 0 },
+    };
 
     const mappedSport = this.mapSportType(opts?.sportType);
-    const summarizeWeek = async (weekEnd: dayjs.Dayjs) => {
+    const nullableAverage = (raw: number | null | undefined) => {
+      if (raw == null) return null;
+      const numeric = Number(raw);
+      return Number.isFinite(numeric) ? numeric : null;
+    };
+
+    const summarizeWindow = async (spec: WindowSpec) => {
       const where: Prisma.ActivityWhereInput = {
         ...readyActivityWhere({ userId }),
-        startTime: {
-          gte: weekEnd.startOf('isoWeek').startOf('day').toDate(),
-          lte: weekEnd.endOf('day').toDate(),
-        },
+        startTime: spec.exclusiveEnd
+          ? { gte: spec.activityStart, lt: spec.activityEnd }
+          : { gte: spec.activityStart, lte: spec.activityEnd },
       };
       if (mappedSport) where.sportType = mappedSport;
 
@@ -966,15 +1286,14 @@ export class ChartsService {
         weekCount: Number(aggregate._count?._all ?? 0),
         weekDuration: Number(aggregate._sum?.elapsedTime ?? 0),
         weekDistance: Number(aggregate._sum?.distance ?? 0),
-        weekSpeed: Number(aggregate._avg?.avgSpeed ?? 0),
-        weekPower: Number(aggregate._avg?.avgPower ?? 0),
-        weekHeartRate: Number(aggregate._avg?.avgHeartRate ?? 0),
+        weekSpeed: nullableAverage(aggregate._avg?.avgSpeed),
+        weekPower: nullableAverage(aggregate._avg?.avgPower),
+        weekHeartRate: nullableAverage(aggregate._avg?.avgHeartRate),
         weekClimb: Number(aggregate._sum?.ascent ?? 0),
         weekCalories: Number(aggregate._sum?.calories ?? 0),
       };
     };
 
-    // weekPressure 来自 PMC 的聚合字段（按运动类型选 running/cycling/swimming/daily）
     const pickPressureField = () => {
       if (mappedSport === $Enums.SportType.RUN) return 'runningValue' as const;
       if (mappedSport === $Enums.SportType.CYCLING)
@@ -985,11 +1304,11 @@ export class ChartsService {
     };
     const field = pickPressureField();
 
-    const sumWeekPressure = async (start: dayjs.Dayjs, end: dayjs.Dayjs) => {
+    const sumWindowPressure = async (spec: WindowSpec) => {
       const sums = await this.pmc.sumLoadBySport(
         userId,
-        start.startOf('day').toDate(),
-        end.endOf('day').toDate(),
+        spec.pmcStart,
+        spec.pmcEnd,
       );
       const raw = sums[field];
       const v = Number(raw ?? 0);
@@ -998,24 +1317,86 @@ export class ChartsService {
 
     const [current, previous, currentPressure, prevPressure] =
       await Promise.all([
-        summarizeWeek(currentEnd),
-        summarizeWeek(prevEnd),
-        sumWeekPressure(currentEnd.startOf('isoWeek'), currentEnd),
-        sumWeekPressure(prevEnd.startOf('isoWeek'), prevEnd),
+        summarizeWindow(currentWindow),
+        summarizeWindow(previousWindow),
+        sumWindowPressure(currentWindow),
+        sumWindowPressure(previousWindow),
       ]);
+
+    const averageKeys = new Set<keyof typeof current>([
+      'weekSpeed',
+      'weekPower',
+      'weekHeartRate',
+    ]);
 
     for (const key of Object.keys(current) as Array<keyof typeof current>) {
       const currentValue = current[key];
       const previousValue = previous[key];
-      result[key] = {
-        current: Number.isFinite(currentValue) ? currentValue : 0,
-        previous: Number.isFinite(previousValue) ? previousValue : 0,
-      };
+      if (averageKeys.has(key)) {
+        result[key] = {
+          current:
+            typeof currentValue === 'number' && Number.isFinite(currentValue)
+              ? currentValue
+              : null,
+          previous:
+            typeof previousValue === 'number' && Number.isFinite(previousValue)
+              ? previousValue
+              : null,
+        };
+      } else {
+        result[key] = {
+          current:
+            typeof currentValue === 'number' && Number.isFinite(currentValue)
+              ? currentValue
+              : 0,
+          previous:
+            typeof previousValue === 'number' && Number.isFinite(previousValue)
+              ? previousValue
+              : 0,
+        };
+      }
     }
 
     result.weekPressure = { current: currentPressure, previous: prevPressure };
 
     return result;
+  }
+
+  private fillMissingCalendarDays<T extends { time: string }>(
+    rows: T[],
+    range: { startDate: string; endDate: string },
+    missing: (time: string) => T,
+  ): T[] {
+    const existingDates = new Map(rows.map((row) => [row.time, row]));
+    const filledRows: T[] = [];
+    let current = dayjs.utc(range.startDate);
+    const endMs = dayjs.utc(range.endDate).valueOf();
+    while (current.valueOf() <= endMs) {
+      const time = current.format('YYYY-MM-DD');
+      filledRows.push(existingDates.get(time) ?? missing(time));
+      current = current.add(1, 'day');
+    }
+    return filledRows;
+  }
+
+  private fillMissingCalendarPeriods<T extends { time: string }>(
+    rows: T[],
+    range: { startDate: string; endDate: string },
+    granularity: SummaryPeriod,
+    missing: (time: string) => T,
+  ): T[] {
+    const existingDates = new Map(rows.map((row) => [row.time, row]));
+    const filledRows: T[] = [];
+    let current = dayjs
+      .utc(range.startDate)
+      .startOf(granularity === 'week' ? 'isoWeek' : granularity);
+    const endMs = dayjs.utc(range.endDate).valueOf();
+    while (current.valueOf() <= endMs) {
+      const time = current.format('YYYY-MM-DD');
+      filledRows.push(existingDates.get(time) ?? missing(time));
+      current = current.add(1, granularity);
+    }
+    return filledRows;
   }
 
   /**
@@ -1076,20 +1457,62 @@ export class ChartsService {
     return mappings[normalized] ?? $Enums.SportType.UNKNOWN;
   }
 
-  async getStrengthSummary(userId: string, days: 7 | 14 | 30 = 7) {
+  async getStrengthSummary(
+    userId: string,
+    days: 7 | 14 | 30 = 7,
+    opts?: { timezone?: string; endDate?: string },
+  ) {
+    const useLocalCalendar = Boolean(opts?.timezone || opts?.endDate);
+    const tz = opts?.timezone ? requireChartTimezone(opts.timezone) : 'UTC';
     const now = new Date();
-    const currentEnd = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999),
-    );
-    const currentStart = new Date(currentEnd.getTime() - (days - 1) * 86_400_000);
-    currentStart.setUTCHours(0, 0, 0, 0);
-    const previousStart = new Date(currentStart.getTime() - days * 86_400_000);
+
+    let currentStartKey: string;
+    let currentEndKey: string;
+    let queryStart: Date;
+    let queryEnd: Date;
+    let exclusiveEnd = false;
+
+    if (useLocalCalendar) {
+      currentEndKey = opts?.endDate
+        ? parseCalendarDate(opts.endDate)
+        : calendarDateInTimezone(now, tz);
+      currentStartKey = addCalendarDays(currentEndKey, -(days - 1));
+      const previousStartKey = addCalendarDays(currentStartKey, -days);
+      queryStart = localDayStartUtc(previousStartKey, tz);
+      queryEnd = localDayEndExclusiveUtc(currentEndKey, tz);
+      exclusiveEnd = true;
+    } else {
+      const currentEnd = new Date(
+        Date.UTC(
+          now.getUTCFullYear(),
+          now.getUTCMonth(),
+          now.getUTCDate(),
+          23,
+          59,
+          59,
+          999,
+        ),
+      );
+      const currentStart = new Date(
+        currentEnd.getTime() - (days - 1) * 86_400_000,
+      );
+      currentStart.setUTCHours(0, 0, 0, 0);
+      const previousStart = new Date(
+        currentStart.getTime() - days * 86_400_000,
+      );
+      currentStartKey = currentStart.toISOString().slice(0, 10);
+      currentEndKey = currentEnd.toISOString().slice(0, 10);
+      queryStart = previousStart;
+      queryEnd = currentEnd;
+    }
 
     const rows = await this.activityRead.findMany({
       where: readyActivityWhere({
         userId,
         mergedIntoActivityId: null,
-        startTime: { gte: previousStart, lte: currentEnd },
+        startTime: exclusiveEnd
+          ? { gte: queryStart, lt: queryEnd }
+          : { gte: queryStart, lte: queryEnd },
         OR: [
           { sportDefinitionCode: 'STRENGTH_TRAINING' },
           { strengthExercises: { some: {} } },
@@ -1141,17 +1564,18 @@ export class ChartsService {
     const previous = emptyBucket();
     const dailyMap = new Map<string, Bucket>();
     for (let i = 0; i < days; i += 1) {
-      const d = new Date(currentStart.getTime() + i * 86_400_000);
-      dailyMap.set(d.toISOString().slice(0, 10), emptyBucket());
+      dailyMap.set(addCalendarDays(currentStartKey, i), emptyBucket());
     }
 
     for (const row of rows) {
-      const ts = row.startTime?.getTime();
-      if (!ts) continue;
-      const inCurrent = ts >= currentStart.getTime();
+      if (!row.startTime) continue;
+      const rowDayKey = useLocalCalendar
+        ? calendarDateInTimezone(row.startTime, tz)
+        : row.startTime.toISOString().slice(0, 10);
+      const inCurrent =
+        rowDayKey >= currentStartKey && rowDayKey <= currentEndKey;
       const target = inCurrent ? current : previous;
-      const dayKey = inCurrent ? row.startTime!.toISOString().slice(0, 10) : null;
-      const dayBucket = dayKey ? dailyMap.get(dayKey) : undefined;
+      const dayBucket = inCurrent ? dailyMap.get(rowDayKey) : undefined;
 
       const duration = Math.round(
         Number(row.timerTime ?? row.elapsedTime ?? 0) || 0,
@@ -1224,8 +1648,8 @@ export class ChartsService {
     return {
       days,
       range: {
-        from: currentStart.toISOString().slice(0, 10),
-        to: currentEnd.toISOString().slice(0, 10),
+        from: currentStartKey,
+        to: currentEndKey,
       },
       current: roundBucket(current),
       previous: roundBucket(previous),

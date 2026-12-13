@@ -582,6 +582,7 @@ export function HomeWorkbenchSections({
   singleColumn = false,
   disableInlineEditing = false,
   metricDeepLink = null,
+  deepLinkTargetWidgetId = null,
   onDismissMetricDeepLink,
 }: {
   column: HomeWorkbenchColumn;
@@ -596,21 +597,23 @@ export function HomeWorkbenchSections({
   singleColumn?: boolean;
   disableInlineEditing?: boolean;
   metricDeepLink?: HomeMetricDeepLink | null;
+  deepLinkTargetWidgetId?: string | null;
   onDismissMetricDeepLink?: () => void;
 }) {
   const effectiveEditing = workbench.isEditing && !disableInlineEditing;
   const focusedDeepLinkRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (!metricDeepLink) return;
+    if (!metricDeepLink || !deepLinkTargetWidgetId) return;
     focusedDeepLinkRef.current?.scrollIntoView?.({
       behavior: "smooth",
       block: "center",
     });
-  }, [metricDeepLink]);
+  }, [deepLinkTargetWidgetId, metricDeepLink]);
   const locale = useLocale();
   const zh = locale.startsWith("zh");
   const tSections = useTranslations("V2HomePage.workbenchSections");
   const tWidgets = useTranslations("V2HomePage.workbenchWidgets");
+  const tError = useTranslations("ErrorBoundary");
   const resolveDisplayTitle = (section: HomeWorkbenchSection) =>
     resolveHomeSectionDisplayTitle(section, tSections);
   const [newTitle, setNewTitle] = useState("");
@@ -667,6 +670,13 @@ export function HomeWorkbenchSections({
               (!widget.sportType || widget.sportType === "all")
                 ? fallbackSportType
                 : widget.sportType;
+            // HOME-15: Preserve genuine zero values (e.g. TSB crossing 0, empty week counts/load/distance).
+            // Only drop 0 on positive-only sensor/physiological metrics where 0 means missing.
+            const ignoreZeros =
+              historyKey === "vo2Max" ||
+              historyKey === "weekSpeed" ||
+              historyKey === "weekPower" ||
+              historyKey === "weekHeartRate";
             return (
               <MetricHistoryChartByKey
                 metricKey={historyKey}
@@ -675,7 +685,7 @@ export function HomeWorkbenchSections({
                 allowedRangeDays={["7", "14", "30"]}
                 defaultRangeDays="7"
                 showComparison
-                ignoreZeroValues
+                ignoreZeroValues={ignoreZeros}
                 appearance="soft"
                 height="h-[220px]"
               />
@@ -720,8 +730,15 @@ export function HomeWorkbenchSections({
         );
       case "deep_analytics": {
         if (!widget.metricKey) return null;
-        const isDeepLinkMatch =
-          metricDeepLink?.widgetKey === widget.metricKey;
+        // HOME-10: Match deep link uniquely by resolved target widget ID (metric + sport).
+        const isDeepLinkMatch = Boolean(
+          metricDeepLink &&
+            (deepLinkTargetWidgetId
+              ? deepLinkTargetWidgetId === widget.id
+              : metricDeepLink.widgetKey === widget.metricKey &&
+                (!metricDeepLink.sport ||
+                  widget.sportType === metricDeepLink.sport)),
+        );
         const node = (
           <DeepAnalyticsWidget
             metricKey={widget.metricKey}
@@ -735,7 +752,7 @@ export function HomeWorkbenchSections({
           />
         );
         return isDeepLinkMatch ? (
-          <div ref={focusedDeepLinkRef} data-deep-link-section={metricDeepLink.section}>
+          <div ref={focusedDeepLinkRef} data-deep-link-section={metricDeepLink?.section}>
             {node}
           </div>
         ) : (
@@ -794,6 +811,7 @@ export function HomeWorkbenchSections({
       case "health_metric": {
         const key = widget.metricKey as HealthCardKey | undefined;
         if (!key) return null;
+        const isHealthError = healthQuery.isError && !healthQuery.data;
         if (column === "right") {
           return (
             <RightColumnStatWidget
@@ -802,6 +820,8 @@ export function HomeWorkbenchSections({
               healthCard={healthCardsByKey.get(key)}
               healthReferenceDate={healthQuery.data?.endDate}
               healthLoading={healthQuery.isLoading && !healthQuery.data}
+              healthError={isHealthError}
+              onRetryHealth={() => void healthQuery.refetch()}
             />
           );
         }
@@ -813,6 +833,24 @@ export function HomeWorkbenchSections({
               height="h-[220px]"
               appearance="soft"
             />
+          );
+        }
+        // HOME-17: Distinguish overview load failure from empty observations.
+        if (isHealthError) {
+          return (
+            <div
+              role="alert"
+              className="flex h-[220px] flex-col items-center justify-center gap-2 rounded-card bg-surface px-4 text-center text-sm text-muted-foreground"
+            >
+              <span>{tError("loadFailed")}</span>
+              <button
+                type="button"
+                onClick={() => void healthQuery.refetch()}
+                className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
+              >
+                {tError("retry")}
+              </button>
+            </div>
           );
         }
         const card = healthCardsByKey.get(key);
@@ -939,6 +977,9 @@ export function HomeWorkbenchSections({
           if (!open) setAddDialogSectionId(null);
         }}
         column={column}
+        currentSectionWidgets={
+          sections.find((s) => s.id === addDialogSectionId)?.widgets ?? []
+        }
         existingWidgets={[
           ...workbench.config.leftSections.flatMap((s) => s.widgets),
           ...workbench.config.rightSections.flatMap((s) => s.widgets),
@@ -946,6 +987,10 @@ export function HomeWorkbenchSections({
         onSelectWidget={(widget) => {
           if (!addDialogSectionId) return;
           workbench.addWidgetToSection(column, addDialogSectionId, widget);
+        }}
+        onRemoveWidget={(widgetId) => {
+          if (!addDialogSectionId) return;
+          workbench.removeWidget(column, addDialogSectionId, widgetId);
         }}
       />
     </div>

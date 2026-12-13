@@ -34,13 +34,18 @@ function toActivityMetricSummaryUrl(
 ): string {
   const search = new URLSearchParams();
   search.set("key", key);
-  if (params?.start && params?.end) {
+  if (params?.startDate && params?.endDate) {
+    search.set("startDate", params.startDate);
+    search.set("endDate", params.endDate);
+  } else if (params?.start && params?.end) {
     search.set("start", params.start);
     search.set("end", params.end);
   }
+  if (params?.timezone) search.set("timezone", params.timezone);
   if (params?.mode) search.set("mode", params.mode);
   if (params?.sportType) search.set("sportType", params.sportType);
   if (params?.agg) search.set("agg", params.agg);
+  if (params?.aggVersion) search.set("aggVersion", params.aggVersion);
   return `/charts/summary/metric?${search.toString()}`;
 }
 
@@ -52,12 +57,19 @@ function unwrapSummaryMetricResponse(payload: unknown): SummaryMetricResponse {
     return EMPTY_ACTIVITY_STATS_PREVIEW;
   }
   return {
+    ...(candidate.aggVersion ? { aggVersion: candidate.aggVersion } : {}),
+    ...(candidate.agg ? { agg: candidate.agg } : {}),
     rows: candidate.rows
       .filter(
-        (row): row is { time: string; value: number } =>
-          typeof row?.time === "string" && typeof row?.value === "number",
+        (row): row is { time: string; value: number | null; samples?: number } =>
+          typeof row?.time === "string" &&
+          (typeof row?.value === "number" || row?.value === null),
       )
-      .map((row) => ({ time: row.time, value: row.value })),
+      .map((row) => ({
+        time: row.time,
+        value: row.value,
+        ...(typeof row.samples === "number" ? { samples: row.samples } : {}),
+      })),
     metadata:
       candidate.metadata && typeof candidate.metadata === "object"
         ? candidate.metadata

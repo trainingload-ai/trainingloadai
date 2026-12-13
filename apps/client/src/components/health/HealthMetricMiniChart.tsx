@@ -24,6 +24,7 @@ import {
   getMetricComparisonColor,
 } from "@/lib/chart-data-utils";
 import {
+  alignIntradaySeriesByTimeOfDay,
   formatHealthDate as formatDate,
   formatHealthDuration as formatDuration,
   getHealthBaselineStatus,
@@ -298,26 +299,12 @@ function alignDailyPoints(
 }
 
 function alignIntradayPoints(intraday: HealthIntradayResponse): ComparisonPoint[] {
-  const length = Math.max(intraday.current.length, intraday.previous.length);
-  if (length === 0) return [];
-  return Array.from({ length }, (_, index) => {
-    const currentIndex =
-      length === 1
-        ? 0
-        : Math.round((index / (length - 1)) * (intraday.current.length - 1));
-    const previousIndex =
-      length === 1
-        ? 0
-        : Math.round((index / (length - 1)) * (intraday.previous.length - 1));
-    const current = intraday.current[currentIndex];
-    const previous = intraday.previous[previousIndex];
-    return {
-      date: intraday.currentDate,
-      time: current?.time ?? previous?.time ?? intraday.currentDate,
-      value: current?.value,
-      comparisonValue: previous?.value,
-    };
-  });
+  return alignIntradaySeriesByTimeOfDay(intraday).map((point) => ({
+    date: point.date,
+    time: point.time,
+    value: point.value,
+    comparisonValue: point.comparisonValue,
+  }));
 }
 
 function averagePointValue(values: Array<number | undefined>) {

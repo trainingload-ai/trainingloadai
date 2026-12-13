@@ -22,7 +22,7 @@ import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import type { HomeWidgetItem } from "@shared/home-workbench";
 import {
-  useDashboardWeeklySummaryPair,
+  useDashboardRolling7dSummaryPair,
   useStrengthSummary,
   type StrengthSummaryBucket,
   type WeeklySummaryKey,
@@ -240,6 +240,8 @@ export function RightColumnStatWidget({
   healthCard,
   healthReferenceDate,
   healthLoading = false,
+  healthError = false,
+  onRetryHealth,
   fallbackSportType = "RUN",
 }: {
   widget: HomeWidgetItem;
@@ -247,11 +249,14 @@ export function RightColumnStatWidget({
   healthCard?: HealthOverviewCard;
   healthReferenceDate?: string;
   healthLoading?: boolean;
+  healthError?: boolean;
+  onRetryHealth?: () => void;
   fallbackSportType?: "RUN" | "CYCLING" | "SWIM";
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
   const tUnits = useTranslations("V2HomePage.workbenchUnits");
+  const tError = useTranslations("ErrorBoundary");
   const { systemUnit } = useStore();
   const { scheme } = useChartPalette();
   const healthCopy = useHealthOverviewCopy();
@@ -268,7 +273,9 @@ export function RightColumnStatWidget({
       ? fallbackSportType
       : (widget.sportType ?? "all");
 
-  const weeklyPairQuery = useDashboardWeeklySummaryPair(
+  // HOME-26 A: Right-column activity cards (C52-C61) use rolling 7 days vs prior 7 days
+  // so their values match the rolling 7-day detail chart opened on click.
+  const rolling7dQuery = useDashboardRolling7dSummaryPair(
     effectiveActivitySport,
     isActivity,
   );
@@ -277,11 +284,58 @@ export function RightColumnStatWidget({
 
   const isInitialLoading =
     (isHealth && healthLoading && !healthCard) ||
-    (isActivity && weeklyPairQuery.isPending && !weeklyPairQuery.data) ||
+    (isActivity && rolling7dQuery.isPending && !rolling7dQuery.data) ||
     (isStrength && strengthQuery.isPending && !strengthQuery.data);
 
   if (isInitialLoading) {
     return <MetricMiniCardSkeleton />;
+  }
+
+  // HOME-27 / HOME-17: Surface explicit retry instead of fabricating 0 or "-" on first-load error.
+  const isInitialError =
+    (isActivity && rolling7dQuery.isError && !rolling7dQuery.data) ||
+    (isStrength && strengthQuery.isError && !strengthQuery.data) ||
+    (isHealth && healthError && !healthCard);
+
+  if (isInitialError) {
+    const handleRetry = () => {
+      if (isActivity) void rolling7dQuery.refetch();
+      else if (isStrength) {
+        void strengthQuery.refetch();
+        void strength30Query.refetch();
+      } else if (isHealth) {
+        onRetryHealth?.();
+      }
+    };
+    return (
+      <div
+        role="alert"
+        className="flex h-full w-full flex-col justify-between gap-2 rounded-card bg-card p-4 text-left shadow-card"
+      >
+        <div className="flex w-full items-center justify-between gap-2">
+          <span className="truncate text-body font-medium text-foreground">
+            {title}
+          </span>
+          <HugeIcon
+            icon={getWidgetIcon(widget.metricKey)}
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-caption text-muted-foreground">
+            {tError("loadFailed")}
+          </span>
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="shrink-0 rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
+          >
+            {tError("retry")}
+          </button>
+        </div>
+      </div>
+    );
   }
 
   const widgetIcon = getWidgetIcon(widget.metricKey);
@@ -333,11 +387,15 @@ export function RightColumnStatWidget({
     }
   } else if (isActivity && widget.metricKey) {
     const weeklyKey = ACTIVITY_TO_WEEKLY_KEY[widget.metricKey];
+    const isAverageActivityMetric =
+      widget.metricKey === "speed" ||
+      widget.metricKey === "power" ||
+      widget.metricKey === "heartRate";
     const raw = weeklyKey
-      ? weeklyPairQuery.data?.[weeklyKey]?.current
+      ? rolling7dQuery.data?.[weeklyKey]?.current
       : undefined;
     const prev = weeklyKey
-      ? weeklyPairQuery.data?.[weeklyKey]?.previous
+      ? rolling7dQuery.data?.[weeklyKey]?.previous
       : undefined;
     if (typeof raw === "number" && Number.isFinite(raw)) {
       const formatted = formatRightColumnActivityMetric({
@@ -355,6 +413,11 @@ export function RightColumnStatWidget({
       );
       percent =
         maxVal > 0 ? clamp(Math.round((raw / maxVal) * 100), 0, 100) : 0;
+    } else if (isAverageActivityMetric) {
+      // HOME-05: Missing sensor readings render as "-" rather than 0 W / 0 bpm.
+      displayValue = "-";
+      displayUnit = "";
+      percent = 0;
     } else {
       displayValue = "0";
       const zeroFormatted = formatRightColumnActivityMetric({

@@ -693,6 +693,19 @@ export function MobileDashboardEditorSheet({
           if (!nextOpen) setPickerTarget(null);
         }}
         column={pickerTarget?.column ?? activeColumn}
+        currentSectionWidgets={
+          pickerTarget
+            ? ((pickerTarget.column === "left"
+                ? workbench.config.leftSections
+                : workbench.config.rightSections
+              ).find((section) => section.id === pickerTarget.sectionId)?.widgets ??
+              [])
+            : []
+        }
+        existingWidgets={[
+          ...workbench.config.leftSections.flatMap((s) => s.widgets),
+          ...workbench.config.rightSections.flatMap((s) => s.widgets),
+        ]}
         onSelectWidget={(widget) => {
           if (!pickerTarget) return;
           workbench.addWidgetToSection(
@@ -700,7 +713,14 @@ export function MobileDashboardEditorSheet({
             pickerTarget.sectionId,
             widget,
           );
-          setPickerTarget(null);
+        }}
+        onRemoveWidget={(widgetId) => {
+          if (!pickerTarget) return;
+          workbench.removeWidget(
+            pickerTarget.column,
+            pickerTarget.sectionId,
+            widgetId,
+          );
         }}
       />
     </>

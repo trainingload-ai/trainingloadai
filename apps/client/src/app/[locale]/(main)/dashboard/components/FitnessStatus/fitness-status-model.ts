@@ -61,13 +61,16 @@ type TranslateFn = (
 type WeeklySummaryPair = Partial<
   Record<
     WeeklySummaryKey,
-    { current: number | undefined; previous: number | undefined }
+    {
+      current: number | null | undefined;
+      previous: number | null | undefined;
+    }
   >
 >;
 
 type WeeklyMetricFormatter = (
   key: WeeklySummaryKey,
-  value: number | undefined,
+  value: number | null | undefined,
 ) => string;
 
 type WeeklyUnitGetter = (key: WeeklySummaryKey) => string;

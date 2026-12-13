@@ -1,7 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   getAiTodaySuggestion,
   readAuthorizedWeatherLocation,
@@ -12,6 +16,7 @@ import {
   type AiDataConsentStatus,
 } from "@/api/ai-data-consent";
 import type { V2HomeTodayAdvice } from "@/api/v2-home";
+import { queryKeys } from "@/lib/query-keys";
 import { createTodaySuggestionRefetchInterval } from "@/lib/today-suggestion-refresh";
 
 export type HomeTodayAdviceStatus =
@@ -46,14 +51,21 @@ export function useHomeTodayAdvice({
   serverTodayAdvice?: V2HomeTodayAdvice | AiTodaySuggestionResponse | null;
   serverConsent?: AiDataConsentStatus | null;
 }) {
+  const queryClient = useQueryClient();
+  const cachedConsent = queryClient.getQueryData<AiDataConsentStatus>(
+    queryKeys.ai.dataConsent(),
+  );
   const aiConsent = useAiDataConsent({
     enabled: !publicDemoActive,
-    initialData: serverConsent ?? undefined,
+    initialData:
+      cachedConsent !== undefined ? undefined : (serverConsent ?? undefined),
     staleTime: 5 * 60_000,
   });
   const effectiveConsent = publicDemoActive
     ? null
-    : (aiConsent.data ?? serverConsent ?? null);
+    : aiConsent.data !== undefined
+      ? aiConsent.data
+      : (serverConsent ?? null);
   const hasAiDataConsent = effectiveConsent?.granted === true;
   const isConsentDeclined =
     !publicDemoActive &&

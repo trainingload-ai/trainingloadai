@@ -198,4 +198,146 @@ describe('Activity summary UTC boundaries / PostgreSQL', () => {
       });
     },
   );
+
+  it('AC01: buckets Asia/Shanghai Jan 1 06:30 and America/Los_Angeles month-end activities into YYYY-MM-DD local calendar days', async () => {
+    const db = await fixture.inZone('UTC');
+    await db.activity.createMany({
+      data: [
+        // 2026-01-01 06:30 Asia/Shanghai = 2025-12-31T22:30:00.000Z
+        {
+          userId,
+          hashId: 'ac01-shanghai-jan1',
+          startTime: new Date('2025-12-31T22:30:00.000Z'),
+          distance: 5000,
+          processingStatus: 'READY' as const,
+        },
+        // 2026-01-31 20:00 America/Los_Angeles = 2026-02-01T04:00:00.000Z
+        {
+          userId,
+          hashId: 'ac01-la-jan31',
+          startTime: new Date('2026-02-01T04:00:00.000Z'),
+          distance: 8000,
+          processingStatus: 'READY' as const,
+        },
+      ],
+    });
+    const controller = new ChartsController(chartsFor(db));
+
+    const shanghai = await controller.getActivityMetricSummary(
+      userId,
+      'distance',
+      undefined,
+      undefined,
+      'all',
+      undefined,
+      '2',
+      'Asia/Shanghai',
+      '2026-01-01',
+      '2026-01-02',
+    );
+    expect(shanghai.rows).toEqual([
+      { time: '2026-01-01', value: 5000, samples: 1 },
+      { time: '2026-01-02', value: null, samples: 0 },
+    ]);
+
+    const laJan = await controller.getActivityMetricSummary(
+      userId,
+      'distance',
+      undefined,
+      undefined,
+      'all',
+      undefined,
+      '2',
+      'America/Los_Angeles',
+      '2026-01-30',
+      '2026-01-31',
+    );
+    expect(laJan.rows).toEqual([
+      { time: '2026-01-30', value: null, samples: 0 },
+      { time: '2026-01-31', value: 8000, samples: 1 },
+    ]);
+
+    const laFeb = await controller.getActivityMetricSummary(
+      userId,
+      'distance',
+      undefined,
+      undefined,
+      'all',
+      undefined,
+      '2',
+      'America/Los_Angeles',
+      '2026-02-01',
+      '2026-02-01',
+    );
+    expect(laFeb.rows).toEqual([
+      { time: '2026-02-01', value: null, samples: 0 },
+    ]);
+  });
+
+  it('AC02: aggVersion=2 computes exact weighted average & sample count for heartRate (110/130/180/null -> samples=3, avg=140, no sum)', async () => {
+    const db = await fixture.inZone('UTC');
+    await db.activity.createMany({
+      data: [
+        { day: '2026-05-01T08:00:00Z', avgHeartRate: 110 },
+        { day: '2026-05-01T14:00:00Z', avgHeartRate: 130 },
+        { day: '2026-05-01T18:00:00Z', avgHeartRate: null },
+        { day: '2026-05-02T09:00:00Z', avgHeartRate: 180 },
+      ].map(({ day, avgHeartRate }, i) => ({
+        userId,
+        hashId: `ac02-hr-${i}`,
+        startTime: new Date(day),
+        avgHeartRate,
+        processingStatus: 'READY' as const,
+      })),
+    });
+    const controller = new ChartsController(chartsFor(db));
+    const hr = await controller.getActivityMetricSummary(
+      userId,
+      'heartRate',
+      undefined,
+      undefined,
+      'all',
+      undefined,
+      '2',
+      'UTC',
+      '2026-05-01',
+      '2026-05-02',
+    );
+    expect(hr).toEqual({
+      aggVersion: 2,
+      agg: 'avg',
+      rows: [
+        { time: '2026-05-01', value: 120, samples: 2 },
+        { time: '2026-05-02', value: 180, samples: 1 },
+      ],
+      metadata: { avg: '140.00', min: '110.00', max: '180.00', samples: 3 },
+    });
+    expect('sum' in hr.metadata).toBe(false);
+  });
+
+  it('HOME-03: getChartRowsByMode with timezone + endDate buckets Asia/Shanghai 06:00 activity into current 7d window', async () => {
+    const db = await fixture.inZone('UTC');
+    await db.activity.createMany({
+      data: [
+        {
+          userId,
+          hashId: 'home03-shanghai-dec3',
+          // 2026-12-03 06:00 Asia/Shanghai = 2026-12-02T22:00:00.000Z
+          startTime: new Date('2026-12-02T22:00:00.000Z'),
+          distance: 10000,
+          processingStatus: 'READY' as const,
+        },
+      ],
+    });
+    const charts = chartsFor(db);
+    const rows = await charts.getChartRowsByMode(userId, 'count', {
+      mode: 'day',
+      endDate: '2026-12-09',
+      timezone: 'Asia/Shanghai',
+      days: 7,
+    });
+    expect(rows).toHaveLength(7);
+    expect(rows[0]).toEqual({ time: '2026-12-03', value: 1 });
+    expect(rows[rows.length - 1]).toEqual({ time: '2026-12-09', value: 0 });
+  });
 });

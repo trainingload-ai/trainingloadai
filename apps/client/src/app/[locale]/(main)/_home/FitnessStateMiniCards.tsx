@@ -172,7 +172,7 @@ export default function FitnessStateMiniCards({
   );
 
   const formatWeeklyValue = React.useCallback(
-    (key: WeeklySummaryKey, v: number | undefined) => {
+    (key: WeeklySummaryKey, v: number | null | undefined) => {
       if (v == null || !Number.isFinite(v)) return EMPTY_METRIC_VALUE;
       if (key === "weekPressure") return String(Math.round(v));
       if (key === "weekDistance" && selectedSportType === "SWIM") {

@@ -231,6 +231,7 @@ export function SportZonesWidget({
   const locale = useLocale();
   const zh = locale.startsWith("zh");
   const tWidgets = useTranslations("V2HomePage.workbenchWidgets");
+  const tError = useTranslations("ErrorBoundary");
   const { systemUnit } = useStore();
   const [days, setDays] = useState<7 | 14 | 30>(7);
 
@@ -265,35 +266,56 @@ export function SportZonesWidget({
     meta.zoneType === "HEART_RATE" ? timeRanges : null,
     meta.sport === "all" ? "all" : toApiSport(meta.sport),
   );
+  const activeDist =
+    meta.zoneType === "PACE"
+      ? paceDist
+      : meta.zoneType === "POWER"
+        ? powerDist
+        : hrDist;
+  const distZones = activeDist.data?.[0]?.zones;
+  // HOME-08: Only fall back to configured zone ranges on a confirmed empty success,
+  // never when the distribution query failed or is still pending.
+  const distIsSuccess: boolean | undefined = activeDist.isSuccess;
+  const activeDistSucceeded =
+    distIsSuccess === true ||
+    (distIsSuccess === undefined &&
+      !activeDist.isLoading &&
+      !activeDist.isError &&
+      activeDist.data !== undefined);
+  const needsFallback = activeDistSucceeded && !distZones?.length;
   const resolvedHrQuery = useHeartRateZones(
     undefined,
     meta.sport === "all" ? "UNKNOWN" : toApiSport(meta.sport),
-    meta.zoneType === "HEART_RATE",
+    needsFallback && meta.zoneType === "HEART_RATE",
   );
   const { data: allZones } = useUserZones();
   const { fitnessData } = useDashboardPMC();
 
   const isLoading =
-    (meta.zoneType === "PACE" && paceDist.isLoading) ||
-    (meta.zoneType === "POWER" && powerDist.isLoading) ||
-    (meta.zoneType === "HEART_RATE" &&
-      (hrDist.isLoading ||
-        (!hrDist.data?.[0]?.zones?.length && resolvedHrQuery.isLoading)));
+    activeDist.isLoading ||
+    (needsFallback && meta.zoneType === "HEART_RATE" && resolvedHrQuery.isLoading);
+  const isFetching =
+    activeDist.isFetching ||
+    (needsFallback && meta.zoneType === "HEART_RATE" && resolvedHrQuery.isFetching);
+  const isDistError = activeDist.isError && !distZones?.length;
+
+  const zoneColorFor = (zone: { color?: string; order?: number }, idx: number) => {
+    if (zone.color) return zone.color;
+    const orderIdx =
+      typeof zone.order === "number" && Number.isFinite(zone.order) && zone.order > 0
+        ? Math.floor(zone.order) - 1
+        : idx;
+    return DEFAULT_ZONE_COLORS[orderIdx % DEFAULT_ZONE_COLORS.length];
+  };
 
   const rows: ZoneBarRow[] = useMemo(() => {
-    const distZones =
-      meta.zoneType === "PACE"
-        ? paceDist.data?.[0]?.zones
-        : meta.zoneType === "POWER"
-          ? powerDist.data?.[0]?.zones
-          : hrDist.data?.[0]?.zones;
-
     if (Array.isArray(distZones) && distZones.length > 0) {
       const totalSec = distZones.reduce(
         (sum, z) => sum + (Number(z.duration) || 0),
         0,
       );
-      return distZones.slice(0, 6).map((z, idx) => {
+      // HOME-07: Preserve all valid zones (e.g. 7-zone power) so total time & % conserve 100%.
+      return distZones.map((z, idx) => {
         const dur = Number(z.duration) || 0;
         const pct =
           typeof z.percent === "number"
@@ -305,8 +327,9 @@ export function SportZonesWidget({
           "boundUnit" in z
             ? (z.boundUnit as ZoneRangeBoundUnit | undefined)
             : undefined;
+        const order = "order" in z ? (z.order as number | undefined) : undefined;
         return {
-          name: z.name || `Z${idx + 1}`,
+          name: z.name || `Z${order ?? idx + 1}`,
           range: formatZoneRange(
             meta.zoneType,
             meta.sport,
@@ -315,31 +338,39 @@ export function SportZonesWidget({
             systemUnit,
             boundUnit,
           ),
-          color: z.color || DEFAULT_ZONE_COLORS[idx % DEFAULT_ZONE_COLORS.length],
+          color: zoneColorFor({ color: z.color, order }, idx),
           durationSec: dur,
           percent: Math.min(100, Math.max(0, pct)),
         };
       });
     }
 
+    if (!needsFallback) return [];
+
     if (
       meta.zoneType === "HEART_RATE" &&
       Array.isArray(resolvedHrQuery.data?.zones) &&
       resolvedHrQuery.data.zones.length > 0
     ) {
-      return resolvedHrQuery.data.zones.slice(0, 6).map((z, idx) => ({
-        name: z.name || `Z${idx + 1}`,
-        range: formatZoneRange(
-          "HEART_RATE",
-          meta.sport,
-          z.min,
-          z.max,
-          systemUnit,
-        ),
-        color: z.color || DEFAULT_ZONE_COLORS[idx % DEFAULT_ZONE_COLORS.length],
-        durationSec: 0,
-        percent: 0,
-      }));
+      return resolvedHrQuery.data.zones.map((z, idx) => {
+        const zoneOrder =
+          typeof (z as { order?: number }).order === "number"
+            ? (z as { order?: number }).order
+            : undefined;
+        return {
+          name: z.name || `Z${zoneOrder ?? idx + 1}`,
+          range: formatZoneRange(
+            "HEART_RATE",
+            meta.sport,
+            z.min,
+            z.max,
+            systemUnit,
+          ),
+          color: zoneColorFor(z, idx),
+          durationSec: 0,
+          percent: 0,
+        };
+      });
     }
 
     const fallbackSport =
@@ -360,20 +391,26 @@ export function SportZonesWidget({
         matched.benchmark && matched.benchmark !== "CUSTOM"
           ? "PERCENT"
           : undefined;
-      return matched.zones.slice(0, 6).map((z, idx) => ({
-        name: z.name || `Z${idx + 1}`,
-        range: formatZoneRange(
-          meta.zoneType,
-          fallbackSport,
-          z.min,
-          z.max,
-          systemUnit,
-          matchedBoundUnit,
-        ),
-        color: z.color || DEFAULT_ZONE_COLORS[idx % DEFAULT_ZONE_COLORS.length],
-        durationSec: 0,
-        percent: 0,
-      }));
+      return matched.zones.map((z, idx) => {
+        const zoneOrder =
+          typeof (z as { order?: number }).order === "number"
+            ? (z as { order?: number }).order
+            : undefined;
+        return {
+          name: z.name || `Z${zoneOrder ?? idx + 1}`,
+          range: formatZoneRange(
+            meta.zoneType,
+            fallbackSport,
+            z.min,
+            z.max,
+            systemUnit,
+            matchedBoundUnit,
+          ),
+          color: zoneColorFor(z, idx),
+          durationSec: 0,
+          percent: 0,
+        };
+      });
     }
 
     if (
@@ -382,8 +419,8 @@ export function SportZonesWidget({
       Array.isArray(fitnessData?.paceZones) &&
       fitnessData.paceZones.length > 0
     ) {
-      return fitnessData.paceZones.slice(0, 6).map((z, idx) => ({
-        name: z.name || `Z${idx + 1}`,
+      return fitnessData.paceZones.map((z, idx) => ({
+        name: z.name || `Z${z.order ?? idx + 1}`,
         range: formatZoneRange(
           "PACE",
           "RUN",
@@ -391,7 +428,7 @@ export function SportZonesWidget({
           z.slowestPaceSecPerKm ?? 0,
           systemUnit,
         ),
-        color: DEFAULT_ZONE_COLORS[idx % DEFAULT_ZONE_COLORS.length],
+        color: zoneColorFor({ order: z.order }, idx),
         durationSec: 0,
         percent: 0,
       }));
@@ -400,23 +437,28 @@ export function SportZonesWidget({
     return [];
   }, [
     allZones,
+    distZones,
     fitnessData?.paceZones,
-    hrDist.data,
     meta.sport,
     meta.zoneType,
-    paceDist.data,
-    powerDist.data,
+    needsFallback,
     resolvedHrQuery.data?.zones,
     systemUnit,
   ]);
 
-  const retainedRows = useRetainedData(rows, isLoading && rows.length === 0);
-  const displayRows = isLoading && retainedRows.length > 0 ? retainedRows : rows;
+  const retainedRows = useRetainedData(
+    rows,
+    (isLoading || isFetching) && rows.length === 0 && !isDistError,
+  );
+  const displayRows =
+    !isDistError && (isLoading || isFetching) && retainedRows.length > 0
+      ? retainedRows
+      : rows;
   const isInitialLoading = isLoading && displayRows.length === 0;
-  const isRefetching = isLoading && displayRows.length > 0;
+  const isRefetching = isFetching && displayRows.length > 0;
 
   return (
-    <div className="flex h-[288px] flex-col overflow-hidden rounded-card bg-card shadow-card">
+    <div className="flex min-h-[288px] flex-col overflow-hidden rounded-card bg-card shadow-card">
       {/* Card Header */}
       <div className="flex shrink-0 items-center justify-between gap-2 p-2">
         <span className="min-w-0 truncate text-xs font-semibold text-foreground sm:text-sm">
@@ -445,19 +487,35 @@ export function SportZonesWidget({
       <SmoothChartFrame
         isInitialLoading={isInitialLoading}
         isRefetching={isRefetching}
-        isEmpty={!isLoading && displayRows.length === 0}
+        isEmpty={isDistError || (!isLoading && displayRows.length === 0)}
         className="flex-1"
         skeleton={<ChartSkeleton variant="zones" rowCount={5} />}
         empty={
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-caption text-muted-foreground">
-            <span>{zh ? "暂未配置该运动区间" : "No zones configured"}</span>
-            <Link
-              href="/settings"
-              className="text-foreground underline-offset-4 hover:underline"
+          isDistError ? (
+            <div
+              role="alert"
+              className="flex h-full flex-col items-center justify-center gap-2 text-center text-caption text-muted-foreground"
             >
-              {zh ? "前往设置配置区间 →" : "Configure in settings →"}
-            </Link>
-          </div>
+              <span>{tError("loadFailed")}</span>
+              <button
+                type="button"
+                onClick={() => void activeDist.refetch()}
+                className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
+              >
+                {tError("retry")}
+              </button>
+            </div>
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-caption text-muted-foreground">
+              <span>{zh ? "暂未配置该运动区间" : "No zones configured"}</span>
+              <Link
+                href="/settings"
+                className="text-foreground underline-offset-4 hover:underline"
+              >
+                {zh ? "前往设置配置区间 →" : "Configure in settings →"}
+              </Link>
+            </div>
+          )
         }
       >
         <PureZoneDistributionList

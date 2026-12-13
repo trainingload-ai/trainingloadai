@@ -1,10 +1,13 @@
 import React from "react";
-import { render } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StrengthSummaryWidget } from "./StrengthSummaryWidget";
+
+const mockUseStrengthSummary = vi.fn();
 
 vi.mock("next-intl", () => ({
   useLocale: () => "zh",
+  useTranslations: () => (key: string) => key,
 }));
 
 vi.mock("next-themes", () => ({
@@ -12,8 +15,14 @@ vi.mock("next-themes", () => ({
 }));
 
 vi.mock("@/api/charts", () => ({
-  useStrengthSummary: () => ({
+  useStrengthSummary: (...args: unknown[]) => mockUseStrengthSummary(...args),
+}));
+
+beforeEach(() => {
+  mockUseStrengthSummary.mockReturnValue({
     isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
     data: {
       current: {
         sessions: 3,
@@ -49,8 +58,8 @@ vi.mock("@/api/charts", () => ({
         },
       ],
     },
-  }),
-}));
+  });
+});
 
 describe("StrengthSummaryWidget", () => {
   it("renders stacked totalSets SVG series for warmup, working, and failure sets", () => {
@@ -83,5 +92,19 @@ describe("StrengthSummaryWidget", () => {
     expect(root?.className).not.toContain("rounded-card");
     expect(container.textContent).not.toContain("力量总容量");
     expect(container.querySelector(".rounded-surface.bg-surface")).not.toBeNull();
+  });
+
+  it("HOME-27: renders error state with retry instead of empty/zero state when initial strength fetch fails", () => {
+    const refetch = vi.fn();
+    mockUseStrengthSummary.mockReturnValue({
+      isLoading: false,
+      isError: true,
+      data: undefined,
+      refetch,
+    });
+    render(<StrengthSummaryWidget metricKey="totalVolumeKg" />);
+    expect(screen.queryByText(/暂无力量训练/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /retry|重试/i }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

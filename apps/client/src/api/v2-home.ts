@@ -2,7 +2,7 @@ import { naturalWeekStart } from "@/lib/rolling-plan";
 import { addCalendarDays, isCalendarDate } from "@shared/plan-calendar";
 
 import type { FitnessStatusData, PMCExtremes } from "@/api/usePMC";
-import type { UserProfile } from "@/api/settings";
+import type { UserProfile, UserSettings } from "@/api/settings";
 import type { AiTodaySuggestionResponse } from "@/api/ai-today-suggestion";
 import type { AiDataConsentStatus } from "@/api/ai-data-consent";
 import type {
@@ -112,10 +112,23 @@ export type V2HomeTodayAdvice = {
 
 export type HomeMetricSport = "RUN" | "CYCLING" | "SWIM";
 
+export type V2HomeActivePlanStatus = "ok" | "empty" | "error";
+
+export type V2HomeSectionErrors = {
+  activePlan?: boolean;
+  scheduledWorkouts?: boolean;
+  fitnessStatus?: boolean;
+  pmcExtremes?: boolean;
+  profile?: boolean;
+  userSettings?: boolean;
+};
+
 export type V2HomeResponse = {
   todayDate?: string;
   todayWorkouts?: V2HomePlanWorkout[];
   activePlan: V2HomeActivePlan | null;
+  activePlanStatus?: V2HomeActivePlanStatus;
+  sectionErrors?: V2HomeSectionErrors;
   recentActivity: V2HomeRecentActivity | null;
   fitnessStatus: FitnessStatusData | null;
   pmcExtremes: PMCExtremes | null;
@@ -142,6 +155,8 @@ export type V2HomeResponse = {
   aiTodaySuggestion: V2HomeTodayAdvice | AiTodaySuggestionResponse | null;
   aiDataConsent?: AiDataConsentStatus | null;
   workbenchLayout?: string | null;
+  userSettings?: UserSettings | null;
+  sportProfiles?: Partial<Record<HomeMetricSport, UserProfile | null>>;
 };
 
 /** Next Route：`app/api/v2/home/route.ts` */

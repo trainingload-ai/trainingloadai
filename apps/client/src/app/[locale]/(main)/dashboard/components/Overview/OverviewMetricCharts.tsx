@@ -3,7 +3,7 @@
 import React, { useMemo } from "react";
 import dayjs from "dayjs";
 import { useLocale, useTranslations } from "next-intl";
-import { useChartSummaryRows } from "@/api/charts";
+import { getLocalIanaTimezone, useChartSummaryRows } from "@/api/charts";
 import { useStore } from "@/lib/store";
 import ChartContainer from "@/components/ChartContainer";
 import { useChartPalette } from "@/hooks/useChartPalette";
@@ -72,6 +72,7 @@ export function SummaryMetricChart({
   const locale = useLocale();
   const zh = locale.startsWith("zh");
   const t = useTranslations("dashboard");
+  const tError = useTranslations("ErrorBoundary");
   const { dashboardFilters, systemUnit } = useStore();
   const rawSelectedSportType = (sportTypeOverride ??
     dashboardFilters.selectedSportType) as typeof dashboardFilters.selectedSportType;
@@ -88,33 +89,52 @@ export function SummaryMetricChart({
   const [rangeDays, setRangeDays] = React.useState<RangeDays>(defaultRangeDays);
   const rangeDaysNumber = Number(rangeDays);
 
-  const currentEnd = dayjs().endOf("day").toISOString();
-
-  const previousEnd = React.useMemo(
-    () => dayjs(currentEnd).subtract(rangeDaysNumber, "day").toISOString(),
-    [currentEnd, rangeDaysNumber],
+  const timezone = React.useMemo(() => getLocalIanaTimezone(), []);
+  const currentEndDate = dayjs().format("YYYY-MM-DD");
+  const previousEndDate = React.useMemo(
+    () =>
+      dayjs(currentEndDate)
+        .subtract(rangeDaysNumber, "day")
+        .format("YYYY-MM-DD"),
+    [currentEndDate, rangeDaysNumber],
   );
 
-  const { data: currentData, isLoading: currentLoading } = useChartSummaryRows(
-    metricKey,
-    {
-      mode: "day",
-      end: currentEnd,
-      days: rangeDaysNumber,
-      sportType: selectedSportType,
-    },
-  );
+  const {
+    data: currentData,
+    isLoading: currentLoading,
+    isError: currentError,
+    refetch: refetchCurrent,
+  } = useChartSummaryRows(metricKey, {
+    mode: "day",
+    endDate: currentEndDate,
+    timezone,
+    days: rangeDaysNumber,
+    sportType: selectedSportType,
+  });
 
-  const { data: previousData, isLoading: previousLoading } =
-    useChartSummaryRows(metricKey, {
-      mode: "day",
-      end: previousEnd,
-      days: rangeDaysNumber,
-      sportType: selectedSportType,
-    });
+  const {
+    data: previousData,
+    isLoading: previousLoading,
+    isError: previousError,
+    refetch: refetchPrevious,
+  } = useChartSummaryRows(metricKey, {
+    mode: "day",
+    endDate: previousEndDate,
+    timezone,
+    days: rangeDaysNumber,
+    sportType: selectedSportType,
+  });
 
   const { getMetricColor, getMetricComparisonColor } = useChartPalette();
   const isLoading = currentLoading || previousLoading;
+  const hasAnyError = currentError || previousError;
+  const isInitialError =
+    !isLoading &&
+    ((currentError && !currentData) ||
+      (previousError && !previousData && !currentData));
+  const retryAll = React.useCallback(() => {
+    void Promise.allSettled([refetchCurrent(), refetchPrevious()]);
+  }, [refetchCurrent, refetchPrevious]);
   const rangeControl = (
     <MetricHistoryRangeTabs
       allowedRangeDays={["7", "14", "30"]}
@@ -127,19 +147,17 @@ export function SummaryMetricChart({
 
   const mergedData = useMemo(() => {
     if (!currentData && !previousData) return [];
+    const toDayKey = (time: string) => {
+      const match = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(time);
+      return match ? match[1] : dayjs(time).format("YYYY-MM-DD");
+    };
     const currentByDay = new Map(
-      currentData?.map((row) => [
-        dayjs(row.time).format("YYYY-MM-DD"),
-        row.value,
-      ]),
+      currentData?.map((row) => [toDayKey(row.time), row.value]),
     );
     const previousByDay = new Map(
-      previousData?.map((row) => [
-        dayjs(row.time).format("YYYY-MM-DD"),
-        row.value,
-      ]),
+      previousData?.map((row) => [toDayKey(row.time), row.value]),
     );
-    const currentStart = dayjs(currentEnd)
+    const currentStart = dayjs(currentEndDate)
       .subtract(rangeDaysNumber - 1, "day")
       .startOf("day");
     const previousStart = currentStart.subtract(rangeDaysNumber, "day");
@@ -149,13 +167,13 @@ export function SummaryMetricChart({
       const currentValue = currentByDay.get(currentDay.format("YYYY-MM-DD"));
       const previousValue = previousByDay.get(previousDay.format("YYYY-MM-DD"));
       return {
-        time: currentDay.toISOString(),
-        previousTime: previousDay.toISOString(),
+        time: currentDay.format("YYYY-MM-DD"),
+        previousTime: previousDay.format("YYYY-MM-DD"),
         current: normalizeSummaryPointValue(metricKey, currentValue),
         previous: normalizeSummaryPointValue(metricKey, previousValue),
       };
     });
-  }, [currentData, currentEnd, metricKey, previousData, rangeDaysNumber]);
+  }, [currentData, currentEndDate, metricKey, previousData, rangeDaysNumber]);
   const rawHasData = mergedData.some(
     (row) => row.current != null || row.previous != null,
   );
@@ -315,7 +333,7 @@ export function SummaryMetricChart({
             <SmoothChartFrame
               isInitialLoading={isInitialLoading}
               isRefetching={isRefetching}
-              isEmpty={!isLoading && !hasDisplayData}
+              isEmpty={isInitialError || (!isLoading && !hasDisplayData)}
               skeleton={
                 <ChartSkeleton
                   variant={loadingVariant}
@@ -323,9 +341,25 @@ export function SummaryMetricChart({
                 />
               }
               empty={
-                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  {t("noData")}
-                </div>
+                isInitialError ? (
+                  <div
+                    role="alert"
+                    className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground"
+                  >
+                    <span>{tError("loadFailed")}</span>
+                    <button
+                      type="button"
+                      onClick={retryAll}
+                      className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
+                    >
+                      {tError("retry")}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                    {t("noData")}
+                  </div>
+                )
               }
             >
               <SummaryMetricComparisonChart
@@ -368,12 +402,28 @@ export function SummaryMetricChart({
       <SmoothChartFrame
         isInitialLoading={isInitialLoading}
         isRefetching={isRefetching}
-        isEmpty={!isLoading && !hasDisplayData}
+        isEmpty={isInitialError || (!isLoading && !hasDisplayData)}
         skeleton={<ChartSkeleton variant={loadingVariant} className="px-1 pt-2 pb-1" />}
         empty={
-          <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-            {t("noData")}
-          </div>
+          isInitialError || hasAnyError ? (
+            <div
+              role="alert"
+              className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground"
+            >
+              <span>{tError("loadFailed")}</span>
+              <button
+                type="button"
+                onClick={retryAll}
+                className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
+              >
+                {tError("retry")}
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
+              {t("noData")}
+            </div>
+          )
         }
       >
         <SummaryMetricComparisonChart

@@ -329,11 +329,17 @@ export function FitnessStatusCardSubContent({
   weeklySummaryPair:
     | Record<
         WeeklySummaryKey,
-        { current: number | undefined; previous: number | undefined }
+        {
+          current: number | null | undefined;
+          previous: number | null | undefined;
+        }
       >
     | null
     | undefined;
-  formatWeeklyValue: (key: WeeklySummaryKey, v: number | undefined) => string;
+  formatWeeklyValue: (
+    key: WeeklySummaryKey,
+    v: number | null | undefined,
+  ) => string;
   fitnessData: FitnessStatusData | undefined;
   pmcExtremes?: PMCExtremes;
   atlPercent: number;
@@ -355,11 +361,23 @@ export function FitnessStatusCardSubContent({
     const summary = weeklySummaryPair?.[key];
     const prev = summary?.previous;
     const cur = summary?.current;
-    const diff = (cur ?? 0) - (prev ?? 0);
-    const pct =
-      prev && prev > 0 ? (diff / prev) * 100 : cur && cur > 0 ? 100 : 0;
+    const hasPrev = typeof prev === "number" && Number.isFinite(prev);
+    const hasCur = typeof cur === "number" && Number.isFinite(cur);
+    const isAvgWeekly =
+      key === "weekSpeed" || key === "weekPower" || key === "weekHeartRate";
+    // HOME-05: Hide percentage change when prior sensor readings are missing.
+    const canComputePct =
+      hasCur && hasPrev && (!isAvgWeekly || prev > 0) && (prev > 0 || !isAvgWeekly);
+    const diff = (hasCur ? cur : 0) - (hasPrev ? prev : 0);
+    const pct = canComputePct
+      ? prev > 0
+        ? (diff / prev) * 100
+        : cur > 0
+          ? 100
+          : 0
+      : null;
     const deltaTone =
-      key === "weekHeartRate"
+      pct === null || key === "weekHeartRate"
         ? "neutral"
         : getSemanticDeltaTone(pct, {
             higherIsBetter: true,
@@ -367,18 +385,22 @@ export function FitnessStatusCardSubContent({
           });
     const pctTextClass = getSemanticDeltaTextClass(deltaTone);
     const pctLabel =
-      Math.abs(pct) < 0.05
-        ? "0.0%"
-        : `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`;
+      pct === null
+        ? null
+        : Math.abs(pct) < 0.05
+          ? "0.0%"
+          : `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`;
     return (
       <div className="flex w-full items-center justify-between text-caption tabular-nums text-muted-foreground">
         <span className="truncate">
-          {t("previousWeekLabel")} {formatWeeklyValue(key, prev)}
+          {t("previousWeekLabel")} {formatWeeklyValue(key, prev ?? undefined)}
         </span>
-        <span className="truncate text-right">
-          {t("changeLabel")}
-          <span className={cn("font-medium", pctTextClass)}>{pctLabel}</span>
-        </span>
+        {pctLabel ? (
+          <span className="truncate text-right">
+            {t("changeLabel")}
+            <span className={cn("font-medium", pctTextClass)}>{pctLabel}</span>
+          </span>
+        ) : null}
       </div>
     );
   }

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import dayjs from "dayjs";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useStrengthSummary } from "@/api/charts";
 import {
   ChartSkeleton,
@@ -76,6 +76,7 @@ export function StrengthSummaryWidget({
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
+  const tError = useTranslations("ErrorBoundary");
   const { systemUnit } = useStore();
   const volumeFactor = systemUnit === "imperial" ? KG_TO_LB : 1;
   const volumeUnit = systemUnit === "imperial" ? "lb" : "kg";
@@ -91,9 +92,15 @@ export function StrengthSummaryWidget({
     [colors],
   );
   const [days, setDays] = useState<7 | 14 | 30>(7);
-  const { data: rawData, isLoading } = useStrengthSummary(days, true);
+  const {
+    data: rawData,
+    isLoading,
+    isError,
+    refetch,
+  } = useStrengthSummary(days, true);
   const data = useRetainedData(rawData, isLoading && !rawData);
   const isInitialLoading = isLoading && !data;
+  const isInitialError = isError && !data;
   const isRefetching = isLoading && Boolean(data);
 
   const resolvedKey: "sessions" | "totalSets" | "totalVolumeKg" =
@@ -384,14 +391,30 @@ export function StrengthSummaryWidget({
             <SmoothChartFrame
               isInitialLoading={isInitialLoading}
               isRefetching={isRefetching}
-              isEmpty={!isLoading && !hasAnyValue}
+              isEmpty={isInitialError || (!isLoading && !hasAnyValue)}
               skeleton={<ChartSkeleton variant="bar" />}
               empty={
-                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  {zh
-                    ? "所选时间范围内暂无力量记录"
-                    : "No strength sessions in range"}
-                </div>
+                isInitialError ? (
+                  <div
+                    role="alert"
+                    className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground"
+                  >
+                    <span>{tError("loadFailed")}</span>
+                    <button
+                      type="button"
+                      onClick={() => void refetch()}
+                      className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
+                    >
+                      {tError("retry")}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                    {zh
+                      ? "所选时间范围内暂无力量记录"
+                      : "No strength sessions in range"}
+                  </div>
+                )
               }
             >
               <PureTimeSeriesChart
@@ -463,12 +486,28 @@ export function StrengthSummaryWidget({
         <SmoothChartFrame
           isInitialLoading={isInitialLoading}
           isRefetching={isRefetching}
-          isEmpty={!isLoading && !hasAnyValue}
+          isEmpty={isInitialError || (!isLoading && !hasAnyValue)}
           skeleton={<ChartSkeleton variant="bar" />}
           empty={
-            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-              {zh ? "所选时间范围内暂无力量记录" : "No strength sessions in range"}
-            </div>
+            isInitialError ? (
+              <div
+                role="alert"
+                className="flex h-full flex-col items-center justify-center gap-2 text-xs text-muted-foreground"
+              >
+                <span>{tError("loadFailed")}</span>
+                <button
+                  type="button"
+                  onClick={() => void refetch()}
+                  className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
+                >
+                  {tError("retry")}
+                </button>
+              </div>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                {zh ? "所选时间范围内暂无力量记录" : "No strength sessions in range"}
+              </div>
+            )
           }
         >
           <PureTimeSeriesChart

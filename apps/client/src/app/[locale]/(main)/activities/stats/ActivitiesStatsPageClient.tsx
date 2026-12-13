@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useActivityMetricSummary } from "@/api/charts";
+import { getLocalIanaTimezone, useActivityMetricSummary } from "@/api/charts";
 import {
   getV2ActivitiesFeed,
   type V2ActivitiesFeedQuery,
@@ -67,11 +67,13 @@ const CHART_GRANULARITY_OPTIONS = [
 ] satisfies Array<{ value: ChartGranularity; labelKey: string }>;
 
 function buildContributionDays(
-  rows: Array<{ time: string; value: number }> | undefined,
+  rows: Array<{ time: string; value: number | null }> | undefined,
 ) {
   return (rows ?? []).map<ActivityContributionDay>((row) => ({
-    date: dayjs(row.time).format("YYYY-MM-DD"),
-    count: Math.max(0, Math.round(row.value)),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(row.time)
+      ? row.time
+      : dayjs(row.time).format("YYYY-MM-DD"),
+    count: Math.max(0, Math.round(row.value ?? 0)),
   }));
 }
 
@@ -328,12 +330,15 @@ export function ActivitiesStatsPageClient() {
     () => getHeatmapRange(effectiveYear, currentYear),
     [currentYear, effectiveYear],
   );
+  const timezone = React.useMemo(() => getLocalIanaTimezone(), []);
   const { data: heatmapData, isLoading: heatmapLoading } =
     useActivityMetricSummary("count", {
-      start: heatmapRange.start.toISOString(),
-      end: heatmapRange.end.endOf("day").toISOString(),
+      startDate: heatmapRange.start.format("YYYY-MM-DD"),
+      endDate: heatmapRange.end.format("YYYY-MM-DD"),
+      timezone,
       sportType: selectedSportType,
       mode: "range",
+      aggVersion: "2",
     });
   const contributionDays = React.useMemo(
     () => buildContributionDays(heatmapData?.rows),

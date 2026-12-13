@@ -17,14 +17,38 @@ export async function invalidateActivityDerivedCaches(qc: QueryClient) {
     qc.invalidateQueries({ queryKey: queryKeys.pmc.data() }),
     qc.invalidateQueries({ queryKey: queryKeys.pmc.fitnessStatus() }),
     qc.invalidateQueries({ queryKey: queryKeys.pmc.extremes() }),
+    qc.invalidateQueries({ queryKey: queryKeys.pmc.projections() }),
     qc.invalidateQueries({ queryKey: ["pmc", "vdot-forecast"] }),
-    // The metric dialog keeps separate caches for automatic history, activity
-    // observations and effective/manual history across ranges and sports.
-    qc.invalidateQueries({ queryKey: ["metric-history-vo2Max"] }),
-    qc.invalidateQueries({ queryKey: ["metric-history-vo2-activity"] }),
+    // Activity mutations affect homepage workout/threshold/analytics widgets
+    // that maintain independent 5-minute query caches across ranges and sports.
     qc.invalidateQueries({
-      queryKey: ["fitness-metric-manual-history", "vo2Max"],
+      predicate: (query) => {
+        const [root, kind] = query.queryKey;
+        if (typeof root !== "string") return false;
+        return (
+          root.startsWith("metric-history-") ||
+          root === "fitness-metric-manual-history" ||
+          root === "fitness-metric-auto-history" ||
+          root === "threshold-historical-max" ||
+          root === "weekly-summary-pair" ||
+          root === "charts-summary-rows" ||
+          root === "charts-summary-metadata" ||
+          root === "activity-metric-summary" ||
+          root === "power/duration-curve" ||
+          root === "power/duration-curve-points" ||
+          root === "power/mmp-history" ||
+          root === "power/zones-distribution" ||
+          root === "pace/distance-curve" ||
+          root === "pace/zones-distribution" ||
+          root === "heart-rate/duration-curve" ||
+          root === "heart-rate/zones-distribution" ||
+          (root === "charts" && kind === "strength-summary")
+        );
+      },
     }),
+    qc.invalidateQueries({ queryKey: queryKeys.root.userProfile }),
+    qc.invalidateQueries({ queryKey: queryKeys.root.userFitnessMetricPairs }),
+    qc.invalidateQueries({ queryKey: queryKeys.root.fitnessStatusMetricPair }),
     qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
     qc.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),
     qc.invalidateQueries({ queryKey: queryKeys.home.recentActivities() }),

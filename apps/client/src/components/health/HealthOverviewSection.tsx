@@ -207,6 +207,7 @@ export function HealthMetricCard({
     period.currentAggregate,
     period.previousAggregate,
   );
+  const tError = useTranslations("ErrorBoundary");
   const usesPersonalBaseline =
     !isLatest && (card.key === "hrv" || card.key === "restingHeartRate");
   const hrvReference =
@@ -393,12 +394,23 @@ export function HealthMetricCard({
       appearance={appearance}
       isLoading={showIntraday && intradayQuery.isLoading}
       tools={
-        <HealthRangeTabs
-          copy={copy}
-          metricKey={card.key}
-          rangeDays={rangeDays}
-          setRangeDays={setRangeDays}
-        />
+        <div className="flex items-center gap-2">
+          {showIntraday && intradayQuery.isError ? (
+            <button
+              type="button"
+              onClick={() => void intradayQuery.refetch()}
+              className="rounded-control bg-muted px-2 py-1 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {`${tError("loadFailed")} · ${tError("retry")}`}
+            </button>
+          ) : null}
+          <HealthRangeTabs
+            copy={copy}
+            metricKey={card.key}
+            rangeDays={rangeDays}
+            setRangeDays={setRangeDays}
+          />
+        </div>
       }
     >
       {period.currentAggregate == null ? (

@@ -607,4 +607,199 @@ describe('ChartsService strength summary', () => {
     });
     expect(summary.previous.sessions).toBe(0);
   });
+
+  it('HOME-03: uses IANA timezone local day bounds for getStrengthSummary when timezone + endDate are provided', async () => {
+    const findMany = jest.fn(async () => [
+      {
+        // 2026-12-03 06:00 Asia/Shanghai = 2026-12-02 22:00 UTC
+        startTime: new Date('2026-12-02T22:00:00.000Z'),
+        elapsedTime: 1800,
+        strengthExercises: [],
+      },
+    ]);
+    const prisma = { activity: { findMany } };
+    const service = new ChartsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      new ActivityReadService(prisma as never),
+    );
+
+    const summary = await service.getStrengthSummary('owner', 7, {
+      endDate: '2026-12-09',
+      timezone: 'Asia/Shanghai',
+    });
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: readyActivityWhere({
+          userId: 'owner',
+          mergedIntoActivityId: null,
+          startTime: {
+            // 2026-11-26 00:00 +08:00 = 2026-11-25T16:00:00.000Z
+            gte: new Date('2026-11-25T16:00:00.000Z'),
+            // 2026-12-10 00:00 +08:00 = 2026-12-09T16:00:00.000Z
+            lt: new Date('2026-12-09T16:00:00.000Z'),
+          },
+          OR: [
+            { sportDefinitionCode: 'STRENGTH_TRAINING' },
+            { strengthExercises: { some: {} } },
+          ],
+        }),
+      }),
+    );
+    expect(summary.current.sessions).toBe(1);
+    expect(summary.previous.sessions).toBe(0);
+    expect(summary.daily.find((d) => d.date === '2026-12-03')?.sessions).toBe(1);
+  });
+});
+
+describe('ChartsService Batch 4A timezone, nullable sensors, and rolling7d', () => {
+  it('HOME-02: resolves natural ISO week in America/Los_Angeles (Sunday 23:59) and across DST transitions without UTC shift', async () => {
+    const sumLoadBySport = jest.fn(async () => ({
+      dailyValue: 0,
+      runningValue: 0,
+      cyclingValue: 0,
+      swimmingValue: 0,
+    }));
+    const aggregate = jest.fn(async (args: { where: { startTime: { gte: Date; lt?: Date } } }) => {
+      // Activity on Wed 2026-12-09 10:00 LA = 2026-12-09T18:00:00.000Z
+      const actTime = new Date('2026-12-09T18:00:00.000Z').getTime();
+      const gte = args.where.startTime.gte.getTime();
+      const lt = args.where.startTime.lt!.getTime();
+      const hit = actTime >= gte && actTime < lt ? 1 : 0;
+      return {
+        _count: { _all: hit },
+        _sum: { elapsedTime: hit * 1800, distance: hit * 5000, ascent: 0, calories: 0 },
+        _avg: { avgSpeed: hit ? 3.5 : null, avgPower: null, avgHeartRate: null },
+      };
+    });
+    const service = new ChartsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { sumLoadBySport } as never,
+      { aggregate } as never,
+    );
+
+    // Sunday 2026-12-13 in LA (23:59 local = Mon 07:59 UTC) must still belong to Dec 7–13 week!
+    const la = await service.getWeeklySummaryPair('user-la', {
+      weekDate: '2026-12-13',
+      timezone: 'America/Los_Angeles',
+      window: 'week',
+      sportType: 'RUN',
+    });
+
+    expect(aggregate.mock.calls[0][0].where.startTime).toEqual({
+      gte: new Date('2026-12-07T08:00:00.000Z'), // Mon Dec 7 00:00 PST
+      lt: new Date('2026-12-14T08:00:00.000Z'),  // Mon Dec 14 00:00 PST
+    });
+    expect(aggregate.mock.calls[1][0].where.startTime).toEqual({
+      gte: new Date('2026-11-30T08:00:00.000Z'), // Mon Nov 30 00:00 PST
+      lt: new Date('2026-12-07T08:00:00.000Z'),  // Mon Dec 7 00:00 PST
+    });
+    expect(la.weekCount).toEqual({ current: 1, previous: 0 });
+
+    // Spring-forward DST week in America/Los_Angeles (2026-03-08): Mon Mar 2 PST -> Mon Mar 9 PDT (167h week)
+    aggregate.mockClear();
+    await service.getWeeklySummaryPair('user-la', {
+      weekDate: '2026-03-08',
+      timezone: 'America/Los_Angeles',
+      window: 'week',
+    });
+    expect(aggregate.mock.calls[0][0].where.startTime).toEqual({
+      gte: new Date('2026-03-02T08:00:00.000Z'), // PST (-08:00)
+      lt: new Date('2026-03-09T07:00:00.000Z'),  // PDT (-07:00)
+    });
+  });
+
+  it('HOME-05: preserves null for missing sensor averages while keeping additive metrics at 0', async () => {
+    const sumLoadBySport = jest.fn(async () => ({
+      dailyValue: 0,
+      runningValue: 0,
+      cyclingValue: 0,
+      swimmingValue: 0,
+    }));
+    const aggregate = jest.fn(async () => ({
+      _count: { _all: 2 },
+      _sum: { elapsedTime: 3600, distance: 10000, ascent: 0, calories: 0 },
+      _avg: { avgSpeed: null, avgPower: null, avgHeartRate: null },
+    }));
+    const service = new ChartsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { sumLoadBySport } as never,
+      { aggregate } as never,
+    );
+
+    const result = await service.getWeeklySummaryPair('user-nosensor', {
+      weekDate: '2026-12-09',
+      timezone: 'UTC',
+    });
+
+    expect(result.weekCount).toEqual({ current: 2, previous: 2 });
+    expect(result.weekClimb).toEqual({ current: 0, previous: 0 });
+    expect(result.weekSpeed).toEqual({ current: null, previous: null });
+    expect(result.weekPower).toEqual({ current: null, previous: null });
+    expect(result.weekHeartRate).toEqual({ current: null, previous: null });
+  });
+
+  it('HOME-26(A): window="rolling7d" queries rolling 7d vs prior 7d ending on local endDate', async () => {
+    const sumLoadBySport = jest.fn(async () => ({
+      dailyValue: 0,
+      runningValue: 0,
+      cyclingValue: 0,
+      swimmingValue: 0,
+    }));
+    const aggregate = jest.fn(async (args: { where: { startTime: { gte: Date; lt?: Date } } }) => {
+      // Activity on Sun 2026-12-06 12:00 UTC -> outside Mon-Sun week of Dec 9, INSIDE rolling 7d (Dec 3..Dec 9)!
+      const actTime = new Date('2026-12-06T12:00:00.000Z').getTime();
+      const gte = args.where.startTime.gte.getTime();
+      const lt = args.where.startTime.lt!.getTime();
+      const hit = actTime >= gte && actTime < lt ? 1 : 0;
+      return {
+        _count: { _all: hit },
+        _sum: { elapsedTime: hit * 1800, distance: hit * 8000, ascent: 0, calories: 0 },
+        _avg: { avgSpeed: hit ? 4.0 : null, avgPower: null, avgHeartRate: null },
+      };
+    });
+    const service = new ChartsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { sumLoadBySport } as never,
+      { aggregate } as never,
+    );
+
+    const rolling = await service.getWeeklySummaryPair('user-1', {
+      endDate: '2026-12-09',
+      timezone: 'UTC',
+      window: 'rolling7d',
+    });
+
+    expect(aggregate.mock.calls[0][0].where.startTime).toEqual({
+      gte: new Date('2026-12-03T00:00:00.000Z'),
+      lt: new Date('2026-12-10T00:00:00.000Z'),
+    });
+    expect(aggregate.mock.calls[1][0].where.startTime).toEqual({
+      gte: new Date('2026-11-26T00:00:00.000Z'),
+      lt: new Date('2026-12-03T00:00:00.000Z'),
+    });
+    expect(rolling.weekCount).toEqual({ current: 1, previous: 0 });
+    expect(rolling.weekDistance).toEqual({ current: 8000, previous: 0 });
+  });
 });

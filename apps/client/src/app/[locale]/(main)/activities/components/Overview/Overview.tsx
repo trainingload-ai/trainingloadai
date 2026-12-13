@@ -151,16 +151,22 @@ const OverviewChart = () => {
 
     // 添加当前数据
     currentRows.forEach((row) => {
-      timeMap.set(row.time, { time: row.time, current: row.value });
+      timeMap.set(row.time, {
+        time: row.time,
+        current: row.value ?? undefined,
+      });
     });
 
     // 添加对比数据
     previousRows.forEach((row) => {
       const existing = timeMap.get(row.time);
       if (existing) {
-        existing.previous = row.value;
+        existing.previous = row.value ?? undefined;
       } else {
-        timeMap.set(row.time, { time: row.time, previous: row.value });
+        timeMap.set(row.time, {
+          time: row.time,
+          previous: row.value ?? undefined,
+        });
       }
     });
 

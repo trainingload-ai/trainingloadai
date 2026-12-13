@@ -121,6 +121,9 @@ export class ChartsController {
     @Query('sportType') sportType?: 'all' | 'Cycling' | 'Run',
     @Query('agg') agg?: SummaryAggregation,
     @Query('aggVersion') aggVersion?: '1' | '2',
+    @Query('timezone') timezone?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
     @I18n() i18n?: I18nContext,
   ) {
     if (!key) {
@@ -141,9 +144,22 @@ export class ChartsController {
         message: i18n?.t('common.error.query_condition_error'),
       });
     }
+    if (
+      (startDate !== undefined || endDate !== undefined) &&
+      (!startDate || !endDate)
+    ) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.COMMON,
+        message: i18n?.t('common.error.query_condition_error'),
+      });
+    }
     const timeRange = start && end ? { start, end } : undefined;
+    const calendarRange =
+      startDate && endDate ? { startDate, endDate } : undefined;
     return this.chartsService.getActivityMetricSummary(userId, key, {
       timeRange,
+      calendarRange,
+      timezone,
       sportType,
       agg,
       aggVersion,
@@ -173,6 +189,8 @@ export class ChartsController {
     @Query('end') end: string,
     @Query('days') days?: string,
     @Query('sportType') sportType?: 'all' | 'Cycling' | 'Run',
+    @Query('timezone') timezone?: string,
+    @Query('endDate') endDate?: string,
     @I18n() i18n?: I18nContext,
   ) {
     try {
@@ -188,7 +206,7 @@ export class ChartsController {
           message: i18n?.t('common.error.current_user_not_logged_in'),
         });
       }
-      if (!mode || !end)
+      if (!mode || (!end && !endDate))
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
           message: i18n?.t('common.error.query_condition_error'),
@@ -196,12 +214,14 @@ export class ChartsController {
 
       return await this.chartsService.getChartRowsByMode(userId, key, {
         mode,
-        end,
+        end: end ?? endDate ?? '',
+        endDate,
+        timezone,
         days: days ? Number(days) : undefined,
         sportType,
       });
     } catch (error) {
-      this.logger.error('获取图表行数据失败', error);
+      this.logger.error('Failed to get chart summary rows', error);
       if (error instanceof HttpException) {
         throw error;
       }
@@ -241,6 +261,8 @@ export class ChartsController {
     @Query('mode') mode: 'day' | 'week' | 'month' | 'year',
     @Query('end') end: string,
     @Query('sportType') sportType?: 'all' | 'Cycling' | 'Run',
+    @Query('timezone') timezone?: string,
+    @Query('endDate') endDate?: string,
     @I18n() i18n?: I18nContext,
   ) {
     if (!key) {
@@ -255,7 +277,7 @@ export class ChartsController {
         message: i18n?.t('common.error.current_user_not_logged_in'),
       });
     }
-    if (!mode || !end) {
+    if (!mode || (!end && !endDate)) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message: i18n?.t('common.error.query_condition_error'),
@@ -264,7 +286,9 @@ export class ChartsController {
 
     return await this.chartsService.getChartMetadataByMode(userId, key, {
       mode,
-      end,
+      end: end ?? endDate ?? '',
+      endDate,
+      timezone,
       sportType,
     });
   }
@@ -272,14 +296,16 @@ export class ChartsController {
   @Get('summary/week-pair')
   @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.TRAINING_READ)
   /**
-   * 获取周摘要对
-   * current: 本周（ISO week）汇总
-   * previous: 上一周（ISO week）汇总
+   * Weekly or rolling-7-day summary pair for home stat cards.
    */
   async getWeeklySummaryPair(
     @CurrentUserId() userId: string,
-    @Query('end') end: string,
+    @Query('end') end?: string,
     @Query('sportType') sportType?: string,
+    @Query('weekDate') weekDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('timezone') timezone?: string,
+    @Query('window') window?: 'week' | 'rolling7d',
     @I18n() i18n?: I18nContext,
   ) {
     if (!userId) {
@@ -288,7 +314,7 @@ export class ChartsController {
         message: i18n?.t('common.error.current_user_not_logged_in'),
       });
     }
-    if (!end) {
+    if (!end && !weekDate && !endDate) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message: i18n?.t('common.error.query_condition_error'),
@@ -296,6 +322,10 @@ export class ChartsController {
     }
     return await this.chartsService.getWeeklySummaryPair(userId, {
       end,
+      weekDate,
+      endDate,
+      timezone,
+      window,
       sportType,
     });
   }
@@ -305,6 +335,8 @@ export class ChartsController {
   async getStrengthSummary(
     @CurrentUserId() userId: string,
     @Query('days') daysParam?: string,
+    @Query('timezone') timezone?: string,
+    @Query('endDate') endDate?: string,
     @I18n() i18n?: I18nContext,
   ) {
     if (!userId) {
@@ -315,7 +347,10 @@ export class ChartsController {
     }
     const parsed = Number(daysParam);
     const days = parsed === 14 || parsed === 30 ? parsed : 7;
-    return await this.chartsService.getStrengthSummary(userId, days);
+    return await this.chartsService.getStrengthSummary(userId, days, {
+      timezone,
+      endDate,
+    });
   }
 
   // 已移除聚合接口，应按需在前端单卡片请求

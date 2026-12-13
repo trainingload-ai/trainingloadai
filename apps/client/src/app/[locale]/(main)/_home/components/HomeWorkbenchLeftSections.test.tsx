@@ -96,6 +96,8 @@ function createMockWorkbench(
     selectPreset: vi.fn(),
     isHydrated: true,
     settingsUnavailable: false,
+    profileUnavailable: false,
+    retrySettings: vi.fn(),
     saveFailed: false,
     retrySave: vi.fn(),
     previewPreset: vi.fn(),

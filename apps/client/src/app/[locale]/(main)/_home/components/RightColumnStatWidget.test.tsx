@@ -54,6 +54,7 @@ vi.mock("@/hooks/useChartPalette", () => ({
 }));
 
 vi.mock("@/api/charts", () => ({
+  useDashboardRolling7dSummaryPair: (...args: unknown[]) => mockWeeklyPair(...args),
   useDashboardWeeklySummaryPair: (...args: unknown[]) => mockWeeklyPair(...args),
   useStrengthSummary: (...args: unknown[]) => mockStrengthSummary(...args),
 }));
@@ -561,5 +562,114 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
       "data-appearance",
       "canvas",
     );
+  });
+
+  it("HOME-26(A): queries rolling 7-day summary pair for right-column activity cards (C52-C61)", () => {
+    render(
+      <RightColumnStatWidget
+        widget={{
+          id: "w-count-rolling",
+          type: "activity_chart",
+          metricKey: "count",
+          sportType: "RUN",
+          span: 1,
+        }}
+        title="跑步 次数"
+      />,
+    );
+    expect(mockWeeklyPair).toHaveBeenCalledWith("RUN", true);
+  });
+
+  it("HOME-05: displays placeholder '-' instead of '0 W' or '0 bpm' when average sensor readings are null", () => {
+    mockWeeklyPair.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {
+        weekDistance: { current: 10_000, previous: 5_000 },
+        weekDuration: { current: 3_600, previous: 1_800 },
+        weekCount: { current: 2, previous: 1 },
+        weekSpeed: { current: null, previous: null },
+        weekPower: { current: null, previous: null },
+        weekHeartRate: { current: null, previous: null },
+        weekClimb: { current: 0, previous: 0 },
+        weekCalories: { current: 0, previous: 0 },
+      },
+    });
+
+    const { rerender } = render(
+      <RightColumnStatWidget
+        widget={{
+          id: "w-power-null",
+          type: "activity_chart",
+          metricKey: "power",
+          sportType: "CYCLING",
+          span: 1,
+        }}
+        title="功率"
+      />,
+    );
+    expect(screen.queryByText(/0\s*W/)).toBeNull();
+    expect(screen.getByText("-")).toBeInTheDocument();
+
+    rerender(
+      <RightColumnStatWidget
+        widget={{
+          id: "w-hr-null",
+          type: "activity_chart",
+          metricKey: "heartRate",
+          sportType: "RUN",
+          span: 1,
+        }}
+        title="心率"
+      />,
+    );
+    expect(screen.queryByText(/0\s*bpm/)).toBeNull();
+    expect(screen.getByText("-")).toBeInTheDocument();
+  });
+
+  it("HOME-27: renders error + retry action instead of zero when right-column activity or strength initial query fails", () => {
+    const refetchActivity = vi.fn();
+    mockWeeklyPair.mockReturnValue({
+      isPending: false,
+      isError: true,
+      data: undefined,
+      refetch: refetchActivity,
+    });
+    const { rerender } = render(
+      <RightColumnStatWidget
+        widget={{
+          id: "w-count-err",
+          type: "activity_chart",
+          metricKey: "count",
+          sportType: "RUN",
+          span: 1,
+        }}
+        title="跑步 次数"
+      />,
+    );
+    const retryBtn = screen.getByRole("button", { name: /retry|重试/i });
+    fireEvent.click(retryBtn);
+    expect(refetchActivity).toHaveBeenCalledTimes(1);
+
+    const refetchStrength = vi.fn();
+    mockStrengthSummary.mockReturnValue({
+      isPending: false,
+      isError: true,
+      data: undefined,
+      refetch: refetchStrength,
+    });
+    rerender(
+      <RightColumnStatWidget
+        widget={{
+          id: "w-strength-err",
+          type: "strength_summary",
+          metricKey: "sessions",
+          span: 1,
+        }}
+        title="力量次数"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /retry|重试/i }));
+    expect(refetchStrength).toHaveBeenCalled();
   });
 });

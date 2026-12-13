@@ -858,4 +858,100 @@ describe("HomeSuggestionCardStack", () => {
       setItemSpy.mockRestore();
     }
   });
+
+  it("HOME-11: strips stale headline/summary on UPDATED, UNAVAILABLE, 404, stops on 403, and avoids writing first message when resumeExisting=true", async () => {
+    // 1. UPDATED -> generic prompt only (no stale headline/summary)
+    mocks.resolveContext.mockResolvedValueOnce({
+      status: "UPDATED",
+      sessionId: "updated-session",
+      context: { version: 2 },
+      resumeExisting: false,
+    });
+    const first = mount({ ...suggestion, details: adviceDetails() });
+    fireEvent.click(
+      screen.getByRole("button", { name: "todaySuggestionActions.askTrainingloadAi" }),
+    );
+    await waitFor(() =>
+      expect(mocks.openPanel).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          sessionId: "updated-session",
+          prompt: "todaySuggestionActions.coachPrompt",
+        }),
+      ),
+    );
+    expect(
+      (mocks.openPanel.mock.calls.at(-1)?.[0] as { prompt: string }).prompt,
+    ).not.toContain(suggestion.summary);
+    first.unmount();
+
+    // 2. UNAVAILABLE -> generic prompt only, no stale todaySuggestionId
+    mocks.openPanel.mockClear();
+    mocks.resolveContext.mockResolvedValueOnce({
+      status: "UNAVAILABLE",
+      sessionId: null,
+      context: null,
+    });
+    const second = mount({ ...suggestion, details: adviceDetails() });
+    fireEvent.click(
+      screen.getByRole("button", { name: "todaySuggestionActions.askTrainingloadAi" }),
+    );
+    await waitFor(() =>
+      expect(mocks.openPanel).toHaveBeenCalledWith({
+        prompt: "todaySuggestionActions.coachPrompt",
+        intent: "today-suggestion",
+        openReason: "today_suggestion",
+      }),
+    );
+    second.unmount();
+
+    // 3. 404 -> generic prompt only
+    mocks.openPanel.mockClear();
+    mocks.resolveContext.mockRejectedValueOnce(new ApiFetchError("Not found", 404));
+    const third = mount({ ...suggestion, details: adviceDetails() });
+    fireEvent.click(
+      screen.getByRole("button", { name: "todaySuggestionActions.askTrainingloadAi" }),
+    );
+    await waitFor(() =>
+      expect(mocks.openPanel).toHaveBeenCalledWith({
+        prompt: "todaySuggestionActions.coachPrompt",
+        intent: "today-suggestion",
+        openReason: "today_suggestion",
+      }),
+    );
+    third.unmount();
+
+    // 4. 403 -> do NOT open Coach panel
+    mocks.openPanel.mockClear();
+    mocks.resolveContext.mockRejectedValueOnce(new ApiFetchError("Consent required", 403));
+    const fourth = mount({ ...suggestion, details: adviceDetails() });
+    fireEvent.click(
+      screen.getByRole("button", { name: "todaySuggestionActions.askTrainingloadAi" }),
+    );
+    await waitFor(() => expect(mocks.resolveContext).toHaveBeenCalledTimes(4));
+    expect(mocks.openPanel).not.toHaveBeenCalled();
+    fourth.unmount();
+
+    // 5. resumeExisting=true -> prompt must be empty (do not write stale first message)
+    mocks.openPanel.mockClear();
+    mocks.resolveContext.mockResolvedValueOnce({
+      status: "CURRENT",
+      sessionId: "resume-session",
+      context: { version: 2 },
+      resumeExisting: true,
+    });
+    const fifth = mount({ ...suggestion, details: adviceDetails() });
+    fireEvent.click(
+      screen.getByRole("button", { name: "todaySuggestionActions.askTrainingloadAi" }),
+    );
+    await waitFor(() =>
+      expect(mocks.openPanel).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sessionId: "resume-session",
+          resumeExisting: true,
+          prompt: "",
+        }),
+      ),
+    );
+    fifth.unmount();
+  });
 });

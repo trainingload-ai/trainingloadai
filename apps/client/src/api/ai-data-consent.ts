@@ -52,15 +52,16 @@ export function useAiDataConsent(options?: {
 }) {
   const queryClient = useQueryClient();
   const initialDataUpdatedAtRef = useRef<number | undefined>(undefined);
-  if (
+  const hasCachedConsent =
+    queryClient.getQueryData<AiDataConsentStatus>(queryKeys.ai.dataConsent()) !==
+    undefined;
+  const hasInitialData =
+    !hasCachedConsent &&
     options?.initialData !== undefined &&
-    options?.initialData !== null &&
-    initialDataUpdatedAtRef.current === undefined
-  ) {
+    options?.initialData !== null;
+  if (hasInitialData && initialDataUpdatedAtRef.current === undefined) {
     initialDataUpdatedAtRef.current = Date.now();
   }
-  const hasInitialData =
-    options?.initialData !== undefined && options?.initialData !== null;
   const query = useQuery({
     queryKey: queryKeys.ai.dataConsent(),
     queryFn: ({ signal }) => fetchAiDataConsentStatus(signal),
@@ -97,6 +98,9 @@ export function useAiDataConsent(options?: {
         void queryClient.invalidateQueries({
           queryKey: queryKeys.ai.dataConsent(),
         });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.home.v2(),
+        });
       }),
     [queryClient],
   );
@@ -119,8 +123,30 @@ export function useUpdateAiDataConsent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: updateAiDataConsent,
-    onSuccess: (status, variables) => {
+    onMutate: async () => {
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: queryKeys.ai.dataConsent() }),
+        queryClient.cancelQueries({ queryKey: queryKeys.home.v2() }),
+        queryClient.cancelQueries({ queryKey: ["v2-home-today-advice"] }),
+      ]);
+    },
+    onSuccess: async (status, variables) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.home.v2() });
       queryClient.setQueryData(queryKeys.ai.dataConsent(), status);
+      queryClient.setQueriesData<Record<string, unknown>>(
+        { queryKey: queryKeys.home.v2() },
+        (previous) => {
+          if (!previous || typeof previous !== "object") return previous;
+          return {
+            ...previous,
+            aiDataConsent: status,
+            ...(status?.granted ? {} : { aiTodaySuggestion: null }),
+          };
+        },
+      );
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.home.v2(),
+      });
       void queryClient.invalidateQueries({
         queryKey: ["v2-home-today-advice"],
       });

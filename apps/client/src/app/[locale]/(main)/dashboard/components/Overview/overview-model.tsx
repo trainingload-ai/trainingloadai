@@ -31,7 +31,7 @@ export type OverviewSummaryKey = Extract<
 >;
 
 type WeeklySummaryPair = {
-  weekPressure?: { current: number | undefined };
+  weekPressure?: { current: number | null | undefined };
 } | null | undefined;
 
 type TranslateFn = (key: string) => string;

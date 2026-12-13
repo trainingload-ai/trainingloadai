@@ -277,3 +277,63 @@ describe("HOME-06: SportZonesWidget pace zone unit formatting", () => {
     expect(screen.getByText("1:40–2:05/100m")).toBeInTheDocument();
   });
 });
+
+describe("HOME-07 & HOME-08: 7-zone conservation and error/fallback gating", () => {
+  it("HOME-07: preserves all 7 cycling power zones without truncating Z7 (conserving 100% duration)", () => {
+    mockPowerDist.mockReturnValueOnce({
+      data: [
+        {
+          zones: [
+            { name: "Z1", order: 1, min: 0, max: 140, duration: 60, percent: 10 },
+            { name: "Z2", order: 2, min: 140, max: 190, duration: 60, percent: 10 },
+            { name: "Z3", order: 3, min: 190, max: 230, duration: 60, percent: 10 },
+            { name: "Z4", order: 4, min: 230, max: 265, duration: 60, percent: 10 },
+            { name: "Z5", order: 5, min: 265, max: 300, duration: 60, percent: 10 },
+            { name: "Z6", order: 6, min: 300, max: 380, duration: 60, percent: 10 },
+            { name: "Z7 Neuromuscular", order: 7, min: 380, duration: 240, percent: 40 },
+          ],
+        },
+      ],
+      isLoading: false,
+      isSuccess: true,
+    });
+
+    const { container } = render(
+      <SportZonesWidget metricKey="powerZonesCycling" />,
+    );
+
+    expect(screen.getByText("Z1")).toBeInTheDocument();
+    expect(screen.getByText("Z7 Neuromuscular")).toBeInTheDocument();
+    expect(container.querySelector('[style*="width: 40%"]')).not.toBeNull();
+  });
+
+  it("HOME-08: blocks fallback to configured zones when distribution query errors and renders retry", () => {
+    const refetch = vi.fn();
+    mockHrDist.mockReturnValueOnce({
+      data: undefined,
+      isLoading: false,
+      isSuccess: false,
+      isError: true,
+      refetch,
+    });
+    mockUserZones.mockReturnValueOnce({
+      data: [
+        {
+          sportType: "RUN",
+          zoneType: "HEART_RATE",
+          zones: [{ name: "Z1 Recovery", min: 100, max: 120 }],
+        },
+      ],
+    });
+
+    render(<SportZonesWidget metricKey="hrZonesRun" />);
+
+    // Must NOT fall back to 0-duration configured zone rows on error
+    expect(screen.queryByText("100–120 bpm")).toBeNull();
+    expect(screen.queryByText("暂未配置该运动区间")).toBeNull();
+    const retryBtn = screen.getByRole("button", { name: /retry|重试/i });
+    expect(retryBtn).toBeInTheDocument();
+    retryBtn.click();
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+});

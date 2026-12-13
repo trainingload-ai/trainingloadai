@@ -455,4 +455,119 @@ describe("useHomeWorkbenchConfig", () => {
       customContainer.remove();
     }
   });
+
+  it("HOME-19: late in-flight layout save from User A never pollutes User B settings cache after account switch", async () => {
+    const userASave = Promise.withResolvers<void>();
+    mockGetUserSettings.mockResolvedValueOnce({ THEME: "light" });
+    mockGetUserProfile.mockResolvedValueOnce({ preferredSports: ["CYCLING"] });
+    mockUpdateUserSetting.mockReturnValueOnce(userASave.promise);
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const hookA = renderHook(() => useHomeWorkbenchConfig(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await waitFor(() => expect(hookA.result.current.isHydrated).toBe(true));
+    act(() => hookA.result.current.selectPreset("swimming"));
+    await waitFor(() => expect(mockUpdateUserSetting).toHaveBeenCalledTimes(1));
+
+    // Switch account while User A's PUT is still in flight
+    hookA.unmount();
+    queryClient.clear();
+
+    const userBLayout = JSON.stringify(buildHomeWorkbenchPreset("strength", "zh"));
+    mockGetUserSettings.mockResolvedValueOnce({
+      THEME: "dark",
+      HOME_WORKBENCH_LAYOUT: userBLayout,
+    });
+    mockGetUserProfile.mockResolvedValueOnce({ preferredSports: ["STRENGTH"] });
+
+    const hookB = renderHook(() => useHomeWorkbenchConfig(), {
+      wrapper: createWrapper(queryClient),
+    });
+    await waitFor(() =>
+      expect(hookB.result.current.config.presetId).toBe("strength"),
+    );
+
+    // Now User A's old save finishes late — User B's settings cache must remain strength!
+    await act(async () => {
+      userASave.resolve();
+      await Promise.resolve();
+    });
+
+    expect(
+      queryClient.getQueryData<{ HOME_WORKBENCH_LAYOUT?: string }>(
+        queryKeys.user.settings(),
+      )?.HOME_WORKBENCH_LAYOUT,
+    ).toBe(userBLayout);
+    expect(hookB.result.current.config.presetId).toBe("strength");
+  });
+
+  it("HOME-22: fires reset onSaved only after confirmed save (ignoring superseded saves) and locks default editing when profile fetch fails", async () => {
+    // Part 1: resetCurrentPreset callback waits for PUT success and is suppressed if superseded
+    const customCycling = saveHomeWorkbenchConfig(
+      {
+        ...buildHomeWorkbenchPreset("cycling", "zh"),
+        leftSections: [
+          ...buildHomeWorkbenchPreset("cycling", "zh").leftSections,
+          { id: "sec-extra", title: "Extra", widgets: [] },
+        ],
+      },
+      "zh",
+    );
+    mockGetUserSettings.mockResolvedValueOnce({
+      HOME_WORKBENCH_LAYOUT: JSON.stringify(customCycling),
+    });
+    mockGetUserProfile.mockResolvedValueOnce({ preferredSports: ["CYCLING"] });
+
+    const resetDeferred = Promise.withResolvers<void>();
+    mockUpdateUserSetting.mockReturnValueOnce(resetDeferred.promise);
+
+    const client1 = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { result } = renderHook(() => useHomeWorkbenchConfig(), {
+      wrapper: createWrapper(client1),
+    });
+    await waitFor(() =>
+      expect(result.current.isCurrentPresetCustomized).toBe(true),
+    );
+
+    const onResetSaved = vi.fn();
+    act(() => result.current.resetCurrentPreset(onResetSaved));
+    expect(onResetSaved).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resetDeferred.resolve();
+    });
+    await waitFor(() => expect(onResetSaved).toHaveBeenCalledTimes(1));
+
+    // Part 2: When settings has no saved layout and profile fails, isHydrated stays false (blocks default editing)
+    // while explicit selectPreset still works.
+    mockGetUserSettings.mockResolvedValueOnce({});
+    mockGetUserProfile.mockRejectedValueOnce(new Error("profile 503"));
+    mockUpdateUserSetting.mockResolvedValueOnce(undefined);
+
+    const client2 = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const hook2 = renderHook(() => useHomeWorkbenchConfig(), {
+      wrapper: createWrapper(client2),
+    });
+    await waitFor(() => expect(hook2.result.current.profileUnavailable).toBe(true));
+    expect(hook2.result.current.isHydrated).toBe(false);
+    act(() => hook2.result.current.startEditing());
+    expect(hook2.result.current.isEditing).toBe(false);
+
+    // Explicit preset selection is still allowed!
+    act(() => hook2.result.current.selectPreset("cycling"));
+    await waitFor(() =>
+      expect(mockUpdateUserSetting).toHaveBeenLastCalledWith(
+        "HOME_WORKBENCH_LAYOUT",
+        expect.stringContaining('"presetId":"cycling"'),
+      ),
+    );
+  });
 });

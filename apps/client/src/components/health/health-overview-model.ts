@@ -1,4 +1,5 @@
 export {
+  alignIntradaySeriesByTimeOfDay,
   buildHealthOverviewCards,
   buildSleepTrendPoints,
   formatHealthHrvLabel,

@@ -1,5 +1,6 @@
 "use client";
 
+import type { HomeWidgetItem } from "@shared/home-workbench";
 import { cn } from "@/lib/utils";
 import {
   SectionCard,
@@ -380,6 +381,67 @@ function SoftPanel({
     <section className={className}>{children}</section>
   );
 }
+export function matchesHomeDeepLinkWidget(
+  widget: HomeWidgetItem,
+  deepLink: ReturnType<typeof parseHomeMetricDeepLink>,
+): boolean {
+  if (!deepLink) return false;
+  if (widget.type !== "deep_analytics") return false;
+  if (widget.metricKey !== deepLink.widgetKey) return false;
+  if (deepLink.sport && widget.sportType !== deepLink.sport) {
+    return false;
+  }
+  return true;
+}
+
+export function resolveHomeDeepLinkTargetWidgetId(
+  sections: ReadonlyArray<{ widgets: ReadonlyArray<HomeWidgetItem> }>,
+  deepLink: ReturnType<typeof parseHomeMetricDeepLink>,
+): string | null {
+  if (!deepLink) return null;
+  for (const section of sections) {
+    for (const widget of section.widgets) {
+      if (matchesHomeDeepLinkWidget(widget, deepLink)) {
+        return widget.id;
+      }
+    }
+  }
+  return null;
+}
+
+export function seedV2HomeQueryCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  sourceData: V2HomeResponse,
+  options?: { updatedAt?: number },
+) {
+  const updatedAt = options?.updatedAt ?? Date.now();
+  const seedIfAbsent = <T,>(
+    queryKey: readonly unknown[],
+    value: T | null | undefined,
+  ) => {
+    if (value === undefined || value === null) return;
+    if (queryClient.getQueryData(queryKey) !== undefined) return;
+    queryClient.setQueryData(queryKey, value, { updatedAt });
+  };
+  seedIfAbsent(queryKeys.pmc.fitnessStatus(), sourceData.fitnessStatus);
+  seedIfAbsent(queryKeys.pmc.extremes(), sourceData.pmcExtremes);
+  seedIfAbsent(queryKeys.user.settings(), sourceData.userSettings);
+  if (sourceData.sportProfiles?.RUN) {
+    seedIfAbsent(queryKeys.user.profile("RUN"), sourceData.sportProfiles.RUN);
+  }
+  if (sourceData.sportProfiles?.CYCLING) {
+    seedIfAbsent(
+      queryKeys.user.profile("CYCLING"),
+      sourceData.sportProfiles.CYCLING,
+    );
+  }
+  if (sourceData.sportProfiles?.SWIM) {
+    seedIfAbsent(queryKeys.user.profile("SWIM"), sourceData.sportProfiles.SWIM);
+  }
+  // HOME-01: Never overwrite an existing cached AI consent decision.
+  seedIfAbsent(queryKeys.ai.dataConsent(), sourceData.aiDataConsent);
+}
+
 /**
  * 加载对比图表
  * @param t 翻译函数
@@ -390,12 +452,15 @@ function LoadComparisonChart({
   t,
   homeData,
   plannedWorkouts = [],
+  planUnavailable = false,
 }: {
   t: TranslateFn;
   homeData: ReturnType<typeof buildHomeData>;
   plannedWorkouts?: V2HomePlanWorkout[];
+  planUnavailable?: boolean;
 }) {
   const locale = useLocale();
+  const tError = useTranslations("ErrorBoundary");
   const isMobileViewport = useMobileViewport();
   const { progressColors } = useChartPalette();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -404,10 +469,16 @@ function LoadComparisonChart({
     () => getHomeWeekRange(dayjs(todayKey)),
     [todayKey],
   );
-  const { data: pmcData, isPending: isPmcLoading } = usePMCData({
+  const {
+    data: pmcData,
+    isPending: isPmcLoading,
+    isError: isPmcError,
+    refetch: refetchPmc,
+  } = usePMCData({
     startDate,
     endDate,
   });
+  const isActualLoadUnavailable = isPmcError && !pmcData;
   const pmcByDate = useMemo(
     () =>
       new Map(
@@ -430,18 +501,26 @@ function LoadComparisonChart({
       weeklyMetrics.days.map((day, index) => ({
         key: day.dateKey,
         label: homeData.loadComparison.days[index]?.day ?? day.dateKey,
-        actual: day.actualLoad,
+        actual: isActualLoadUnavailable ? 0 : day.actualLoad,
         planned: day.plannedLoad,
-        activityCount:
-          pmcByDate.get(day.dateKey)?.activityCount ?? day.completedCount,
+        activityCount: isActualLoadUnavailable
+          ? day.completedCount
+          : (pmcByDate.get(day.dateKey)?.activityCount ?? day.completedCount),
       })),
-    [weeklyMetrics.days, homeData.loadComparison.days, pmcByDate],
+    [
+      weeklyMetrics.days,
+      homeData.loadComparison.days,
+      isActualLoadUnavailable,
+      pmcByDate,
+    ],
   );
   const hasData = chartPoints.some(
-    (point) => point.actual > 0 || point.planned > 0,
+    (point) => (!isActualLoadUnavailable && point.actual > 0) || point.planned > 0,
   );
   const plannedLoadRounded = Math.round(weeklyMetrics.plannedLoad);
-  const actualLoadRounded = Math.round(weeklyMetrics.actualLoad);
+  const actualLoadRounded = isActualLoadUnavailable
+    ? null
+    : Math.round(weeklyMetrics.actualLoad);
   const sessionCountScale = Math.max(
     1,
     ...weeklyMetrics.days.map((day) =>
@@ -449,14 +528,14 @@ function LoadComparisonChart({
     ),
   );
   const loadProgress =
-    weeklyMetrics.plannedLoad > 0
+    !isActualLoadUnavailable && weeklyMetrics.plannedLoad > 0
       ? Math.min(
           100,
           Math.round(
             (weeklyMetrics.actualLoad / weeklyMetrics.plannedLoad) * 100,
           ),
         )
-      : 0;
+      : null;
   const selectedPoint =
     chartPoints.find(
       (point) =>
@@ -528,6 +607,10 @@ function LoadComparisonChart({
                 <div className="shrink-0 whitespace-nowrap text-right text-caption tabular-nums text-muted-foreground">
                   {t("load.goal")} {plannedLoadRounded}
                 </div>
+              ) : planUnavailable ? (
+                <div className="shrink-0 text-right text-caption text-muted-foreground">
+                  —
+                </div>
               ) : (
                 <div className="shrink-0 text-right text-caption text-muted-foreground">
                   {t("load.noPlanTarget")}
@@ -540,20 +623,28 @@ function LoadComparisonChart({
                   data-testid="home-weekly-load"
                   className="shrink-0 text-title font-semibold leading-none tabular-nums text-load"
                 >
-                  {actualLoadRounded}
+                  {actualLoadRounded === null ? "—" : actualLoadRounded}
                 </span>
                 <span className="truncate text-caption text-muted-foreground">
                   {t("load.loadUnit")}
                 </span>
               </div>
-              {plannedLoadRounded > 0 ? (
+              {isActualLoadUnavailable ? (
+                <button
+                  type="button"
+                  onClick={() => void refetchPmc()}
+                  className="shrink-0 text-right text-caption font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                >
+                  {tError("retry")}
+                </button>
+              ) : plannedLoadRounded > 0 && loadProgress !== null ? (
                 <div className="shrink-0 text-right text-caption font-semibold tabular-nums text-success">
                   {loadProgress}%
                 </div>
               ) : null}
             </div>
           </div>
-          {plannedLoadRounded > 0 ? (
+          {plannedLoadRounded > 0 && loadProgress !== null ? (
             <div className="mt-2">
               <div
                 data-progress-track={progressColors.optimal.track}
@@ -696,7 +787,9 @@ function LoadComparisonChart({
                   <>
                     {t("load.actual")}{" "}
                     <strong className="font-semibold text-foreground">
-                      {formatLoad(selectedPoint?.actual)}
+                      {isActualLoadUnavailable
+                        ? "—"
+                        : formatLoad(selectedPoint?.actual)}
                     </strong>
                     {" · "}
                     {t("load.expected")}{" "}
@@ -707,7 +800,9 @@ function LoadComparisonChart({
                 ) : (
                   t("load.todayValues", {
                     planned: formatLoad(selectedPoint?.planned),
-                    actual: formatLoad(selectedPoint?.actual),
+                    actual: isActualLoadUnavailable
+                      ? "—"
+                      : formatLoad(selectedPoint?.actual),
                   })
                 )}
               </span>
@@ -715,6 +810,17 @@ function LoadComparisonChart({
             {isPmcLoading && !hasData ? (
               <div className="h-[130px] px-2 pt-2 pb-1 md:h-44">
                 <ChartSkeleton variant="bar" barCount={7} />
+              </div>
+            ) : isActualLoadUnavailable && !hasData ? (
+              <div className="flex h-[130px] flex-col items-center justify-center gap-2 text-sm text-muted-foreground md:mx-4 md:h-44">
+                <span>{tError("loadFailed")}</span>
+                <button
+                  type="button"
+                  onClick={() => void refetchPmc()}
+                  className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
+                >
+                  {tError("retry")}
+                </button>
               </div>
             ) : hasData ? (
               <HomeWeeklyLoadChart
@@ -1309,6 +1415,7 @@ function HomeTwoColumnSection({
   t,
   timeFormat,
   plannedWorkouts,
+  planUnavailable = false,
   suggestionNode,
   workbench,
 }: {
@@ -1316,6 +1423,7 @@ function HomeTwoColumnSection({
   t: TranslateFn;
   timeFormat: TimeFormat;
   plannedWorkouts?: V2HomePlanWorkout[];
+  planUnavailable?: boolean;
   suggestionNode?: React.ReactNode;
   workbench: ReturnType<typeof useHomeWorkbenchConfig>;
 }) {
@@ -1330,21 +1438,20 @@ function HomeTwoColumnSection({
   const dismissMetricDeepLink = useCallback(() => {
     router.replace("/");
   }, [router]);
-  const hasDeepLinkWidgetInWorkbench = useMemo(() => {
-    if (!metricDeepLink) return false;
-    return [
-      ...workbench.config.leftSections,
-      ...workbench.config.rightSections,
-    ].some((section) =>
-      section.widgets.some(
-        (widget) =>
-          widget.type === "deep_analytics" &&
-          widget.metricKey === metricDeepLink.widgetKey,
+  const deepLinkTargetWidgetId = useMemo(
+    () =>
+      resolveHomeDeepLinkTargetWidgetId(
+        [...workbench.config.leftSections, ...workbench.config.rightSections],
+        metricDeepLink,
       ),
-    );
-  }, [metricDeepLink, workbench.config.leftSections, workbench.config.rightSections]);
+    [
+      metricDeepLink,
+      workbench.config.leftSections,
+      workbench.config.rightSections,
+    ],
+  );
   const standaloneDeepLinkNode =
-    metricDeepLink && !hasDeepLinkWidgetInWorkbench ? (
+    metricDeepLink && !deepLinkTargetWidgetId ? (
       <section
         data-deep-link-standalone=""
         data-deep-link-section={metricDeepLink.section}
@@ -1375,6 +1482,7 @@ function HomeTwoColumnSection({
       <LoadComparisonChart
         homeData={homeData}
         plannedWorkouts={plannedWorkouts}
+        planUnavailable={planUnavailable}
         t={t}
       />
     </DeferredMount>
@@ -1439,6 +1547,7 @@ function HomeTwoColumnSection({
             workbench={workbench}
             renderWeeklyLoad={renderWeeklyLoad}
             metricDeepLink={metricDeepLink}
+            deepLinkTargetWidgetId={deepLinkTargetWidgetId}
             onDismissMetricDeepLink={dismissMetricDeepLink}
             singleColumn
             disableInlineEditing
@@ -1448,6 +1557,7 @@ function HomeTwoColumnSection({
             sections={workbench.config.rightSections}
             workbench={workbench}
             metricDeepLink={metricDeepLink}
+            deepLinkTargetWidgetId={deepLinkTargetWidgetId}
             onDismissMetricDeepLink={dismissMetricDeepLink}
             singleColumn
             disableInlineEditing
@@ -1476,6 +1586,7 @@ function HomeTwoColumnSection({
               renderSummaryShortcuts={renderSummaryShortcuts}
               renderRecentActivities={renderRecentActivities}
               metricDeepLink={metricDeepLink}
+              deepLinkTargetWidgetId={deepLinkTargetWidgetId}
               onDismissMetricDeepLink={dismissMetricDeepLink}
             />
           </main>
@@ -1488,6 +1599,7 @@ function HomeTwoColumnSection({
               renderRecentActivities={renderRecentActivities}
               renderUploadTraining={renderUploadTraining}
               metricDeepLink={metricDeepLink}
+              deepLinkTargetWidgetId={deepLinkTargetWidgetId}
               onDismissMetricDeepLink={dismissMetricDeepLink}
             />
           </aside>
@@ -1799,12 +1911,13 @@ export default function V2HomePageClient({
   const isMobileViewport = useMobileViewport();
   const baseHomeData = useMemo(() => buildHomeData(t), [t]);
   const shouldVerifyEmptyInitialData =
-    !initialData.activePlan &&
-    !initialData.recentActivity &&
-    !initialData.fitnessStatus &&
-    !initialData.profile;
+    initialData.activePlanStatus === "error" ||
+    (!initialData.activePlan &&
+      !initialData.recentActivity &&
+      !initialData.fitnessStatus &&
+      !initialData.profile);
   const initialDataUpdatedAt = useRef(Date.now()).current;
-  const { data: latestHomeData } = useQuery({
+  const { data: latestHomeData, dataUpdatedAt: homeDataUpdatedAt } = useQuery({
     queryKey: [...queryKeys.home.v2(), locale] as const,
     queryFn: () => getV2Home(locale),
     initialData,
@@ -1816,30 +1929,69 @@ export default function V2HomePageClient({
     refetchOnWindowFocus: true,
   });
   const sourceData = latestHomeData ?? initialData;
+  const didSeedInitialCacheRef = useRef(false);
+  // HP03: Seed SSR-fetched queries synchronously on the client before children
+  // mount so useDashboardPMC / useUserProfile / useHomeWorkbenchConfig avoid
+  // duplicate mount-time GETs. Never overwrite an existing cached AI consent (HOME-01).
+  if (typeof window !== "undefined" && !didSeedInitialCacheRef.current) {
+    didSeedInitialCacheRef.current = true;
+    seedV2HomeQueryCache(queryClient, sourceData, {
+      updatedAt: initialDataUpdatedAt,
+    });
+  }
   useEffect(() => {
-    if (sourceData.fitnessStatus) {
-      queryClient.setQueryData(
-        queryKeys.pmc.fitnessStatus(),
-        sourceData.fitnessStatus,
+    const syncFreshSlice = <T,>(
+      queryKey: readonly unknown[],
+      value: T | null | undefined,
+    ) => {
+      if (value === undefined || value === null) return;
+      const existingUpdatedAt =
+        queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0;
+      if (homeDataUpdatedAt > existingUpdatedAt) {
+        queryClient.setQueryData(queryKey, value, {
+          updatedAt: homeDataUpdatedAt,
+        });
+      }
+    };
+    syncFreshSlice(queryKeys.pmc.fitnessStatus(), sourceData.fitnessStatus);
+    syncFreshSlice(queryKeys.pmc.extremes(), sourceData.pmcExtremes);
+    syncFreshSlice(queryKeys.user.settings(), sourceData.userSettings);
+    if (sourceData.sportProfiles?.RUN) {
+      syncFreshSlice(
+        queryKeys.user.profile("RUN"),
+        sourceData.sportProfiles.RUN,
       );
     }
-    if (sourceData.pmcExtremes) {
-      queryClient.setQueryData(
-        queryKeys.pmc.extremes(),
-        sourceData.pmcExtremes,
+    if (sourceData.sportProfiles?.CYCLING) {
+      syncFreshSlice(
+        queryKeys.user.profile("CYCLING"),
+        sourceData.sportProfiles.CYCLING,
       );
     }
-    if (sourceData.aiDataConsent) {
+    if (sourceData.sportProfiles?.SWIM) {
+      syncFreshSlice(
+        queryKeys.user.profile("SWIM"),
+        sourceData.sportProfiles.SWIM,
+      );
+    }
+    // HOME-01: Never overwrite aiDataConsent once initialized in QueryClient.
+    if (
+      sourceData.aiDataConsent &&
+      queryClient.getQueryData(queryKeys.ai.dataConsent()) === undefined
+    ) {
       queryClient.setQueryData(
         queryKeys.ai.dataConsent(),
         sourceData.aiDataConsent,
       );
     }
   }, [
+    homeDataUpdatedAt,
     queryClient,
     sourceData.aiDataConsent,
     sourceData.fitnessStatus,
     sourceData.pmcExtremes,
+    sourceData.sportProfiles,
+    sourceData.userSettings,
   ]);
   const workbench = useHomeWorkbenchConfig({
     fallbackPreferredSports: sourceData.profile?.preferredSports,
@@ -2145,7 +2297,9 @@ export default function V2HomePageClient({
     [queryClient],
   );
 
-  if (!activePlan) {
+  const isActivePlanError = sourceData.activePlanStatus === "error";
+
+  if (!activePlan && !isActivePlanError) {
     return (
       <MobilePullToRefresh onRefresh={refreshHome}>
         <V2HomeDialogs workbench={workbench} />
@@ -2165,18 +2319,33 @@ export default function V2HomePageClient({
     );
   }
 
-  const rolling = isRollingPlan(activePlan);
-
   return (
     <MobilePullToRefresh onRefresh={refreshHome}>
       <V2HomeDialogs workbench={workbench} />
       <div className="mx-auto flex w-full max-w-6xl flex-col pb-2">
         <AiDataConsentReminder className="mb-3 sm:mb-4" />
+        {isActivePlanError ? (
+          <div
+            role="alert"
+            data-testid="home-active-plan-error-banner"
+            className="mb-3 flex items-center justify-between gap-3 rounded-card bg-surface px-4 py-3 text-sm text-foreground"
+          >
+            <span>{tError("loadFailed")}</span>
+            <button
+              type="button"
+              onClick={() => void refreshHome()}
+              className="shrink-0 rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
+            >
+              {tError("retry")}
+            </button>
+          </div>
+        ) : null}
         <HomeTwoColumnSection
           homeData={displayedHomeData}
           t={t}
           timeFormat={timeFormat}
           plannedWorkouts={sourceData.activePlan?.currentWeekWorkouts}
+          planUnavailable={isActivePlanError}
           workbench={workbench}
           suggestionNode={
             <HomeSuggestionCardStack

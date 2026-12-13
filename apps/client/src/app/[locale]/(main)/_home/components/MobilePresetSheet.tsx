@@ -46,8 +46,9 @@ export function MobilePresetSheet({
   };
 
   const handleResetCurrentPreset = () => {
-    workbench.resetCurrentPreset();
-    toast.success(t("presetResetToast"));
+    workbench.resetCurrentPreset(() => {
+      toast.success(t("presetResetToast"));
+    });
     onOpenChange(false);
   };
 

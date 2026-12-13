@@ -1137,7 +1137,11 @@ function sanitizeSections(
   fallback: HomeWorkbenchSection[],
   column: "left" | "right",
   legacyFourColumnScale = false,
+  allowEmpty = false,
 ): HomeWorkbenchSection[] {
+  if (sections.length === 0 && allowEmpty) {
+    return [];
+  }
   const cleaned = sections
     .filter((s) => s && typeof s.id === "string" && Array.isArray(s.widgets))
     .map((s) => ({
@@ -1455,6 +1459,7 @@ export function parseHomeWorkbenchConfig(
               rightFallback,
               "right",
               legacyFourColumnScale,
+              true,
             )
           : rightFallback;
 
@@ -1485,6 +1490,7 @@ export function parseHomeWorkbenchConfig(
                     pidDefault.rightSections,
                     "right",
                     legacyFourColumnScale,
+                    true,
                   )
                 : pidDefault.rightSections,
             };

@@ -35,9 +35,11 @@ export function timeToRange(
     }
     case "year": {
       const d = dayjs(time.year);
+      const now = dayjs();
+      const end = d.year() === now.year() ? now.endOf("day") : d.endOf("year");
       return {
         start: d.startOf("year").toISOString(),
-        end: d.endOf("year").toISOString(),
+        end: end.toISOString(),
       };
     }
     case "all-time": {

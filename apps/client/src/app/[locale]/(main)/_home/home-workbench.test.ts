@@ -732,4 +732,60 @@ describe("parseHomeWorkbenchConfig", () => {
       ["SWIM", ["SWIM"], false],
     ]);
   });
+
+  it("HOME-04: preserves explicit empty rightSections: [] across save, reload, and preset switching while falling back on missing/corrupted rightSections", () => {
+    for (const presetId of HOME_WORKBENCH_PRESET_IDS) {
+      const base = buildHomeWorkbenchPreset(presetId, "zh");
+      const cleared = saveHomeWorkbenchConfig(
+        { ...base, rightSections: [] },
+        "zh",
+      );
+      const reloaded = parseHomeWorkbenchConfig(
+        JSON.stringify(cleared),
+        null,
+        "zh",
+      );
+      expect(reloaded.rightSections).toEqual([]);
+
+      // Switch to another preset, save/reload, then switch back — empty rightSections must survive!
+      const otherPreset = presetId === "cycling" ? "running" : "cycling";
+      const switched = switchHomeWorkbenchPreset(reloaded, otherPreset, "zh");
+      const reloadedOther = parseHomeWorkbenchConfig(
+        JSON.stringify(saveHomeWorkbenchConfig(switched, "zh")),
+        null,
+        "zh",
+      );
+      const switchedBack = switchHomeWorkbenchPreset(
+        reloadedOther,
+        presetId,
+        "zh",
+      );
+      expect(switchedBack.rightSections).toEqual([]);
+    }
+
+    // Missing rightSections or corrupted non-empty array still falls back safely
+    const base = buildHomeWorkbenchPreset("running", "zh");
+    const missingRight = parseHomeWorkbenchConfig(
+      JSON.stringify({
+        version: 2,
+        presetId: "running",
+        leftSections: base.leftSections,
+      }),
+      null,
+      "zh",
+    );
+    expect(missingRight.rightSections.length).toBeGreaterThan(0);
+
+    const corruptedRight = parseHomeWorkbenchConfig(
+      JSON.stringify({
+        version: 2,
+        presetId: "running",
+        leftSections: base.leftSections,
+        rightSections: [{ broken: true }],
+      }),
+      null,
+      "zh",
+    );
+    expect(corruptedRight.rightSections.length).toBeGreaterThan(0);
+  });
 });

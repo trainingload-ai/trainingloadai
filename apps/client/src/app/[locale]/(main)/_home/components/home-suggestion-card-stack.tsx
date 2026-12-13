@@ -235,18 +235,27 @@ export function HomeSuggestionCardStack({
       return;
     }
     const basePrompt = t("todaySuggestionActions.coachPrompt");
-    const prompt = fullSummary
+    const detailedPrompt = fullSummary
       ? `${basePrompt}\n\n${headline}\n${fullSummary}`
       : basePrompt;
 
     if (!details) {
       coachPanel.openWithPrompt({
-        prompt,
+        prompt: detailedPrompt,
         intent: "today-suggestion",
         openReason: "today_suggestion",
       });
       return;
     }
+
+    const validUntilMs = Date.parse(details.validUntil);
+    const isExpired =
+      Number.isFinite(validUntilMs) && validUntilMs <= Date.now();
+    const invalidateAdvice = () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["v2-home-today-advice"],
+      });
+    };
 
     setOpeningCoach(true);
     try {
@@ -259,28 +268,89 @@ export function HomeSuggestionCardStack({
           intentType: "ASK_COACH",
         }).catch((error) => {
           if (error instanceof ApiFetchError && error.status === 404) {
-            void queryClient.invalidateQueries({
-              queryKey: ["v2-home-today-advice"],
-            });
+            invalidateAdvice();
           }
         });
       }
 
-      const resolved = await resolveTodaySuggestionContext(
-        details.suggestionId,
-      ).catch(() => null);
+      let resolved: Awaited<ReturnType<typeof resolveTodaySuggestionContext>> | null = null;
+      try {
+        resolved = await resolveTodaySuggestionContext(details.suggestionId);
+      } catch (error) {
+        if (error instanceof ApiFetchError) {
+          if (error.status === 403) {
+            setConsentDialogOpen(true);
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.ai.dataConsent(),
+            });
+            invalidateAdvice();
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.home.v2(),
+            });
+            return;
+          }
+          if (error.status === 401) {
+            return;
+          }
+          if (error.status === 404) {
+            invalidateAdvice();
+            coachPanel.openWithPrompt({
+              prompt: basePrompt,
+              intent: "today-suggestion",
+              openReason: "today_suggestion",
+            });
+            return;
+          }
+        }
+        if (isExpired) {
+          invalidateAdvice();
+          coachPanel.openWithPrompt({
+            prompt: basePrompt,
+            intent: "today-suggestion",
+            openReason: "today_suggestion",
+          });
+          return;
+        }
+        coachPanel.openWithPrompt({
+          prompt: detailedPrompt,
+          intent: "today-suggestion",
+          openReason: "today_suggestion",
+        });
+        return;
+      }
 
-      if (resolved?.sessionId && resolved.context) {
-        if (!resolved.resumeExisting) {
+      if (!resolved || resolved.status === "UNAVAILABLE") {
+        invalidateAdvice();
+        coachPanel.openWithPrompt({
+          prompt: basePrompt,
+          intent: "today-suggestion",
+          openReason: "today_suggestion",
+        });
+        return;
+      }
+
+      if (resolved.status === "UPDATED") {
+        invalidateAdvice();
+      }
+
+      if (resolved.sessionId && resolved.context) {
+        const resumeExisting = Boolean(resolved.resumeExisting);
+        if (!resumeExisting) {
           void queryClient.removeQueries({
             queryKey: queryKeys.aiCoach.messages(resolved.sessionId),
           });
         }
+        const canAttachDetails =
+          !resumeExisting && resolved.status === "CURRENT" && !isExpired;
         coachPanel.openWithPrompt({
-          prompt,
+          prompt: resumeExisting
+            ? ""
+            : canAttachDetails
+              ? detailedPrompt
+              : basePrompt,
           intent: "today-suggestion",
           sessionId: resolved.sessionId,
-          resumeExisting: Boolean(resolved.resumeExisting),
+          resumeExisting,
           todaySuggestionId: details.suggestionId,
           openReason: "today_suggestion",
         });
@@ -288,7 +358,10 @@ export function HomeSuggestionCardStack({
       }
 
       coachPanel.openWithPrompt({
-        prompt,
+        prompt:
+          resolved.status === "CURRENT" && !isExpired
+            ? detailedPrompt
+            : basePrompt,
         intent: "today-suggestion",
         openReason: "today_suggestion",
       });

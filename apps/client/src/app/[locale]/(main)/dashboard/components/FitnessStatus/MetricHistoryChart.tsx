@@ -169,8 +169,8 @@ function useMetricHistoryData({
       const isWeeklyMetricKey = metricKey.startsWith("week");
       if (isWeeklyMetricKey) {
         if (metricKey === "weekPressure") {
-          const end = endDate.endOf("day");
-          const start = startDate.startOf("day");
+          const startKey = startDate.format("YYYY-MM-DD");
+          const endKey = endDate.format("YYYY-MM-DD");
           const rows =
             (await apiFetch<
               Array<{
@@ -180,13 +180,13 @@ function useMetricHistoryData({
                 cycling?: number;
                 swimming?: number;
               }>
-            >(
-              `/pmc/data?startDate=${start.toISOString()}&endDate=${end.toISOString()}`,
-            )) ?? [];
+            >(`/pmc/data?startDate=${startKey}&endDate=${endKey}`)) ?? [];
 
+          // HOME-24: Index PMC calendar date keys directly without negative-offset TZ shift.
           const dayMap = new Map<string, number>();
           for (const r of rows) {
-            const dayKey = dayjs(r.date).format("YYYY-MM-DD");
+            const match = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(String(r.date ?? ""));
+            const dayKey = match ? match[1] : dayjs(r.date).format("YYYY-MM-DD");
             dayMap.set(
               dayKey,
               (dayMap.get(dayKey) ?? 0) + getPmcSportValue(r, sportType),
@@ -194,8 +194,8 @@ function useMetricHistoryData({
           }
 
           const series: Array<{ date: string; value: number }> = [];
-          let cursor = dayjs(start).startOf("day");
-          const endDay = dayjs(end).startOf("day");
+          let cursor = dayjs(startKey).startOf("day");
+          const endDay = dayjs(endKey).startOf("day");
           while (cursor.isSame(endDay) || cursor.isBefore(endDay, "day")) {
             const key = cursor.format("YYYY-MM-DD");
             series.push({ date: key, value: dayMap.get(key) ?? 0 });
@@ -234,9 +234,12 @@ function useMetricHistoryData({
       }
 
       const data = await apiFetch<HistoryItem[]>(
-        `/pmc/data?startDate=${startDate.toISOString()}&endDate=${endDate.toISOString()}`,
+        `/pmc/data?startDate=${startDate.format("YYYY-MM-DD")}&endDate=${endDate.format("YYYY-MM-DD")}`,
       );
-      return data ?? [];
+      return (data ?? []).map((row) => {
+        const match = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(String(row.date ?? ""));
+        return match ? { ...row, date: match[1] } : row;
+      });
     },
     {
       enabled,

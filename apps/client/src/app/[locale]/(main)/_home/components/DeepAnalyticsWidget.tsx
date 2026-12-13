@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { isCalendarDate } from "@shared/plan-calendar";
 import { SimpleUplotChart } from "@/components/charts/uplot/SimpleUplotChart";
-import type { SportType } from "@/lib/store";
+import { useStore, type SportType } from "@/lib/store";
 import type { Time } from "@/components/DateSelector/types";
 import type { HomeWidgetSportFilter } from "@shared/home-workbench";
 import { usePMCData } from "@/api/usePMC";
@@ -49,6 +49,89 @@ const RANGE_OPTIONS: ReadonlyArray<{
   { id: "ytd", zh: "今年", en: "YTD" },
 ];
 
+export function extractPmcCalendarDateKey(raw: string | undefined): string | null {
+  if (!raw || typeof raw !== "string") return null;
+  const match = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(raw.trim());
+  if (match) return match[1];
+  const parsed = dayjs(raw);
+  return parsed.isValid() ? parsed.format("YYYY-MM-DD") : null;
+}
+
+export function mapPmcDualPanelRows(
+  rows:
+    | ReadonlyArray<{
+        date: string;
+        fitness?: number | null;
+        fatigue?: number | null;
+        form?: number | null;
+        value?: number | null;
+      }>
+    | undefined,
+): PmcDualPanelPoint[] {
+  const result: PmcDualPanelPoint[] = [];
+  for (const row of rows ?? []) {
+    const fullDate = extractPmcCalendarDateKey(row.date);
+    if (!fullDate) continue;
+    result.push({
+      date: `${fullDate.slice(5, 7)}/${fullDate.slice(8, 10)}`,
+      fullDate,
+      ctl: Number(row.fitness?.toFixed(1) ?? 0),
+      atl: Number(row.fatigue?.toFixed(1) ?? 0),
+      tsb: Number(row.form?.toFixed(1) ?? 0),
+      tss: Math.round(row.value ?? 0),
+    });
+  }
+  return result;
+}
+
+export function mapMaxPowerHistoryPoints(
+  data:
+    | ReadonlyArray<{
+        time?: string;
+        bucketStart?: string;
+        date?: string;
+        value?: number | null;
+        maxPower?: number | null;
+      }>
+    | undefined,
+): Array<{ dateKey: string; label: string; watts: number }> {
+  const points: Array<{ dateKey: string; label: string; watts: number }> = [];
+  for (const item of data ?? []) {
+    const rawDate = item.time ?? item.bucketStart ?? item.date;
+    const dateKey = extractPmcCalendarDateKey(rawDate);
+    if (!dateKey) continue;
+    const watts = Math.round(Number(item.value ?? item.maxPower ?? 0));
+    if (!Number.isFinite(watts) || watts <= 0) continue;
+    points.push({
+      dateKey,
+      label: `${dateKey.slice(5, 7)}/${dateKey.slice(8, 10)}`,
+      watts,
+    });
+  }
+  return points;
+}
+
+export function convertPaceCurveSeconds(
+  metricSeconds: number,
+  sport: SportType,
+  systemUnit: "metric" | "imperial",
+): { paceSec: number; unit: string } {
+  const isSwim = sport === "SWIM";
+  const factor =
+    systemUnit === "imperial" ? (isSwim ? 0.9144 : 1.609344) : 1;
+  const unit = isSwim
+    ? systemUnit === "imperial"
+      ? "/100yd"
+      : "/100m"
+    : systemUnit === "imperial"
+      ? "/mi"
+      : "/km";
+  return {
+    paceSec: Math.round(metricSeconds * factor),
+    unit,
+  };
+}
+
 function buildTimeForRange(
   range: AnalyticsRange,
   customRange?: { from: string; to: string } | null,
@@ -62,7 +145,12 @@ function buildTimeForRange(
   }
   const end = dayjs().endOf("day");
   if (range === "ytd") {
-    return { mode: "year", year: end.format("YYYY") };
+    // HOME-03: Cap YTD at today so Web and Mobile query identical windows.
+    return {
+      mode: "range",
+      startDate: end.startOf("year").toISOString(),
+      endDate: end.toISOString(),
+    };
   }
   const days = range === "90d" ? 90 : 30;
   return {
@@ -193,6 +281,8 @@ function AnalyticsCardShell({
   summaryItems,
   isLoading,
   isEmpty,
+  isError = false,
+  onRetry,
   hasLoadedOnce = false,
   skeletonVariant = "area",
   skeletonSummaryCount = 3,
@@ -209,13 +299,17 @@ function AnalyticsCardShell({
   summaryItems?: SummaryItem[];
   isLoading?: boolean;
   isEmpty?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   hasLoadedOnce?: boolean;
   skeletonVariant?: Extract<ChartSkeletonVariant, "area" | "bar">;
   skeletonSummaryCount?: number;
   containerHeightClassName?: string;
   children: React.ReactNode;
 }) {
+  const tError = useTranslations("ErrorBoundary");
   const isInitialLoading = Boolean(isLoading) && !hasLoadedOnce;
+  const isInitialError = Boolean(isError) && !hasLoadedOnce;
   const isRefetching = Boolean(isLoading) && hasLoadedOnce;
 
   return (
@@ -285,7 +379,7 @@ function AnalyticsCardShell({
         <SmoothChartFrame
           isInitialLoading={isInitialLoading}
           isRefetching={isRefetching}
-          isEmpty={Boolean(isEmpty)}
+          isEmpty={isInitialError || Boolean(isEmpty)}
           skeleton={
             <ChartSkeleton
               variant={skeletonVariant}
@@ -293,9 +387,27 @@ function AnalyticsCardShell({
             />
           }
           empty={
-            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-              {zh ? "所选时间范围内暂无数据" : "No data in selected range"}
-            </div>
+            isInitialError ? (
+              <div
+                role="alert"
+                className="flex h-full flex-col items-center justify-center gap-2 text-xs text-muted-foreground"
+              >
+                <span>{tError("loadFailed")}</span>
+                {onRetry ? (
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
+                  >
+                    {tError("retry")}
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                {zh ? "所选时间范围内暂无数据" : "No data in selected range"}
+              </div>
+            )
           }
         >
           {children}
@@ -328,33 +440,31 @@ function PmcCombinedWidget({
   const { startDate, endDate } = useMemo(() => {
     if (customRange) {
       return {
-        startDate: dayjs(customRange.from).startOf("day").toISOString(),
-        endDate: dayjs(customRange.to).endOf("day").toISOString(),
+        startDate: customRange.from,
+        endDate: customRange.to,
       };
     }
-    const end = dayjs(today).endOf("day");
+    const end = dayjs(today);
     const start =
       range === "ytd"
         ? end.startOf("year")
-        : end.subtract(range === "90d" ? 89 : 29, "day").startOf("day");
+        : end.subtract(range === "90d" ? 89 : 29, "day");
     return {
-      startDate: start.toISOString(),
-      endDate: end.toISOString(),
+      startDate: start.format("YYYY-MM-DD"),
+      endDate: today,
     };
   }, [customRange, range, today]);
 
-  const { data, isLoading } = usePMCData({ startDate, endDate });
+  const { data, isLoading, isError, refetch } = usePMCData({
+    startDate,
+    endDate,
+  });
 
-  const rawChartData = useMemo<PmcDualPanelPoint[]>(() => {
-    return (data ?? []).map((row) => ({
-      date: dayjs(row.date).format("MM/DD"),
-      fullDate: dayjs(row.date).format("YYYY-MM-DD"),
-      ctl: Number(row.fitness?.toFixed(1) ?? 0),
-      atl: Number(row.fatigue?.toFixed(1) ?? 0),
-      tsb: Number(row.form?.toFixed(1) ?? 0),
-      tss: Math.round(row.value ?? 0),
-    }));
-  }, [data]);
+  // HOME-24: Keep server PMC calendar date keys intact without negative-offset TZ shifts.
+  const rawChartData = useMemo<PmcDualPanelPoint[]>(
+    () => mapPmcDualPanelRows(data),
+    [data],
+  );
   const chartData = useRetainedData(rawChartData, isLoading && rawChartData.length === 0);
 
   const latest = chartData[chartData.length - 1];
@@ -408,6 +518,8 @@ function PmcCombinedWidget({
       zh={zh}
       summaryItems={summaryItems}
       isLoading={isLoading}
+      isError={isError}
+      onRetry={() => void refetch()}
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
       containerHeightClassName="h-[360px]"
@@ -460,7 +572,10 @@ function PowerCurveWidget({
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
   const timeRanges = [buildTimeForRange(range, customRange)];
-  const { data, isLoading } = usePowerDurationCurve(timeRanges, sportType);
+  const { data, isLoading, isError, refetch } = usePowerDurationCurve(
+    timeRanges,
+    sportType,
+  );
 
   const row = data?.[0] as Record<string, unknown> | undefined;
   const rawChartData = useMemo(() => {
@@ -494,6 +609,8 @@ function PowerCurveWidget({
       zh={zh}
       summaryItems={summaryItems}
       isLoading={isLoading}
+      isError={isError}
+      onRetry={() => void refetch()}
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
     >
@@ -534,27 +651,17 @@ function MaxPowerHistoryWidget({
 }) {
   const [range, setRange] = useState<AnalyticsRange>("90d");
   const time = buildTimeForRange(range);
-  const { data, isLoading } = usePowerMmpHistory(time, sportType, "week", "5m");
+  const { data, isLoading, isError, refetch } = usePowerMmpHistory(
+    time,
+    sportType,
+    "week",
+    "5m",
+  );
   const { getMetricColor } = useChartPalette();
   const barColor = getMetricColor("power");
 
-  const rawChartData = useMemo(() => {
-    const list =
-      (data as unknown as
-        | Array<{
-            bucketStart?: string;
-            date?: string;
-            value?: number;
-            maxPower?: number;
-          }>
-        | undefined) ?? [];
-    return list
-      .map((item) => ({
-        label: dayjs(item.bucketStart ?? item.date).format("MM/DD"),
-        watts: Math.round(Number(item.value ?? item.maxPower ?? 0)),
-      }))
-      .filter((d) => d.watts > 0);
-  }, [data]);
+  // HOME-09: Read server's `time` date key instead of undefined `bucketStart ?? date`.
+  const rawChartData = useMemo(() => mapMaxPowerHistoryPoints(data), [data]);
   const chartData = useRetainedData(rawChartData, isLoading && rawChartData.length === 0);
 
   const peak = chartData.reduce((m, d) => Math.max(m, d.watts), 0);
@@ -595,6 +702,8 @@ function MaxPowerHistoryWidget({
           : undefined
       }
       isLoading={isLoading}
+      isError={isError}
+      onRetry={() => void refetch()}
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
       skeletonVariant="bar"
@@ -641,9 +750,13 @@ function PowerProfileWidget({
   sportType: SportType;
   zh: boolean;
 }) {
+  const tError = useTranslations("ErrorBoundary");
   const [range, setRange] = useState<AnalyticsRange>("90d");
   const timeRanges = [buildTimeForRange(range)];
-  const { data, isLoading } = usePowerDurationCurve(timeRanges, sportType);
+  const { data, isLoading, isError, refetch } = usePowerDurationCurve(
+    timeRanges,
+    sportType,
+  );
   const { data: profile } = useUserProfile();
   const { progressColors } = useChartPalette();
   const hasWeight =
@@ -724,6 +837,7 @@ function PowerProfileWidget({
     isLoading && rawProfileBars.length === 0,
   );
   const isInitialLoading = isLoading && profileBars.length === 0;
+  const isInitialError = isError && profileBars.length === 0;
   const isRefetching = isLoading && profileBars.length > 0;
 
   return (
@@ -738,13 +852,29 @@ function PowerProfileWidget({
       <SmoothChartFrame
         isInitialLoading={isInitialLoading}
         isRefetching={isRefetching}
-        isEmpty={!isLoading && rawProfileBars.length === 0}
+        isEmpty={isInitialError || (!isLoading && rawProfileBars.length === 0)}
         className="flex-1"
         skeleton={<ChartSkeleton variant="zones" rowCount={4} />}
         empty={
-          <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-            {zh ? "所选时间范围内暂无数据" : "No data in selected range"}
-          </div>
+          isInitialError ? (
+            <div
+              role="alert"
+              className="flex h-full flex-col items-center justify-center gap-2 text-xs text-muted-foreground"
+            >
+              <span>{tError("loadFailed")}</span>
+              <button
+                type="button"
+                onClick={() => void refetch()}
+                className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
+              >
+                {tError("retry")}
+              </button>
+            </div>
+          ) : (
+            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+              {zh ? "所选时间范围内暂无数据" : "No data in selected range"}
+            </div>
+          )
         }
       >
         <PureCurveProfileChart
@@ -809,11 +939,15 @@ function PaceCurveWidget({
   highlighted?: boolean;
   onDismissFocus?: () => void;
 }) {
+  const { systemUnit } = useStore();
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
   const timeRanges = [buildTimeForRange(range, customRange)];
   const resolvedSport: SportType = sportType === "all" ? "RUN" : sportType;
-  const { data, isLoading } = usePaceDistanceCurve(timeRanges, resolvedSport);
+  const { data, isLoading, isError, refetch } = usePaceDistanceCurve(
+    timeRanges,
+    resolvedSport,
+  );
 
   const row = data?.[0] as Record<string, unknown> | undefined;
   const keys =
@@ -836,21 +970,26 @@ function PaceCurveWidget({
           { key: "20k", label: "20k" },
         ];
 
+  const { unit } = convertPaceCurveSeconds(0, resolvedSport, systemUnit);
+  // HOME-10: Apply user's metric/imperial unit conversion across title, axis, summary, and tooltip.
   const rawChartData = useMemo(() => {
     if (!row) return [];
     return keys
       .map((k) => {
         const val = Number(row[k.key] ?? 0);
+        const converted =
+          Number.isFinite(val) && val > 0
+            ? convertPaceCurveSeconds(val, resolvedSport, systemUnit).paceSec
+            : 0;
         return {
           label: k.label,
-          paceSec: Number.isFinite(val) ? Math.round(val) : 0,
+          paceSec: converted,
         };
       })
       .filter((d) => d.paceSec > 0);
-  }, [keys, row]);
+  }, [keys, resolvedSport, row, systemUnit]);
   const chartData = useRetainedData(rawChartData, isLoading && rawChartData.length === 0);
 
-  const unit = resolvedSport === "SWIM" ? "/100m" : "/km";
   const summaryItems = useMemo(
     () =>
       chartData.slice(0, 5).map((d) => ({
@@ -871,6 +1010,8 @@ function PaceCurveWidget({
       zh={zh}
       summaryItems={summaryItems}
       isLoading={isLoading}
+      isError={isError}
+      onRetry={() => void refetch()}
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
     >
@@ -930,7 +1071,10 @@ function HeartRateCurveWidget({
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
   const timeRanges = [buildTimeForRange(range, customRange)];
-  const { data, isLoading } = useHeartRateDurationCurve(timeRanges, sportType);
+  const { data, isLoading, isError, refetch } = useHeartRateDurationCurve(
+    timeRanges,
+    sportType,
+  );
 
   const row = data?.[0] as Record<string, unknown> | undefined;
   const rawChartData = useMemo(() => {
@@ -964,6 +1108,8 @@ function HeartRateCurveWidget({
       zh={zh}
       summaryItems={summaryItems}
       isLoading={isLoading}
+      isError={isError}
+      onRetry={() => void refetch()}
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
     >

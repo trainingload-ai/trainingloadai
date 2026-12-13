@@ -79,6 +79,24 @@ function getTimesBySportType(
   return STANDARD_TIMES;
 }
 
+const DATE_ONLY_RANGE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseAnalyticsRangeBoundary(
+  raw: string | undefined,
+  edge: 'start' | 'end',
+): Date | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (DATE_ONLY_RANGE_RE.test(trimmed)) {
+    return new Date(
+      `${trimmed}T${edge === 'start' ? '00:00:00.000Z' : '23:59:59.999Z'}`,
+    );
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
 @Injectable()
 export class PaceService {
   private readonly logger = new Logger(PaceService.name);
@@ -243,12 +261,8 @@ export class PaceService {
       const results: PaceDistancePerformanceResponseItem[] = [];
 
       for (const range of ranges) {
-        const start = range.start
-          ? dayjs(range.start).startOf('day').toDate()
-          : undefined;
-        const end = range.end
-          ? dayjs(range.end).endOf('day').toDate()
-          : undefined;
+        const start = parseAnalyticsRangeBoundary(range.start, 'start');
+        const end = parseAnalyticsRangeBoundary(range.end, 'end');
 
         const where: Prisma.ActivityPerformanceTTWhereInput = {
           sport: sportType,
@@ -576,12 +590,8 @@ export class PaceService {
     }[] = [];
 
     for (const range of timeRanges) {
-      const startDate = range?.start
-        ? dayjs(range.start).startOf('day').toDate()
-        : undefined;
-      const endDate = range?.end
-        ? dayjs(range.end).endOf('day').toDate()
-        : undefined;
+      const startDate = parseAnalyticsRangeBoundary(range?.start, 'start');
+      const endDate = parseAnalyticsRangeBoundary(range?.end, 'end');
 
       const startTimeFilter =
         startDate || endDate

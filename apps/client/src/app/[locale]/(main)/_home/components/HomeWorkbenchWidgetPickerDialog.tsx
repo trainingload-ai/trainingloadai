@@ -258,18 +258,45 @@ export function resolveHomeWidgetTitle(
   return base;
 }
 
+export type WidgetPickerItemState =
+  | "in_current_section"
+  | "in_other_section"
+  | "none";
+
+export function widgetPickerSignature(widget: {
+  type: string;
+  metricKey?: string;
+  sportType?: string;
+}): string {
+  return `${widget.type}:${widget.metricKey ?? ""}:${widget.sportType ?? "all"}`;
+}
+
+export function resolveWidgetPickerItemState(
+  signature: string,
+  currentSectionKeys: ReadonlySet<string>,
+  allDashboardKeys: ReadonlySet<string>,
+): WidgetPickerItemState {
+  if (currentSectionKeys.has(signature)) return "in_current_section";
+  if (allDashboardKeys.has(signature)) return "in_other_section";
+  return "none";
+}
+
 export function HomeWorkbenchWidgetPickerDialog({
   open,
   onOpenChange,
   column,
+  currentSectionWidgets,
   existingWidgets = [],
   onSelectWidget,
+  onRemoveWidget,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   column: HomeWorkbenchColumn;
+  currentSectionWidgets?: readonly HomeWidgetItem[];
   existingWidgets?: readonly HomeWidgetItem[];
   onSelectWidget: (widget: Omit<HomeWidgetItem, "id">) => void;
+  onRemoveWidget?: (widgetId: string) => void;
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
@@ -278,15 +305,26 @@ export function HomeWorkbenchWidgetPickerDialog({
   const [dialogSportFilter, setDialogSportFilter] =
     useState<DialogSportFilter>("all");
   const tabRefs = useRef(new Map<DialogSportFilter, HTMLButtonElement>());
-  const existingKeys = useMemo(() => {
-    const keys = new Set<string>();
-    for (const widget of existingWidgets) {
-      keys.add(
-        `${widget.type}:${widget.metricKey ?? ""}:${widget.sportType ?? "all"}`,
-      );
+  const { currentSectionMap, currentSectionKeys, allDashboardKeys } = useMemo(() => {
+    const map = new Map<string, string>();
+    const currentKeys = new Set<string>();
+    const allKeys = new Set<string>();
+    const sourceCurrent = currentSectionWidgets ?? existingWidgets;
+    for (const widget of sourceCurrent) {
+      const sig = widgetPickerSignature(widget);
+      if (!map.has(sig)) map.set(sig, widget.id);
+      currentKeys.add(sig);
+      allKeys.add(sig);
     }
-    return keys;
-  }, [existingWidgets]);
+    for (const widget of existingWidgets) {
+      allKeys.add(widgetPickerSignature(widget));
+    }
+    return {
+      currentSectionMap: map,
+      currentSectionKeys: currentKeys,
+      allDashboardKeys: allKeys,
+    };
+  }, [currentSectionWidgets, existingWidgets]);
 
   const availableCandidates = useMemo(
     () =>
@@ -456,13 +494,31 @@ export function HomeWorkbenchWidgetPickerDialog({
                   const displayLabel = needsPrefix
                     ? `${sportPrefix}${baseLabel}`
                     : baseLabel;
-                  const candidateSignature = `${candidate.type}:${candidate.metricKey ?? ""}:${effectiveSport ?? "all"}`;
-                  const isAdded = existingKeys.has(candidateSignature);
+                  const candidateSignature = widgetPickerSignature({
+                    type: candidate.type,
+                    metricKey: candidate.metricKey,
+                    sportType: effectiveSport,
+                  });
+                  const itemState = resolveWidgetPickerItemState(
+                    candidateSignature,
+                    currentSectionKeys,
+                    allDashboardKeys,
+                  );
+                  const existingInCurrentId = currentSectionMap.get(candidateSignature);
+                  const isInCurrentSection = itemState === "in_current_section";
+                  const isInOtherSection = itemState === "in_other_section";
                   return (
                     <button
                       key={`${candidate.type}:${candidate.metricKey}:${candidate.sportType ?? "all"}`}
                       type="button"
+                      data-picker-state={itemState}
+                      aria-pressed={isInCurrentSection}
                       onClick={() => {
+                        if (isInCurrentSection && existingInCurrentId && onRemoveWidget) {
+                          onRemoveWidget(existingInCurrentId);
+                          handleOpenChange(false);
+                          return;
+                        }
                         onSelectWidget({
                           type: candidate.type,
                           metricKey: candidate.metricKey,
@@ -475,20 +531,31 @@ export function HomeWorkbenchWidgetPickerDialog({
                         handleOpenChange(false);
                       }}
                       className={
-                        isAdded
+                        isInCurrentSection
                           ? "flex min-h-10 items-center justify-between gap-2 rounded-control bg-brand-soft/60 px-3 py-2 text-left text-caption font-medium text-foreground ring-1 ring-inset ring-brand/30 transition-colors hover:bg-brand-soft"
-                          : "flex min-h-10 items-center justify-between gap-2 rounded-control bg-surface px-3 py-2 text-left text-caption font-medium text-foreground transition-colors hover:bg-muted"
+                          : isInOtherSection
+                            ? "flex min-h-10 items-center justify-between gap-2 rounded-control bg-muted/60 px-3 py-2 text-left text-caption font-medium text-foreground ring-1 ring-inset ring-border/60 transition-colors hover:bg-muted"
+                            : "flex min-h-10 items-center justify-between gap-2 rounded-control bg-surface px-3 py-2 text-left text-caption font-medium text-foreground transition-colors hover:bg-muted"
                       }
                     >
                       <span className="truncate">{displayLabel}</span>
-                      {isAdded ? (
+                      {isInCurrentSection ? (
                         <span className="inline-flex shrink-0 items-center gap-1 text-caption font-medium text-brand-text">
                           <HugeIcon
                             icon={Tick02Icon}
                             className="size-3.5 shrink-0"
                             aria-hidden="true"
                           />
-                          <span>{zh ? "已添加" : "Added"}</span>
+                          <span>{zh ? "本组已添加" : "In section"}</span>
+                        </span>
+                      ) : isInOtherSection ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 text-caption font-medium text-muted-foreground">
+                          <HugeIcon
+                            icon={Add01Icon}
+                            className="size-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{zh ? "其他分组" : "Elsewhere"}</span>
                         </span>
                       ) : (
                         <HugeIcon icon={Add01Icon}
