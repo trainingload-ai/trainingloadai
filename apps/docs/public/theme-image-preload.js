@@ -1,6 +1,7 @@
-// Run independently of stylesheets and hydration to select one critical image.
+// Kept in sync with ThemedImage inline preload for legacy cached HTML references.
 (() => {
   const script = document.currentScript;
+  if (!script) return;
   let theme;
   try {
     theme = localStorage.getItem("theme");
@@ -19,8 +20,15 @@
   const link = document.createElement("link");
   link.rel = "preload";
   link.as = "image";
-  link.fetchPriority = "high";
+  const priority = script.dataset.fetchPriority || "high";
+  if (priority === "high" || priority === "low") {
+    link.fetchPriority = priority;
+  }
   link.imageSrcset = source;
-  link.href = source.split(", ")[0].split(" ")[0];
+  const sizes = script.dataset[`${mobile ? "mobile" : "desktop"}Sizes`];
+  if (sizes) {
+    link.imageSizes = sizes;
+  }
+  link.href = source.split(",")[0].trim().split(/\s+/)[0];
   document.head.append(link);
 })();
