@@ -410,7 +410,7 @@ export class ActivityAiReviewService {
       review.status === 'RUNNING' &&
       review.lockedAt !== null &&
       Date.now() - review.lockedAt.getTime() <
-        (this.config.get<number>('activityAiReview.lockTimeoutMs') ??
+        (this.config?.get<number>('activityAiReview.lockTimeoutMs') ??
           15 * 60_000)
     );
   }

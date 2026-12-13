@@ -961,6 +961,7 @@ describe('durable user post-process coalescing', () => {
       batches,
       translate as never,
       jobs,
+      { scheduleAfterCanonicalCommit: async () => undefined } as never,
     );
     return {
       service,

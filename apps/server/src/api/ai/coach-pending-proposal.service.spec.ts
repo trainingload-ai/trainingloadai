@@ -163,6 +163,11 @@ function makeServiceFixture() {
     })),
   };
 
+  const userQuery: any = {
+    fitnessMetrics: (client?: { userFitnessMetric?: typeof userFitnessMetric }) =>
+      client?.userFitnessMetric ?? userFitnessMetric,
+  };
+
   const service = new CoachPendingProposalService(
     prisma,
     planService,
@@ -172,6 +177,7 @@ function makeServiceFixture() {
     competitionEventService,
     memoryDocuments,
     fitnessApply,
+    userQuery,
   );
 
   return {

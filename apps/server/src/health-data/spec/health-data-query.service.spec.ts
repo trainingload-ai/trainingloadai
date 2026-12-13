@@ -268,6 +268,10 @@ describe('HealthDataQueryService provider selection', () => {
           userId: 'owner',
           type: 'WEIGHT',
           effectiveDate: { lt: new Date('2026-10-26T07:00:00Z') },
+          OR: [
+            { changeSource: null },
+            { changeSource: { not: 'SYSTEM_CALCULATED' } },
+          ],
         },
         take: expect.any(Number),
       }),

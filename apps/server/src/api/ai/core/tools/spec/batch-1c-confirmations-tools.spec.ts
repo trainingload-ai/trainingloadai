@@ -468,7 +468,12 @@ describe('Batch 1C server confirmations, tools, units, events, and concurrency g
         tx,
         expectedLinks: [{ linkId: 'link-B', workoutId: 'wk-B' }],
       }),
-    ).resolves.toEqual({ success: true });
+    ).resolves.toEqual({
+      success: true,
+      affectedDays: [],
+      affectedPlanId: 'plan-1',
+      affectedWorkoutIds: ['wk-B'],
+    });
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ id: { in: ['link-B'] } }),

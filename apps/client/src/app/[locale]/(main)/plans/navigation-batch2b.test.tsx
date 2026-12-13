@@ -65,6 +65,7 @@ vi.mock("@/api/plans", () => ({
 }));
 
 import RetiredPlanCreateRedirectPage from "./create/page";
+import { buildRetiredPlanCreatePrompt } from "./create/retired-plan-create-prompt";
 import VdotPlanImportPage from "./import/[token]/page";
 import { getVdotPlanImportCopy } from "@/lib/vdot-plan-import-content";
 
@@ -84,6 +85,9 @@ describe("Rollout, templates, and navigation batch 2B (RO01A, NV01A, NV02, NV03,
       expect(mockOpenWithPrompt.mock.calls[0]?.[0]).toMatchObject({
         intent: "plan_builder",
       });
+      expect(mockOpenWithPrompt.mock.calls[0]?.[0]?.prompt).toBe(
+        buildRetiredPlanCreatePrompt("zh", { sport: "run", distance: "10k" }),
+      );
       expect(mockOpenWithPrompt.mock.calls[0]?.[0]?.prompt).toContain("run / 10k");
       expect(mockReplace).toHaveBeenCalledTimes(1);
       expect(mockReplace).toHaveBeenCalledWith("/calendar");

@@ -33,13 +33,14 @@ describe('UsersController settings atomic swim-pool & preferredLocale (SA-06, SA
       ),
     };
     const users = {
-      settings: () => ({
-        findMany: jest.fn(async () => [
-          { category: 'UNIT_SYSTEM', value: 'metric' },
-          { category: 'SWIM_POOL_LENGTH', value: '50' },
-          { category: 'SWIM_POOL_LENGTH_UNIT', value: 'METER' },
-        ]),
-      }),
+      settings: (client?: typeof tx) =>
+        client?.userSetting ?? {
+          findMany: jest.fn(async () => [
+            { category: 'UNIT_SYSTEM', value: 'metric' },
+            { category: 'SWIM_POOL_LENGTH', value: '50' },
+            { category: 'SWIM_POOL_LENGTH_UNIT', value: 'METER' },
+          ]),
+        },
       users: () => ({
         findUnique: jest.fn(async () => ({ preferredLocale: 'zh' })),
       }),

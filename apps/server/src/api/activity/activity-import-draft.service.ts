@@ -6,7 +6,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 import { I18nService } from 'nestjs-i18n';
 import type { Request } from 'express';
@@ -250,8 +249,7 @@ export class ActivityImportDraftService {
     private readonly importBatchService: ImportBatchService,
     private readonly i18n: I18nService,
     private readonly importJobs: ImportingJobService,
-    @Optional()
-    private readonly activityMapDerivation?: ActivityMapDerivationService,
+    private readonly activityMapDerivation: ActivityMapDerivationService,
   ) {}
 
   /**

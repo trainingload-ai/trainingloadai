@@ -43,6 +43,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import type { PrismaTx } from '@/prisma/prisma-db';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { PlanService } from '@/api/plan/plan.service';
+import { UserQueryService } from '@/api/user/user-query.service';
 import { CoachContextService } from '@/api/plan/coach-context.service';
 import { UserService } from '@/api/user/user.service';
 import { ActivityService } from '@/api/activity/activity.service';
@@ -91,6 +92,8 @@ export class CoachPendingProposalService {
     private readonly memoryDocuments?: AthleteMemoryDocumentService,
     @Optional()
     private readonly fitnessApply?: FitnessAssessmentApplyService,
+    @Optional()
+    private readonly userQuery?: UserQueryService,
   ) {}
 
   private async ensureProposalBranch(tx: PrismaTx, userId: string) {
@@ -907,16 +910,20 @@ export class CoachPendingProposalService {
         ? SportType.UNKNOWN
         : ((payload.sportType as SportType) ?? SportType.UNKNOWN);
 
+    const fitnessMetricsRepo =
+      typeof this.userQuery?.fitnessMetrics === 'function'
+        ? this.userQuery.fitnessMetrics(tx)
+        : null;
     if (
       (payload.targetDateManualRecordId !== undefined ||
         payload.previousValueSource !== undefined) &&
-      typeof tx.userFitnessMetric?.findFirst === 'function'
+      typeof fitnessMetricsRepo?.findFirst === 'function'
     ) {
       const datePart = String(payload.effectiveDate ?? '')
         .trim()
         .slice(0, 10);
       const recordedAt = new Date(`${datePart}T00:00:00.000Z`);
-      const currentRow = await tx.userFitnessMetric.findFirst({
+      const currentRow = await fitnessMetricsRepo.findFirst({
         where: {
           userId,
           type: metricType,

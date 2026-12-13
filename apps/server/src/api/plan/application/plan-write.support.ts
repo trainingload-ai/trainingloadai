@@ -3155,7 +3155,12 @@ export class PlanWriteSupport {
       dbOrOptions != null &&
       typeof dbOrOptions === 'object' &&
       !('plan' in dbOrOptions) &&
-      !('$transaction' in dbOrOptions);
+      !('$transaction' in dbOrOptions) &&
+      ('tx' in dbOrOptions ||
+        'scope' in dbOrOptions ||
+        'from' in dbOrOptions ||
+        'through' in dbOrOptions ||
+        Object.keys(dbOrOptions).length === 0);
     const readOptions = isOptionsObject
       ? (dbOrOptions as {
           tx?: PlanDb;

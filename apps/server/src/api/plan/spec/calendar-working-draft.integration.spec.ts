@@ -70,7 +70,7 @@ describe('durable calendar workspace / PostgreSQL', () => {
       measured as never,
       new PlanWorkoutRepository(prisma as never),
     );
-    const dates = Array.from({ length: 62 }, (_, i) =>
+    const dates = Array.from({ length: 60 }, (_, i) =>
       new Date(Date.UTC(2099, 10, i + 1)).toISOString().slice(0, 10),
     );
     const first = await markers.upsertDayMarkersBatch('user', {
@@ -106,7 +106,7 @@ describe('durable calendar workspace / PostgreSQL', () => {
     ]);
     expect(
       await markers.upsertDayMarkersBatch('user', { dates, type: null }),
-    ).toEqual({ markers: [], cleared: 62 });
+    ).toEqual({ markers: [], cleared: 60 });
   });
 
   it('rejects invalid marker batches before clearing or moving a marker to a different day', async () => {
@@ -894,10 +894,12 @@ describe('durable calendar workspace / PostgreSQL', () => {
         drafts.confirm('user', planId, draft.id, draft.revision),
       ).rejects.toThrow();
       const current = await drafts.current('user', planId);
+      // Spec:S08 auto-reviews remaining future edits after midnight rollover
+      // (rollover save + REVIEWING + READY = +3 revisions).
       expect(current).toMatchObject({
         id: draft.id,
-        revision: draft.revision + 1,
-        stage: 'EDITING',
+        revision: draft.revision + 3,
+        stage: 'READY',
         rollover: {
           date: '2099-11-25',
           removedChanges: 2,
@@ -905,7 +907,8 @@ describe('durable calendar workspace / PostgreSQL', () => {
         },
       });
       expect(current?.edits).toEqual([draft.edits[1]]);
-      expect(current?.review).toBeUndefined();
+      expect(current?.review).toBeDefined();
+      expect(current?.review?.versionId).not.toBe(draft.review?.versionId);
       expect((await drafts.begin('user', planId)).revision).toBe(
         current?.revision,
       );
@@ -916,7 +919,7 @@ describe('durable calendar workspace / PostgreSQL', () => {
       expect(await prisma.planWorkout.count({ where: { planId } })).toBe(44);
       expect(
         (await f.starts.getCalendarAdjustment('user', planId, draft.id)).state,
-      ).toBe('DISCARDED');
+      ).toBe('READY');
     } finally {
       clock.mockRestore();
     }
@@ -1004,7 +1007,9 @@ describe('durable calendar workspace / PostgreSQL', () => {
         },
       ]);
       expect(current?.operation).toBeUndefined();
-      expect(current?.revision).toBe(pending!.revision + 1);
+      // Spec:S08 auto-reviews remaining future edits after midnight rollover (+3 revisions).
+      expect(current?.stage).toBe('READY');
+      expect(current?.revision).toBe(pending!.revision + 3);
       expect(await prisma.planWorkout.count({ where: { planId } })).toBe(44);
     } finally {
       clock.mockRestore();

@@ -285,8 +285,8 @@ export class TodaySuggestionConstraintProjector {
               select: { date: true, type: true, note: true },
             })
           : Promise.resolve([]),
-        typeof this.prisma.planWorkout?.findMany === 'function'
-          ? this.prisma.planWorkout.findMany({
+        typeof this.workouts?.findMany === 'function'
+          ? this.workouts.findMany({
               where: {
                 userId,
                 scheduledDate: { gte: start, lte: end },

@@ -125,6 +125,7 @@ import { PlanActivityLinkService } from '@/api/plan/application/plan-activity-li
 import { TimezoneInferenceService } from '@/timezone/timezone-inference.service';
 import { ActivityWeatherService } from '@/weather/activity-weather.service';
 import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
+import { ImportingJobService } from '@/importing/importing-job.service';
 
 /** preprocessComputedFields 入参（避免位置参数混用体重与海拔阈值） */
 interface PreprocessComputedFieldsOptions {
@@ -165,6 +166,7 @@ export class ActivityService {
     private readonly users: UserQueryService,
     private readonly activityWeather: ActivityWeatherService,
     private readonly analysisConfigs: UserAnalysisConfigService,
+    private readonly importJobs: ImportingJobService,
   ) {}
 
   /** Activity.timezone 为空且有起点坐标时，用 geo-tz 补写 IANA；已有来源时区不覆盖。 */
@@ -947,9 +949,13 @@ export class ActivityService {
     userId: string,
     activityId: number,
   ): Promise<void> {
+    const sourceObjectsRepo =
+      typeof this.importJobs?.sourceObjects === 'function'
+        ? this.importJobs.sourceObjects(tx)
+        : null;
     if (
       typeof tx.activitySource?.findMany !== 'function' ||
-      typeof tx.importSourceObject?.upsert !== 'function'
+      typeof sourceObjectsRepo?.upsert !== 'function'
     ) {
       return;
     }
@@ -994,8 +1000,8 @@ export class ActivityService {
         sourceUid: entry.sourceUid,
       };
       const existing =
-        typeof tx.importSourceObject.findUnique === 'function'
-          ? await tx.importSourceObject.findUnique({
+        typeof sourceObjectsRepo.findUnique === 'function'
+          ? await sourceObjectsRepo.findUnique({
               where: { import_source_object_identity_unique: identity },
               select: { metadata: true, externalId: true },
             })
@@ -1011,7 +1017,7 @@ export class ActivityService {
         userDeletedAt: deletedAtIso,
         userDeletedActivityId: activityId,
       };
-      await tx.importSourceObject.upsert({
+      await sourceObjectsRepo.upsert({
         where: { import_source_object_identity_unique: identity },
         create: {
           ...identity,

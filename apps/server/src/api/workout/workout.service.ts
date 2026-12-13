@@ -432,14 +432,7 @@ export class WorkoutService {
         normalized.push({ ...block, children });
         continue;
       }
-      for (const split of splitWorkRestBlock(block)) {
-        const last = normalized.at(-1);
-        if (last && last.type !== 'repeat' && last.type === split.type) {
-          last.steps.push(...split.steps);
-        } else {
-          normalized.push(split);
-        }
-      }
+      normalized.push(...splitWorkRestBlock(block));
     }
     return normalized;
   }

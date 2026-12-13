@@ -1,5 +1,7 @@
 import React from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderToString } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -396,5 +398,102 @@ describe("Batch 4A Web regression suite (HOME-01, 03, 09, 10, 15, 16, 17, 23, 24
     expect(source).toContain("isPmcError");
     expect(source).toContain("isActualLoadUnavailable");
     expect(source).toContain("refetchPmc");
+  });
+
+  it("HP03 hydration: V2HomePageClient seeds query cache symmetrically on SSR and client with zero React #418 errors", async () => {
+    const source = readFileSync(
+      resolve(__dirname, "V2HomePageClient.tsx"),
+      "utf8",
+    );
+    expect(source).not.toMatch(
+      /typeof window\s*!==\s*["']undefined["'][\s\S]{0,120}seedV2HomeQueryCache/,
+    );
+
+    const ssrHome = {
+      ...emptyV2HomeResponse(),
+      fitnessStatus: { ctl: 62, atl: 68, tsb: -6 } as never,
+      pmcExtremes: { ctl: { max: 80 } } as never,
+      userSettings: { UNIT_SYSTEM: "metric" as const },
+      sportProfiles: {
+        RUN: { id: "u1", ftp: 300, lthr: 172 } as never,
+      },
+      aiDataConsent: makeConsent("UNDECIDED", false),
+    };
+
+    function SeededHomeProbe() {
+      const qc = useQueryClient();
+      const seededRef = React.useRef(false);
+      if (!seededRef.current) {
+        seededRef.current = true;
+        seedV2HomeQueryCache(qc, ssrHome);
+      }
+      const profileQuery = useQuery({
+        queryKey: queryKeys.user.profile("RUN"),
+        queryFn: async () => ssrHome.sportProfiles.RUN,
+      });
+      const consentQuery = useQuery({
+        queryKey: queryKeys.ai.dataConsent(),
+        queryFn: async () => ssrHome.aiDataConsent,
+      });
+      return (
+        <main>
+          {consentQuery.data?.state === "UNDECIDED" ? (
+            <button type="button">consent-reminder</button>
+          ) : null}
+          {profileQuery.isPending ? (
+            <div data-testid="skeleton">loading</div>
+          ) : (
+            <button type="button" data-testid="threshold-card">
+              {(profileQuery.data as { ftp?: number } | undefined)?.ftp}W
+            </button>
+          )}
+        </main>
+      );
+    }
+
+    const serverClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const ssrHtml = renderToString(
+      <QueryClientProvider client={serverClient}>
+        <SeededHomeProbe />
+      </QueryClientProvider>,
+    );
+    expect(ssrHtml).toContain("consent-reminder");
+    expect(ssrHtml).toContain("300<!-- -->W");
+    expect(ssrHtml).not.toContain("data-testid=\"skeleton\"");
+
+    const clientQueryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const container = document.createElement("div");
+    container.innerHTML = ssrHtml;
+    document.body.appendChild(container);
+    const recoverableErrors: unknown[] = [];
+    let root: ReturnType<typeof hydrateRoot> | null = null;
+    try {
+      await act(async () => {
+        root = hydrateRoot(
+          container,
+          <QueryClientProvider client={clientQueryClient}>
+            <SeededHomeProbe />
+          </QueryClientProvider>,
+          {
+            onRecoverableError: (error) => {
+              recoverableErrors.push(error);
+            },
+          },
+        );
+      });
+      expect(recoverableErrors).toEqual([]);
+      expect(container.querySelector('[data-testid="threshold-card"]')?.textContent).toBe("300W");
+    } finally {
+      await act(async () => {
+        root?.unmount();
+      });
+      container.remove();
+      serverClient.clear();
+      clientQueryClient.clear();
+    }
   });
 });

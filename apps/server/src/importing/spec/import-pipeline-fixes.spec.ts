@@ -395,7 +395,12 @@ describe('Import pipeline & recovery fixes (IMP01, IMP03, IMP05, IMP06, IMP07, I
         },
       };
 
-      const service = Object.create(ActivityService.prototype) as unknown as {
+      const service = Object.assign(Object.create(ActivityService.prototype), {
+        importJobs: {
+          sourceObjects: (client?: typeof tx) =>
+            client?.importSourceObject ?? tx.importSourceObject,
+        },
+      }) as unknown as {
         recordActivityDeletionTombstones: (
           client: typeof tx,
           userId: string,

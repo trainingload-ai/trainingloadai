@@ -150,6 +150,10 @@ describe('M01/M03/S13 Memory privacy, prompt redaction, and explicit proposal gu
       coachDecision: {
         findMany: jest.fn(async () => stored),
         findFirst: jest.fn(async () => ({ id: 'prop-mem-1' })),
+        findUnique: jest.fn(async ({ where }: { where: { id: string } }) => {
+          const found = stored.find((row) => row.id === where.id);
+          return found ? { ...found, context: { userId: found.userId } } : null;
+        }),
         updateMany: jest.fn(async () => ({ count: 1 })),
       },
     };

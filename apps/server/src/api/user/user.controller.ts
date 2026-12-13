@@ -961,7 +961,8 @@ export class UsersController {
     }
     const lengthValue = String(parsedLength);
     await this.prisma.$transaction(async (tx) => {
-      await tx.userSetting.upsert({
+      const settingsRepo = this.users.settings(tx);
+      await settingsRepo.upsert({
         where: {
           userId_category: {
             userId,
@@ -975,7 +976,7 @@ export class UsersController {
           value: lengthValue,
         },
       });
-      await tx.userSetting.upsert({
+      await settingsRepo.upsert({
         where: {
           userId_category: {
             userId,

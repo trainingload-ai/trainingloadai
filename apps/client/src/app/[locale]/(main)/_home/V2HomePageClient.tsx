@@ -1930,10 +1930,11 @@ export default function V2HomePageClient({
   });
   const sourceData = latestHomeData ?? initialData;
   const didSeedInitialCacheRef = useRef(false);
-  // HP03: Seed SSR-fetched queries synchronously on the client before children
-  // mount so useDashboardPMC / useUserProfile / useHomeWorkbenchConfig avoid
-  // duplicate mount-time GETs. Never overwrite an existing cached AI consent (HOME-01).
-  if (typeof window !== "undefined" && !didSeedInitialCacheRef.current) {
+  // HP03: Seed SSR-fetched queries synchronously on both server and client
+  // before children mount so SSR HTML and initial client hydration produce
+  // identical DOM trees while avoiding duplicate mount-time GETs.
+  // Never overwrite an existing cached AI consent (HOME-01).
+  if (!didSeedInitialCacheRef.current) {
     didSeedInitialCacheRef.current = true;
     seedV2HomeQueryCache(queryClient, sourceData, {
       updatedAt: initialDataUpdatedAt,
