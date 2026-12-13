@@ -190,7 +190,7 @@ describe("Rollout, templates, and navigation batch 2B (RO01A, NV01A, NV02, NV03,
       );
       const entry = manifest.captures.find((s: any) => s.id === "analysis-hub-tools");
       expect(entry).toBeDefined();
-      expect(entry.route).toBe("/dashboard");
+      expect(entry.route).toBe("/?section=pmc");
     });
 
     it("docs llms-catalog and guides reflect single primary plan without multi-plan draft activation (NV06)", () => {
