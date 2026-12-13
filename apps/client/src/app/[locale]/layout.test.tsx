@@ -2,9 +2,21 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
-  NextIntlClientProvider: ({ children }: { children: ReactNode }) => children,
   hasLocale: (locales: readonly string[], locale: string) =>
     locales.includes(locale),
+}));
+
+const RootIntlClientProviderMock = vi.fn(
+  ({ children }: { children: ReactNode }) => children,
+);
+
+vi.mock("@/components/i18n/RootIntlClientProvider", () => ({
+  RootIntlClientProvider: (props: {
+    locale: string;
+    messages: Record<string, unknown>;
+    timeZone: string;
+    children: ReactNode;
+  }) => RootIntlClientProviderMock(props),
 }));
 
 vi.mock("next-intl/server", () => ({
@@ -66,7 +78,47 @@ function collectLinks(node: ReactNode, found: Array<Record<string, unknown>> = [
   return found;
 }
 
+function findElement(
+  node: ReactNode,
+  predicate: (el: ReactElement<Record<string, unknown>>) => boolean,
+): ReactElement<Record<string, unknown>> | null {
+  if (!node) return null;
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const hit = findElement(child, predicate);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  if (isValidElement(node)) {
+    const el = node as ReactElement<
+      { children?: ReactNode } & Record<string, unknown>
+    >;
+    if (predicate(el)) return el;
+    if (el.props?.children) {
+      return findElement(el.props.children, predicate);
+    }
+  }
+  return null;
+}
+
 describe("LocaleLayout font preloading", () => {
+  it("wraps root children in RootIntlClientProvider with explicit locale and timezone", async () => {
+    const tree = await LocaleLayout({
+      params: Promise.resolve({ locale: "zh" }),
+      children: null,
+    });
+    const intlNode = findElement(
+      tree,
+      (el) => typeof el.type === "function" && el.props.locale === "zh",
+    );
+    expect(intlNode).not.toBeNull();
+    expect(intlNode?.props).toMatchObject({
+      locale: "zh",
+      timeZone: "UTC",
+    });
+  });
+
   it("emits exactly one Latin variable font preload for Latin locales", async () => {
     const tree = await LocaleLayout({
       params: Promise.resolve({ locale: "en" }),

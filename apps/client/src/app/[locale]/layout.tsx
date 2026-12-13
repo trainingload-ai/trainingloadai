@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { NextIntlClientProvider, hasLocale } from "next-intl";
+import { hasLocale } from "next-intl";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { ReactScan } from "../ReactScan";
@@ -17,6 +17,7 @@ import { pickMessages } from "@/i18n/messages";
 import { ROOT_INTL_PATHS } from "@/i18n/route-messages";
 import { LocalePreferenceSync } from "@/components/locale-preference-sync";
 import { DEFAULT_RENDER_TIME_ZONE } from "@/i18n/config";
+import { RootIntlClientProvider } from "@/components/i18n/RootIntlClientProvider";
 import { DesktopWindowFrame } from "@/components/layout/DesktopWindowFrame";
 
 export const viewport: Viewport = {
@@ -92,7 +93,8 @@ export default async function LocaleLayout({
             enableColorScheme
             disableTransitionOnChange
           >
-            <NextIntlClientProvider
+            <RootIntlClientProvider
+              locale={locale}
               messages={messages}
               timeZone={DEFAULT_RENDER_TIME_ZONE}
             >
@@ -101,7 +103,7 @@ export default async function LocaleLayout({
                 <AnalyticsProvider />
               </Suspense>
               <DesktopWindowFrame>{children}</DesktopWindowFrame>
-            </NextIntlClientProvider>
+            </RootIntlClientProvider>
             <Toaster position="top-center" />
             <GoogleAnalytics />
           </ThemeProvider>

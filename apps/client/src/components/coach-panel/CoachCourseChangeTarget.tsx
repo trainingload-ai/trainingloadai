@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   createContext,
   useCallback,
@@ -33,12 +34,10 @@ import { usePcViewport } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { LoadErrorState } from "@/components/ui/load-error-state";
-import {
-  CalendarWorkoutInspector,
-  type CalendarWorkoutInspectorTab,
-  type CalendarWorkoutLinkedActivityMeta,
+import type {
+  CalendarWorkoutInspectorTab,
+  CalendarWorkoutLinkedActivityMeta,
 } from "@/app/[locale]/(main)/calendar/components/CalendarWorkoutInspector";
-import { CalendarWorkoutPreviewDetails } from "@/app/[locale]/(main)/calendar/components/CalendarWorkoutPreviewDetails";
 import { primaryWorkoutActivity } from "@/app/[locale]/(main)/calendar/components/calendar-workout-session";
 import { calendarWorkingDraftQueryOptions } from "@/app/[locale]/(main)/calendar/components/use-calendar-working-draft";
 import { coachWorkspaceBridge } from "./coach-workspace-bridge";
@@ -48,6 +47,29 @@ import {
   CoachSidePanelDismissContext,
   useCoachDetailHost,
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
+
+const CalendarWorkoutInspectorLoading = () => (
+  <div
+    role="status"
+    className="m-4 h-24 animate-pulse rounded-card bg-surface"
+  />
+);
+
+const CalendarWorkoutInspector = dynamic(
+  () =>
+    import(
+      "@/app/[locale]/(main)/calendar/components/CalendarWorkoutInspector"
+    ).then((mod) => mod.CalendarWorkoutInspector),
+  { ssr: false, loading: CalendarWorkoutInspectorLoading },
+);
+
+const CalendarWorkoutPreviewDetails = dynamic(
+  () =>
+    import(
+      "@/app/[locale]/(main)/calendar/components/CalendarWorkoutPreviewDetails"
+    ).then((mod) => mod.CalendarWorkoutPreviewDetails),
+  { ssr: false, loading: CalendarWorkoutInspectorLoading },
+);
 
 export type CoachCourseDialogTarget = {
   id: string;
@@ -243,7 +265,7 @@ export function CoachCourseDetailProvider({
           <DialogTitle className="sr-only">
             {query.data?.workout.name || t("workoutDetails")}
           </DialogTitle>
-          {query.data ? (
+          {target && query.data ? (
             <>
               <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 {query.data.readOnly ? (

@@ -45,6 +45,8 @@ vi.mock("@/api/calendar-working-draft", () => ({
   getCalendarWorkingDraft: vi.fn(),
 }));
 vi.mock("@/api/ai-coach", () => ({ fetchPendingCourseChanges: vi.fn() }));
+const inspectorRenderSpy = vi.fn();
+
 vi.mock(
   "@/app/[locale]/(main)/calendar/components/CalendarWorkoutInspector",
   () => ({
@@ -52,18 +54,21 @@ vi.mock(
       workout,
       readOnly,
       onTabChange,
-    }: any) => (
-      <section aria-label="Shared course inspector">
-        <h2>{workout.name}</h2>
-        <p>{readOnly ? "Pending snapshot" : "Published course"}</p>
-        <button type="button" onClick={() => onTabChange?.("activity")}>
-          Switch to activity tab
-        </button>
-        <button type="button" onClick={() => onTabChange?.("general")}>
-          Switch to general tab
-        </button>
-      </section>
-    ),
+    }: any) => {
+      inspectorRenderSpy(workout?.id ?? workout?.name);
+      return (
+        <section aria-label="Shared course inspector">
+          <h2>{workout.name}</h2>
+          <p>{readOnly ? "Pending snapshot" : "Published course"}</p>
+          <button type="button" onClick={() => onTabChange?.("activity")}>
+            Switch to activity tab
+          </button>
+          <button type="button" onClick={() => onTabChange?.("general")}>
+            Switch to general tab
+          </button>
+        </section>
+      );
+    },
   }),
 );
 
@@ -114,8 +119,10 @@ describe("course changes open according to the conversation placement", () => {
     } as any);
     mount("page");
     expect(screen.queryByRole("link")).toBeNull();
+    expect(inspectorRenderSpy).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Recovery course" }));
     await screen.findByRole("region", { name: "Shared course inspector" });
+    expect(inspectorRenderSpy).toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toHaveTextContent("Pending snapshot");
     expect(screen.getByRole("dialog")).toHaveClass(
       "rounded-t-popover",

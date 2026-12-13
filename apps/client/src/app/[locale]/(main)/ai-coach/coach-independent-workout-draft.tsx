@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
@@ -9,7 +10,14 @@ import {
 import { parseWorkoutDefinition } from "@/api/workout";
 import { WorkoutRenderer } from "@/components/workout/WorkoutRenderer";
 import { LoadErrorState } from "@/components/ui/load-error-state";
-import { CalendarWorkoutPreviewDetails } from "../calendar/components/CalendarWorkoutPreviewDetails";
+
+const CalendarWorkoutPreviewDetails = dynamic(
+  () =>
+    import("../calendar/components/CalendarWorkoutPreviewDetails").then(
+      (mod) => mod.CalendarWorkoutPreviewDetails,
+    ),
+  { ssr: false },
+);
 
 function useDraft(id: string) {
   return useQuery({

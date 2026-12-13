@@ -4220,7 +4220,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/layout.tsx",
-          "line": 84
+          "line": 85
         }
       ]
     },
@@ -4355,7 +4355,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/layout.tsx",
-          "line": 83
+          "line": 84
         },
         {
           "file": "apps/client/src/i18n/request.ts",
