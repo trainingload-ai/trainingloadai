@@ -128,6 +128,24 @@ describe("CoachMetricCard", () => {
     expect(resolveSidePanelMetricCardHref(samplePmcCard.deepLink)).toEqual({
       href: "/metrics/pmc?from=2026-06-01&to=2026-11-30",
     });
+    expect(
+      resolveSidePanelMetricCardHref({
+        target: "health",
+        params: { date: "2026-12-09" },
+      }),
+    ).toEqual({ href: "/" });
+    expect(
+      resolveSidePanelMetricCardHref({
+        target: "fitness_metric",
+        params: { metric: "vo2Max" },
+      }),
+    ).toEqual({ href: "/" });
+    expect(
+      resolveSidePanelMetricCardHref({
+        target: "fitness_metric",
+        params: { zoneTab: "pace", sport: "RUN" },
+      }),
+    ).toEqual({ href: "/account?zoneTab=pace&sport=RUN#zones" });
   });
 
   it("renders all remaining 5 archetypes cleanly with zero live fetches", () => {

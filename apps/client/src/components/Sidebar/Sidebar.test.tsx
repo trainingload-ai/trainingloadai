@@ -444,11 +444,9 @@ describe("workspace sidebar", () => {
 
   it.each([
     ["/competitions", "Calendar"],
-    ["/health", "Overview"],
     ["/notifications", "Overview"],
     ["/activities/stats", "Activities"],
     ["/activities/act-99", "Activities"],
-    ["/dashboard/fitness-metric", "Overview"],
     ["/metrics/pmc", "Overview"],
   ])(
     "highlights parent primary navigation %s -> %s on standalone secondary routes",

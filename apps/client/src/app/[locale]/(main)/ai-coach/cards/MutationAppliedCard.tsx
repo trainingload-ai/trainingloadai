@@ -358,15 +358,11 @@ export function resolveMutationEntityLink(
   }
 
   if (result.type === "USER_BODY_METRIC_UPDATE") {
-    const rawDate = readStringField(payload, "effectiveDate", "date")?.slice(0, 10);
-    const date = isCalendarDate(rawDate) ? rawDate : undefined;
-    return {
-      href: date ? `/health?date=${encodeURIComponent(date)}` : "/health",
-    };
+    return { href: "/" };
   }
 
   if (result.type === "USER_THRESHOLD_UPDATE") {
-    return { href: "/dashboard/fitness-metric" };
+    return { href: "/account#zones" };
   }
 
   if (result.type === "COMPETITION_EVENT_MUTATION") {

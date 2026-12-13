@@ -137,13 +137,13 @@ describe("Coach Markdown external links", () => {
     });
     expect(
       classifyCoachMarkdownHref(
-        "https://app.example.com/zh/health?date=2026-12-10",
+        "https://app.example.com/zh/calendar?date=2026-12-10",
         "https://app.example.com",
       ),
     ).toEqual({
       kind: "internal",
-      appHref: "/health?date=2026-12-10",
-      rawHref: "https://app.example.com/zh/health?date=2026-12-10",
+      appHref: "/calendar?date=2026-12-10",
+      rawHref: "https://app.example.com/zh/calendar?date=2026-12-10",
     });
   });
 

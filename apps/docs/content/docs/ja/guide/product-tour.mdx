@@ -39,7 +39,7 @@ Trainingload.ai は計画、記録、健康追跡、負荷分析、AI コーチ�
 
 | 親セクション | サブページ |
 | --- | --- |
-| **ホーム** | **健康**（`/health` — 24 時間睡眠・HRV・安静時心拍数・ストレス・Body Battery・SpO2・歩数）、**通知**（`/notifications`）、**距離別ベスト**（`/pace/best-distance`）、**フィットネス指標**（`/dashboard/fitness-metric`）、詳細分析ビュー（`/?section=pmc`、`power`、`pace`、`hr`） |
+| **ホーム** | **通知**（`/notifications`）、**距離別ベスト**（`/pace/best-distance`）、詳細分析ビュー（`/?section=pmc`、`power`、`pace`、`hr`）。24 時間健康カードとフィットネス指標履歴は**ホーム**と **AIコーチ** 内で直接表示されます（旧 `/health`・`/dashboard/fitness-metric` は `/` へリダイレクト） |
 | **カレンダー** | **公式テンプレート**（`/plans/templates`）、**レース**（`/competitions`）、**種目ライブラリ**（`/exercise-library`）、**日別詳細**（`/day/[date]`） |
 | **アクティビティ** | **アクティビティ詳細**（`/activities/[activityId]`）、**アクティビティ検索**（`/activities/search`）、**アクティビティ統計**（`/activities/stats`）、**アクティビティマップ**（`/map`、旧 `/routes` を統合） |
 
@@ -60,7 +60,7 @@ Trainingload.ai は計画、記録、健康追跡、負荷分析、AI コーチ�
 
 ### アクティビティ・分析・健康
 
-対応プラットフォーム同期、`.fit`／`.tcx`／`.gpx` アップロード、またはモバイル記録（Apple Watch WorkoutKit・BLE センサー対応）で実績を集めます。[アクティビティ詳細](/ja/docs/guide/activity-detail)でタイムライン・ルート・オンデマンド AI レビューを確認し、[パフォーマンス分析ページ](/ja/docs/guide/performance-analysis-pages)で PMC・パワー・ペース・心拍傾向を、`/health` で 24 時間リカバリーを追跡します。
+対応プラットフォーム同期、`.fit`／`.tcx`／`.gpx` アップロード、またはモバイル記録（Apple Watch WorkoutKit・BLE センサー対応）で実績を集めます。[アクティビティ詳細](/ja/docs/guide/activity-detail)でタイムライン・ルート・オンデマンド AI レビューを確認し、[パフォーマンス分析ページ](/ja/docs/guide/performance-analysis-pages)で PMC・パワー・ペース・心拍傾向を、**ホーム**の健康カードや AIコーチ（モバイルは `account/health-records`）で 24 時間リカバリーを追跡します。
 
 ### AIコーチ
 

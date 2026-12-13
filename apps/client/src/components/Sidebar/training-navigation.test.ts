@@ -8,9 +8,7 @@ describe("training navigation parent section matching", () => {
   it.each([
     ["/", "home"],
     ["", "home"],
-    ["/health", "home"],
     ["/notifications", "home"],
-    ["/dashboard/fitness-metric", "home"],
     ["/metrics/pmc", "home"],
     ["/metrics/power", "home"],
     ["/metrics/hr", "home"],
@@ -38,6 +36,7 @@ describe("training navigation parent section matching", () => {
     ["/settings", undefined],
     ["/account", undefined],
     ["/sign-in", undefined],
+    ["/health", undefined],
   ] as const)("maps %s to parent section %s", (route, expected) => {
     expect(getTrainingSection(route)).toBe(expected);
   });
@@ -51,7 +50,9 @@ describe("workspace secondary route breadcrumbs", () => {
     "/ai-coach",
     "/settings",
     "/account",
-  ])("returns null for primary root route %s", (pathname) => {
+    "/health",
+    "/dashboard/fitness-metric",
+  ])("returns null for primary root or retired route %s", (pathname) => {
     expect(getWorkspaceBreadcrumb(pathname)).toBeNull();
   });
 
@@ -62,14 +63,6 @@ describe("workspace secondary route breadcrumbs", () => {
         parentKey: "calendar",
         parentHref: "/calendar",
         current: { namespace: "sidebar", key: "competitions" },
-      },
-    ],
-    [
-      "/health",
-      {
-        parentKey: "home",
-        parentHref: "/",
-        current: { namespace: "desktopChrome", key: "breadcrumbs.health" },
       },
     ],
     [
@@ -99,17 +92,6 @@ describe("workspace secondary route breadcrumbs", () => {
         current: {
           namespace: "desktopChrome",
           key: "breadcrumbs.activityDetail",
-        },
-      },
-    ],
-    [
-      "/dashboard/fitness-metric",
-      {
-        parentKey: "home",
-        parentHref: "/",
-        current: {
-          namespace: "desktopChrome",
-          key: "breadcrumbs.fitnessMetric",
         },
       },
     ],

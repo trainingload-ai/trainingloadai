@@ -25,8 +25,8 @@ O Trainingload.ai reúne seus dados diários de recuperação e bem-estar ao lad
 
 ## 1. Abra Registros de saúde na web e no celular
 
-- **Web**: abra **Início** e siga o caminho **Início → Saúde** (`/health`), ou clique em um cartão de métrica de saúde no Início ou no Treinador IA para ir direto à data e à métrica correspondentes.
-- **Celular**: abra **Eu → Registros de saúde** para consultar registros diários, observações e atribuição de fontes na mesma conta.
+- **Web**: consulte os cartões de saúde e recuperação 24/7 diretamente na bancada do **Início** e nas conversas do **Treinador IA** (a rota independente anterior `/health` foi encerrada e redireciona para `/`).
+- **Celular**: abra **Eu → Registros de saúde** (`account/health-records`) para consultar registros diários, observações e atribuição de fontes na mesma conta.
 
 A visão geral 24/7 em **Início** destaca as tendências diárias de recuperação em 1, 3 ou 7 dias com comparações entre períodos, enquanto **Registros de saúde** permite inspecionar históricos de 1, 7 ou 30 dias, incluindo quantidades diárias, leituras de pressão arterial, variações respiratórias e relatórios de origem quando enviados pelas plataformas conectadas.
 
@@ -34,7 +34,7 @@ A visão geral 24/7 em **Início** destaca as tendências diárias de recuperaç
   id="health-records-overview"
   title="Visão geral de Registros de saúde 24/7"
   description="Revise tendências diárias de recuperação, fases do sono e observações de saúde com atribuição de fonte em janelas de 1, 7 e 30 dias."
-  route="Início → Saúde"
+  route="Início"
 />
 
 ## 2. Entenda as 7+1 métricas de saúde 24/7 e observações
@@ -79,13 +79,13 @@ Você pode conferir suas linhas de base atuais e o comportamento de atualizaçã
 
 O Treinador IA pode exibir cartões ricos de saúde cobrindo todas as 7+1 métricas (granularidade diária de até 30 dias com empilhamento de 4 fases do sono em até 14 dias e médias semanais de 31 a 90 dias) quando você pergunta sobre recuperação, débito de sono ou prontidão.
 
-- Na web, no painel lateral direito do Treinador, clicar em um cartão de saúde leva você para `/health` já filtrado no intervalo de datas e na métrica correspondentes.
-- No espaço completo `/ai-coach`, clicar em um cartão de saúde abre uma aba persistente de detalhes no painel de visualização sem sair da conversa, com um link para abrir a página completa de Saúde.
+- Na web, no painel lateral direito do Treinador, os cartões de saúde já são renderizados diretamente na conversa e levam de volta ao **Início** (`/`) ao abrir na área principal.
+- No espaço completo `/ai-coach`, clicar em um cartão de saúde abre uma aba persistente de detalhes no painel de visualização sem sair da conversa, com um link de volta ao **Início**.
 - Os dados de saúde orientam as recomendações de hoje e as conversas de treino junto com sua carga e seus Marcadores de dia — nunca substituem seu julgamento médico nem editam o plano automaticamente sem confirmação.
 
 ## Verifique a configuração
 
-- Abrir **Início → Saúde** (ou **Eu → Registros de saúde** no celular) exibe datas recentes alinhadas ao seu fuso horário local.
+- Os cartões de saúde no **Início** (ou **Eu → Registros de saúde** no celular) exibem datas recentes alinhadas ao seu fuso horário local.
 - Cada linha de métrica ou observação mostra o nome do provedor esperado.
 - O sono exibe fases empilhadas quando a fonte fornece o detalhamento por fases, e dias sem dados exibem lacunas em vez de zeros.
 - Perguntar ao Treinador IA sobre seu sono ou VFC recentes cita as mesmas datas e valores mostrados na página Saúde.

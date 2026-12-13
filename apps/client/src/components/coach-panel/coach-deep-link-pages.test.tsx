@@ -6,9 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enMessages from "../../../../../packages/messages/client-core/en.json";
 import { parseHomeMetricDeepLink } from "@/app/[locale]/(main)/_home/home-metric-deeplink";
 import { DeepAnalyticsWidget } from "@/app/[locale]/(main)/_home/components/DeepAnalyticsWidget";
-import { HealthRecordsPage } from "@/components/health/HealthRecordsPage";
 import CompetitionsPage from "@/app/[locale]/(main)/competitions/page";
-import FitnessMetricPage from "@/app/[locale]/(main)/dashboard/fitness-metric/page";
 import { ZoneSettings } from "@/app/[locale]/(main)/account/component/zoneSettings";
 import { BenchmarkType } from "@/api/settings";
 
@@ -19,14 +17,11 @@ const navMocks = vi.hoisted(() => ({
 }));
 
 const dataMocks = vi.hoisted(() => ({
-  useHealthOverview: vi.fn(),
-  useHealthObservations: vi.fn(),
   usePMCData: vi.fn(),
   usePowerDurationCurve: vi.fn(),
   usePaceDistanceCurve: vi.fn(),
   useHeartRateDurationCurve: vi.fn(),
   getCompetitionEvents: vi.fn(),
-  metricHistoryPanelProps: vi.fn(),
   useUserZone: vi.fn(),
 }));
 
@@ -55,11 +50,6 @@ vi.mock("@/public-demo/public-demo-provider", () => ({
 vi.mock("@/lib/store", () => ({
   useStore: () => ({ systemUnit: "metric" }),
 }));
-vi.mock("@/api/health-data", () => ({
-  useHealthOverview: (...args: unknown[]) => dataMocks.useHealthOverview(...args),
-  useHealthObservations: (...args: unknown[]) =>
-    dataMocks.useHealthObservations(...args),
-}));
 vi.mock("@/api/usePMC", () => ({
   usePMCData: (...args: unknown[]) => dataMocks.usePMCData(...args),
 }));
@@ -82,15 +72,6 @@ vi.mock("@/api/competition-events", () => ({
 }));
 vi.mock("@/components/competition/competition-event-dialog", () => ({
   CompetitionEventDialog: () => null,
-}));
-vi.mock("@/hooks/useApiQuery", () => ({
-  useSimpleApiQuery: () => ({ data: { ctl: 54.2, vo2Max: 58 } }),
-}));
-vi.mock("@/app/[locale]/(main)/dashboard/components/FitnessStatus/MetricHistoryDialog", () => ({
-  MetricHistoryPanel: (props: Record<string, unknown>) => {
-    dataMocks.metricHistoryPanelProps(props);
-    return <div data-testid="mock-metric-history-panel">{String(props.metricKey)}</div>;
-  },
 }));
 vi.mock("@/hooks/useUserProfile", () => ({
   useUserProfile: () => ({
@@ -119,32 +100,6 @@ vi.mock("@/components/metric-cards/PureCurveProfileChart", () => ({
 
 beforeEach(() => {
   navMocks.searchParams = new URLSearchParams();
-  dataMocks.useHealthOverview.mockReturnValue({
-    isPending: false,
-    isError: false,
-    data: {
-      endDate: "2026-11-01",
-      days: [
-        {
-          date: "2026-10-31",
-          metrics: [
-            { type: "HYDRATION_ML", value: 1500, unit: "mL", provider: "MANUAL" },
-          ],
-        },
-        {
-          date: "2026-11-01",
-          metrics: [
-            { type: "HYDRATION_ML", value: 2100, unit: "mL", provider: "MANUAL" },
-          ],
-        },
-      ],
-    },
-  });
-  dataMocks.useHealthObservations.mockReturnValue({
-    isPending: false,
-    isError: false,
-    data: { items: [], reports: [], truncated: false },
-  });
   dataMocks.usePMCData.mockReturnValue({ data: [], isLoading: false });
   dataMocks.usePowerDurationCurve.mockReturnValue({ data: [], isLoading: false });
   dataMocks.usePaceDistanceCurve.mockReturnValue({ data: [], isLoading: false });
@@ -169,29 +124,6 @@ afterEach(() => {
 });
 
 describe("Item 140: target business pages read URL query deep-link parameters", () => {
-  it("/health reads ?date= and ?metric= to scope queries, filter rows, and highlight the focused metric", () => {
-    navMocks.searchParams = new URLSearchParams(
-      "date=2026-11-01&metric=hydration_ml",
-    );
-    const { container } = render(
-      <NextIntlClientProvider locale="en" messages={enMessages}>
-        <HealthRecordsPage />
-      </NextIntlClientProvider>,
-    );
-
-    expect(dataMocks.useHealthOverview).toHaveBeenCalledWith(30, "2026-11-01");
-    expect(dataMocks.useHealthObservations).toHaveBeenCalledWith(
-      1,
-      "2026-11-01",
-      true,
-    );
-    expect(screen.getByText("2,100 mL")).toBeVisible();
-    expect(screen.queryByText("1,500 mL")).toBeNull();
-    expect(
-      container.querySelector('[data-highlighted-metric="true"]'),
-    ).toBeInTheDocument();
-  });
-
   it("parses /metrics/* redirect query params (section, from, to, sport) and applies custom bounds & sport to DeepAnalyticsWidget", () => {
     expect(
       parseHomeMetricDeepLink(
@@ -329,25 +261,6 @@ describe("Item 140: target business pages read URL query deep-link parameters", 
       expect(targetBtn).toHaveAttribute("data-highlighted-event", "true");
       expect(targetBtn).toHaveAttribute("aria-current", "true");
     });
-  });
-
-  it("/dashboard/fitness-metric reads ?metric=, ?from=, ?to=, and ?sport=", () => {
-    navMocks.searchParams = new URLSearchParams(
-      "metric=ctl&from=2026-11-01&to=2026-11-30&sport=RUN",
-    );
-    render(
-      <NextIntlClientProvider locale="en" messages={enMessages}>
-        <FitnessMetricPage />
-      </NextIntlClientProvider>,
-    );
-
-    expect(dataMocks.metricHistoryPanelProps).toHaveBeenCalledWith(
-      expect.objectContaining({
-        metricKey: "ctl",
-        defaultRangeDays: "30",
-        sportTypeOverride: "RUN",
-      }),
-    );
   });
 
   it("/account#zones ZoneSettings reads ?zoneTab= and ?sport= to focus the matching zone tab", () => {

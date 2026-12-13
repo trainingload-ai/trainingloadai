@@ -22,7 +22,6 @@ export interface WorkspaceBreadcrumbItem {
 
 const HOME_ROUTES = new Set([
   "",
-  "health",
   "notifications",
   "dashboard",
   "metrics",
@@ -81,14 +80,6 @@ export function getWorkspaceBreadcrumb(
     };
   }
 
-  if (first === "health") {
-    return {
-      parentKey: "home",
-      parentHref: "/",
-      current: { namespace: "desktopChrome", key: "breadcrumbs.health" },
-    };
-  }
-
   if (first === "notifications") {
     return {
       parentKey: "home",
@@ -127,14 +118,6 @@ export function getWorkspaceBreadcrumb(
       parentKey: "activities",
       parentHref: "/activities",
       current: { namespace: "sidebar", key: "map" },
-    };
-  }
-
-  if (first === "dashboard" && second === "fitness-metric") {
-    return {
-      parentKey: "home",
-      parentHref: "/",
-      current: { namespace: "desktopChrome", key: "breadcrumbs.fitnessMetric" },
     };
   }
 

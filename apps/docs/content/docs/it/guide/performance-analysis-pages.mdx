@@ -13,7 +13,7 @@ keywords:
 
 # Viste di analisi delle prestazioni
 
-Trainingload.ai colloca i moduli principali di prestazione direttamente nell’area analitica della **Home** sul web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`), accanto a viste dedicate per **Dati salute** (`/health`) e **Storico metriche fitness** (`/dashboard/fitness-metric`). Su mobile apri **Profilo → Analisi** oppure tocca qualsiasi scheda metrica nella **Panoramica**.
+Trainingload.ai colloca i moduli principali di prestazione direttamente nell’area analitica della **Home** sul web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`), insieme alle schede integrate di **Salute** e **Metriche fitness** e alle schede del **Coach AI** (le precedenti route autonome `/health` e `/dashboard/fitness-metric` reindirizzano a `/`). Su mobile apri **Profilo → Analisi**, **Profilo → Dati salute** (`account/health-records`) oppure tocca qualsiasi scheda metrica nella **Panoramica**.
 
 > **Nota di migrazione:** La vecchia pagina directory `/analysis` e la scheda segnaposto Progressione sono state ritirate; visitare `/analysis` reindirizza all’area analitica della Home.
 
@@ -35,8 +35,8 @@ Dall’area analitica della **Home** (oppure dalle sottopagine breadcrumb sotto 
 | Come è cambiata la mia capacità di potenza? | **Potenza** (`/?section=power`) | Curva potenza-durata, potenza massima, distribuzione zone di potenza e profilo potenza |
 | Come è cambiato il passo in uno sport? | **Passo** (`/?section=pace`) | Curva di passo sulle distanze e distribuzione in zone di passo |
 | Quali sforzi cardiaci e tempi in zona emergono? | **Frequenza cardiaca** (`/?section=hr`) | Curva di frequenza cardiaca sostenuta e distribuzione in zone cardiache |
-| Come evolvono sonno, HRV e linee di base a riposo? | **Dati salute** (`/health`, **Home → Salute**) | Metriche di recupero 24/7, fasi del sonno e osservazioni salute |
-| Come evolve il VO2max effettivo o un’altra metrica fitness? | **Metriche fitness** (`/dashboard/fitness-metric`) | Serie storiche delle metriche (inclusi trend e proiezione VO2max effettivo) |
+| Come evolvono sonno, HRV e linee di base a riposo? | Schede salute nella **Home** e Coach AI (mobile: `account/health-records`) | Metriche di recupero 24/7, fasi del sonno e osservazioni salute |
+| Come evolve il VO2max effettivo o un’altra metrica fitness? | Schede metriche fitness nella **Home** e Coach AI | Serie storiche delle metriche (inclusi trend e proiezione VO2max effettivo) |
 | Quanto mi sono allenato e quali sono i migliori sforzi? | **Statistiche attività** (`/activities/stats`), **Migliori distanze** (`/pace/best-distance`), **Mappa** (`/map`) | Heatmap annuale, classifiche per distanza/tempo e copertura percorsi |
 
 <DocsScreenshot
@@ -93,8 +93,8 @@ La frequenza cardiaca è un segnale di risposta fisiologica. Interpretala sempre
 ## 5. Combina carico PMC, Metriche fitness e Dati salute
 
 - Apri **PMC** (`/?section=pmc`) per consultare CTL, ATL, TSB, barre del carico giornaliero e proiezioni del piano principale; segui [Leggere storico e previsioni PMC](/it/docs/guide/pmc-forecast).
-- Apri **Metriche fitness** (`/dashboard/fitness-metric`) — oppure clicca una scheda metrica nella Home — per trend di capacità sul lungo periodo come [Comprendere il VO2max effettivo](/it/docs/guide/effective-vo2max-for-endurance).
-- Apri **Home → Salute** (`/health`) per incrociare fasi del sonno, HRV e FC a riposo con i picchi di carico; vedi [Dati salute e metriche di recupero 24/7](/it/docs/guide/health-records).
+- Clicca una scheda **Metriche fitness** nella **Home** (o consulta le schede del **Coach AI**) per trend di capacità sul lungo periodo come [Comprendere il VO2max effettivo](/it/docs/guide/effective-vo2max-for-endurance).
+- Consulta le schede salute 24/7 nella **Home** (o **Profilo → Dati salute** su mobile) per incrociare fasi del sonno, HRV e FC a riposo con i picchi di carico; vedi [Dati salute e metriche di recupero 24/7](/it/docs/guide/health-records).
 
 ## 6. Risali sempre dal punto del grafico alle attività di origine
 
@@ -107,7 +107,7 @@ Quando uno scatto della curva, uno spostamento di zona o un picco di carico inci
 
 ## Verifica l’analisi
 
-- La vista scelta (`/?section=pmc|power|pace|hr`, `/health` o `/dashboard/fitness-metric`) risponde alla tua domanda.
+- La vista scelta (`/?section=pmc|power|pace|hr`, schede salute nella Home o storico metriche nella Home) risponde alla tua domanda.
 - Sport, finestra temporale, sistema di unità e zone restano coerenti tra le schede.
 - I risultati derivano da attività completamente elaborate con flussi sensori validi.
 - Eventuali lacune o outlier dei sensori sono annotati anziché mediati silenziosamente.
@@ -117,7 +117,7 @@ Quando uno scatto della curva, uno spostamento di zona o un picco di carico inci
 - **Un vecchio segnalibro `/analysis` mi ha reindirizzato:** la vecchia directory `/analysis` è stata ritirata e reindirizza all’area analitica della Home; usa i controlli PMC, Potenza, Passo e Frequenza cardiaca nella Home.
 - **Una curva o un grafico a zone è vuoto:** amplia l’intervallo di date, scegli uno sport specifico (obbligatorio per Passo) e verifica che le attività recenti contengano il flusso sensore richiesto.
 - **I totali delle zone sono cambiati dopo la modifica delle soglie:** aggiornare FTP, LTHR o soglie di passo ricalcola i confini delle zone; annota la data dell’aggiornamento prima di confrontare periodi.
-- **Potenza, passo e frequenza cardiaca divergono:** rilevano input e risposte fisiologiche differenti; esamina condizioni, terreno, dati recupero in `/health` e attività sorgenti anziché scegliere solo il grafico più rassicurante.
+- **Potenza, passo e frequenza cardiaca divergono:** rilevano input e risposte fisiologiche differenti; esamina condizioni, terreno, dati recupero 24/7 nella Home e attività sorgenti anziché scegliere solo il grafico più rassicurante.
 - **I grafici tutti gli sport sembrano rumorosi:** filtra su un singolo sport prima di confrontare blocchi temporali.
 
 ## Prossimi passi

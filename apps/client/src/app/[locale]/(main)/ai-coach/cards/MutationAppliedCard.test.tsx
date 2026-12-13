@@ -131,8 +131,15 @@ describe("localized lifecycle receipt", () => {
     );
     expect(screen.getByRole("link", { name: "查看详情" })).toHaveAttribute(
       "href",
-      "/zh/health?date=2026-12-10",
+      "/zh",
     );
+
+    expect(
+      resolveMutationEntityLink({
+        type: "USER_THRESHOLD_UPDATE",
+        payload: { metricType: "FTP", value: 265 },
+      }),
+    ).toEqual({ href: "/account#zones" });
 
     expect(
       resolveMutationEntityLink({

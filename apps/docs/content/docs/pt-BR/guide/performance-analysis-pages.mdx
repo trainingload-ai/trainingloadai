@@ -13,7 +13,7 @@ keywords:
 
 # Visões de análise de desempenho
 
-O Trainingload.ai reúne seus módulos centrais de desempenho diretamente na bancada analítica do **Início** na web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`), ao lado de páginas dedicadas para **Registros de saúde** (`/health`) e **Histórico de métricas de condicionamento** (`/dashboard/fitness-metric`). No celular, abra **Eu → Análise** ou toque em qualquer cartão de métrica na **Visão geral**.
+O Trainingload.ai reúne seus módulos centrais de desempenho diretamente na bancada analítica do **Início** na web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`), junto com cartões integrados de **Saúde** e **Métricas de condicionamento** e cartões do **Treinador IA** (as rotas independentes anteriores `/health` e `/dashboard/fitness-metric` redirecionam para `/`). No celular, abra **Eu → Análise**, **Eu → Registros de saúde** (`account/health-records`) ou toque em qualquer cartão de métrica na **Visão geral**.
 
 > **Nota de migração:** A antiga página de diretório `/analysis` e o cartão provisório de Progressão foram aposentados; acessar `/analysis` redireciona para a bancada analítica do Início.
 
@@ -35,8 +35,8 @@ Na bancada analítica do **Início** (ou pelas subpáginas de trilha sob **Iníc
 | Como minha capacidade de potência mudou? | **Potência** (`/?section=power`) | Curva potência-duração, potência máxima, distribuição de zonas e perfil de potência |
 | Como o ritmo mudou em uma modalidade? | **Ritmo** (`/?section=pace`) | Curva de ritmo por distâncias e distribuição em zonas de ritmo |
 | Quais esforços cardíacos e tempos em zona aparecem? | **Frequência cardíaca** (`/?section=hr`) | Curva de FC sustentada e distribuição em zonas de FC |
-| Como evoluem sono, VFC e linhas de base de repouso? | **Registros de saúde** (`/health`, **Início → Saúde**) | Métricas de recuperação 24/7, fases do sono e observações de saúde |
-| Como evolui o VO2max efetivo ou outra métrica de forma? | **Métricas de condicionamento** (`/dashboard/fitness-metric`) | Séries históricas de métricas (incluindo tendências e projeção de VO2max efetivo) |
+| Como evoluem sono, VFC e linhas de base de repouso? | Cartões de saúde no **Início** e Treinador IA (celular: `account/health-records`) | Métricas de recuperação 24/7, fases do sono e observações de saúde |
+| Como evolui o VO2max efetivo ou outra métrica de forma? | Cartões de métricas no **Início** e Treinador IA | Séries históricas de métricas (incluindo tendências e projeção de VO2max efetivo) |
 | Quanto treinei e quais são meus melhores esforços? | **Estatísticas de atividade** (`/activities/stats`), **Melhor Distância** (`/pace/best-distance`), **Mapa** (`/map`) | Mapa de calor anual, recordes classificados por distância/tempo e cobertura de trajetos |
 
 <DocsScreenshot
@@ -93,8 +93,8 @@ A frequência cardíaca é um sinal de resposta fisiológica. Interprete-a sempr
 ## 5. Combine carga PMC, Métricas de condicionamento e Registros de saúde
 
 - Abra **PMC** (`/?section=pmc`) para revisar CTL, ATL, TSB, barras diárias de carga e projeções do plano principal; siga [Ler histórico e previsões PMC](/pt-BR/docs/guide/pmc-forecast).
-- Abra **Métricas de condicionamento** (`/dashboard/fitness-metric`) — ou clique em um cartão no Início — para tendências de capacidade de longo prazo como [Entenda o VO2max efetivo](/pt-BR/docs/guide/effective-vo2max-for-endurance).
-- Abra **Início → Saúde** (`/health`) para cruzar fases do sono, VFC e FC de repouso com picos de carga; veja [Registros de saúde e métricas de recuperação 24/7](/pt-BR/docs/guide/health-records).
+- Clique em um cartão de **Métricas de condicionamento** no **Início** (ou consulte os cartões do **Treinador IA**) para tendências de capacidade de longo prazo como [Entenda o VO2max efetivo](/pt-BR/docs/guide/effective-vo2max-for-endurance).
+- Consulte os cartões de saúde 24/7 no **Início** (ou **Eu → Registros de saúde** no celular) para cruzar fases do sono, VFC e FC de repouso com picos de carga; veja [Registros de saúde e métricas de recuperação 24/7](/pt-BR/docs/guide/health-records).
 
 ## 6. Rastreie cada ponto do gráfico até as atividades de origem
 
@@ -107,7 +107,7 @@ Sempre que um salto na curva, mudança de zona ou pico de carga importar para um
 
 ## Verifique a análise
 
-- A visão escolhida (`/?section=pmc|power|pace|hr`, `/health` ou `/dashboard/fitness-metric`) responde à sua pergunta.
+- A visão escolhida (`/?section=pmc|power|pace|hr`, cartões de saúde no Início ou histórico de métricas no Início) responde à sua pergunta.
 - Modalidade, janela de datas, sistema de unidades e zonas permanecem consistentes entre abas.
 - Os resultados refletem atividades totalmente processadas com fluxos de sensores válidos.
 - Qualquer lacuna ou anomalia de sensor é anotada em vez de diluída silenciosamente.
@@ -117,7 +117,7 @@ Sempre que um salto na curva, mudança de zona ou pico de carga importar para um
 - **Um favorito antigo para `/analysis` me redirecionou:** o diretório legado `/analysis` foi aposentado e agora redireciona para a bancada analítica do Início; use os controles PMC, Potência, Ritmo e Frequência cardíaca no Início.
 - **Uma curva ou gráfico de zonas está vazio:** amplie o período, selecione a modalidade específica (obrigatória em Ritmo) e confirme que atividades recentes contêm o fluxo de sensor necessário.
 - **Totais de zonas mudaram após editar limiares:** atualizar FTP, LTHR ou limiares de ritmo recalcula limites de zonas; anote a data da mudança antes de comparar períodos.
-- **Potência, ritmo e frequência cardíaca divergem:** eles medem entradas e respostas fisiológicas diferentes; verifique condições, terreno, dados de recuperação em `/health` e atividades originais em vez de escolher apenas o gráfico mais favorável.
+- **Potência, ritmo e frequência cardíaca divergem:** eles medem entradas e respostas fisiológicas diferentes; verifique condições, terreno, dados de recuperação 24/7 no Início e atividades originais em vez de escolher apenas o gráfico mais favorável.
 - **Gráficos de todos os esportes parecem ruidosos:** filtre para uma única modalidade antes de comparar blocos de tempo.
 
 ## Próximos passos

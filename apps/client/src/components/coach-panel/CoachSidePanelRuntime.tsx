@@ -73,9 +73,7 @@ export function resolveSidePanelChartHref(view: {
     .trim()
     .toUpperCase();
   if (source === "HEALTH") {
-    return view.date
-      ? `/health?date=${encodeURIComponent(view.date)}`
-      : "/health";
+    return "/";
   }
   const measure = String(view.measure ?? "")
     .trim()
@@ -133,7 +131,7 @@ export function resolveSidePanelMetricCardHref(
     case "activities_stats":
       return { href: `/activities/stats${suffix}` };
     case "health":
-      return { href: `/health${suffix}` };
+      return { href: "/" };
     case "fitness_metric": {
       const zoneTab = deepLink.params?.zoneTab ?? (deepLink.params?.tab === "zones" ? "pace" : undefined);
       if (zoneTab) {
@@ -142,7 +140,7 @@ export function resolveSidePanelMetricCardHref(
         if (deepLink.params?.sport) zoneParams.set("sport", deepLink.params.sport);
         return { href: `/account?${zoneParams.toString()}#zones` };
       }
-      return { href: `/dashboard/fitness-metric${suffix}` };
+      return { href: "/" };
     }
     case "analysis":
       return { href: `/dashboard${suffix}` };
@@ -186,13 +184,9 @@ export function resolveSidePanelLocalHref(
         }),
       };
     case "health":
-      return {
-        href: target.date
-          ? `/health?date=${encodeURIComponent(target.date)}`
-          : "/health",
-      };
+      return { href: "/" };
     case "fitness_metrics":
-      return { href: "/dashboard/fitness-metric" };
+      return { href: "/" };
     case "training_zones": {
       const params = new URLSearchParams();
       if (target.tab) params.set("zoneTab", target.tab);

@@ -13,9 +13,9 @@ keywords:
 
 # Performance Analysis Views
 
-Trainingload.ai places its core performance modules directly inside the **Home** analytics workbench on web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`) alongside dedicated views for **Health Records** (`/health`) and **Fitness Metric History** (`/dashboard/fitness-metric`). On mobile, open **Me → Analysis** or tap any metric card on **Overview**.
+Trainingload.ai places its core performance modules directly inside the **Home** analytics workbench on web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`) together with inline **Health** and **Fitness Metric** cards and **AI Coach** cards. On mobile, open **Me → Analysis**, **Me → Health records** (`account/health-records`), or tap any metric card on **Overview**.
 
-> **Migration note:** The legacy standalone `/analysis` directory page and placeholder Progression card have been retired; visiting `/analysis` redirects to the Home analytics workbench.
+> **Migration note:** The legacy standalone `/analysis`, `/health`, and `/dashboard/fitness-metric` web pages and placeholder Progression card have been retired; visiting those paths redirects back to the **Home** workbench (`/`).
 
 ## Before you begin
 
@@ -35,8 +35,8 @@ From the **Home** analytics workbench (or the breadcrumb subpages under **Home**
 | How has my power capability changed? | **Power** (`/?section=power`) | Power-duration curve, maximum power, power-zone distribution, and power profile |
 | How has pace changed for one sport? | **Pace** (`/?section=pace`) | Pace curve across distances and pace-zone distribution |
 | What heart-rate efforts and zone time appear? | **Heart Rate** (`/?section=hr`) | Sustained heart-rate curve and heart-rate zone distribution |
-| How are sleep, HRV, and resting baselines trending? | **Health Records** (`/health`, **Home → Health**) | 24/7 recovery metrics, sleep stages, and health observations |
-| How is Effective VO2max or another fitness metric evolving? | **Fitness Metrics** (`/dashboard/fitness-metric`) | Historical metric series (including Effective VO2max trends and outlook) |
+| How are sleep, HRV, and resting baselines trending? | **Home** health cards & AI Coach (mobile: `account/health-records`) | 24/7 recovery metrics, sleep stages, and health observations |
+| How is Effective VO2max or another fitness metric evolving? | **Home** fitness metric cards & AI Coach | Historical metric series (including Effective VO2max trends and outlook) |
 | How much did I train and what are my best efforts? | **Activity Stats** (`/activities/stats`), **Best Distance** (`/pace/best-distance`), **Map** (`/map`) | Annual heatmap, ranked distance/time records, and route coverage |
 
 <DocsScreenshot
@@ -93,8 +93,8 @@ Heart rate is a physiological response signal. Always interpret it alongside dur
 ## 5. Combine PMC load, Fitness Metrics, and Health Records
 
 - Open **PMC** (`/?section=pmc`) to review CTL, ATL, TSB, daily load bars, and future primary-plan projections; follow [Read PMC History and Forecasts](/docs/guide/pmc-forecast).
-- Open **Fitness Metrics** (`/dashboard/fitness-metric`)—or click a metric card on Home—for long-term capability trends such as [Understand Effective VO2max](/docs/guide/effective-vo2max-for-endurance).
-- Open **Home → Health** (`/health`) to cross-check sleep stages, HRV, and resting heart rate alongside load spikes; see [Health Records and 24/7 Recovery Metrics](/docs/guide/health-records).
+- Click any **Fitness Metric** card on **Home** (or inspect inline **AI Coach** cards) for long-term capability trends such as [Understand Effective VO2max](/docs/guide/effective-vo2max-for-endurance).
+- Review **Home** 24/7 health cards on web (or **Me → Health records** on mobile) to cross-check sleep stages, HRV, and resting heart rate alongside load spikes; see [Health Records and 24/7 Recovery Metrics](/docs/guide/health-records).
 
 ## 6. Trace every chart point back to source activities
 
@@ -107,7 +107,7 @@ Whenever a curve jump, zone shift, or load spike matters for a training decision
 
 ## Verify the analysis
 
-- The chosen view (`/?section=pmc|power|pace|hr`, `/health`, or `/dashboard/fitness-metric`) matches your question.
+- The chosen view (`/?section=pmc|power|pace|hr`, Home health cards, or Home fitness metric dialogs) matches your question.
 - Sport, date window, unit system, and zone settings are consistent across tabs.
 - Results reflect fully processed activities with valid sensor streams.
 - Any sensor gap or outlier is noted rather than silently averaged away.
@@ -117,7 +117,7 @@ Whenever a curve jump, zone shift, or load spike matters for a training decision
 - **An old bookmark to `/analysis` redirected me:** the legacy `/analysis` directory has been retired and now routes into the Home analytics workbench; use the PMC, Power, Pace, and Heart Rate controls on Home.
 - **A curve or zone chart is empty:** widen the date range, pick the specific sport (required for Pace), and confirm recent activities contain the required sensor stream.
 - **Zone totals shifted after editing thresholds:** updating FTP, LTHR, or pace thresholds recalculates zone boundaries; note the update date before comparing periods.
-- **Power, pace, and heart rate disagree:** they capture different inputs and physiological responses—inspect conditions, terrain, recovery data in `/health`, and source activities rather than picking only the most flattering chart.
+- **Power, pace, and heart rate disagree:** they capture different inputs and physiological responses—inspect conditions, terrain, 24/7 recovery cards on Home, and source activities rather than picking only the most flattering chart.
 - **All-sports charts look noisy:** filter to a single sport before comparing time blocks.
 
 ## Next steps

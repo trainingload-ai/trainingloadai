@@ -13,7 +13,7 @@ keywords:
 
 # Vistas de análisis de rendimiento
 
-Trainingload.ai integra sus módulos centrales de rendimiento directamente dentro de la mesa analítica de **Inicio** en la web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`) junto a vistas dedicadas para **Registros de salud** (`/health`) e **Historial de métricas de forma** (`/dashboard/fitness-metric`). En el móvil, abre **Yo → Análisis** o toca cualquier tarjeta de métrica en **Resumen**.
+Trainingload.ai integra sus módulos centrales de rendimiento directamente dentro de la mesa analítica de **Inicio** en la web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`), junto con tarjetas integradas de **Salud** y **Métricas de forma** y tarjetas del **Entrenador IA** (las antiguas rutas independientes `/health` y `/dashboard/fitness-metric` redirigen a `/`). En el móvil, abre **Yo → Análisis**, **Yo → Registros de salud** (`account/health-records`) o toca cualquier tarjeta de métrica en **Resumen**.
 
 > **Nota de migración:** La antigua página independiente de directorio `/analysis` y la tarjeta provisional de Progresión han sido retiradas; visitar `/analysis` redirige a la mesa analítica de Inicio.
 
@@ -35,8 +35,8 @@ Desde la mesa analítica de **Inicio** (o las subpáginas de ruta superior bajo 
 | ¿Cómo ha cambiado mi capacidad de potencia? | **Potencia** (`/?section=power`) | Curva potencia-duración, potencia máxima, distribución en zonas de potencia y perfil de potencia |
 | ¿Cómo ha cambiado el ritmo en un deporte? | **Ritmo** (`/?section=pace`) | Curva de ritmo por distancias y distribución en zonas de ritmo |
 | ¿Qué esfuerzos cardíacos y tiempo en zonas aparecen? | **Frecuencia cardíaca** (`/?section=hr`) | Curva de frecuencia cardíaca sostenida y distribución en zonas cardíacas |
-| ¿Cómo evolucionan sueño, VFC y líneas base en reposo? | **Registros de salud** (`/health`, **Inicio → Salud**) | Métricas de recuperación 24/7, fases del sueño y observaciones de salud |
-| ¿Cómo evoluciona el VO2max efectivo u otra métrica de forma? | **Métricas de forma** (`/dashboard/fitness-metric`) | Series históricas de métricas (incluidas tendencias y proyección de VO2max efectivo) |
+| ¿Cómo evolucionan sueño, VFC y líneas base en reposo? | Tarjetas de salud en **Inicio** y Entrenador IA (móvil: `account/health-records`) | Métricas de recuperación 24/7, fases del sueño y observaciones de salud |
+| ¿Cómo evoluciona el VO2max efectivo u otra métrica de forma? | Tarjetas de métricas en **Inicio** y Entrenador IA | Series históricas de métricas (incluidas tendencias y proyección de VO2max efectivo) |
 | ¿Cuánto entrené y cuáles son mis mejores esfuerzos? | **Estadísticas de actividad** (`/activities/stats`), **Mejor distancia** (`/pace/best-distance`), **Mapa** (`/map`) | Mapa de calor anual, registros clasificados por distancia/tiempo y cobertura de rutas |
 
 <DocsScreenshot
@@ -93,8 +93,8 @@ La frecuencia cardíaca es una señal de respuesta fisiológica. Interprétala s
 ## 5. Combina carga PMC, Métricas de forma y Registros de salud
 
 - Abre **PMC** (`/?section=pmc`) para revisar CTL, ATL, TSB, barras de carga diaria y proyecciones futuras del plan principal; sigue [Leer historial y proyecciones PMC](/es/docs/guide/pmc-forecast).
-- Abre **Métricas de forma** (`/dashboard/fitness-metric`) —o pulsa una tarjeta de métrica en Inicio— para tendencias de capacidad a largo plazo como [Comprender el VO2max efectivo](/es/docs/guide/effective-vo2max-for-endurance).
-- Abre **Inicio → Salud** (`/health`) para contrastar fases del sueño, VFC y FC en reposo junto a picos de carga; consulta [Registros de salud y métricas de recuperación 24/7](/es/docs/guide/health-records).
+- Pulsa cualquier tarjeta de **Métricas de forma** en **Inicio** (o revisa las tarjetas del **Entrenador IA**) para tendencias de capacidad a largo plazo como [Comprender el VO2max efectivo](/es/docs/guide/effective-vo2max-for-endurance).
+- Consulta las tarjetas de salud 24/7 en **Inicio** (o **Yo → Registros de salud** en el móvil) para contrastar fases del sueño, VFC y FC en reposo junto a picos de carga; consulta [Registros de salud y métricas de recuperación 24/7](/es/docs/guide/health-records).
 
 ## 6. Rastrea cada punto del gráfico hasta sus actividades de origen
 
@@ -107,7 +107,7 @@ Cuando un salto de curva, cambio de zona o pico de carga importe para una decisi
 
 ## Verifica el análisis
 
-- La vista elegida (`/?section=pmc|power|pace|hr`, `/health` o `/dashboard/fitness-metric`) responde a tu pregunta.
+- La vista elegida (`/?section=pmc|power|pace|hr`, tarjetas de salud en Inicio o historial de métricas en Inicio) responde a tu pregunta.
 - Deporte, ventana de fechas, sistema de unidades y zonas se mantienen coherentes entre pestañas.
 - Los resultados reflejan actividades procesadas con flujos de sensores válidos.
 - Cualquier hueco o valor atípico de sensor se anota en lugar de promediarlo en silencio.
@@ -117,7 +117,7 @@ Cuando un salto de curva, cambio de zona o pico de carga importe para una decisi
 - **Un marcador antiguo a `/analysis` me redirigió:** el antiguo directorio `/analysis` fue retirado y ahora dirige a la mesa analítica de Inicio; usa los controles PMC, Potencia, Ritmo y Frecuencia cardíaca en Inicio.
 - **Una curva o gráfico de zonas está vacío:** amplía el rango de fechas, selecciona el deporte específico (obligatorio en Ritmo) y confirma que las actividades recientes contengan el flujo de sensor necesario.
 - **Los totales de zonas cambiaron tras editar umbrales:** actualizar FTP, LTHR o umbrales de ritmo recalcula límites de zonas; anota la fecha del cambio antes de comparar periodos.
-- **Potencia, ritmo y frecuencia cardíaca discrepan:** miden entradas y respuestas fisiológicas distintas; revisa condiciones, terreno, datos de recuperación en `/health` y actividades de origen en lugar de elegir solo la gráfica más favorable.
+- **Potencia, ritmo y frecuencia cardíaca discrepan:** miden entradas y respuestas fisiológicas distintas; revisa condiciones, terreno, datos de recuperación 24/7 en Inicio y actividades de origen en lugar de elegir solo la gráfica más favorable.
 - **Las gráficas de todos los deportes se ven ruidosas:** filtra a un solo deporte antes de comparar bloques temporales.
 
 ## Próximos pasos

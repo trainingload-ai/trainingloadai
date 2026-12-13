@@ -39,7 +39,7 @@ Focused sub-views stay out of the main sidebar clutter and open with a clear top
 
 | Parent section | Secondary pages |
 | --- | --- |
-| **Home** | **Health** (`/health` — 24x7 sleep, HRV, resting HR, stress, Body Battery, SpO2, steps), **Notifications** (`/notifications`), **Best Distance** (`/pace/best-distance`), **Fitness Metric** (`/dashboard/fitness-metric`), and deep analytics views (`/?section=pmc`, `power`, `pace`, `hr`) |
+| **Home** | **Notifications** (`/notifications`), **Best Distance** (`/pace/best-distance`), and deep analytics views (`/?section=pmc`, `power`, `pace`, `hr`); 24x7 health cards and fitness metric history render directly on **Home** and in **AI Coach** (the legacy `/health` and `/dashboard/fitness-metric` routes redirect back to `/`) |
 | **Calendar** | **Official Templates** (`/plans/templates`), **Competitions** (`/competitions`), **Exercise Library** (`/exercise-library`), and **Day Detail** (`/day/[date]`) |
 | **Activities** | **Activity Detail** (`/activities/[activityId]`), **Activity Search** (`/activities/search`), **Activity Statistics** (`/activities/stats`), and **Activity Map** (`/map`, replacing the retired `/routes` path) |
 
@@ -60,7 +60,7 @@ Instead of managing separate draft, active, and paused plans, every account main
 
 ### Activities, Analysis, and Health
 
-Sync completed sessions from supported platforms, upload `.fit` / `.tcx` / `.gpx` files, or record on mobile (including Apple Watch WorkoutKit and BLE sensors where enabled). Inspect synchronized timelines, routes, and on-demand AI activity reviews in [Activity Detail](/docs/guide/activity-detail), explore PMC, power, pace, and heart-rate trends in [Performance Analysis Pages](/docs/guide/performance-analysis-pages), and track 24x7 recovery signals on `/health`.
+Sync completed sessions from supported platforms, upload `.fit` / `.tcx` / `.gpx` files, or record on mobile (including Apple Watch WorkoutKit and BLE sensors where enabled). Inspect synchronized timelines, routes, and on-demand AI activity reviews in [Activity Detail](/docs/guide/activity-detail), explore PMC, power, pace, and heart-rate trends in [Performance Analysis Pages](/docs/guide/performance-analysis-pages), and track 24x7 recovery signals on **Home** health cards, in **AI Coach**, or on mobile under `account/health-records`.
 
 ### AI Coach
 

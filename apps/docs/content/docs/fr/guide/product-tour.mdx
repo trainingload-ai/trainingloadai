@@ -39,7 +39,7 @@ Les vues ciblées n’encombrent pas la barre latérale principale et s’ouvren
 
 | Section parente | Pages secondaires |
 | --- | --- |
-| **Accueil** | **Santé** (`/health` — sommeil 24×7, VFC, FC au repos, stress, Body Battery, SpO2, pas), **Notifications** (`/notifications`), **Meilleure distance** (`/pace/best-distance`), **Métrique de forme** (`/dashboard/fitness-metric`) et vues d’analyse approfondie (`/?section=pmc`, `power`, `pace`, `hr`) |
+| **Accueil** | **Notifications** (`/notifications`), **Meilleure distance** (`/pace/best-distance`) et vues d’analyse approfondie (`/?section=pmc`, `power`, `pace`, `hr`) ; les cartes santé 24×7 et l’historique des métriques s’affichent directement sur l’**Accueil** et dans le **Coach IA** (les anciennes routes `/health` et `/dashboard/fitness-metric` redirigent vers `/`) |
 | **Calendrier** | **Modèles officiels** (`/plans/templates`), **Compétitions** (`/competitions`), **Bibliothèque d’exercices** (`/exercise-library`) et **Détail du jour** (`/day/[date]`) |
 | **Activités** | **Détail d’activité** (`/activities/[activityId]`), **Recherche d’activités** (`/activities/search`), **Statistiques d’activité** (`/activities/stats`) et **Carte des activités** (`/map`, qui remplace l’ancienne route `/routes`) |
 
@@ -60,7 +60,7 @@ Au lieu de gérer séparément brouillons, plans actifs et plans en pause, chaqu
 
 ### Activités, analyse et santé
 
-Synchronisez vos séances réalisées depuis les plateformes compatibles, importez des fichiers `.fit` / `.tcx` / `.gpx` ou enregistrez sur mobile (y compris Apple Watch WorkoutKit et capteurs BLE lorsque disponibles). Examinez chronologies synchronisées, parcours et analyses IA à la demande dans [Détail de l’activité](/fr/docs/guide/activity-detail), explorez les courbes PMC, puissance, allure et fréquence cardiaque dans [Pages d’analyse de la performance](/fr/docs/guide/performance-analysis-pages) et suivez vos signaux de récupération 24×7 sur `/health`.
+Synchronisez vos séances réalisées depuis les plateformes compatibles, importez des fichiers `.fit` / `.tcx` / `.gpx` ou enregistrez sur mobile (y compris Apple Watch WorkoutKit et capteurs BLE lorsque disponibles). Examinez chronologies synchronisées, parcours et analyses IA à la demande dans [Détail de l’activité](/fr/docs/guide/activity-detail), explorez les courbes PMC, puissance, allure et fréquence cardiaque dans [Pages d’analyse de la performance](/fr/docs/guide/performance-analysis-pages) et suivez vos signaux de récupération 24×7 sur les cartes santé de l’**Accueil**, dans le **Coach IA** ou sur mobile via `account/health-records`.
 
 ### Coach IA
 

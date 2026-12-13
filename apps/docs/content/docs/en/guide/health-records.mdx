@@ -25,16 +25,16 @@ Trainingload.ai brings daily recovery and wellness data alongside your training 
 
 ## 1. Open Health Records on web and mobile
 
-- **Web**: open **Home** and follow the breadcrumb **Home → Health** (`/health`), or click a health metric card from Home or AI Coach to jump directly to the matching date and metric.
-- **Mobile**: open **Me → Health records** to inspect daily records, observations, and source attribution on the same account.
+- **Web**: inspect 24/7 recovery and health cards directly inside the **Home** workbench and in **AI Coach** conversations (the legacy standalone `/health` route has been retired and redirects back to `/`).
+- **Mobile**: open **Me → Health records** (`account/health-records`) to inspect daily records, observations, and source attribution on the same account.
 
-The 24/7 overview on **Home** highlights daily recovery trends over 1, 3, or 7 days with period-over-period comparisons, while **Health Records** lets you inspect 1-, 7-, or 30-day logs including daily quantities, blood pressure readings, breathing variations, and source reports when provided by your connected platforms.
+The 24/7 overview on **Home** highlights daily recovery trends over 1, 3, or 7 days with period-over-period comparisons, while **AI Coach** cards and mobile **Health Records** let you inspect 1-, 7-, or 30-day logs including daily quantities, blood pressure readings, breathing variations, and source reports when provided by your connected platforms.
 
 <DocsScreenshot
   id="health-records-overview"
   title="24/7 Health Records overview"
   description="Review daily recovery trends, sleep stages, and provider-attributed health observations across 1-, 7-, and 30-day windows."
-  route="Home → Health"
+  route="Home"
 />
 
 ## 2. Understand the 7+1 24/7 health metrics and observations
@@ -79,16 +79,16 @@ You can review your current profile baselines and automatic update behavior in [
 
 AI Coach can render rich health cards covering all 7+1 metrics (daily granularity up to 30 days with 4-stage sleep stacking up to 14 days, and weekly averages from 31 to 90 days) when you ask about recovery, sleep debt, or readiness.
 
-- On web in the right-hand Coach side panel, clicking a health card jumps to `/health` pre-filtered to that date range and metric.
-- On the full `/ai-coach` workspace, clicking a health card opens a persistent snapshot detail tab in the preview panel without leaving the conversation, with a link to open the full Health page.
+- On web in the right-hand Coach side panel, health cards render the metrics inline and route back to **Home** (`/`) when opened in the main workspace.
+- On the full `/ai-coach` workspace, clicking a health card opens a persistent snapshot detail tab in the preview panel without leaving the conversation, with a link back to **Home**.
 - Health data informs today's guidance and training discussions alongside your training load and calendar Day Markers—it never overrides your explicit medical judgement or auto-edits your plan without confirmation.
 
 ## Verify the setup
 
-- Opening **Home → Health** (or **Me → Health records** on mobile) displays recent dates aligned with your local time zone.
+- Opening **Home** health cards on web (or **Me → Health records** on mobile) displays recent dates aligned with your local time zone.
 - Each metric or observation row shows the expected provider name.
 - Sleep displays stacked stages when your source supplies stage breakdowns, and missing days show gaps rather than zeros.
-- Asking AI Coach about your recent sleep or HRV cites the same dates and values shown on the Health page.
+- Asking AI Coach about your recent sleep or HRV cites the same dates and values shown on Home and mobile Health Records.
 
 ## Troubleshooting
 

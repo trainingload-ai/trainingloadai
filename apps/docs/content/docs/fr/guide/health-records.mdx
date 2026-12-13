@@ -25,8 +25,8 @@ Trainingload.ai réunit vos données quotidiennes de récupération et de bien-�
 
 ## 1. Ouvrir les Dossiers de santé sur le web et sur mobile
 
-- **Web** : ouvrez **Accueil** puis suivez le fil d’Ariane **Accueil → Santé** (`/health`), ou cliquez sur une carte de métrique de santé depuis l’Accueil ou le Coach IA pour accéder directement à la date et à la métrique correspondantes.
-- **Mobile** : ouvrez **Moi → Dossiers de santé** pour consulter les relevés quotidiens, les observations et l’attribution des sources sur le même compte.
+- **Web** : consultez les cartes de santé et récupération 24/7 directement dans l’espace **Accueil** et dans les échanges avec le **Coach IA** (l’ancienne route autonome `/health` a été retirée et redirige vers `/`).
+- **Mobile** : ouvrez **Moi → Dossiers de santé** (`account/health-records`) pour consulter les relevés quotidiens, les observations et l’attribution des sources sur le même compte.
 
 La vue d’ensemble 24/7 sur **Accueil** met en avant les tendances quotidiennes de récupération sur 1, 3 ou 7 jours avec comparaisons d’une période à l’autre, tandis que **Dossiers de santé** vous permet d’explorer des historiques sur 1, 7 ou 30 jours, y compris les quantités quotidiennes, les mesures de tension artérielle, les variations respiratoires et les rapports de source lorsque vos plateformes connectées les fournissent.
 
@@ -34,7 +34,7 @@ La vue d’ensemble 24/7 sur **Accueil** met en avant les tendances quotidiennes
   id="health-records-overview"
   title="Vue d’ensemble des Dossiers de santé 24/7"
   description="Consultez les tendances quotidiennes de récupération, les phases de sommeil et les observations de santé attribuées par fournisseur sur des fenêtres de 1, 7 et 30 jours."
-  route="Accueil → Santé"
+  route="Accueil"
 />
 
 ## 2. Comprendre les 7+1 métriques de santé 24/7 et les observations
@@ -79,13 +79,13 @@ Vous pouvez consulter vos lignes de base actuelles et le comportement de mise à
 
 Le Coach IA peut afficher des cartes de santé enrichies couvrant les 7+1 métriques (granularité quotidienne jusqu’à 30 jours avec empilement du sommeil en 4 phases jusqu’à 14 jours, et moyennes hebdomadaires de 31 à 90 jours) lorsque vous l’interrogez sur votre récupération, votre dette de sommeil ou votre fraîcheur.
 
-- Sur le web, dans le panneau latéral droit du Coach, cliquer sur une carte de santé vous redirige vers `/health` préfiltré sur la plage de dates et la métrique correspondantes.
-- Dans l’espace complet `/ai-coach`, cliquer sur une carte de santé ouvre un onglet de détail persistant dans le panneau d’aperçu sans quitter la conversation, avec un lien pour ouvrir la page Santé complète.
+- Sur le web, dans le panneau latéral droit du Coach, les cartes de santé s’affichent directement dans la conversation et renvoient vers l’**Accueil** (`/`) lorsqu’elles sont ouvertes dans l’espace principal.
+- Dans l’espace complet `/ai-coach`, cliquer sur une carte de santé ouvre un onglet de détail persistant dans le panneau d’aperçu sans quitter la conversation, avec un lien de retour vers l’**Accueil**.
 - Les données de santé éclairent les conseils du jour et les échanges d’entraînement aux côtés de votre charge et de vos Marqueurs de jour ; elles ne remplacent jamais votre jugement médical et ne modifient pas automatiquement votre plan sans confirmation.
 
 ## Vérifier la configuration
 
-- L’ouverture de **Accueil → Santé** (ou **Moi → Dossiers de santé** sur mobile) affiche des dates récentes alignées sur votre fuseau horaire local.
+- La consultation des cartes de santé sur l’**Accueil** (ou **Moi → Dossiers de santé** sur mobile) affiche des dates récentes alignées sur votre fuseau horaire local.
 - Chaque ligne de métrique ou d’observation indique le nom du fournisseur attendu.
 - Le sommeil affiche des phases empilées lorsque votre source fournit le détail des phases, et les jours manquants présentent des vides plutôt que des zéros.
 - Interroger le Coach IA sur votre sommeil ou votre VFC récents cite les mêmes dates et valeurs que la page Santé.

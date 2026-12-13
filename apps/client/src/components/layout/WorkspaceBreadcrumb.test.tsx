@@ -36,11 +36,9 @@ vi.mock("next-intl", () => ({
       },
       desktopChrome: {
         breadcrumbLabel: "面包屑导航",
-        "breadcrumbs.health": "健康",
         "breadcrumbs.notifications": "通知",
         "breadcrumbs.stats": "统计",
         "breadcrumbs.activityDetail": "活动详情",
-        "breadcrumbs.fitnessMetric": "体能指标",
       },
     };
     return (key: string) => dict[namespace]?.[key] ?? `${namespace}:${key}`;
@@ -68,11 +66,9 @@ describe("WorkspaceBreadcrumb", () => {
 
   it.each([
     ["/competitions", "日历", "/calendar", "赛事"],
-    ["/health", "概览", "/", "健康"],
     ["/notifications", "概览", "/", "通知"],
     ["/activities/stats", "活动", "/activities", "统计"],
     ["/activities/act-42", "活动", "/activities", "活动详情"],
-    ["/dashboard/fitness-metric", "概览", "/", "体能指标"],
     ["/metrics/pmc", "概览", "/", "体能管理"],
   ])(
     "renders accessible breadcrumb trail for %s",

@@ -39,7 +39,7 @@ Las vistas especializadas evitan saturar la barra lateral principal y se abren c
 
 | Sección padre | Páginas secundarias |
 | --- | --- |
-| **Inicio** | **Salud** (`/health` — sueño 24×7, VFC, FC en reposo, estrés, Body Battery, SpO2, pasos), **Notificaciones** (`/notifications`), **Mejor distancia** (`/pace/best-distance`), **Métrica de forma** (`/dashboard/fitness-metric`) y vistas de análisis profundo (`/?section=pmc`, `power`, `pace`, `hr`) |
+| **Inicio** | **Notificaciones** (`/notifications`), **Mejor distancia** (`/pace/best-distance`) y vistas de análisis profundo (`/?section=pmc`, `power`, `pace`, `hr`); las tarjetas de salud 24×7 y el historial de métricas se muestran directamente en **Inicio** y en el **Entrenador IA** (las antiguas rutas `/health` y `/dashboard/fitness-metric` redirigen a `/`) |
 | **Calendario** | **Plantillas oficiales** (`/plans/templates`), **Competiciones** (`/competitions`), **Biblioteca de ejercicios** (`/exercise-library`) y **Detalle del día** (`/day/[date]`) |
 | **Actividades** | **Detalle de actividad** (`/activities/[activityId]`), **Búsqueda de actividades** (`/activities/search`), **Estadísticas de actividad** (`/activities/stats`) y **Mapa de actividades** (`/map`, que sustituye a la ruta retirada `/routes`) |
 
@@ -60,7 +60,7 @@ En lugar de gestionar borradores, planes activos y planes pausados por separado,
 
 ### Actividades, análisis y salud
 
-Sincroniza sesiones completadas desde plataformas compatibles, sube archivos `.fit` / `.tcx` / `.gpx` o graba en el móvil (incluidos Apple Watch WorkoutKit y sensores BLE cuando están habilitados). Inspecciona líneas temporales sincronizadas, rutas y revisiones IA bajo demanda en [Detalle de actividad](/es/docs/guide/activity-detail), explora tendencias de PMC, potencia, ritmo y frecuencia cardíaca en [Páginas de análisis de rendimiento](/es/docs/guide/performance-analysis-pages) y sigue señales de recuperación 24×7 en `/health`.
+Sincroniza sesiones completadas desde plataformas compatibles, sube archivos `.fit` / `.tcx` / `.gpx` o graba en el móvil (incluidos Apple Watch WorkoutKit y sensores BLE cuando están habilitados). Inspecciona líneas temporales sincronizadas, rutas y revisiones IA bajo demanda en [Detalle de actividad](/es/docs/guide/activity-detail), explora tendencias de PMC, potencia, ritmo y frecuencia cardíaca en [Páginas de análisis de rendimiento](/es/docs/guide/performance-analysis-pages) y sigue señales de recuperación 24×7 en las tarjetas de salud de **Inicio**, en el **Entrenador IA** o en el móvil mediante `account/health-records`.
 
 ### Entrenador IA
 

@@ -134,7 +134,6 @@ export const MAIN_SHELL_INTL_PATHS = withDeploymentPaths("main", [
 
 export const HOME_INTL_PATHS = withDeploymentPaths("home", [
   "V2HomePage",
-  "HealthRecords",
   "V2ActivitiesStatsPage",
 ]);
 
@@ -257,10 +256,6 @@ export const PLANS_INTL_PATHS = withDeploymentPaths("plans", [
   "AIAnalysis",
 ]);
 
-export const HEALTH_INTL_PATHS = withDeploymentPaths("health", [
-  "HealthRecords",
-]);
-
 export const DASHBOARD_INTL_PATHS = withDeploymentPaths("dashboard", [
   "UserProfile",
   "dateSelector",
@@ -274,7 +269,6 @@ export const METRICS_INTL_PATHS = withDeploymentPaths("metrics", [
   "activityFilter",
   "GlobalHeartRatePage",
   "UserProfile",
-  "HealthRecords",
 ]);
 
 export const POWER_INTL_PATHS = withDeploymentPaths("power", [

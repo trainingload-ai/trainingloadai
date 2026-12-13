@@ -174,16 +174,6 @@ const MobileHealthOverviewSection = dynamic(
   },
 );
 
-const HomeMetricsOverviewSection = dynamic(
-  () =>
-    import("@/components/home/HomeMetricsOverviewSection").then(
-      (module) => module.HomeMetricsOverviewSection,
-    ),
-  {
-    loading: () => <ChartCardSkeleton variant="area" />,
-  },
-);
-
 const ViewWorkoutDialog = dynamic(
   () =>
     import("@/components/plan/view-workout-dialog").then(

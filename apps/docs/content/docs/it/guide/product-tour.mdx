@@ -39,7 +39,7 @@ Le viste specializzate non affollano la barra laterale principale e si aprono co
 
 | Sezione madre | Pagine secondarie |
 | --- | --- |
-| **Home** | **Salute** (`/health` — sonno 24×7, HRV, FC a riposo, stress, Body Battery, SpO2, passi), **Notifiche** (`/notifications`), **Migliori distanze** (`/pace/best-distance`), **Metrica fitness** (`/dashboard/fitness-metric`) e viste di analisi approfondita (`/?section=pmc`, `power`, `pace`, `hr`) |
+| **Home** | **Notifiche** (`/notifications`), **Migliori distanze** (`/pace/best-distance`) e viste di analisi approfondita (`/?section=pmc`, `power`, `pace`, `hr`); schede salute 24×7 e storico metriche fitness sono integrati nella **Home** e nel **Coach AI** (le precedenti route `/health` e `/dashboard/fitness-metric` reindirizzano a `/`) |
 | **Calendario** | **Template ufficiali** (`/plans/templates`), **Gare** (`/competitions`), **Libreria esercizi** (`/exercise-library`) e **Dettaglio giorno** (`/day/[date]`) |
 | **Attività** | **Dettaglio attività** (`/activities/[activityId]`), **Ricerca attività** (`/activities/search`), **Statistiche attività** (`/activities/stats`) e **Mappa attività** (`/map`, che sostituisce il percorso ritirato `/routes`) |
 
@@ -60,7 +60,7 @@ Invece di gestire separatamente bozze, piani attivi e piani in pausa, ogni accou
 
 ### Attività, analisi e salute
 
-Sincronizza le sessioni completate dalle piattaforme supportate, carica file `.fit` / `.tcx` / `.gpx` o registra su mobile (inclusi Apple Watch WorkoutKit e sensori BLE ove disponibili). Esamina timeline sincronizzate, percorsi e revisioni AI su richiesta in [Dettaglio attività](/it/docs/guide/activity-detail), esplora i trend PMC, potenza, passo e frequenza cardiaca nelle [Pagine di analisi delle prestazioni](/it/docs/guide/performance-analysis-pages) e monitora i segnali di recupero 24×7 su `/health`.
+Sincronizza le sessioni completate dalle piattaforme supportate, carica file `.fit` / `.tcx` / `.gpx` o registra su mobile (inclusi Apple Watch WorkoutKit e sensori BLE ove disponibili). Esamina timeline sincronizzate, percorsi e revisioni AI su richiesta in [Dettaglio attività](/it/docs/guide/activity-detail), esplora i trend PMC, potenza, passo e frequenza cardiaca nelle [Pagine di analisi delle prestazioni](/it/docs/guide/performance-analysis-pages) e monitora i segnali di recupero 24×7 nelle schede salute della **Home**, nel **Coach AI** o su mobile in `account/health-records`.
 
 ### Coach AI
 

@@ -1508,7 +1508,7 @@
         },
         {
           "file": "apps/client/src/components/coach-panel/CoachSidePanelRuntime.tsx",
-          "line": 355
+          "line": 349
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
@@ -3659,14 +3659,6 @@
         {
           "file": "apps/client/src/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-status-model.ts",
           "line": 315
-        },
-        {
-          "file": "apps/client/src/app/[locale]/(main)/dashboard/fitness-metric/page.tsx",
-          "line": 177
-        },
-        {
-          "file": "apps/client/src/app/[locale]/(main)/dashboard/fitness-metric/page.tsx",
-          "line": 183
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/home-demo/metric-history/demo-fixtures.ts",

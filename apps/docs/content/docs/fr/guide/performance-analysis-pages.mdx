@@ -13,7 +13,7 @@ keywords:
 
 # Vues d’analyse de la performance
 
-Trainingload.ai place ses principaux modules de performance directement dans l’espace analytique de l’**Accueil** sur le web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`), aux côtés de vues dédiées aux **Dossiers de santé** (`/health`) et à l’**Historique des métriques de forme** (`/dashboard/fitness-metric`). Sur mobile, ouvrez **Moi → Analyse** ou touchez une carte métrique sur **Vue d’ensemble**.
+Trainingload.ai place ses principaux modules de performance directement dans l’espace analytique de l’**Accueil** sur le web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`), avec des cartes intégrées de **Santé** et de **Métriques de forme** ainsi que les cartes du **Coach IA** (les anciennes routes autonomes `/health` et `/dashboard/fitness-metric` redirigent vers `/`). Sur mobile, ouvrez **Moi → Analyse**, **Moi → Dossiers de santé** (`account/health-records`) ou touchez une carte métrique sur **Vue d’ensemble**.
 
 > **Note de migration :** L’ancienne page répertoire `/analysis` et la carte provisoire Progression ont été retirées ; visiter `/analysis` redirige vers l’espace analytique de l’Accueil.
 
@@ -35,8 +35,8 @@ Depuis l’espace analytique de l’**Accueil** (ou les sous-pages du fil d’Ar
 | Comment ma capacité en puissance évolue-t-elle ? | **Puissance** (`/?section=power`) | Courbe puissance-durée, puissance maximale, répartition en zones et profil de puissance |
 | Comment mon allure évolue-t-elle pour un sport ? | **Allure** (`/?section=pace`) | Courbe d’allure par distance et répartition en zones d’allure |
 | Quels efforts cardio et temps en zones apparaissent ? | **Fréquence cardiaque** (`/?section=hr`) | Courbe de FC soutenue et répartition en zones cardiaques |
-| Comment évoluent sommeil, VFC et lignes de base au repos ? | **Dossiers de santé** (`/health`, **Accueil → Santé**) | Métriques de récupération 24/7, phases de sommeil et observations de santé |
-| Comment évolue la VO2max effective ou une autre métrique de forme ? | **Métriques de forme** (`/dashboard/fitness-metric`) | Séries historiques de métriques (y compris tendances et projections VO2max effective) |
+| Comment évoluent sommeil, VFC et lignes de base au repos ? | Cartes de santé sur l’**Accueil** et Coach IA (mobile : `account/health-records`) | Métriques de récupération 24/7, phases de sommeil et observations de santé |
+| Comment évolue la VO2max effective ou une autre métrique de forme ? | Cartes métriques sur l’**Accueil** et Coach IA | Séries historiques de métriques (y compris tendances et projections VO2max effective) |
 | Combien ai-je entraîné et quels sont mes meilleurs efforts ? | **Statistiques d’activité** (`/activities/stats`), **Meilleure distance** (`/pace/best-distance`), **Carte** (`/map`) | Carte thermique annuelle, classements distance/temps et couverture des tracés |
 
 <DocsScreenshot
@@ -93,8 +93,8 @@ La fréquence cardiaque traduit une réponse physiologique. Interprétez-la touj
 ## 5. Associer charge PMC, Métriques de forme et Dossiers de santé
 
 - Ouvrez **PMC** (`/?section=pmc`) pour suivre CTL, ATL, TSB, barres de charge quotidienne et projections du plan principal ; suivez [Lire l’historique et les prévisions PMC](/fr/docs/guide/pmc-forecast).
-- Ouvrez **Métriques de forme** (`/dashboard/fitness-metric`) — ou cliquez sur une carte métrique de l’Accueil — pour les tendances long terme telles que [Comprendre la VO2max effective](/fr/docs/guide/effective-vo2max-for-endurance).
-- Ouvrez **Accueil → Santé** (`/health`) pour croiser phases de sommeil, VFC et FC au repos avec vos pics de charge ; voir [Dossiers de santé et métriques de récupération 24/7](/fr/docs/guide/health-records).
+- Cliquez sur une carte **Métriques de forme** sur l’**Accueil** (ou consultez les cartes du **Coach IA**) pour les tendances long terme telles que [Comprendre la VO2max effective](/fr/docs/guide/effective-vo2max-for-endurance).
+- Consultez les cartes santé 24/7 sur l’**Accueil** (ou **Moi → Dossiers de santé** sur mobile) pour croiser phases de sommeil, VFC et FC au repos avec vos pics de charge ; voir [Dossiers de santé et métriques de récupération 24/7](/fr/docs/guide/health-records).
 
 ## 6. Remonter de chaque point du graphique aux activités sources
 
@@ -107,7 +107,7 @@ Dès qu’un pic de courbe, un glissement de zone ou un pic de charge pèse dans
 
 ## Vérifier l’analyse
 
-- La vue choisie (`/?section=pmc|power|pace|hr`, `/health` ou `/dashboard/fitness-metric`) correspond à votre question.
+- La vue choisie (`/?section=pmc|power|pace|hr`, cartes de santé sur l’Accueil ou historique des métriques sur l’Accueil) correspond à votre question.
 - Sport, période, système d’unités et zones restent cohérents d’un onglet à l’autre.
 - Les résultats proviennent d’activités pleinement traitées aux flux capteurs valides.
 - Toute lacune ou anomalie de capteur est notée plutôt que lissée silencieusement.
@@ -117,7 +117,7 @@ Dès qu’un pic de courbe, un glissement de zone ou un pic de charge pèse dans
 - **Un ancien favori `/analysis` m’a redirigé :** l’ancien répertoire `/analysis` a été retiré et redirige vers l’espace analytique de l’Accueil ; utilisez les modules PMC, Puissance, Allure et Fréquence cardiaque sur l’Accueil.
 - **Une courbe ou un graphique de zones est vide :** élargissez la plage de dates, sélectionnez un sport précis (requis pour Allure) et vérifiez que les activités récentes comportent le flux de capteur nécessaire.
 - **Les totaux par zone ont changé après modification des seuils :** mettre à jour FTP, LTHR ou seuils d’allure recalcule les bornes de zones ; notez la date de changement avant de comparer des périodes.
-- **Puissance, allure et fréquence cardiaque divergent :** elles mesurent des grandeurs et réponses physiologiques différentes ; examinez conditions, terrain, données de récupération dans `/health` et activités sources au lieu de retenir seulement le graphique le plus flatteur.
+- **Puissance, allure et fréquence cardiaque divergent :** elles mesurent des grandeurs et réponses physiologiques différentes ; examinez conditions, terrain, données de récupération 24/7 sur l’Accueil et activités sources au lieu de retenir seulement le graphique le plus flatteur.
 - **Les graphiques tous sports semblent bruyants :** filtrez sur un seul sport avant de comparer des blocs.
 
 ## Prochaines étapes

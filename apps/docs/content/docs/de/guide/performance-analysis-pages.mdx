@@ -13,7 +13,7 @@ keywords:
 
 # Leistungsanalyse-Ansichten
 
-Trainingload.ai integriert seine zentralen Analysemodule direkt in die **Startseiten**-Analyse-Workbench im Web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`) zusammen mit eigenen Ansichten für **Gesundheitsdaten** (`/health`) und **Fitness-Metrik-Verlauf** (`/dashboard/fitness-metric`). Mobil öffnest du **Ich → Analyse** oder tippst auf eine Metrikkarte in der **Übersicht**.
+Trainingload.ai integriert seine zentralen Analysemodule direkt in die **Startseiten**-Analyse-Workbench im Web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`) zusammen mit eingebetteten **Gesundheits-** und **Fitnessmetrik**-Karten sowie **KI-Coach**-Karten (die früheren Einzelrouten `/health` und `/dashboard/fitness-metric` leiten auf `/` weiter). Mobil öffnest du **Ich → Analyse**, **Profil → Gesundheitsdaten** (`account/health-records`) oder tippst auf eine Metrikkarte in der **Übersicht**.
 
 > **Migrationshinweis:** Die frühere eigenständige Übersichtsseite `/analysis` und die Platzhalterkarte „Progression“ wurden eingestellt; der Aufruf von `/analysis` leitet automatisch zur Startseiten-Analyse weiter.
 
@@ -35,8 +35,8 @@ Wähle in der **Startseiten**-Analyse-Workbench (oder den Unterseiten unter **St
 | Wie hat sich meine Leistungsfähigkeit verändert? | **Leistung / Power** (`/?section=power`) | Leistungs-Dauer-Kurve, Maximalleistung, Leistungszonenverteilung und Leistungsprofil |
 | Wie hat sich die Pace einer Sportart verändert? | **Pace** (`/?section=pace`) | Pace-Kurve über Distanzen und Pace-Zonenverteilung |
 | Welche Herzfrequenzbelastungen und Zonenzeiten treten auf? | **Herzfrequenz** (`/?section=hr`) | Dauer-Herzfrequenzkurve und Herzfrequenz-Zonenverteilung |
-| Wie entwickeln sich Schlaf, HRV und Ruhewerte? | **Gesundheitsdaten** (`/health`, **Startseite → Gesundheit**) | 24/7-Erholungsmetriken, Schlafphasen und Gesundheitsbeobachtungen |
-| Wie entwickelt sich Effective VO2max oder eine andere Fitnessmetrik? | **Fitnessmetriken** (`/dashboard/fitness-metric`) | Historische Zeitreihen (inkl. Effective-VO2max-Verlauf und Ausblick) |
+| Wie entwickeln sich Schlaf, HRV und Ruhewerte? | **Startseite**-Gesundheitskarten & KI-Coach (Mobil: `account/health-records`) | 24/7-Erholungsmetriken, Schlafphasen und Gesundheitsbeobachtungen |
+| Wie entwickelt sich Effective VO2max oder eine andere Fitnessmetrik? | **Startseite**-Fitnessmetrikkarten & KI-Coach | Historische Zeitreihen (inkl. Effective-VO2max-Verlauf und Ausblick) |
 | Wie viel habe ich trainiert und was sind meine Bestleistungen? | **Aktivitätsstatistiken** (`/activities/stats`), **Bestdistanzen** (`/pace/best-distance`), **Karte** (`/map`) | Jahres-Heatmap, Distanz-/Zeitbestleistungen und Routenabdeckung |
 
 <DocsScreenshot
@@ -93,8 +93,8 @@ Herzfrequenz ist ein physiologisches Antwortsignal. Interpretiere sie immer zusa
 ## 5. PMC-Belastung, Fitnessmetriken und Gesundheitsdaten kombinieren
 
 - Öffne **PMC** (`/?section=pmc`) für CTL, ATL, TSB, tägliche Belastungsbalken und Hauptplan-Prognosen; siehe [PMC-Verlauf und Prognosen lesen](/de/docs/guide/pmc-forecast).
-- Öffne **Fitnessmetriken** (`/dashboard/fitness-metric`) – oder klicke eine Metrikkarte auf der Startseite – für langfristige Trends wie [Effective VO2max verstehen](/de/docs/guide/effective-vo2max-for-endurance).
-- Öffne **Startseite → Gesundheit** (`/health`), um Schlafphasen, HRV und Ruhepuls neben Belastungsspitzen zu prüfen; siehe [Gesundheitsdaten und 24/7-Erholungsmetriken](/de/docs/guide/health-records).
+- Klicke eine **Fitnessmetrik**-Karte auf der **Startseite** (oder prüfe eingebettete **KI-Coach**-Karten) für langfristige Trends wie [Effective VO2max verstehen](/de/docs/guide/effective-vo2max-for-endurance).
+- Prüfe die 24/7-Gesundheitskarten auf der **Startseite** (oder mobil **Profil → Gesundheitsdaten**), um Schlafphasen, HRV und Ruhepuls neben Belastungsspitzen abzugleichen; siehe [Gesundheitsdaten und 24/7-Erholungsmetriken](/de/docs/guide/health-records).
 
 ## 6. Jeden Diagrammpunkt zur Quellaktivität zurückverfolgen
 
@@ -107,7 +107,7 @@ Sobald ein Kurvensprung, eine Zonenverschiebung oder eine Belastungsspitze für 
 
 ## Analyse überprüfen
 
-- Die gewählte Ansicht (`/?section=pmc|power|pace|hr`, `/health` oder `/dashboard/fitness-metric`) passt zu deiner Frage.
+- Die gewählte Ansicht (`/?section=pmc|power|pace|hr`, Startseiten-Gesundheitskarten oder Fitnessmetrik-Dialoge) passt zu deiner Frage.
 - Sportart, Zeitfenster, Einheitensystem und Zoneneinstellungen sind über alle Tabs konsistent.
 - Ergebnisse basieren auf vollständig verarbeiteten Aktivitäten mit gültigen Sensordaten.
 - Datenlücken oder Ausreißer werden benannt, statt still herausgemittelt zu werden.
@@ -117,7 +117,7 @@ Sobald ein Kurvensprung, eine Zonenverschiebung oder eine Belastungsspitze für 
 - **Ein altes Lesezeichen auf `/analysis` hat mich weitergeleitet:** Die frühere Seite `/analysis` wurde eingestellt und leitet auf die Startseiten-Analyse weiter; nutze PMC, Leistung, Pace und Herzfrequenz direkt auf der Startseite.
 - **Eine Kurve oder ein Zonendiagramm ist leer:** Erweitere den Zeitraum, wähle eine konkrete Sportart (für Pace erforderlich) und prüfe die Sensordaten aktueller Aktivitäten.
 - **Zonensummen haben sich nach Schwellenänderung verschoben:** Das Aktualisieren von FTP, LTHR oder Pace-Schwelle berechnet Zonengrenzen neu; notiere das Änderungsdatum vor Periodenvergleichen.
-- **Leistung, Pace und Herzfrequenz widersprechen sich:** Sie messen unterschiedliche Eingangsgrößen und Körperreaktionen – prüfe Wetter, Gelände, Erholung unter `/health` und die Quellaktivitäten, statt nur das günstigste Diagramm auszuwählen.
+- **Leistung, Pace und Herzfrequenz widersprechen sich:** Sie messen unterschiedliche Eingangsgrößen und Körperreaktionen – prüfe Wetter, Gelände, 24/7-Erholung auf der Startseite und die Quellaktivitäten, statt nur das günstigste Diagramm auszuwählen.
 - **Diagramme über alle Sportarten wirken unruhig:** Filtere vor dem Blockvergleich auf eine einzelne Sportart.
 
 ## Nächste Schritte
