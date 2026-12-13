@@ -1,10 +1,18 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const outputDir = resolve(currentDir, "../public/og");
+const brandIconSource = await readFile(resolve(currentDir, "../public/LOGO.png"));
+const brandIconCardDataUri = `data:image/png;base64,${(
+  await sharp(brandIconSource)
+    .resize(96, 96)
+    .png({ compressionLevel: 9, palette: true })
+    .toBuffer()
+).toString("base64")}`;
+const brandIconSquareDataUri = `data:image/png;base64,${brandIconSource.toString("base64")}`;
 
 const assets = {
   "lactate-curve-calculator": {
@@ -507,9 +515,6 @@ function createSvg(asset) {
     <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(946 144) rotate(132) scale(570 460)">
       <stop stop-color="#00BFA5" stop-opacity="0.22"/><stop offset="0.7" stop-color="#00BFA5" stop-opacity="0.04"/><stop offset="1" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="logo" x1="14" y1="18" x2="88" y2="82" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#00DDB0"/><stop offset="1" stop-color="#009689"/>
-    </linearGradient>
     <linearGradient id="bar" x1="28" y1="0" x2="458" y2="0" gradientUnits="userSpaceOnUse">
       <stop stop-color="#B8F34B"/><stop offset="0.55" stop-color="#56DDA4"/><stop offset="1" stop-color="#20CDBB"/>
     </linearGradient>
@@ -535,10 +540,8 @@ function createSvg(asset) {
     <circle cx="75" cy="491" r="5" fill="#20CDBB"/><circle cx="248" cy="458" r="5" fill="#20CDBB"/><circle cx="574" cy="392" r="5" fill="#20CDBB"/><circle cx="860" cy="278" r="5" fill="#20CDBB"/>
   </g>
 
-  <g transform="translate(62 52) scale(.64)">
-    <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="url(#logo)"/>
-    <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="url(#logo)"/>
-  </g>
+  <image href="${brandIconCardDataUri}" x="68" y="58" width="46" height="46"/>
+  <rect x="68" y="58" width="46" height="46" rx="10.3" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
   ${text("TrainingLoad.ai", 126, 92, { size: 28, weight: 850, fill: "#F8FAFC", spacing: -0.7 })}
   ${text(asset.kicker, 68, 197, { size: 15, weight: 900, fill: "#36E0BD", spacing: 3.2 })}
   ${titleMarkup}
@@ -583,17 +586,8 @@ for (const [name, asset] of Object.entries(assets)) {
 
 const squareBrandCardPath = resolve(outputDir, "brand-card-square.png");
 const squareBrandCardSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
-  <defs>
-    <linearGradient id="brand-gradient" x1="20" y1="18" x2="86" y2="82" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#00DDB0"/>
-      <stop offset="1" stop-color="#009689"/>
-    </linearGradient>
-  </defs>
   <rect width="600" height="600" fill="#FFFFFF"/>
-  <g transform="translate(52 245) scale(1.1)" fill="url(#brand-gradient)">
-    <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z"/>
-    <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z"/>
-  </g>
+  <image href="${brandIconSquareDataUri}" x="56" y="252" width="96" height="96"/>
   ${text("Trainingload.ai", 175, 319, { size: 54, weight: 850, fill: "#080B0B", spacing: -1.8 })}
 </svg>`;
 

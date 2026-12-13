@@ -211,6 +211,21 @@ describe("workspace sidebar", () => {
     expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
   });
 
+  it("renders the official glass brand icon in the collapsed sidebar instead of the legacy mark", () => {
+    mocks.collapsed = true;
+    render(<Sidebar />);
+
+    const brandLink = screen.getByRole("link", { name: "Trainingload.ai" });
+    const brandImage = brandLink.querySelector("img");
+    expect(brandImage).not.toBeNull();
+    expect(brandImage?.getAttribute("src") ?? "").toContain("LOGO.png");
+    expect(brandImage?.getAttribute("src") ?? "").not.toContain(
+      "trainingload-mark",
+    );
+    expect(brandImage?.className).toContain("size-6");
+    expect(brandImage?.className).toContain("dark:ring-1");
+  });
+
   it("keeps named navigation icons when collapsed without bare Coach text", () => {
     mocks.collapsed = true;
     render(<Sidebar />);

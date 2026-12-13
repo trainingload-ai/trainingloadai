@@ -277,11 +277,11 @@ function DesktopSidebar() {
                     className="grid size-8 place-items-center rounded-control transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
                   >
                     <Image
-                      src="/logo/trainingload-mark.svg"
+                      src="/LOGO.png"
                       alt="Trainingload.ai"
-                      width={20}
-                      height={20}
-                      className="size-5"
+                      width={24}
+                      height={24}
+                      className="size-6 rounded-[6px] object-contain dark:ring-1 dark:ring-foreground/15"
                       priority
                     />
                   </Link>
