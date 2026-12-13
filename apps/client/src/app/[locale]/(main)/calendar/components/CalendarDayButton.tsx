@@ -182,7 +182,6 @@ type CalendarDayButtonProps = {
   };
   presentWorkout?: (workout: PlanWorkout) => CalendarWorkoutPresentation;
   onCreate?: (kind: CalendarCreateKind) => void;
-  onAdjustSchedule?: () => void;
   onSetMarker?: (type: CalendarDayMarkerType | null) => void;
   onEditMarker?: () => void;
   onDeleteMarker?: () => void;
@@ -513,6 +512,77 @@ function ActivityPopoverCard({
   );
 }
 
+export function formatStandaloneCalendarActivitySummary(
+  act: {
+    activityName?: string | null;
+    sportType?: string;
+    subSportType?: string | null;
+    sportDefinitionCode?: string;
+    timerTime?: number;
+    duration?: number;
+    elapsedTime?: number;
+    distance?: number;
+    load?: number | null;
+    tss?: number | null;
+    trainingLoad?: number | null;
+  },
+  locale: string,
+) {
+  const zh = locale.startsWith("zh");
+  const visual = getActivitySportVisual(
+    (act.sportType ?? "UNKNOWN") as Parameters<typeof getActivitySportVisual>[0],
+    act.sportDefinitionCode ??
+      act.subSportType ??
+      (act.sportType === "WALKING" || act.sportType === "HIKING"
+        ? act.sportType
+        : null),
+  );
+  const isStrength =
+    visual === "strength" ||
+    act.sportDefinitionCode === "STRENGTH_TRAINING" ||
+    act.sportType === "STRENGTH" ||
+    /力量|核心|推拉/.test(act.activityName ?? "");
+
+  const sportStyle = isStrength
+    ? { label: zh ? "力量" : "Strength", icon: Dumbbell01Icon }
+    : visual === "walking"
+      ? { label: zh ? "步行" : "Walk", icon: RunningShoesIcon }
+      : visual === "run"
+        ? { label: zh ? "跑步" : "Run", icon: RunningShoesIcon }
+        : visual === "cycling"
+          ? { label: zh ? "骑行" : "Bike", icon: Bicycle01Icon }
+          : visual === "swim"
+            ? { label: zh ? "游泳" : "Swim", icon: SwimmingIcon }
+            : visual === "hiking"
+              ? { label: zh ? "徒步" : "Hike", icon: MountainIcon }
+              : { label: zh ? "活动" : "Activity", icon: Activity01Icon };
+
+  const durSec =
+    Number(act.timerTime ?? act.duration ?? act.elapsedTime ?? 0) || 0;
+  let durText: string | null = null;
+  if (durSec > 0) {
+    const totalMinutes = Math.max(1, Math.round(durSec / 60));
+    if (totalMinutes >= 60) {
+      const hours = Math.floor(totalMinutes / 60);
+      const mins = totalMinutes % 60;
+      durText = mins > 0 ? `${hours}h${mins}m` : `${hours}h`;
+    } else {
+      durText = `${totalMinutes}m`;
+    }
+  }
+  const distM = Number(act.distance ?? 0) || 0;
+  const distText =
+    distM >= 1000
+      ? `${(distM / 1000).toFixed(distM >= 10000 ? 1 : 2)}km`
+      : distM > 0
+        ? `${Math.round(distM)}m`
+        : null;
+  const loadVal = Number(act.load ?? act.tss ?? act.trainingLoad ?? 0) || 0;
+  const loadText = loadVal > 0 ? formatLoadWithUnit(loadVal, locale) : null;
+  const displayTitle = act.activityName?.trim() || sportStyle.label;
+  return { sportStyle, durText, distText, loadText, displayTitle };
+}
+
 export function CalendarDayButton({
   date,
   isPast,
@@ -535,7 +605,6 @@ export function CalendarDayButton({
   workoutDrag,
   presentWorkout,
   onCreate,
-  onAdjustSchedule,
   onSetMarker,
   onEditMarker,
   onDeleteMarker,
@@ -689,7 +758,6 @@ export function CalendarDayButton({
         trigger={cell}
         onCreate={onCreate}
         workoutOnly={createWorkoutOnly}
-        onAdjustSchedule={onAdjustSchedule}
         onSetMarker={onSetMarker}
         onAskCoach={onAskCoach}
         hasMarker={Boolean(dayMarker)}
@@ -736,9 +804,13 @@ export function CalendarDayButton({
             : isPast
               ? "bg-background hover:bg-muted/45 dark:bg-card/55 dark:hover:bg-card/85"
               : "bg-card hover:bg-muted/60 dark:hover:bg-surface-pressed/75",
+        isSelected &&
+          !isHighlighted &&
+          "ring-2 ring-inset ring-brand/70 bg-brand-soft/30 dark:bg-brand-soft/20",
         isHighlighted && "ring-2 ring-brand animate-pulse",
         dropClass,
       )}
+      data-calendar-selected={isSelected ? "true" : undefined}
     >
       <button
         type="button"
@@ -759,8 +831,10 @@ export function CalendarDayButton({
               isToday
                 ? todayDateLabelClassName
                 : cn(
-                    isFirstOfMonth ? "font-semibold" : "font-medium",
-                    !isPast || isSelected
+                  isFirstOfMonth || isSelected ? "font-semibold" : "font-medium",
+                  isSelected
+                    ? "text-brand-text"
+                    : !isPast
                       ? "text-foreground"
                       : "text-muted-foreground",
                   ),
@@ -885,6 +959,7 @@ export function CalendarDayButton({
 
           {standaloneActivities.map((act) => {
             const actRecord = act as unknown as {
+              activityName?: string | null;
               sportType?: string;
               subSportType?: string | null;
               sportDefinitionCode?: string;
@@ -892,76 +967,12 @@ export function CalendarDayButton({
               duration?: number;
               elapsedTime?: number;
               distance?: number;
-              tss?: number;
-              trainingLoad?: number;
+              load?: number | null;
+              tss?: number | null;
+              trainingLoad?: number | null;
             };
-            const visual = getActivitySportVisual(
-              (actRecord.sportType ?? "UNKNOWN") as Parameters<
-                typeof getActivitySportVisual
-              >[0],
-              actRecord.subSportType ?? null,
-            );
-            const isStrength =
-              visual === "strength" ||
-              actRecord.sportDefinitionCode === "STRENGTH_TRAINING" ||
-              actRecord.sportType === "STRENGTH" ||
-              /力量|核心|推拉/.test(act.activityName ?? "");
-
-            const sportStyle = isStrength
-              ? {
-                  label: zh ? "力量" : "Strength",
-                  icon: Dumbbell01Icon,
-                }
-              : visual === "run" || visual === "walking"
-                ? {
-                    label: zh ? "跑步" : "Run",
-                    icon: RunningShoesIcon,
-                  }
-                : visual === "cycling"
-                  ? {
-                      label: zh ? "骑行" : "Bike",
-                      icon: Bicycle01Icon,
-                    }
-                  : visual === "swim"
-                    ? {
-                        label: zh ? "游泳" : "Swim",
-                        icon: SwimmingIcon,
-                      }
-                    : visual === "hiking"
-                      ? {
-                          label: zh ? "徒步" : "Hike",
-                          icon: MountainIcon,
-                        }
-                      : {
-                          label: zh ? "活动" : "Activity",
-                          icon: Activity01Icon,
-                        };
-
-            const durSec =
-              Number(
-                actRecord.timerTime ??
-                  actRecord.duration ??
-                  actRecord.elapsedTime ??
-                  0,
-              ) || 0;
-            const durText =
-              durSec >= 3600
-                ? `${Math.floor(durSec / 3600)}h${Math.round((durSec % 3600) / 60)}m`
-                : durSec > 0
-                  ? `${Math.max(1, Math.round(durSec / 60))}m`
-                  : null;
-            const distM = Number(actRecord.distance ?? 0) || 0;
-            const distText =
-              distM >= 1000
-                ? `${(distM / 1000).toFixed(distM >= 10000 ? 1 : 2)}km`
-                : distM > 0
-                  ? `${Math.round(distM)}m`
-                  : null;
-            const loadVal =
-              Number(actRecord.tss ?? actRecord.trainingLoad ?? 0) || 0;
-            const loadText =
-              loadVal > 0 ? formatLoadWithUnit(loadVal, locale) : null;
-            const displayTitle = act.activityName?.trim() || sportStyle.label;
+            const { sportStyle, durText, distText, loadText, displayTitle } =
+              formatStandaloneCalendarActivitySummary(actRecord, locale);
 
             return (
               <ActivityPopoverCard

@@ -803,6 +803,8 @@ export class AiController {
                 this.i18n.t('common.error.coach_action_undo_window_closed') ??
                 'Coach action undo window has closed'
               );
+            case 'CONFLICT':
+              return err.message;
             default:
               return err.message;
           }

@@ -20,6 +20,7 @@ import {
   type UIEvent,
 } from "react";
 import type { Activity } from "@/api/activities";
+import type { CalendarDayMarker } from "@/api/calendar-markers";
 import type { CompetitionEvent } from "@/api/competition-events";
 import type { PlanWorkout } from "@/api/plans";
 import { isGenericActivityClassification } from "@/lib/activity-presentation";
@@ -34,6 +35,7 @@ import {
 import {
   calendarActivityClassName,
   calendarCompetitionClassName,
+  calendarMarkerColors,
   calendarWorkoutClassName,
 } from "./calendar-colors";
 
@@ -88,20 +90,55 @@ function formatYearMonth(date: Dayjs, locale: string) {
   }).format(date.toDate());
 }
 
+function markerDisplayLabel(
+  marker: CalendarDayMarker,
+  locale: string,
+): string {
+  const firstLine = marker.note?.split("\n")[0]?.trim();
+  if (firstLine) return firstLine;
+  const zh = locale.startsWith("zh");
+  switch (marker.type) {
+    case "INJURED":
+      return zh ? "受伤" : "Injured";
+    case "SICK":
+      return zh ? "生病" : "Sick";
+    case "VACATION":
+      return zh ? "休假" : "Vacation";
+    case "REST":
+      return zh ? "休息" : "Rest";
+    default:
+      return zh ? "备注" : "Note";
+  }
+}
+
 function visibleTags({
   activities,
   competitions,
   workouts,
+  dayMarker,
+  locale,
   translate,
   proposalMarks,
 }: {
   activities: Activity[];
   competitions: CompetitionEvent[];
   workouts: PlanWorkout[];
+  dayMarker?: CalendarDayMarker;
+  locale: string;
   translate: Translate;
   proposalMarks?: ReadonlyMap<string, CalendarProposalMark>;
 }) {
   const tags: TimelineTag[] = [];
+  if (dayMarker) {
+    tags.push({
+      id: `marker-${dayMarker.id}`,
+      label: markerDisplayLabel(dayMarker, locale),
+      className:
+        calendarMarkerColors[
+          dayMarker.type as keyof typeof calendarMarkerColors
+        ]?.surface ?? calendarActivityClassName,
+    });
+  }
   for (const event of competitions) {
     if (tags.length === MAX_VISIBLE_SESSIONS) break;
     tags.push({
@@ -178,6 +215,7 @@ export function MobileCalendarTimeline({
   activitiesByDate,
   workoutsByDate,
   competitionEventsByDate,
+  markersByDate,
   tssByDate,
   proposalMarks,
 }: {
@@ -190,6 +228,7 @@ export function MobileCalendarTimeline({
   activitiesByDate: Record<string, Activity[]>;
   workoutsByDate: Record<string, PlanWorkout[]>;
   competitionEventsByDate: Record<string, CompetitionEvent[]>;
+  markersByDate?: Record<string, CalendarDayMarker>;
   tssByDate: Record<string, number>;
   proposalMarks?: ReadonlyMap<string, CalendarProposalMark>;
 }) {
@@ -370,17 +409,21 @@ export function MobileCalendarTimeline({
                 event.endDate === event.startDate ||
                 event.startDate === key,
             );
+            const dayMarker = markersByDate?.[key];
             const tags = visibleTags({
               activities: standaloneActivities,
               competitions: displayedCompetitions,
               workouts,
+              dayMarker,
+              locale,
               translate,
               proposalMarks,
             });
             const itemCount =
               standaloneActivities.length +
               workouts.length +
-              displayedCompetitions.length;
+              displayedCompetitions.length +
+              (dayMarker ? 1 : 0);
             const hasTraining = activities.length > 0 || workouts.length > 0;
             const actualLoad = tssByDate[key] ?? 0;
             const plannedLoad = getPlannedWorkoutLoad(workouts.filter((workout) => proposalMarks?.get(workout.id)?.side !== "before"));

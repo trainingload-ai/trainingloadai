@@ -53,6 +53,7 @@ export type CalendarMarkerSegment = {
   continuesAfter: boolean;
   fullStartDate: string;
   fullEndDate: string;
+  segmentStartDate: string;
 };
 
 export type CalendarWeekRowActions = {
@@ -62,7 +63,6 @@ export type CalendarWeekRowActions = {
   onSelectActivity?: (activity: Activity, date: Dayjs) => void;
   getMoveWorkout?: (workout: PlanWorkout) => PlanWorkout | undefined;
   onCreateOnDate?: (kind: CalendarCreateKind, date: Dayjs) => void;
-  onAdjustSchedule?: (date: Dayjs) => void;
   onRequestMove?: (workout: PlanWorkout, trigger?: HTMLElement | null) => void;
   onPointerDownCell: (cellDateKey: string) => void;
   onPointerEnterCell: (cellDateKey: string) => void;
@@ -104,7 +104,6 @@ export type CalendarWeekRowProps = {
   canSelectActivity: boolean;
   canMoveWorkout: boolean;
   canCreateOnDate: boolean;
-  canAdjustSchedule: boolean;
   canRequestMove: boolean;
   hasGetMoveWorkout: boolean;
   hasTssByDate: boolean;
@@ -243,6 +242,7 @@ function buildMarkerSegments(
       continuesAfter,
       fullStartDate: fullStart.format("YYYY-MM-DD"),
       fullEndDate: fullEnd.format("YYYY-MM-DD"),
+      segmentStartDate: startKey,
     });
     col = endCol + 1;
   }
@@ -274,7 +274,6 @@ function areCalendarWeekRowPropsEqual(
     prev.canSelectActivity !== next.canSelectActivity ||
     prev.canMoveWorkout !== next.canMoveWorkout ||
     prev.canCreateOnDate !== next.canCreateOnDate ||
-    prev.canAdjustSchedule !== next.canAdjustSchedule ||
     prev.canRequestMove !== next.canRequestMove ||
     prev.hasGetMoveWorkout !== next.hasGetMoveWorkout ||
     prev.hasTssByDate !== next.hasTssByDate ||
@@ -334,7 +333,6 @@ export const CalendarWeekRow = React.memo(function CalendarWeekRow({
   canSelectActivity,
   canMoveWorkout,
   canCreateOnDate,
-  canAdjustSchedule,
   canRequestMove,
   hasGetMoveWorkout,
   hasTssByDate,
@@ -606,11 +604,6 @@ export const CalendarWeekRow = React.memo(function CalendarWeekRow({
                   canRequestMove
                     ? (workout, trigger) =>
                         actionsRef.current.onRequestMove?.(workout, trigger)
-                    : undefined
-                }
-                onAdjustSchedule={
-                  canAdjustSchedule
-                    ? () => actionsRef.current.onAdjustSchedule?.(date)
                     : undefined
                 }
                 getMoveWorkout={

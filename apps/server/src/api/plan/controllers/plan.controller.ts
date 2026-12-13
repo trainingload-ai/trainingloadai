@@ -566,6 +566,11 @@ export class PlanController {
       planId,
       workoutId,
       dto!.status,
+      undefined,
+      {
+        expectedRevision: dto?.expectedRevision,
+        expectedStatus: dto?.expectedStatus,
+      },
     );
   }
 

@@ -56,6 +56,7 @@ export type PlanTemplateCard = {
 
 export type PlanTemplateDetail = PlanTemplateCard & {
   variantId: string;
+  scheduleVersion?: string | number | null;
   coachFlow: PlanTemplateCoachFlow;
   weeks: Array<{
     weekIndex: number;
@@ -210,15 +211,23 @@ export async function createPlanTemplatePreview(
   );
 }
 
+export type InstantiatePlanTemplateResult = {
+  plan: { id: string; title: string; status: "ACTIVE" | "DRAFT"; startDate?: string | null };
+  reused: boolean;
+  addedCount?: number;
+  workoutIds?: string[];
+  overlappedDates?: string[];
+};
+
 export async function instantiatePlanTemplate(
   slug: string,
   previewToken: string,
 ) {
-  return apiFetch<{
-    plan: { id: string; title: string; status: "DRAFT" };
-    reused: boolean;
-  }>(`/plan-templates/${encodeURIComponent(slug)}/instantiate`, {
-    method: "POST",
-    body: JSON.stringify({ previewToken }),
-  });
+  return apiFetch<InstantiatePlanTemplateResult>(
+    `/plan-templates/${encodeURIComponent(slug)}/instantiate`,
+    {
+      method: "POST",
+      body: JSON.stringify({ previewToken, intent: "APPEND_PRIMARY" }),
+    },
+  );
 }

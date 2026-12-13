@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
@@ -37,8 +38,14 @@ export class UpdatePlanWorkoutDto {
   @Min(1)
   sessionIndex?: number;
 
+  @IsOptional()
   @IsIn(PLAN_SPORT_TYPES)
-  sportType!: (typeof PLAN_SPORT_TYPES)[number];
+  sportType?: (typeof PLAN_SPORT_TYPES)[number];
+
+  /** Narrow drag-reschedule mode: only moves date/sessionIndex under expectedRevision CAS. */
+  @IsOptional()
+  @IsBoolean()
+  rescheduleOnly?: boolean;
 
   @IsOptional()
   @IsString()

@@ -52,7 +52,15 @@ export function useCalendarEditing({
         .diff(dayjs(workout.scheduledDate).startOf("day"), "day");
       const baseOffset =
         typeof workout.dayOffset === "number" ? workout.dayOffset : 0;
-      const nextOffset = Math.max(0, baseOffset + deltaDays);
+      const nextOffset = baseOffset + deltaDays;
+      if (nextOffset < 0) {
+        toast.error(
+          zh
+            ? "无法移至主计划开始日期之前"
+            : "Cannot move workout before the plan start date",
+        );
+        return;
+      }
       const weekIndex = Math.floor(nextOffset / 7) + 1;
       const dayIndex = (nextOffset % 7) + 1;
       const title = workout.name?.trim() || (zh ? "训练课" : "Workout");
@@ -61,11 +69,8 @@ export function useCalendarEditing({
         await updatePlanWorkout(workout.planId, workout.id, {
           weekIndex,
           dayIndex,
-          sportType: (workout.sportType as PlanSportType) ?? "RUN",
-          sportDefinitionCode: workout.sportDefinitionCode ?? undefined,
-          name: workout.name ?? undefined,
-          text: workout.text,
-          notes: workout.notes ?? undefined,
+          expectedRevision: workout.revision,
+          rescheduleOnly: true,
         });
         await invalidateAfterPlanMutation(queryClient, {
           planId: workout.planId,

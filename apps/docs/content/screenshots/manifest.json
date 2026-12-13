@@ -886,7 +886,7 @@
       "article": "guide/performance-analysis-pages",
       "platform": "web",
       "status": "ready",
-      "route": "/analysis",
+      "route": "/dashboard",
       "state": "Training Tools with training and performance groups, search, and the Progression card marked Soon",
       "asset": "docs/captures/en/analysis-hub-tools.webp",
       "localizedAssets": {

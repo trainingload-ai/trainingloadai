@@ -5,10 +5,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import {
   aiCoachMessagesQueryKey,
-  deleteCoachSession,
   fetchCoachSessionMessages,
 } from "@/api/ai-coach";
-import { syncDeletedCoachSession } from "./coach-session-deletion";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { getLoginHrefWithCallback } from "@/lib/auth-callback";
 import { useRouter } from "@/i18n/navigation";
@@ -83,6 +81,8 @@ export function useCoachPageState(enabled: boolean, protectedSid?: string) {
         sid,
         messagesStatus: messagesQuery.status,
         messageCount: messagesQuery.data?.length ?? 0,
+        isFetchedAfterMount: messagesQuery.isFetchedAfterMount,
+        isFetching: messagesQuery.isFetching,
       })
     ) {
       if ((messagesQuery.data?.length ?? 0) > 0) {
@@ -92,19 +92,16 @@ export function useCoachPageState(enabled: boolean, protectedSid?: string) {
     }
     if (releasedEmptySidRef.current === sid) return;
     releasedEmptySidRef.current = sid;
-    const orphanSid = sid;
-    void deleteCoachSession(orphanSid)
-      .catch(() => false)
-      .finally(() => {
-        syncDeletedCoachSession(queryClient, orphanSid);
-      });
+    // Only clear local URL selection after an authoritative empty fetch.
+    // Never issue an automatic DELETE from a history read effect.
     startNewConversation();
   }, [
     searchParams,
     protectedSid,
     messagesQuery.data?.length,
+    messagesQuery.isFetchedAfterMount,
+    messagesQuery.isFetching,
     messagesQuery.status,
-    queryClient,
     sid,
     startNewConversation,
   ]);

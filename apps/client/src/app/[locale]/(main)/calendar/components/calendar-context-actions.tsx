@@ -335,7 +335,6 @@ export function CalendarDateActionMenu({
 export function CalendarDateContextMenu({
   trigger,
   onCreate,
-  onAdjustSchedule,
   onSetMarker,
   onAskCoach,
   hasMarker = false,
@@ -344,7 +343,6 @@ export function CalendarDateContextMenu({
 }: {
   trigger: ReactElement;
   onCreate?: (kind: CalendarCreateKind) => void;
-  onAdjustSchedule?: () => void;
   onSetMarker?: (type: CalendarDayMarkerType | null) => void;
   onAskCoach?: () => void;
   hasMarker?: boolean;

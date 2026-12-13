@@ -15,6 +15,13 @@ export class PlanLifecycleService {
     return this.write.getPrimaryPlanId(userId);
   }
 
+  getPrimaryPlanSchedulableStartDate(
+    userId: string,
+    tx?: Parameters<PlanWriteSupport['getPrimaryPlanSchedulableStartDate']>[1],
+  ) {
+    return this.write.getPrimaryPlanSchedulableStartDate(userId, tx);
+  }
+
   getActivePlan(
     userId: string,
     options?: Parameters<PlanWriteSupport['getActivePlan']>[1],

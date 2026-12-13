@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -13,6 +13,7 @@ import {
   WorkoutEditorSheet,
   type WorkoutEditorPayload,
 } from "@/components/plan/WorkoutEditorSheet";
+import { generateIdempotencyKey } from "@/lib/plan-write-attempt";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
 
 export function CalendarCreateWorkoutSheet({
@@ -30,6 +31,17 @@ export function CalendarCreateWorkoutSheet({
 }) {
   const t = useTranslations("CalendarExperience.createWorkout");
   const queryClient = useQueryClient();
+  const pendingAttemptRef = useRef<{
+    signature: string;
+    idempotencyKey: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      pendingAttemptRef.current = null;
+    }
+  }, [open, scheduledDate]);
+
   const mutation = useMutation({
     mutationFn: async (dto: CreateScheduledWorkoutDto) => {
       const planId = activePlanId || (await getActivePlan())?.plan?.id;
@@ -37,6 +49,7 @@ export function CalendarCreateWorkoutSheet({
       return createPlanWorkout(planId, dto);
     },
     onSuccess: async () => {
+      pendingAttemptRef.current = null;
       await invalidateAfterPlanMutation(queryClient, {
         planId: activePlanId ?? undefined,
       });
@@ -49,7 +62,7 @@ export function CalendarCreateWorkoutSheet({
   });
 
   const handleSave = async (payload: WorkoutEditorPayload) => {
-    await mutation.mutateAsync({
+    const baseDto: CreateScheduledWorkoutDto = {
       scheduledDate,
       sportType: payload.sportType,
       sportDefinitionCode: payload.sportDefinitionCode,
@@ -60,6 +73,17 @@ export function CalendarCreateWorkoutSheet({
       poolLengthUnit: payload.poolLengthUnit ?? null,
       blocks: payload.blocks,
       definition: payload.definition,
+    };
+    const signature = JSON.stringify([activePlanId ?? null, baseDto]);
+    if (pendingAttemptRef.current?.signature !== signature) {
+      pendingAttemptRef.current = {
+        signature,
+        idempotencyKey: generateIdempotencyKey(),
+      };
+    }
+    await mutation.mutateAsync({
+      ...baseDto,
+      idempotencyKey: pendingAttemptRef.current.idempotencyKey,
     });
   };
 

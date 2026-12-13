@@ -22,12 +22,11 @@ import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import {
-  createPlanTemplatePreview,
   getPlanTemplate,
-  instantiatePlanTemplate,
   getPlanTemplateRecommendation,
   type PlanTemplatePreview,
 } from "@/api/plan-templates";
+import { executeIdempotentTemplateImport } from "@/lib/plan-write-attempt";
 import type { ParsedPlan } from "@/api/workout";
 import { getCompetitionEvents } from "@/api/competition-events";
 import { featureAllowed, useFeatureAccess } from "@/api/feature-access";
@@ -190,7 +189,8 @@ export default function PlanTemplateDetailPage() {
 
   const createDraftMutation = useMutation({
     mutationFn: async () => {
-      const nextPreview = await createPlanTemplatePreview(slug, {
+      return executeIdempotentTemplateImport({
+        slug,
         startDate,
         preferredWeekdays: effectiveDays,
         locale,
@@ -201,13 +201,17 @@ export default function PlanTemplateDetailPage() {
             : Math.max(...effectiveDays),
         targetRaceEventId: targetRaceEventId || undefined,
       });
-      if (!nextPreview) throw new Error("PLAN_TEMPLATE_PREVIEW_UNAVAILABLE");
-      return instantiatePlanTemplate(slug, nextPreview.previewToken);
     },
     onSuccess: async (value) => {
-      if (!value?.plan.id) return;
-      await invalidateAfterPlanMutation(queryClient, { planId: value.plan.id });
-      router.push(buildCalendarDateHref(startDate));
+      if (!value?.result?.plan.id) return;
+      await invalidateAfterPlanMutation(queryClient, {
+        planId: value.result.plan.id,
+      });
+      router.push(
+        buildCalendarDateHref(
+          value.firstWorkoutDate ?? value.effectiveStartDate ?? startDate,
+        ),
+      );
     },
   });
 

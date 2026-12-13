@@ -175,12 +175,15 @@ export class PlanCalendarDraftService {
     }
     if (!needsRollover) return preview;
 
-    return this.transaction(userId, async (tx) => {
+    const rolledOver = await this.transaction(userId, async (tx) => {
       const rows = await tx.planCalendarDraft.findMany({
         where: { userId, ...(planId ? { planId } : {}), current: true },
         orderBy: { updatedAt: 'desc' },
       });
-      const result: CalendarWorkingDraft[] = [];
+      const result: Array<{
+        draft: CalendarWorkingDraft;
+        needsAutoReview: boolean;
+      }> = [];
       for (const row of rows) {
         let draft = this.view(row);
         const timeContext = await this.starts.workingDraftTimeContext(
@@ -189,6 +192,7 @@ export class PlanCalendarDraftService {
           tx,
         );
         const expired = this.expiredKeys(draft, timeContext.date);
+        let needsAutoReview = false;
         if (expired.size) {
           await this.invalidateReview(draft, tx);
           draft.edits = mergeCalendarDraftEdits(
@@ -207,6 +211,8 @@ export class PlanCalendarDraftService {
           draft.operation = undefined;
           draft.stage = 'EDITING';
           draft.issues = undefined;
+          draft.warnings = undefined;
+          draft.loadPreview = undefined;
           draft.calendarContext = undefined;
           draft.progress = {
             completed: draft.edits.length,
@@ -218,11 +224,33 @@ export class PlanCalendarDraftService {
             previousRevision: draft.revision,
           };
           draft = await this.save(draft, tx);
+          needsAutoReview = draft.edits.length > 0;
         }
-        result.push({ ...draft, timeContext });
+        result.push({ draft: { ...draft, timeContext }, needsAutoReview });
       }
       return result;
     });
+
+    const settled: CalendarWorkingDraft[] = [];
+    for (const item of rolledOver) {
+      if (!item.needsAutoReview) {
+        settled.push(item.draft);
+        continue;
+      }
+      try {
+        const reviewed = await this.review(
+          userId,
+          item.draft.planId,
+          item.draft.id,
+          item.draft.revision,
+        );
+        settled.push({ ...reviewed, timeContext: item.draft.timeContext });
+      } catch {
+        // Concurrent update or review already progressed this draft; keep latest view.
+        settled.push(item.draft);
+      }
+    }
+    return settled;
   }
   async list(userId: string) {
     return (await this.reconcile(userId)).map((d) => {
@@ -621,11 +649,24 @@ export class PlanCalendarDraftService {
       const incoming: CalendarWorkingEdit[] = [];
       for (const edit of edits) {
         const id = edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId;
-        const added = draft.edits.find(
-          (e) => e.kind === 'ADD' && e.candidateKey === id,
-        );
+        let inBatchAddedIndex = -1;
+        for (let idx = incoming.length - 1; idx >= 0; idx -= 1) {
+          const item = incoming[idx];
+          if (item?.kind === 'ADD' && item.candidateKey === id) {
+            inBatchAddedIndex = idx;
+            break;
+          }
+        }
+        const added =
+          (inBatchAddedIndex >= 0 ? incoming[inBatchAddedIndex] : undefined) ??
+          draft.edits.find((e) => e.kind === 'ADD' && e.candidateKey === id);
         if (added?.kind === 'ADD' && edit.kind === 'DELETE') {
-          draft.edits = draft.edits.filter((e) => e !== added);
+          if (inBatchAddedIndex >= 0) {
+            incoming.splice(inBatchAddedIndex, 1);
+          }
+          draft.edits = draft.edits.filter(
+            (e) => !(e.kind === 'ADD' && e.candidateKey === id),
+          );
           delete draft.afterWorkouts?.[id];
           existingAddKeys.delete(id);
           continue;
@@ -642,21 +683,34 @@ export class PlanCalendarDraftService {
           const course = plan.workouts.find((w) => w.id === id);
           if (!course)
             throw new UnprocessableEntityException('Calendar course not found');
+          const existingSnapshot = draft.workouts[id] as
+            | { revision?: number }
+            | undefined;
+          const pinnedRevision =
+            typeof existingSnapshot?.revision === 'number'
+              ? existingSnapshot.revision
+              : undefined;
+          const effectiveExpectedRevision =
+            typeof normalized.expectedRevision === 'number'
+              ? normalized.expectedRevision
+              : pinnedRevision;
           if (
-            typeof normalized.expectedRevision === 'number' &&
-            course.revision !== normalized.expectedRevision
+            typeof effectiveExpectedRevision === 'number' &&
+            course.revision !== effectiveExpectedRevision
           )
             throw new ConflictException({
               code: 'CALENDAR_COURSE_CHANGED',
               message: 'The course changed; refresh the calendar',
             });
           const resolvedRevision =
-            typeof normalized.expectedRevision === 'number'
-              ? normalized.expectedRevision
+            typeof effectiveExpectedRevision === 'number'
+              ? effectiveExpectedRevision
               : course.revision;
-          const priorEdit = draft.edits.find(
-            (e) => e.kind === 'UPDATE' && e.workoutId === id,
-          );
+          const priorEdit =
+            [...incoming]
+              .reverse()
+              .find((e) => e.kind === 'UPDATE' && e.workoutId === id) ??
+            draft.edits.find((e) => e.kind === 'UPDATE' && e.workoutId === id);
           const fallbackDate =
             (priorEdit?.kind === 'UPDATE' ? priorEdit.targetDate : undefined) ??
             course.scheduledDate?.toISOString().slice(0, 10);
@@ -666,6 +720,11 @@ export class PlanCalendarDraftService {
                   ...normalized,
                   expectedRevision: resolvedRevision,
                   targetDate: normalized.targetDate || fallbackDate || '',
+                  workout:
+                    normalized.workout ??
+                    (priorEdit?.kind === 'UPDATE'
+                      ? priorEdit.workout
+                      : undefined),
                 }
               : {
                   ...normalized,
@@ -716,6 +775,18 @@ export class PlanCalendarDraftService {
           const before = draft.workouts[id] as
             | Record<string, unknown>
             | undefined;
+          const preservedPoolLength =
+            normalized.workout.poolLength !== undefined
+              ? normalized.workout.poolLength
+              : normalized.workout.sportType === 'SWIM'
+                ? ((before?.poolLength as number | null | undefined) ?? null)
+                : null;
+          const preservedPoolLengthUnit =
+            normalized.workout.poolLengthUnit !== undefined
+              ? normalized.workout.poolLengthUnit
+              : normalized.workout.sportType === 'SWIM'
+                ? ((before?.poolLengthUnit as string | null | undefined) ?? null)
+                : null;
           (draft.afterWorkouts ??= {})[id] = {
             ...before,
             id,
@@ -734,14 +805,21 @@ export class PlanCalendarDraftService {
             sportDefinitionCode: normalized.workout.sportDefinitionCode,
             name: normalized.workout.name,
             notes: normalized.workout.notes,
-            poolLength: normalized.workout.poolLength ?? null,
-            poolLengthUnit: normalized.workout.poolLengthUnit ?? null,
+            poolLength: preservedPoolLength ?? null,
+            poolLengthUnit: preservedPoolLengthUnit ?? null,
             text: resolved.text,
             structureKind: resolved.kind,
             dslVersion: resolved.version,
             structure: resolved.structure,
             summary: resolved.summary,
           };
+        } else if (
+          normalized.kind === 'UPDATE' &&
+          draft.afterWorkouts?.[id] &&
+          normalized.targetDate
+        ) {
+          (draft.afterWorkouts[id] as { scheduledDate: string }).scheduledDate =
+            normalized.targetDate;
         }
         incoming.push(normalized);
       }
@@ -821,16 +899,13 @@ export class PlanCalendarDraftService {
       const constraints = parseScheduleConstraints(
         metadata?.scheduleConstraints,
       );
-      const zone =
-        constraints?.calendarTimeZone ?? plan.activationTimezone ?? 'UTC';
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: zone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).formatToParts(new Date());
-      const part = (name: string) => parts.find((p) => p.type === name)!.value;
-      const today = `${part('year')}-${part('month')}-${part('day')}`;
+      const timeContext = await this.starts.workingDraftTimeContext(
+        userId,
+        planId,
+        tx,
+      );
+      const zone = timeContext.timeZone;
+      const today = timeContext.date;
       const start = plan.startDate.toISOString().slice(0, 10);
       const nextConstraints = operation.fixedRestWeekdays
         ? {
@@ -859,34 +934,31 @@ export class PlanCalendarDraftService {
           : effectiveRules,
       );
       const result = prepareCalendarDraftOperation(
-        plan.workouts.flatMap((w) =>
-          w.scheduledDate
-            ? [
-                {
-                  id: w.id,
-                  revision: w.revision,
-                  date: w.scheduledDate.toISOString().slice(0, 10),
-                  sportType: w.sportType,
-                  mutable: !workoutImmutabilityReason({
-                    planStatus: plan.status,
-                    workoutStatus: w.status,
-                    scheduledDateYmd: w.scheduledDate
-                      .toISOString()
-                      .slice(0, 10),
-                    athleteTodayYmd: today,
-                    activeActivityLinkCount: w.links.length,
-                    pendingSupersessionYmd:
-                      plan.supersededBy &&
-                      ['SCHEDULED', 'ACTIVE'].includes(plan.supersededBy.status)
-                        ? plan.supersededBy.startDate
-                            ?.toISOString()
-                            .slice(0, 10)
-                        : null,
-                  }),
-                },
-              ]
-            : [],
-        ),
+        plan.workouts.flatMap((w) => {
+          if (!w.scheduledDate) return [];
+          const immutabilityReason = workoutImmutabilityReason({
+            planStatus: plan.status,
+            workoutStatus: w.status,
+            scheduledDateYmd: w.scheduledDate.toISOString().slice(0, 10),
+            athleteTodayYmd: today,
+            activeActivityLinkCount: w.links.length,
+            pendingSupersessionYmd:
+              plan.supersededBy &&
+              ['SCHEDULED', 'ACTIVE'].includes(plan.supersededBy.status)
+                ? plan.supersededBy.startDate?.toISOString().slice(0, 10)
+                : null,
+          });
+          return [
+            {
+              id: w.id,
+              revision: w.revision,
+              date: w.scheduledDate.toISOString().slice(0, 10),
+              sportType: w.sportType,
+              mutable: !immutabilityReason,
+              immutabilityReason,
+            },
+          ];
+        }),
         current.edits,
         operation,
         {
@@ -903,10 +975,26 @@ export class PlanCalendarDraftService {
           message: 'No eligible courses require this change',
           selected: result.selected,
           protected: result.protected,
+          protectedCourses: result.protectedCourses,
         });
       const selected = new Set(
         result.edits.flatMap((e) => (e.kind === 'ADD' ? [] : [e.workoutId])),
       );
+      for (const w of plan.workouts) {
+        if (!selected.has(w.id)) continue;
+        const existingSnapshot = current.workouts[w.id] as
+          | { revision?: number }
+          | undefined;
+        if (
+          typeof existingSnapshot?.revision === 'number' &&
+          existingSnapshot.revision !== w.revision
+        ) {
+          throw new ConflictException({
+            code: 'CALENDAR_COURSE_CHANGED',
+            message: 'The course changed; refresh the calendar',
+          });
+        }
+      }
       const missingSelectedIds = [...selected].filter(
         (wid) => !(wid in current.workouts),
       );
@@ -924,6 +1012,9 @@ export class PlanCalendarDraftService {
           );
         }
       }
+      current.protectedWorkouts = result.protectedCourses.length
+        ? result.protectedCourses
+        : undefined;
       if (operation.fixedRestWeekdays)
         current.rules = {
           scheduleConstraints: nextConstraints!,

@@ -109,21 +109,75 @@ export type CompetitionImpactResponse = {
   };
 };
 
+const MAX_COMPETITION_EVENT_RANGE_DAYS = 390;
+
+function splitCompetitionDateRange(
+  startDate: string,
+  endDate: string,
+  maxDays = MAX_COMPETITION_EVENT_RANGE_DAYS,
+): Array<{ startDate: string; endDate: string }> {
+  const startMs = Date.parse(`${startDate}T00:00:00.000Z`);
+  const endMs = Date.parse(`${endDate}T00:00:00.000Z`);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
+    return [{ startDate, endDate }];
+  }
+  const dayMs = 86_400_000;
+  const totalDays = Math.floor((endMs - startMs) / dayMs);
+  if (totalDays <= maxDays) {
+    return [{ startDate, endDate }];
+  }
+  const chunks: Array<{ startDate: string; endDate: string }> = [];
+  let cursorMs = startMs;
+  while (cursorMs <= endMs) {
+    const chunkEndMs = Math.min(endMs, cursorMs + maxDays * dayMs);
+    chunks.push({
+      startDate: new Date(cursorMs).toISOString().slice(0, 10),
+      endDate: new Date(chunkEndMs).toISOString().slice(0, 10),
+    });
+    cursorMs = chunkEndMs + dayMs;
+  }
+  return chunks;
+}
+
 export async function getCompetitionEvents(
   startDate: string,
   endDate: string,
   status?: CompetitionStatus,
   options?: { includeCancelled?: boolean },
 ) {
-  const params = new URLSearchParams({ startDate, endDate });
-  if (status) params.set("status", status);
-  if (!status && options?.includeCancelled) {
-    params.set("includeCancelled", "true");
+  const chunks = splitCompetitionDateRange(startDate, endDate);
+  const fetchChunk = async (chunkStart: string, chunkEnd: string) => {
+    const params = new URLSearchParams({
+      startDate: chunkStart,
+      endDate: chunkEnd,
+    });
+    if (status) params.set("status", status);
+    if (!status && options?.includeCancelled) {
+      params.set("includeCancelled", "true");
+    }
+    const response = await apiFetch<{ events: CompetitionEvent[] }>(
+      `/competition-events?${params.toString()}`,
+    );
+    return response?.events ?? [];
+  };
+  if (chunks.length === 1) {
+    return fetchChunk(chunks[0].startDate, chunks[0].endDate);
   }
-  const response = await apiFetch<{ events: CompetitionEvent[] }>(
-    `/competition-events?${params.toString()}`,
+  const results = await Promise.all(
+    chunks.map((chunk) => fetchChunk(chunk.startDate, chunk.endDate)),
   );
-  return response?.events ?? [];
+  const byId = new Map<string, CompetitionEvent>();
+  for (const list of results) {
+    for (const event of list) {
+      const existing = byId.get(event.id);
+      if (!existing || event.version >= existing.version) {
+        byId.set(event.id, event);
+      }
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) =>
+    a.startDate.localeCompare(b.startDate),
+  );
 }
 
 export async function createCompetitionEvent(

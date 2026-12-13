@@ -35,6 +35,7 @@ import {
   type CalendarScheduleItemDialogState,
   type ScheduleDialogMarkerType,
 } from "./CalendarScheduleItemDialog";
+import { resolveEditableMarkerRange } from "@/components/calendar/calendar-schedule-model";
 import { cn } from "@/lib/utils";
 import { useCalendarWeekStartsOn } from "@/lib/calendar-week-start";
 import { startOfCalendarWeek } from "./utils";
@@ -130,7 +131,6 @@ type CalendarStageProps = {
   onScrollWeek?: SyncCalendarWeek;
   onVisibleMonth?: (month: string) => void;
   onCreateOnDate?: (kind: CalendarCreateKind, date: Dayjs) => void;
-  onAdjustSchedule?: (date: Dayjs) => void;
   createWorkoutOnly?: boolean;
   onRequestMove?: (workout: PlanWorkout, trigger?: HTMLElement | null) => void;
   presentWorkout?: (workout: PlanWorkout) => CalendarWorkoutPresentation;
@@ -187,7 +187,6 @@ export function CalendarStage({
   onScrollWeek,
   onVisibleMonth,
   onCreateOnDate,
-  onAdjustSchedule,
   createWorkoutOnly,
   onRequestMove,
   presentWorkout,
@@ -689,7 +688,6 @@ export function CalendarStage({
     onSelectActivity,
     getMoveWorkout,
     onCreateOnDate,
-    onAdjustSchedule,
     onRequestMove,
     onPointerDownCell: (cellDateKey) => {
       setDragSelectAnchor(cellDateKey);
@@ -751,7 +749,11 @@ export function CalendarStage({
     },
     onOpenMarkerSegment: (segment: CalendarMarkerSegment) => {
       openMarkerDialogForDates(
-        enumerateYmdRange(segment.fullStartDate, segment.fullEndDate),
+        resolveEditableMarkerRange(
+          segment.fullStartDate,
+          segment.fullEndDate,
+          segment.segmentStartDate,
+        ),
         segment.type === "AVAILABILITY" ? "NOTE" : segment.type,
         "edit",
         segment.note ?? undefined,
@@ -817,7 +819,6 @@ export function CalendarStage({
           canSelectActivity={Boolean(onSelectActivity)}
           canMoveWorkout={Boolean(onMoveWorkout)}
           canCreateOnDate={Boolean(onCreateOnDate)}
-          canAdjustSchedule={Boolean(onAdjustSchedule)}
           canRequestMove={Boolean(onRequestMove)}
           hasGetMoveWorkout={Boolean(getMoveWorkout)}
           hasTssByDate={Boolean(tssByDate)}

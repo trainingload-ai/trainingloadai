@@ -4120,9 +4120,9 @@
       "MARATHON": "마라톤"
     },
     "backToGoal": "전체 {goal} 계획",
-    "createDraft": "초안 계획 만들기",
-    "creatingDraft": "초안 생성 중…",
-    "createDraftFailed": "초안 계획을 만들 수 없습니다. 일정을 확인한 후 다시 시도해 주세요.",
+    "createDraft": "훈련 계획에 추가",
+    "creatingDraft": "훈련 계획에 추가 중…",
+    "createDraftFailed": "템플릿을 훈련 계획에 추가할 수 없습니다. 일정을 확인한 후 다시 시도해 주세요.",
     "checkingAccess": "기능 사용 가능 여부를 확인하는 중…",
     "memberCoachSummary": "계획이 시작되면 AI 코치가 훈련 완료 상황, 훈련 부하, 회복 상태와 일정 변화를 반영해 적절한 시점에 조정을 제안합니다.",
     "officialTraining": "공식 훈련",

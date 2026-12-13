@@ -96,12 +96,17 @@ export function resolveActiveCoachSid(args: {
   );
 }
 
-/** 已打开的 sid 拉回 0 条消息：空壳，不应继续粘在地址栏。 */
+/** 已打开的 sid 经权威拉取确认 0 条消息：仅释放本地选中态，不触发删库。 */
 export function shouldReleaseEmptyCoachSid(args: {
   sid: string;
   messagesStatus: string;
   messageCount: number;
+  isFetchedAfterMount?: boolean;
+  isFetching?: boolean;
 }): boolean {
+  if (args.isFetchedAfterMount === false || args.isFetching === true) {
+    return false;
+  }
   return (
     Boolean(normalizeCoachSid(args.sid)) &&
     args.messagesStatus === "success" &&

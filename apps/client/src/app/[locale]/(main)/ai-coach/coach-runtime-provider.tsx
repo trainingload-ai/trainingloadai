@@ -1,6 +1,7 @@
 "use client";
 
 import { CoachCourseDetailProvider } from "@/components/coach-panel/CoachCourseChangeTarget";
+import { consumeCoachSidExpandingKeepalive } from "@/components/coach-panel/coach-handoff-keepalive";
 
 import { getRestoredPlanDecisionApply } from "@shared/plan-proposal-receipt";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
@@ -901,6 +902,13 @@ export function CoachRuntimeProvider({
       if (!mountedRef.current) {
         pendingApplySidRef.current = null;
         consentErrorTurnRef.current = false;
+        const detachedSid = sidRef.current;
+        if (detachedSid) {
+          void queryClient.invalidateQueries({
+            queryKey: aiCoachMessagesQueryKey(detachedSid),
+          });
+          invalidateCoachSessionLists(queryClient);
+        }
         return;
       }
       if (consentErrorTurnRef.current) {
@@ -1098,8 +1106,15 @@ export function CoachRuntimeProvider({
       mountedRef.current = false;
       cancelHistorySync();
       const activeSid = sidRef.current;
+      const keepAliveForExpand =
+        Boolean(activeSid) && consumeCoachSidExpandingKeepalive(activeSid);
       if (activeSid && (chatRef.current?.messages.length ?? 0) > 0) {
         void markCoachMessagesStale(queryClient, activeSid);
+      }
+      if (keepAliveForExpand) {
+        // Handing off this SID from side panel to /ai-coach: keep the upstream
+        // request alive so the full page can recover and complete the same turn.
+        return;
       }
       // StrictMode immediately remounts effects; do not abort seed sends then.
       queueMicrotask(() => {
@@ -1274,6 +1289,12 @@ export function CoachRuntimeProvider({
     <CoachChatProvider
       chat={runtime}
       onStopError={handleStopError}
+      onAfterCancel={() => {
+        const activeSid = sidRef.current;
+        if (activeSid) {
+          syncFromServer(activeSid, { pollWhileRunning: true, forceSync: true });
+        }
+      }}
       onBeforeSend={handleBeforeChatSend}
     >
       <CoachConversationVariantContext.Provider value={variant}>

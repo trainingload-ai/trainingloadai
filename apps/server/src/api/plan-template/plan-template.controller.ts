@@ -1,7 +1,10 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, GoneException, Param, Post, Query } from '@nestjs/common';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { CreatePlanTemplatePreviewDto } from './dto/create-plan-template-preview.dto';
-import { InstantiatePlanTemplateDto } from './dto/instantiate-plan-template.dto';
+import {
+  InstantiatePlanTemplateDto,
+  PLAN_TEMPLATE_APPEND_PRIMARY_INTENT,
+} from './dto/instantiate-plan-template.dto';
 import { PlanTemplateService } from './plan-template.service';
 import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
 import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
@@ -42,6 +45,13 @@ export class PlanTemplateController {
     @Param('slug') slug: string,
     @Body() input: InstantiatePlanTemplateDto,
   ) {
+    if (input.intent !== PLAN_TEMPLATE_APPEND_PRIMARY_INTENT) {
+      throw new GoneException({
+        code: 'PLAN_TEMPLATE_APPEND_INTENT_REQUIRED',
+        message:
+          'This endpoint now appends workouts directly to your primary training plan. Please refresh or update your app and retry with intent=APPEND_PRIMARY.',
+      });
+    }
     return this.templates.instantiate(userId, slug, input.previewToken);
   }
 }

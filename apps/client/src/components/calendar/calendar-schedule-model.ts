@@ -32,11 +32,46 @@ export function scheduleDateCount(startDate: string, endDate: string) {
   return dayjs(endDate).diff(dayjs(startDate), "day") + 1;
 }
 
+export const MAX_CALENDAR_MARKER_RANGE_DAYS = 60;
+
 export function scheduleDates(startDate: string, endDate: string) {
   const count = scheduleDateCount(startDate, endDate);
-  if (!count || count > 60) return [];
+  if (!count || count > MAX_CALENDAR_MARKER_RANGE_DAYS) return [];
   return Array.from({ length: count }, (_, index) =>
     dayjs(startDate).add(index, "day").format("YYYY-MM-DD"),
+  );
+}
+
+/**
+ * Splits a contiguous marker span longer than `maxDays` into non-overlapping
+ * editable segments and returns the segment containing `anchorYmd` (C10),
+ * guaranteeing the clicked date is always inside the editable dialog range.
+ */
+export function resolveEditableMarkerRange(
+  fullStartYmd: string,
+  fullEndYmd: string,
+  anchorYmd: string,
+  maxDays = MAX_CALENDAR_MARKER_RANGE_DAYS,
+): string[] {
+  const start = dayjs(fullStartYmd);
+  const endRaw = dayjs(fullEndYmd);
+  if (!start.isValid()) return [];
+  const end = endRaw.isValid() && !endRaw.isBefore(start, "day") ? endRaw : start;
+  const totalDays = end.diff(start, "day") + 1;
+  if (totalDays <= maxDays) {
+    return Array.from({ length: totalDays }, (_, index) =>
+      start.add(index, "day").format("YYYY-MM-DD"),
+    );
+  }
+  const anchor = dayjs(anchorYmd);
+  const clampedOffset = anchor.isValid()
+    ? Math.max(0, Math.min(totalDays - 1, anchor.diff(start, "day")))
+    : 0;
+  const segmentIndex = Math.floor(clampedOffset / maxDays);
+  const segStartOffset = segmentIndex * maxDays;
+  const segLength = Math.min(maxDays, totalDays - segStartOffset);
+  return Array.from({ length: segLength }, (_, index) =>
+    start.add(segStartOffset + index, "day").format("YYYY-MM-DD"),
   );
 }
 

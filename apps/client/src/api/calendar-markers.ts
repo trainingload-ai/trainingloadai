@@ -60,6 +60,49 @@ export function useCalendarDayMarkers(
   });
 }
 
+export function useReplaceCalendarDayMarkersRange() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      previousDates: string[];
+      previousType?: CalendarDayMarkerType;
+      previousNote?: string | null;
+      dates: string[];
+      type: CalendarDayMarkerType | null;
+      note?: string | null;
+    }) => {
+      return await apiFetch<{ markers: CalendarDayMarker[]; cleared: number }>(
+        "/plans/calendar/day-markers/replace",
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        },
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: CALENDAR_MARKER_QUERY_KEY,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["v2-home-today-advice"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["v2-home"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["calendar-working-draft"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["coach-pending-course-changes"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["independent-workout-drafts"],
+      });
+    },
+  });
+}
+
 export function useBatchUpsertCalendarDayMarkers() {
   const queryClient = useQueryClient();
   return useMutation({

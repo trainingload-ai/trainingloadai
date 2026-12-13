@@ -299,7 +299,12 @@ export function useCalendarWeekScroll(
         offset: targetTop - next.offsetTop,
         offsetTop: next.offsetTop,
       };
-      publishMonth(element, undefined, targetTop);
+      // WC01A: while anchorLocked is true (before first manual user scroll), keep
+      // the header/paging month locked to the selected/target month rather than
+      // letting viewport height override it by visible-day ratio.
+      if (!anchorLocked.current) {
+        publishMonth(element, undefined, targetTop);
+      }
       return true;
     },
     [cancelSnap, publishMonth],
@@ -450,8 +455,12 @@ export function useCalendarWeekScroll(
           offset: top - next.offsetTop,
           offsetTop: next.offsetTop,
         };
-        const month = publishMonth(element, undefined, top);
-        lastSyncedMonth.current = month;
+        if (anchorLocked.current) {
+          lastSyncedMonth.current = settledMonth.current;
+        } else {
+          const month = publishMonth(element, undefined, top);
+          lastSyncedMonth.current = month;
+        }
       } else {
         lastLockedTop.current = anchorLocked.current ? top : null;
         scrollTopTracked.current = false;
@@ -599,8 +608,12 @@ export function useCalendarWeekScroll(
       }
       clearTimeout(timer);
       timer = undefined;
-      const month = publishMonth(element);
-      lastSyncedMonth.current = month;
+      if (anchorLocked.current) {
+        lastSyncedMonth.current = settledMonth.current;
+      } else {
+        const month = publishMonth(element);
+        lastSyncedMonth.current = month;
+      }
       return true;
     };
 

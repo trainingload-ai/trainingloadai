@@ -282,6 +282,8 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
             definition: payload.definition,
             name: payload.name,
             notes: payload.notes,
+            poolLength: payload.poolLength,
+            poolLengthUnit: payload.poolLengthUnit,
           };
           const saved = planId
             ? await updatePlanWorkout(planId, editWorkout.id, {

@@ -104,6 +104,8 @@ export function CalendarWorkingEditor({
                 sportDefinitionCode: payload.sportDefinitionCode,
                 name: payload.name,
                 notes: payload.notes,
+                poolLength: payload.poolLength,
+                poolLengthUnit: payload.poolLengthUnit,
                 definition: payload.definition,
               },
             }
@@ -211,6 +213,8 @@ export function CalendarWorkingEditor({
                     sportDefinitionCode: payload.sportDefinitionCode,
                     name: payload.name,
                     notes: payload.notes,
+                    poolLength: payload.poolLength,
+                    poolLengthUnit: payload.poolLengthUnit,
                     definition: payload.definition,
                   },
                 },

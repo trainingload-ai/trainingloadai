@@ -4214,9 +4214,9 @@
       "MARATHON": "全馬"
     },
     "backToGoal": "全部{goal}計畫",
-    "createDraft": "建立草稿計畫",
-    "creatingDraft": "正在建立草稿…",
-    "createDraftFailed": "無法建立草稿計畫，請檢查日期和訓練日後再試一次。",
+    "createDraft": "追加到目前訓練計畫",
+    "creatingDraft": "正在追加到訓練計畫…",
+    "createDraftFailed": "無法追加範本課程，請檢查日期和訓練日後再試一次。",
     "checkingAccess": "正在確認功能是否可用…",
     "memberCoachSummary": "計畫開始後，AI 教練會綜合訓練完成情況、訓練負荷、恢復狀態和日程變化，及時提出調整建議。",
     "officialTraining": "官方訓練",

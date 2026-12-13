@@ -144,6 +144,7 @@ function asUpdatePlanWorkoutInput(
   const rec = asRecord(value);
   return {
     ...dto,
+    sportType: dto.sportType ?? 'UNKNOWN',
     id: typeof rec?.id === 'string' ? rec.id : undefined,
   };
 }

@@ -114,12 +114,18 @@ export type CalendarDraftLoadPreview = {
   loadGuardrailWarnings: CalendarDraftLoadGuardrailWarning[];
   unestimatedWorkoutCount?: number;
 };
+export type CalendarDraftProtectedCourse = {
+  workoutId: string;
+  date: string;
+  reason: string;
+};
 export type CalendarWorkingDraft = {
   id: string;
   planId: string;
   title: string;
   revision: number;
   stage: CalendarDraftStage;
+  protectedWorkouts?: CalendarDraftProtectedCourse[];
   timeContext?: { date: string; timeZone: string; refreshAt: string };
   /** The last automatic removal of pending changes whose calendar dates passed. */
   rollover?: { date: string; removedChanges: number; previousRevision: number };

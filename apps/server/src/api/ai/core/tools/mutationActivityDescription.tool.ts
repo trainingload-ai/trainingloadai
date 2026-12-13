@@ -1,6 +1,7 @@
 import { CoachActionType, type Prisma } from '@prisma/client';
 import { aiToolError, requireSignedInUser } from '../tool.types';
 import { mutationToolFactory } from '../mutation-tool.factory';
+import { CoachActionUndoError } from '../coach-action.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 
 const DESCRIPTION_MAX_LEN = 8000;
@@ -80,6 +81,7 @@ export const activityDescriptionMutationBundle = mutationToolFactory<
         id: true,
         description: true,
         activityName: true,
+        updatedAt: true,
       },
     });
     if (!activity) {
@@ -90,11 +92,23 @@ export const activityDescriptionMutationBundle = mutationToolFactory<
     }
 
     const previousDescription = activity.description ?? null;
+    const same = previousDescription === newDescription;
 
-    await tx.activity.update({
-      where: { id: activity.id },
-      data: { description: newDescription },
-    });
+    let writtenUpdatedAt: string | null =
+      activity.updatedAt instanceof Date
+        ? activity.updatedAt.toISOString()
+        : null;
+    if (!same) {
+      const updated = await tx.activity.update({
+        where: { id: activity.id },
+        data: { description: newDescription },
+        select: { updatedAt: true },
+      });
+      writtenUpdatedAt =
+        updated?.updatedAt instanceof Date
+          ? updated.updatedAt.toISOString()
+          : null;
+    }
 
     const title =
       String(activity.activityName ?? '').trim() || hashId.slice(0, 8);
@@ -108,13 +122,15 @@ export const activityDescriptionMutationBundle = mutationToolFactory<
       reverseData: {
         activityId: activity.id,
         previousDescription,
+        writtenDescription: newDescription,
+        ...(writtenUpdatedAt ? { writtenUpdatedAt } : {}),
       } as Prisma.InputJsonValue,
-      summary:
-        previousDescription === newDescription
-          ? `Notes unchanged for "${title}".`
-          : newDescription === null
-            ? `Cleared notes on "${title}".`
-            : `Updated notes on "${title}".`,
+      undoable: !same,
+      summary: same
+        ? `Notes unchanged for "${title}".`
+        : newDescription === null
+          ? `Cleared notes on "${title}".`
+          : `Updated notes on "${title}".`,
       payloadForUi: {
         hashId,
         activityId: activity.id,
@@ -126,16 +142,33 @@ export const activityDescriptionMutationBundle = mutationToolFactory<
     const d = reverseData as {
       activityId: number;
       previousDescription: string | null;
+      writtenDescription?: string | null;
+      writtenUpdatedAt?: string | null;
     };
-    const row = await prisma.activity.findFirst({
+    const where: Prisma.ActivityWhereInput = {
+      id: d.activityId,
+      userId,
+      ...(d.writtenDescription !== undefined
+        ? { description: d.writtenDescription }
+        : {}),
+      ...(d.writtenUpdatedAt
+        ? { updatedAt: new Date(d.writtenUpdatedAt) }
+        : {}),
+    };
+    const updated = await prisma.activity.updateMany({
+      where,
+      data: { description: d.previousDescription },
+    });
+    if (updated.count === 1) return;
+    const existing = await prisma.activity.findFirst({
       where: { id: d.activityId, userId },
       select: { id: true },
     });
-    if (!row) return;
-    await prisma.activity.update({
-      where: { id: d.activityId },
-      data: { description: d.previousDescription },
-    });
+    if (!existing) return;
+    throw new CoachActionUndoError(
+      'CONFLICT',
+      'Activity notes changed after this Coach action; refusing stale undo',
+    );
   },
 });
 

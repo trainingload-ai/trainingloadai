@@ -4508,9 +4508,9 @@
       "MARATHON": "全马"
     },
     "backToGoal": "全部{goal}计划",
-    "createDraft": "创建草稿计划",
-    "creatingDraft": "正在创建草稿…",
-    "createDraftFailed": "草稿计划创建失败，请检查日期和训练日后重试。",
+    "createDraft": "追加到当前训练计划",
+    "creatingDraft": "正在追加到训练计划…",
+    "createDraftFailed": "无法追加模板课程，请检查日期和训练日后重试。",
     "checkingAccess": "正在确认功能是否可用…",
     "memberCoachSummary": "计划开始后，AI 教练会结合训练完成情况、训练负荷、恢复状态和日程变化，及时提出调整建议。",
     "officialTraining": "官方训练",

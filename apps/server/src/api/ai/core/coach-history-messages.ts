@@ -1208,6 +1208,199 @@ function settledQuestionAnswers(
   return [...answers.values()];
 }
 
+export function mutationAppliedActionIds(message: unknown): string[] {
+  const ids = new Set<string>();
+  const collectFromInput = (input: unknown) => {
+    if (!isRecord(input)) return;
+    if (
+      input.kind === 'mutation_applied' &&
+      typeof input.actionId === 'string' &&
+      input.actionId.trim()
+    ) {
+      ids.add(input.actionId.trim());
+    }
+  };
+  if (isStoredCoachUiMessageEnvelope(message)) {
+    for (const part of message.parts) {
+      if (
+        isRecord(part) &&
+        part.type === 'data-coach-tool' &&
+        isRecord(part.data) &&
+        part.data.name === 'MutationApplied'
+      ) {
+        collectFromInput(part.data.input);
+      }
+    }
+  }
+  const legacy = getStoredCoachLegacyMessage(message);
+  if (isRecord(legacy) && Array.isArray(legacy.content)) {
+    for (const block of legacy.content) {
+      if (!isRecord(block)) continue;
+      if (block.type === 'tool_use' && block.name === 'MutationApplied') {
+        collectFromInput(block.input);
+      } else if (block.type === 'tool_result') {
+        collectFromInput(block.content);
+      }
+    }
+  }
+  return [...ids];
+}
+
+export function projectMutationAppliedUndoStates(
+  message: unknown,
+  undoneAtByActionId: ReadonlyMap<string, string>,
+): unknown {
+  if (!undoneAtByActionId.size || !isRecord(message)) return message;
+  let changed = false;
+  const applyToInput = (input: unknown): unknown => {
+    if (!isRecord(input) || input.kind !== 'mutation_applied') return input;
+    const actionId =
+      typeof input.actionId === 'string' ? input.actionId.trim() : '';
+    const undoneAt = actionId ? undoneAtByActionId.get(actionId) : undefined;
+    if (!undoneAt) return input;
+    if (input.undoneAt === undoneAt && input.undoUntil === null) return input;
+    changed = true;
+    return {
+      ...input,
+      undoUntil: null,
+      undoneAt,
+    };
+  };
+  const projectLegacy = (legacy: unknown): unknown => {
+    if (!isRecord(legacy) || !Array.isArray(legacy.content)) return legacy;
+    let legacyChanged = false;
+    const nextContent = legacy.content.map((block) => {
+      if (!isRecord(block)) return block;
+      if (block.type === 'tool_use' && block.name === 'MutationApplied') {
+        const nextInput = applyToInput(block.input);
+        if (nextInput !== block.input) {
+          legacyChanged = true;
+          return { ...block, input: nextInput };
+        }
+      } else if (block.type === 'tool_result') {
+        const nextContentVal = applyToInput(block.content);
+        if (nextContentVal !== block.content) {
+          legacyChanged = true;
+          return { ...block, content: nextContentVal };
+        }
+      }
+      return block;
+    });
+    return legacyChanged ? { ...legacy, content: nextContent } : legacy;
+  };
+
+  if (isStoredCoachUiMessageEnvelope(message)) {
+    const nextParts = message.parts.map((part) => {
+      if (
+        isRecord(part) &&
+        part.type === 'data-coach-tool' &&
+        isRecord(part.data) &&
+        part.data.name === 'MutationApplied'
+      ) {
+        const nextInput = applyToInput(part.data.input);
+        if (nextInput !== part.data.input) {
+          return { ...part, data: { ...part.data, input: nextInput } };
+        }
+      }
+      return part;
+    });
+    const nextLegacy = projectLegacy(message.legacyMessage);
+    if (!changed && nextLegacy === message.legacyMessage) return message;
+    return {
+      ...message,
+      parts: nextParts,
+      ...(message.legacyMessage !== undefined
+        ? { legacyMessage: nextLegacy }
+        : {}),
+    };
+  }
+  return projectLegacy(message);
+}
+
+function storedAssistantRunId(message: unknown): string | null {
+  if (!isStoredCoachUiMessageEnvelope(message)) return null;
+  if (
+    isRecord(message.metadata) &&
+    typeof message.metadata.runId === 'string' &&
+    message.metadata.runId.trim()
+  ) {
+    return message.metadata.runId.trim();
+  }
+  for (const part of message.parts) {
+    if (
+      isRecord(part) &&
+      part.type === 'data-coach-run' &&
+      isRecord(part.data) &&
+      typeof part.data.runId === 'string' &&
+      part.data.runId.trim()
+    ) {
+      return part.data.runId.trim();
+    }
+  }
+  return null;
+}
+
+function isStoredAssistantQuestionRow(message: unknown): boolean {
+  if (isStoredCoachUiMessageEnvelope(message)) {
+    for (const part of message.parts) {
+      if (!isRecord(part)) continue;
+      if (
+        part.type === 'data-coach-run' &&
+        isRecord(part.data) &&
+        part.data.status === 'awaiting_input'
+      ) {
+        return true;
+      }
+      if (
+        part.type === 'data-coach-tool' &&
+        isRecord(part.data) &&
+        part.data.name === 'AskUserQuestion'
+      ) {
+        return true;
+      }
+    }
+  }
+  const legacy = getStoredCoachLegacyMessage(message);
+  if (isRecord(legacy) && Array.isArray(legacy.content)) {
+    return legacy.content.some(
+      (block) =>
+        isRecord(block) &&
+        block.type === 'tool_use' &&
+        block.name === 'AskUserQuestion',
+    );
+  }
+  return false;
+}
+
+/**
+ * Selects the single effective replayable delivery attempt per logical runId
+ * while preserving clarification questions/answers and audit history in DB.
+ * When a user regenerates and succeeds, earlier attempts of the same runId are
+ * excluded from the next turn's model context so UI and LLM history stay aligned.
+ */
+export function selectEffectiveHistoryRowsForProvider(
+  rows: readonly StoredCoachMessageRow[],
+): StoredCoachMessageRow[] {
+  const latestDeliveryIndexByRunId = new Map<string, number>();
+  for (let index = 0; index < rows.length; index += 1) {
+    const row = rows[index]!;
+    if (row.role !== 'ASSISTANT') continue;
+    if (!shouldReplayStoredCoachMessageToProvider(row.message)) continue;
+    if (isStoredAssistantQuestionRow(row.message)) continue;
+    const runId = storedAssistantRunId(row.message);
+    if (!runId) continue;
+    latestDeliveryIndexByRunId.set(runId, index);
+  }
+  return rows.filter((row, index) => {
+    if (row.role !== 'ASSISTANT') return true;
+    if (!shouldReplayStoredCoachMessageToProvider(row.message)) return true;
+    if (isStoredAssistantQuestionRow(row.message)) return true;
+    const runId = storedAssistantRunId(row.message);
+    if (!runId) return true;
+    return latestDeliveryIndexByRunId.get(runId) === index;
+  });
+}
+
 export function buildHistoryMessages(args: {
   provider: CoachUpstreamProvider | null;
   rows: StoredCoachMessageRow[];
@@ -1218,7 +1411,7 @@ export function buildHistoryMessages(args: {
   // 构建“历史 + 当前用户消息”的最终上下文，toolUseNameById 用来把后续 tool_result 关联回原 tool_call。
   const out: ChatCompletionMessageParam[] = [];
   const toolUseNameById = new Map<string, string>();
-  const rows = [...args.rows];
+  const rows = selectEffectiveHistoryRowsForProvider(args.rows);
   // Failed-turn rows are never replayed, so look past them when checking
   // whether the current (retried) user message is already the DB tail.
   let lastReplayableIndex = rows.length - 1;

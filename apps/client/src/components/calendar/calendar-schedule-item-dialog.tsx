@@ -29,7 +29,10 @@ import { enUS } from "date-fns/locale/en-US";
 import { zhCN } from "date-fns/locale/zh-CN";
 import { zhTW } from "date-fns/locale/zh-TW";
 import { toast } from "sonner";
-import { useBatchUpsertCalendarDayMarkers } from "@/api/calendar-markers";
+import {
+  useBatchUpsertCalendarDayMarkers,
+  useReplaceCalendarDayMarkersRange,
+} from "@/api/calendar-markers";
 import {
   cancelCompetitionEvent,
   createCompetitionEvent,
@@ -230,6 +233,7 @@ export function CalendarScheduleItemDialog({
   const locale = useLocale();
   const queryClient = useQueryClient();
   const batchMutation = useBatchUpsertCalendarDayMarkers();
+  const replaceRangeMutation = useReplaceCalendarDayMarkersRange();
   const formId = useId();
   const titleId = `${formId}-heading`;
   const titleRef = useRef<HTMLInputElement>(null);
@@ -350,6 +354,7 @@ export function CalendarScheduleItemDialog({
   });
   const busy =
     batchMutation.isPending ||
+    replaceRangeMutation.isPending ||
     competitionSave.isPending ||
     eventAction.isPending;
   if (!state) return null;
@@ -394,15 +399,23 @@ export function CalendarScheduleItemDialog({
     }
     const dates = scheduleDates(startDate, endDate);
     try {
-      const selected = new Set(dates);
-      const removed = originalDates.filter((date) => !selected.has(date));
-      if (removed.length)
-        await batchMutation.mutateAsync({ dates: removed, type: null });
-      await batchMutation.mutateAsync({
-        dates,
-        type: effectiveType,
-        note: scheduleMarkerNote(title, description, label),
-      });
+      const nextNote = scheduleMarkerNote(title, description, label);
+      if (originalDates.length > 0 && state.type !== "COMPETITION") {
+        await replaceRangeMutation.mutateAsync({
+          previousDates: originalDates,
+          previousType: state.type,
+          previousNote: state.note ?? null,
+          dates,
+          type: effectiveType,
+          note: nextNote,
+        });
+      } else {
+        await batchMutation.mutateAsync({
+          dates,
+          type: effectiveType,
+          note: nextNote,
+        });
+      }
       toast.success(t("feedback.saved"));
       onClose();
     } catch (cause) {

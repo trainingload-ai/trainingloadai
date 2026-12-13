@@ -4121,9 +4121,9 @@
       "MARATHON": "Maratona"
     },
     "backToGoal": "Todos os planos de {goal}",
-    "createDraft": "Criar plano de rascunho",
-    "creatingDraft": "Criando rascunho…",
-    "createDraftFailed": "Não foi possível criar o plano de rascunho. Verifique o calendário e tente novamente.",
+    "createDraft": "Adicionar ao plano de treino",
+    "creatingDraft": "Adicionando ao plano de treino…",
+    "createDraftFailed": "Não foi possível adicionar este modelo ao seu plano de treino. Verifique o calendário e tente novamente.",
     "checkingAccess": "Verificando a disponibilidade do recurso…",
     "memberCoachSummary": "Após o início do plano, o treinador de IA considera os treinos concluídos, a carga, a recuperação e as mudanças de agenda para sugerir ajustes no momento certo.",
     "officialTraining": "Treino oficial",

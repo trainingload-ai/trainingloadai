@@ -365,6 +365,9 @@ export const planCalendarEditTool: AiToolDef<
           warnings: output.warnings,
         }
       : {}),
+    ...(output.protectedWorkouts?.length
+      ? { protectedWorkouts: output.protectedWorkouts }
+      : {}),
     calendarContext: output.calendarContext,
     ...(output.loadPreview ? { loadPreview: output.loadPreview } : {}),
     timeContext: output.timeContext,

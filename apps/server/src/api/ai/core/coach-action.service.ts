@@ -38,6 +38,8 @@ export type CoachActionExecResult<UiPayload = unknown> = {
   summary: string;
   /** 透传给前端 MutationAppliedCard 的结构化 payload */
   payloadForUi: UiPayload;
+  /** Whether this action changed state and should open a LOW-tier undo window (defaults to true). */
+  undoable?: boolean;
   /** 数据库事务成功提交后执行的缓存失效、事件通知等副作用。 */
   afterCommit?: () => Promise<void>;
 };
@@ -83,6 +85,8 @@ export type RecordCoachActionResult<UiPayload> = {
   summary: string;
   /** 撤销窗口截止时间；HIGH 风险动作恒为 null */
   undoUntil: Date | null;
+  /** Non-null when already undone in the ledger */
+  undoneAt?: Date | null;
   payloadForUi: UiPayload;
   createdAt: Date;
   /** Optional afterCommit callback returned to the caller when run inside an outer tx. */
@@ -141,6 +145,8 @@ export class CoachActionService {
       const replay = await input.replay?.(tx);
       if (replay) return { replay, action: null, exec: null };
       const exec = await input.exec(tx);
+      const effectiveUndoUntil =
+        exec.undoable === false ? null : undoUntil;
       const action = await tx.coachAction.create({
         data: {
           userId: input.userId,
@@ -151,7 +157,7 @@ export class CoachActionService {
           reverseData: exec.reverseData,
           messageId: input.messageId ?? null,
           sid: input.sid ?? null,
-          undoUntil,
+          undoUntil: effectiveUndoUntil,
         },
       });
       await input.finalize?.(tx, {
@@ -323,6 +329,7 @@ export type CoachActionUndoErrorCode =
   | 'NOT_FOUND'
   | 'ALREADY_UNDONE'
   | 'WINDOW_CLOSED'
+  | 'CONFLICT'
   | 'HANDLER_MISSING';
 
 /** 撤销路径上的可控错误（与底层 packages/prisma/业务错误区分） */

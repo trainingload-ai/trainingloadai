@@ -48,6 +48,7 @@ import {
   groupCoachTranscript,
   coachInteractionIndex,
   runSnapshot,
+  selectCoachRunDeliveryMessageIndexes,
   coachActivityResults,
   shouldPinFailedActivity,
   type CoachTranscriptGroup,
@@ -532,19 +533,11 @@ const RunTimeline = memo(function RunTimeline({
       ) : null}
       {(() => {
         const seenMessageIds = new Map<string, number>();
-        const lastIndex = group.messages.length - 1;
+        const visibleIndexes = selectCoachRunDeliveryMessageIndexes(
+          group.messages,
+        );
         return group.messages.map((message, index) => {
-          const messageRun = runSnapshot(message);
-          const hasQuestion = message.parts.some(
-            (part) =>
-              part.type === "data-coach-tool" &&
-              part.data.name === "AskUserQuestion",
-          );
-          if (
-            index < lastIndex &&
-            messageRun?.status !== "awaiting_input" &&
-            !hasQuestion
-          ) {
+          if (!visibleIndexes.has(index)) {
             return null;
           }
           const count = seenMessageIds.get(message.id) ?? 0;

@@ -24,6 +24,7 @@ import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useCoachPanel } from "./CoachPanelProvider";
+import { markCoachSidExpandingToFullPage } from "./coach-handoff-keepalive";
 
 const COACH_PANEL_WIDTH_STORAGE_KEY = "tl:coach-side-panel-width";
 const COACH_PANEL_WIDTH_LIMITS = {
@@ -411,6 +412,9 @@ export function CoachSidePanel() {
                   : panel.sid
                     ? `/ai-coach?sid=${encodeURIComponent(panel.sid)}`
                     : "/ai-coach";
+                if (!historyOpen && panel.sid) {
+                  markCoachSidExpandingToFullPage(panel.sid);
+                }
                 setHistoryOpen(false);
                 panel.setOpen(false);
                 router.push(target);

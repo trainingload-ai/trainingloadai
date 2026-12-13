@@ -4121,9 +4121,9 @@
       "MARATHON": "Marathon"
     },
     "backToGoal": "Alle {goal}-Pläne",
-    "createDraft": "Entwurfsplan erstellen",
-    "creatingDraft": "Entwurf wird erstellt…",
-    "createDraftFailed": "Der Entwurfsplan konnte nicht erstellt werden. Prüfe den Zeitplan und versuche es erneut.",
+    "createDraft": "Zum Trainingsplan hinzufügen",
+    "creatingDraft": "Wird zum Trainingsplan hinzugefügt…",
+    "createDraftFailed": "Die Vorlage konnte nicht zum Trainingsplan hinzugefügt werden. Prüfe den Zeitplan und versuche es erneut.",
     "checkingAccess": "Funktionsverfügbarkeit wird geprüft…",
     "memberCoachSummary": "Nach dem Planstart berücksichtigt der AI Coach absolvierte Einheiten, Trainingsbelastung, Erholung und Terminänderungen und schlägt rechtzeitig Anpassungen vor.",
     "officialTraining": "Offizielles Training",

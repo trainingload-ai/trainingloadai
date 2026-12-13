@@ -128,6 +128,8 @@ import {
   getStoredCoachLegacyMessage,
   isRollingPlanBrief,
   isStoredCoachTurnFailureRow,
+  mutationAppliedActionIds,
+  projectMutationAppliedUndoStates,
   sanitizeStoredCoachMessageForClient,
   hasStoredCoachMetricCard,
   shouldReplayStoredCoachMessageToProvider,
@@ -2746,6 +2748,29 @@ export class AiService {
         })
       : [];
     const states = new Map(startStates.map((state) => [state.id, state]));
+    const mutationActionIds = params.publicDemoLocale
+      ? []
+      : [
+          ...new Set(
+            rows.flatMap((row) => mutationAppliedActionIds(row.message)),
+          ),
+        ];
+    const undoneActions = mutationActionIds.length
+      ? await this.prisma.coachAction.findMany({
+          where: {
+            userId,
+            id: { in: mutationActionIds },
+            undoneAt: { not: null },
+          },
+          select: { id: true, undoneAt: true },
+        })
+      : [];
+    const undoneAtByActionId = new Map<string, string>();
+    for (const action of undoneActions) {
+      if (action.undoneAt) {
+        undoneAtByActionId.set(action.id, action.undoneAt.toISOString());
+      }
+    }
     const generations = params.publicDemoLocale ? new Map() : await this.coachRuns.planGenerationHistory(userId, safeSid);
     const includeMetricCards =
       params.publicDemoLocale ||
@@ -2795,7 +2820,10 @@ export class AiService {
             })
           : sanitizeStoredCoachMessageForClient(
               isAssistant
-                ? projectStartDecisionCards(message ?? null, states)
+                ? projectMutationAppliedUndoStates(
+                    projectStartDecisionCards(message ?? null, states),
+                    undoneAtByActionId,
+                  )
                 : (message ?? null),
               isAssistant ? (sess.lang ?? 'en') : undefined,
               includeMetricCards,

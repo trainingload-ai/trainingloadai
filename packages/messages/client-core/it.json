@@ -4121,9 +4121,9 @@
       "MARATHON": "Maratona"
     },
     "backToGoal": "Tutti i piani {goal}",
-    "createDraft": "Crea piano bozza",
-    "creatingDraft": "Creazione bozza…",
-    "createDraftFailed": "Impossibile creare il piano bozza. Controlla il calendario e riprova.",
+    "createDraft": "Aggiungi al piano di allenamento",
+    "creatingDraft": "Aggiunta al piano di allenamento…",
+    "createDraftFailed": "Impossibile aggiungere questo modello al piano di allenamento. Controlla il calendario e riprova.",
     "checkingAccess": "Verifica della disponibilità della funzione…",
     "memberCoachSummary": "Dopo l’inizio del piano, il coach AI considera gli allenamenti completati, il carico, il recupero e i cambi di programma per suggerire modifiche tempestive.",
     "officialTraining": "Allenamento ufficiale",

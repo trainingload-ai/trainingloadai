@@ -60,6 +60,8 @@ export function WorkoutStructureEditorDialog({
           definition: payload.definition,
           name: payload.name,
           notes: payload.notes,
+          poolLength: payload.poolLength,
+          poolLengthUnit: payload.poolLengthUnit,
           expectedRevision: workout.revision,
         };
         const saved = workout.planId

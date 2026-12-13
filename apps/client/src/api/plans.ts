@@ -331,6 +331,7 @@ export type UpdatePlanDto = {
 export type UpdatePlanWorkoutDto = {
   expectedRevision?: number;
   expectedPlanStatus?: "DRAFT";
+  rescheduleOnly?: boolean;
   weekIndex: number;
   dayIndex: number;
   sessionIndex?: number;
@@ -340,7 +341,7 @@ export type UpdatePlanWorkoutDto = {
   name?: string | null;
   poolLength?: number | null;
   poolLengthUnit?: "METER" | "YARD" | null;
-  sportType: PlanSportType;
+  sportType?: PlanSportType;
   sportDefinitionCode?: string | null;
   reason?: string;
   blocks?: unknown[] | string | Record<string, unknown> | null;
@@ -503,12 +504,22 @@ export async function getVdotPlanImportPreview(token: string) {
   )) as VdotPlanImportPreview | undefined;
 }
 
-export async function importVdotPlanDraft(token: string) {
+export type VdotPlanImportResult = {
+  plan?: TrainingPlanDetail;
+  addedCount?: number;
+  workoutIds?: string[];
+  overlappedDates?: string[];
+  firstWorkoutDate?: string;
+};
+
+export async function importVdotPlanDraft(
+  token: string,
+): Promise<VdotPlanImportResult | undefined> {
   const data = (await apiFetch(
     `/plan-import-drafts/${encodeURIComponent(token)}/import`,
     { method: "POST" },
-  )) as PlanResult | undefined;
-  return data?.plan;
+  )) as VdotPlanImportResult | undefined;
+  return data;
 }
 
 export async function updatePlan(planId: string, dto: UpdatePlanDto) {
@@ -731,6 +742,7 @@ export type CreateScheduledWorkoutDto = {
   poolLength?: number | null;
   poolLengthUnit?: "METER" | "YARD" | null;
   blocks?: unknown;
+  idempotencyKey?: string;
 };
 
 export type ScheduledWorkoutsResponse = {

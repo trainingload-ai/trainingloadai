@@ -372,6 +372,40 @@ export class PlanTemplateService {
           : 'Invalid template preview input',
       );
     }
+    const calendar = draft.workouts.map((workout, workoutIndex) => {
+      const date = new Date(`${effectiveStartDate}T00:00:00.000Z`);
+      date.setUTCDate(
+        date.getUTCDate() + (workout.weekIndex - 1) * 7 + workout.dayIndex - 1,
+      );
+      return {
+        workoutIndex,
+        weekIndex: workout.weekIndex,
+        dayIndex: workout.dayIndex,
+        date: date.toISOString().slice(0, 10),
+        name: workout.name,
+      };
+    });
+    const earliestAllowedYmd =
+      typeof this.plans.getPrimaryPlanSchedulableStartDate === 'function'
+        ? await this.plans.getPrimaryPlanSchedulableStartDate(userId)
+        : null;
+    if (earliestAllowedYmd) {
+      const earliestWorkoutDate = calendar.reduce<string | null>(
+        (min, item) => (!min || item.date < min ? item.date : min),
+        null,
+      );
+      if (
+        (earliestWorkoutDate && earliestWorkoutDate < earliestAllowedYmd) ||
+        effectiveStartDate < earliestAllowedYmd
+      ) {
+        throw new BadRequestException({
+          code: 'PLAN_START_DATE_TOO_EARLY',
+          message: `Template workouts cannot start before ${earliestAllowedYmd}`,
+          earliestAvailableDate: earliestAllowedYmd,
+          firstWorkoutDate: earliestWorkoutDate ?? effectiveStartDate,
+        });
+      }
+    }
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + PREVIEW_TTL_MS);
     const draftHash = createHash('sha256')
@@ -402,19 +436,6 @@ export class PlanTemplateService {
         payload: draft as unknown as Prisma.InputJsonValue,
         expiresAt,
       },
-    });
-    const calendar = draft.workouts.map((workout, workoutIndex) => {
-      const date = new Date(`${effectiveStartDate}T00:00:00.000Z`);
-      date.setUTCDate(
-        date.getUTCDate() + (workout.weekIndex - 1) * 7 + workout.dayIndex - 1,
-      );
-      return {
-        workoutIndex,
-        weekIndex: workout.weekIndex,
-        dayIndex: workout.dayIndex,
-        date: date.toISOString().slice(0, 10),
-        name: workout.name,
-      };
     });
     return {
       previewToken: token,
@@ -686,6 +707,7 @@ export class PlanTemplateService {
         ? 'PACE_RANGE_WITH_RPE_FALLBACK'
         : 'RPE_WITH_OPTIONAL_PERSONAL_PACE',
       contentHash: template.contentHash,
+      scheduleVersion: template.scheduleVersion ?? null,
       variantId: variant.id,
       periodWeeks: variant.periodWeeks,
       trainingDaysPerWeek: variant.trainingDaysPerWeek,

@@ -48,7 +48,6 @@ export function MobileCalendarMonthPanel({
   onRequestMoveWorkout,
   getMoveWorkout,
   onCreateOnDate,
-  onAdjustSchedule,
   createWorkoutOnly,
   onNavigateMonth,
   onSelectActivity,
@@ -73,7 +72,6 @@ export function MobileCalendarMonthPanel({
   onRequestMoveWorkout?: (workout: PlanWorkout, trigger: HTMLElement) => void;
   getMoveWorkout?: (workout: PlanWorkout) => PlanWorkout | undefined;
   onCreateOnDate?: (kind: CalendarCreateKind, date: Dayjs) => void;
-  onAdjustSchedule?: (date: Dayjs) => void;
   createWorkoutOnly?: boolean;
   onNavigateMonth: (direction: 1 | -1) => void;
   onSelectActivity: (activity: Activity) => void;
@@ -295,11 +293,6 @@ export function MobileCalendarMonthPanel({
                       key={key}
                       trigger={dayButton}
                       onCreate={(kind) => onCreateOnDate(kind, date)}
-                      onAdjustSchedule={
-                        onAdjustSchedule
-                          ? () => onAdjustSchedule(date)
-                          : undefined
-                      }
                       workoutOnly={createWorkoutOnly}
                     />
                   ) : (

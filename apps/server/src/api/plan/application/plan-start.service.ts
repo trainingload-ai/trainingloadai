@@ -1966,6 +1966,11 @@ export class PlanStartService {
             WHERE newer."calendar_adjustment_id" = p."calendar_adjustment_id"
               AND newer."calendar_version" > p."calendar_version"
           )
+          AND NOT EXISTS (
+            SELECT 1 FROM "t_plan_calendar_draft" d
+            WHERE d."id" = p."calendar_adjustment_id"
+              AND d."current" = true
+          )
         ORDER BY p."created_at" DESC
         LIMIT 50
       `);
@@ -2143,6 +2148,9 @@ export class PlanStartService {
 
   async discardCalendarAdjustment(userId: string, planId: string, id: string, versionId: string) {
     return this.calendarTransaction(userId, async (tx) => {
+      if (await tx.planCalendarDraft.findFirst({ where: { id, userId, planId, current: true }, select: { id: true } })) {
+        throw new ConflictException('Discard the current calendar working draft instead');
+      }
       const head = await this.calendarAdjustmentHead(userId, planId, id, tx);
       if (!head) throw new NotFoundException('Calendar adjustment not found');
       if (head.id !== versionId || head.appliedAt) fail('The calendar adjustment version changed');
@@ -2216,8 +2224,18 @@ export class PlanStartService {
         sportDefinitionCode: edit.workout?.sportDefinitionCode ?? stored?.sportDefinitionCode,
         name: edit.workout ? edit.workout.name ?? undefined : stored?.name ?? undefined,
         notes: edit.workout ? edit.workout.notes ?? undefined : stored?.notes ?? undefined,
-        poolLength: edit.workout ? edit.workout.poolLength ?? undefined : stored?.poolLength ?? undefined,
-        poolLengthUnit: edit.workout ? edit.workout.poolLengthUnit ?? undefined : stored?.poolLengthUnit ?? undefined,
+        poolLength:
+          edit.workout && edit.workout.poolLength !== undefined
+            ? (edit.workout.poolLength ?? undefined)
+            : (edit.workout?.sportType ?? stored?.sportType) === 'SWIM'
+              ? (stored?.poolLength ?? undefined)
+              : undefined,
+        poolLengthUnit:
+          edit.workout && edit.workout.poolLengthUnit !== undefined
+            ? (edit.workout.poolLengthUnit ?? undefined)
+            : (edit.workout?.sportType ?? stored?.sportType) === 'SWIM'
+              ? (stored?.poolLengthUnit ?? undefined)
+              : undefined,
         plannedSessionRpe: edit.plannedSessionRpe ?? stored?.plannedSessionRpe ?? undefined,
         definition: edit.workout
           ? edit.workout.definition as PlanStartWorkoutDraft['definition']

@@ -33,6 +33,7 @@ export type CoachPanelPromptRequest = {
   resumeExisting?: boolean;
   todaySuggestionId?: string;
   openReason?: string;
+  navigationMode?: "push" | "replace";
   branchContext?: CoachRuntimeEntry["branchContext"];
 };
 
@@ -400,7 +401,11 @@ export function useCoachPanel(): CoachPanelContextValue {
             });
             writeCoachSid("");
           }
-          router.push("/ai-coach");
+          if (request.navigationMode === "replace") {
+            router.replace("/ai-coach");
+          } else {
+            router.push("/ai-coach");
+          }
         }
         return;
       }

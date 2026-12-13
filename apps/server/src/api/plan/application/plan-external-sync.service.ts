@@ -449,6 +449,15 @@ export class PlanExternalSyncService {
     userId: string,
   ): Promise<{ id: string; startDate: Date } | null> {
     if (typeof this.plans?.findFirst !== 'function') return null;
+    const now = new Date();
+    const timezone =
+      typeof this.users?.getPreferredTimezone === 'function'
+        ? await this.users.getPreferredTimezone(userId, tx)
+        : null;
+    const todayYmd =
+      activityCalendarYmdInZone(now, timezone) ?? now.toISOString().slice(0, 10);
+    const today = new Date(`${todayYmd}T00:00:00.000Z`);
+
     const existing = await this.plans.findFirst(
       { where: { userId }, select: { id: true, startDate: true, status: true } },
       tx,
@@ -457,14 +466,16 @@ export class PlanExternalSyncService {
       if (existing.startDate && existing.status === 'ACTIVE') {
         return { id: existing.id, startDate: existing.startDate };
       }
-      const anchor =
-        existing.startDate ??
-        new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+      const anchor = existing.startDate ?? today;
       if (typeof this.plans.update === 'function') {
         await this.plans.update(
           {
             where: { id: existing.id },
-            data: { status: 'ACTIVE', startDate: anchor },
+            data: {
+              status: 'ACTIVE',
+              startDate: anchor,
+              activationTimezone: timezone,
+            },
           },
           tx,
         );
@@ -472,10 +483,11 @@ export class PlanExternalSyncService {
       return { id: existing.id, startDate: anchor };
     }
 
-    const now = new Date();
-    const today = new Date(now.toISOString().slice(0, 10) + 'T00:00:00Z');
     if (typeof (tx as { $executeRaw?: unknown }).$executeRaw === 'function') {
-      await insertPrimaryPlanIfAbsent(tx, userId, now);
+      await insertPrimaryPlanIfAbsent(tx, userId, now, {
+        startDateYmd: todayYmd,
+        activationTimezone: timezone,
+      });
       const row = await this.plans.findFirst(
         { where: { userId }, select: { id: true, startDate: true } },
         tx,
@@ -494,6 +506,7 @@ export class PlanExternalSyncService {
             startDate: today,
             endDate: null,
             activatedAt: now,
+            activationTimezone: timezone,
           },
         },
         tx,

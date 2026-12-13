@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -27,6 +28,7 @@ import { isCalendarDate } from '@shared/plan-calendar';
 const VALID_MARKER_TYPES = new Set<string>(
   Object.values(CalendarDayMarkerType),
 );
+export const MAX_CALENDAR_MARKER_BATCH_DAYS = 60;
 
 function parseDateOnly(raw: string): Date {
   if (!isCalendarDate(raw)) {
@@ -100,8 +102,10 @@ export class CalendarMarkersController {
     if (uniqueDates.length === 0) {
       return { markers: [], cleared: 0 };
     }
-    if (uniqueDates.length > 62) {
-      throw new BadRequestException('Too many dates in one batch (max 62)');
+    if (uniqueDates.length > MAX_CALENDAR_MARKER_BATCH_DAYS) {
+      throw new BadRequestException(
+        `Too many dates in one batch (max ${MAX_CALENDAR_MARKER_BATCH_DAYS})`,
+      );
     }
 
     const parsedDates = uniqueDates
@@ -179,6 +183,148 @@ export class CalendarMarkersController {
         source: row.source,
       })),
       cleared: 0,
+    };
+  }
+
+  /**
+   * Atomically replaces a day-marker range in a single transaction (C02):
+   * verifies optional old-range precondition, deletes vacated dates, and upserts
+   * new dates together so a failure never leaves the athlete with lost markers.
+   */
+  @Put('calendar/day-markers/replace')
+  async replaceDayMarkersRange(
+    @CurrentUserId() userId: string,
+    @Body()
+    body: {
+      previousDates?: string[];
+      previousType?: CalendarDayMarkerType;
+      previousNote?: string | null;
+      dates?: string[];
+      type?: CalendarDayMarkerType | null;
+      note?: string | null;
+      source?: string;
+    },
+  ) {
+    const previousUnique = Array.from(
+      new Set(Array.isArray(body?.previousDates) ? body.previousDates : []),
+    );
+    const nextUnique = Array.from(
+      new Set(Array.isArray(body?.dates) ? body.dates : []),
+    );
+    if (previousUnique.length > MAX_CALENDAR_MARKER_BATCH_DAYS) {
+      throw new BadRequestException(
+        `Too many previous dates in one replace (max ${MAX_CALENDAR_MARKER_BATCH_DAYS})`,
+      );
+    }
+    if (nextUnique.length > MAX_CALENDAR_MARKER_BATCH_DAYS) {
+      throw new BadRequestException(
+        `Too many dates in one replace (max ${MAX_CALENDAR_MARKER_BATCH_DAYS})`,
+      );
+    }
+    if (nextUnique.length > 0 && body.type !== null) {
+      if (!body.type || !VALID_MARKER_TYPES.has(body.type)) {
+        throw new BadRequestException(
+          `Invalid marker type: ${String(body.type)}`,
+        );
+      }
+    }
+
+    const parsedPrevious = previousUnique
+      .map(parseDateOnly)
+      .sort((a, b) => a.getTime() - b.getTime());
+    const parsedNext = nextUnique
+      .map(parseDateOnly)
+      .sort((a, b) => a.getTime() - b.getTime());
+    const nextSet = new Set(parsedNext.map((d) => d.getTime()));
+    const toClear =
+      body.type === null
+        ? Array.from(
+            new Map(
+              [...parsedPrevious, ...parsedNext].map((d) => [d.getTime(), d]),
+            ).values(),
+          )
+        : parsedPrevious.filter((d) => !nextSet.has(d.getTime()));
+
+    const normalizedNote =
+      typeof body.note === 'string' && body.note.trim().length > 0
+        ? body.note.trim()
+        : null;
+    const normalizedPreviousNote =
+      body.previousNote === undefined
+        ? undefined
+        : typeof body.previousNote === 'string' &&
+            body.previousNote.trim().length > 0
+          ? body.previousNote.trim()
+          : null;
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(tx, userId);
+
+      if (parsedPrevious.length > 0 && body.previousType) {
+        const existingPrev = await tx.calendarDayMarker.findMany({
+          where: { userId, date: { in: parsedPrevious } },
+        });
+        const byTime = new Map(
+          existingPrev.map((row) => [row.date.getTime(), row]),
+        );
+        for (const prevDate of parsedPrevious) {
+          const row = byTime.get(prevDate.getTime());
+          if (
+            !row ||
+            row.type !== body.previousType ||
+            (normalizedPreviousNote !== undefined &&
+              (row.note ?? null) !== normalizedPreviousNote)
+          ) {
+            throw new ConflictException({
+              code: 'CALENDAR_MARKER_CHANGED',
+              message: 'Calendar day marker changed; refresh and retry',
+            });
+          }
+        }
+      }
+
+      const deleted = toClear.length
+        ? await tx.calendarDayMarker.deleteMany({
+            where: { userId, date: { in: toClear } },
+          })
+        : { count: 0 };
+
+      if (body.type === null || parsedNext.length === 0) {
+        return { markers: [], cleared: deleted.count };
+      }
+
+      const values = {
+        type: body.type!,
+        note: normalizedNote,
+        source: body.source === 'AI_COACH' ? 'AI_COACH' : 'MANUAL',
+      };
+      const created = await tx.calendarDayMarker.createManyAndReturn({
+        data: parsedNext.map((date) => ({ userId, date, ...values })),
+        skipDuplicates: true,
+      });
+      const inserted = new Set(created.map((row) => row.date.getTime()));
+      const existing = parsedNext.filter((date) => !inserted.has(date.getTime()));
+      const updated = existing.length
+        ? await tx.calendarDayMarker.updateManyAndReturn({
+            where: { userId, date: { in: existing } },
+            data: values,
+          })
+        : [];
+      const saved = [...created, ...updated].sort(
+        (left, right) => left.date.getTime() - right.date.getTime(),
+      );
+      return { markers: saved, cleared: deleted.count };
+    });
+
+    return {
+      markers: result.markers.map((row) => ({
+        id: row.id,
+        date: formatDateOnly(row.date),
+        type: row.type,
+        note: row.note,
+        source: row.source,
+      })),
+      cleared: result.cleared,
     };
   }
 

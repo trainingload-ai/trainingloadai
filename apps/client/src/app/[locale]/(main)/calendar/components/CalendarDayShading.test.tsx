@@ -140,7 +140,7 @@ describe("CalendarStage & CalendarDayButton past/today/future shading", () => {
     expect(pastLabel).toHaveClass("text-muted-foreground", "font-medium");
 
     expect(todayCell).toHaveAttribute("data-calendar-period", "today");
-    expect(todayCell).toHaveClass("bg-brand-soft");
+    expect(todayCell).toHaveClass("bg-brand-soft/30", "dark:bg-brand-soft/20");
     const todayLabel = todayCell?.querySelector("[data-calendar-date-label]");
     expect(todayLabel).toHaveTextContent("今天");
     expect(todayLabel).toHaveClass("font-semibold", "text-foreground");

@@ -25,27 +25,56 @@ export function formatTemplateWeekTitle(
 }
 
 /**
+ * Aligns a requested start date when a template uses scheduleVersion + longRunWeekday,
+ * matching server `PlanTemplateService.alignStartAfterLongRunDay`.
+ */
+export function alignTemplateEffectiveStartDate(
+  startDate: string,
+  options?: {
+    scheduleVersion?: string | number | null;
+    longRunWeekday?: number | null;
+  },
+): string {
+  const start = dayjs(startDate);
+  if (!start.isValid()) return startDate;
+  if (options?.scheduleVersion && options.longRunWeekday) {
+    const desiredStartWeekday = (options.longRunWeekday % 7) + 1;
+    const currentWeekday = start.day() === 0 ? 7 : start.day();
+    const delta = (desiredStartWeekday - currentWeekday + 7) % 7;
+    return start.add(delta, "day").format("YYYY-MM-DD");
+  }
+  return start.format("YYYY-MM-DD");
+}
+
+/**
  * Projects the scheduled YYYY-MM-DD date for a template workout slot based on
- * the chosen start date, week index (1-based), and sorted ISO weekdays (1..7).
+ * the chosen start date, week index (1-based), 1-based slotIndex, and ISO weekdays (1..7),
+ * matching `@shared/plan-templates` `buildPlanTemplateDraft`.
  */
 export function projectTemplateWorkoutDate(
   startDate: string,
   weekIndex: number,
   slotIndex: number,
   selectedDays: readonly number[],
+  options?: {
+    scheduleVersion?: string | number | null;
+    longRunWeekday?: number | null;
+  },
 ): string | null {
-  const start = dayjs(startDate);
+  const effectiveStartYmd = alignTemplateEffectiveStartDate(startDate, options);
+  const start = dayjs(effectiveStartYmd);
   if (!start.isValid() || selectedDays.length === 0) return null;
-  const sortedDays = [...selectedDays].sort((a, b) => a - b);
-  const weekday = sortedDays[slotIndex % sortedDays.length];
-  if (!weekday) return null;
-  const startIsoDay = start.day() === 0 ? 7 : start.day();
-  const baseMonday = start.subtract(startIsoDay - 1, "day");
-  let projected = baseMonday.add((weekIndex - 1) * 7 + (weekday - 1), "day");
-  if (weekIndex === 1 && projected.isBefore(start, "day")) {
-    projected = projected.add(7, "day");
-  }
-  return projected.format("YYYY-MM-DD");
+  const preferredWeekdays = [...selectedDays].sort((a, b) => a - b);
+  const startIsoWeekday = start.day() === 0 ? 7 : start.day();
+  const dayIndexes = preferredWeekdays
+    .map((weekday) => ((weekday - startIsoWeekday + 7) % 7) + 1)
+    .sort((left, right) => left - right);
+  const zeroBasedSlot = slotIndex >= 1 ? slotIndex - 1 : 0;
+  const dayIndex = dayIndexes[zeroBasedSlot];
+  if (!dayIndex) return null;
+  return start
+    .add((weekIndex - 1) * 7 + (dayIndex - 1), "day")
+    .format("YYYY-MM-DD");
 }
 
 /**
@@ -73,9 +102,9 @@ export function buildTemplatePreviewPlanWorkout(
   return {
     id: `template:${template.slug}:w${weekIndex}:${workout.semanticId}`,
     planId: null,
-    dayOffset: (weekIndex - 1) * 7 + workout.slotIndex,
+    dayOffset: (weekIndex - 1) * 7 + Math.max(0, workout.slotIndex - 1),
     weekIndex,
-    dayIndex: workout.slotIndex + 1,
+    dayIndex: workout.slotIndex >= 1 ? workout.slotIndex : 1,
     sessionIndex: 0,
     scheduledDate,
     sportType: "RUN",

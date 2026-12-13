@@ -4120,9 +4120,9 @@
       "MARATHON": "マラソン"
     },
     "backToGoal": "すべての{goal}プラン",
-    "createDraft": "下書きプランを作成",
-    "creatingDraft": "下書きを作成中…",
-    "createDraftFailed": "下書きプランを作成できませんでした。日程を確認して、もう一度お試しください。",
+    "createDraft": "トレーニングプランに追加",
+    "creatingDraft": "トレーニングプランに追加中…",
+    "createDraftFailed": "テンプレートをトレーニングプランに追加できませんでした。日程を確認して、もう一度お試しください。",
     "checkingAccess": "機能の利用可否を確認中…",
     "memberCoachSummary": "プラン開始後、AIコーチがトレーニングの完了状況、負荷、回復状態、予定の変更を踏まえ、適切なタイミングで調整を提案します。",
     "officialTraining": "公式トレーニング",

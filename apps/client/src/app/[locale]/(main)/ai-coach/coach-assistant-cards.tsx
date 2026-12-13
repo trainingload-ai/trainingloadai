@@ -367,9 +367,15 @@ function CoachV2AssistantCardsInner({
             <MutationAppliedCard
               key={`${assistantMessageId || "assistant-message"}:mutation:${result.actionId}:${index}`}
               result={result}
-              undone={undoneActionIds.has(result.actionId)}
+              undone={Boolean(result.undoneAt) || undoneActionIds.has(result.actionId)}
               onUndone={() => {
                 void invalidateAfterCoachActionUndo(queryClient, result.type);
+                void queryClient.invalidateQueries({
+                  queryKey: ["ai-coach", "messages"],
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: ["ai-coach", "actions"],
+                });
               }}
               dense
             />

@@ -1,6 +1,7 @@
 import { CoachActionType, type Prisma } from '@prisma/client';
 import { aiToolError, requireSignedInUser } from '../tool.types';
 import { mutationToolFactory } from '../mutation-tool.factory';
+import { CoachActionUndoError } from '../coach-action.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { createActivityInputReplayJob } from '@/analyze/activity-recompute-job.writer';
 
@@ -90,6 +91,7 @@ export const activitySessionRpeMutationBundle = mutationToolFactory<
         startTime: true,
         sessionRpe: true,
         activityName: true,
+        updatedAt: true,
       },
     });
     if (!activity) {
@@ -113,8 +115,13 @@ export const activitySessionRpeMutationBundle = mutationToolFactory<
         newRpe != null &&
         Math.abs(previousRpe - newRpe) < 1e-9);
 
+    let writtenUpdatedAt: string | null =
+      activity.updatedAt instanceof Date
+        ? activity.updatedAt.toISOString()
+        : null;
+
     if (!same) {
-      await tx.activity.update({
+      const updated = await tx.activity.update({
         where: { id: activity.id },
         data: {
           sessionRpe: newRpe,
@@ -122,7 +129,12 @@ export const activitySessionRpeMutationBundle = mutationToolFactory<
           processingUpdatedAt: new Date(),
           readyAt: null,
         },
+        select: { updatedAt: true },
       });
+      writtenUpdatedAt =
+        updated?.updatedAt instanceof Date
+          ? updated.updatedAt.toISOString()
+          : null;
       await createActivityInputReplayJob(tx, {
         userId,
         effectiveFrom: activity.startTime,
@@ -141,7 +153,10 @@ export const activitySessionRpeMutationBundle = mutationToolFactory<
       reverseData: {
         activityId: activity.id,
         previousRpe,
+        writtenRpe: newRpe,
+        ...(writtenUpdatedAt ? { writtenUpdatedAt } : {}),
       } as Prisma.InputJsonValue,
+      undoable: !same,
       summary: same
         ? `Session RPE unchanged for "${title}".`
         : newRpe === null
@@ -158,6 +173,8 @@ export const activitySessionRpeMutationBundle = mutationToolFactory<
     const d = reverseData as {
       activityId: number;
       previousRpe: number | null;
+      writtenRpe?: number | null;
+      writtenUpdatedAt?: string | null;
     };
     const row = await prisma.activity.findFirst({
       where: { id: d.activityId, userId },
@@ -165,10 +182,18 @@ export const activitySessionRpeMutationBundle = mutationToolFactory<
     });
     if (!row) return;
     // Undo handlers already run inside CoachActionService's transaction.
-    // Persist the invalidation job beside the restored RPE so neither write
-    // can become visible without the other.
-    await prisma.activity.update({
-      where: { id: d.activityId },
+    // Match ownership, written RPE, and version atomically so later edits
+    // cannot be overwritten and no recompute job is enqueued on conflict.
+    const where: Prisma.ActivityWhereInput = {
+      id: d.activityId,
+      userId,
+      ...(d.writtenRpe !== undefined ? { sessionRpe: d.writtenRpe } : {}),
+      ...(d.writtenUpdatedAt
+        ? { updatedAt: new Date(d.writtenUpdatedAt) }
+        : {}),
+    };
+    const updated = await prisma.activity.updateMany({
+      where,
       data: {
         sessionRpe: d.previousRpe,
         processingStatus: 'ANALYZING',
@@ -176,6 +201,12 @@ export const activitySessionRpeMutationBundle = mutationToolFactory<
         readyAt: null,
       },
     });
+    if (updated.count !== 1) {
+      throw new CoachActionUndoError(
+        'CONFLICT',
+        'Activity session RPE changed after this Coach action; refusing stale undo',
+      );
+    }
     await createActivityInputReplayJob(prisma, {
       userId,
       effectiveFrom: row.startTime,

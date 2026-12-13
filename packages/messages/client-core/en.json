@@ -4527,9 +4527,9 @@
       "MARATHON": "Marathon"
     },
     "backToGoal": "All {goal} plans",
-    "createDraft": "Create draft plan",
-    "creatingDraft": "Creating draft…",
-    "createDraftFailed": "We couldn't create the draft plan. Check the schedule and try again.",
+    "createDraft": "Add to training plan",
+    "creatingDraft": "Adding to training plan…",
+    "createDraftFailed": "We couldn't add this template to your training plan. Check the schedule and try again.",
     "checkingAccess": "Checking feature availability…",
     "memberCoachSummary": "Once the plan starts, the AI coach reviews completed training, training load, recovery and schedule changes, then suggests timely adjustments.",
     "officialTraining": "Official training",

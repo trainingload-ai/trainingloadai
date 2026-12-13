@@ -17,6 +17,8 @@ import {
   type CoachRunCommand,
 } from "@shared/ai-coach-run-contract";
 import { cancelCoachRun } from "@/api/ai-coach";
+import { findActiveRunningCoachRun } from "./coach-runtime-recovery";
+import { runSnapshot } from "./coach-run-view-model";
 
 export type CoachContent =
   | { type: "text"; text: string }
@@ -78,23 +80,38 @@ export function CoachChatProvider({
   chat,
   children,
   onStopError,
+  onAfterCancel,
   onBeforeSend,
 }: {
   chat: UseChatHelpers<CoachUiMessage>;
   children: ReactNode;
   onStopError: (error: Error) => void;
+  onAfterCancel?: () => void;
   onBeforeSend?: (resume: () => void) => boolean;
 }) {
-  const isRunning = chat.status === "submitted" || chat.status === "streaming";
+  const localStreaming =
+    chat.status === "submitted" || chat.status === "streaming";
+  const activeServerRun = useMemo(
+    () => findActiveRunningCoachRun(chat.messages),
+    [chat.messages],
+  );
+  const isRunning = localStreaming || Boolean(activeServerRun);
   const snapshot = useMemo<Snapshot>(() => {
-    const messages = chat.messages.map((message, index) =>
-      messageView(
-        message,
-        isRunning &&
+    const messages = chat.messages.map((message, index) => {
+      const msgRun = runSnapshot(message);
+      const messageRunning =
+        Boolean(
+          activeServerRun &&
+            msgRun &&
+            msgRun.runId === activeServerRun.runId &&
+            msgRun.attemptId === activeServerRun.attemptId &&
+            msgRun.status === "running",
+        ) ||
+        (localStreaming &&
           message.role === "assistant" &&
-          index === chat.messages.length - 1,
-      ),
-    );
+          index === chat.messages.length - 1);
+      return messageView(message, messageRunning);
+    });
     const messagesById = new Map<string, CoachMessageView>();
     for (const message of messages) {
       messagesById.set(message.id, message);
@@ -106,7 +123,7 @@ export function CoachChatProvider({
       messages,
       messagesById,
     };
-  }, [chat.error, chat.messages, chat.status, isRunning]);
+  }, [activeServerRun, chat.error, chat.messages, chat.status, isRunning, localStreaming]);
   const [store] = useState(() => {
     const value: Store = {
       snapshot,
@@ -124,8 +141,8 @@ export function CoachChatProvider({
     store.snapshot = snapshot;
     store.listeners.forEach((listener) => listener());
   }, [snapshot, store]);
-  const latest = useRef({ chat, onStopError, onBeforeSend });
-  latest.current = { chat, onStopError, onBeforeSend };
+  const latest = useRef({ chat, onStopError, onAfterCancel, onBeforeSend });
+  latest.current = { chat, onStopError, onAfterCancel, onBeforeSend };
   const sendingLockRef = useRef(false);
   const actions = useMemo<Actions>(
     () => ({
@@ -134,7 +151,8 @@ export function CoachChatProvider({
         if (
           sendingLockRef.current ||
           current.status === "submitted" ||
-          current.status === "streaming"
+          current.status === "streaming" ||
+          Boolean(findActiveRunningCoachRun(current.messages))
         )
           return;
         const parts =
@@ -153,7 +171,8 @@ export function CoachChatProvider({
           if (
             sendingLockRef.current ||
             activeChat.status === "submitted" ||
-            activeChat.status === "streaming"
+            activeChat.status === "streaming" ||
+            Boolean(findActiveRunningCoachRun(activeChat.messages))
           ) {
             return;
           }
@@ -179,7 +198,8 @@ export function CoachChatProvider({
         if (
           sendingLockRef.current ||
           current.status === "submitted" ||
-          current.status === "streaming"
+          current.status === "streaming" ||
+          Boolean(findActiveRunningCoachRun(current.messages))
         )
           return;
         const source = current.messages.find(
@@ -191,7 +211,8 @@ export function CoachChatProvider({
           if (
             sendingLockRef.current ||
             activeChat.status === "submitted" ||
-            activeChat.status === "streaming"
+            activeChat.status === "streaming" ||
+            Boolean(findActiveRunningCoachRun(activeChat.messages))
           ) {
             return;
           }
@@ -242,13 +263,14 @@ export function CoachChatProvider({
       },
       stop: async () => {
         const current = latest.current.chat;
-        const run = current.messages
-          .at(-1)
-          ?.parts.find((part) => part.type === "data-coach-run");
+        const running = findActiveRunningCoachRun(current.messages);
         try {
-          if (run?.type === "data-coach-run" && run.data.status === "running") {
+          if (running) {
             // Keep reading until the server publishes the durable cancelled state.
-            await cancelCoachRun(run.data.runId, run.data.attemptId);
+            await cancelCoachRun(running.runId, running.attemptId);
+            if (current.status !== "submitted" && current.status !== "streaming") {
+              latest.current.onAfterCancel?.();
+            }
           } else await current.stop();
         } catch (error) {
           latest.current.onStopError(

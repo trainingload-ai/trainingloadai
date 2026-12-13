@@ -17,6 +17,7 @@ export type CalendarDraftCourse = {
   date: string;
   sportType: string;
   mutable: boolean;
+  immutabilityReason?: string | null;
 };
 export function mergeCalendarDraftEdits(
   current: CalendarWorkingEdit[],
@@ -56,7 +57,12 @@ export function prepareCalendarDraftOperation(
     unavailableDates: string[];
     constraintsAt?: (date: string) => ScheduleConstraints | undefined;
   },
-): { edits: CalendarWorkingEdit[]; selected: number; protected: number } {
+): {
+  edits: CalendarWorkingEdit[];
+  selected: number;
+  protected: number;
+  protectedCourses: Array<{ workoutId: string; date: string; reason: string }>;
+} {
   const selection = operation.selection;
   if (
     !selection.workoutIds?.length &&
@@ -96,12 +102,37 @@ export function prepareCalendarDraftOperation(
       e.kind === 'UPDATE' ? [[e.workoutId, e.targetDate] as const] : [],
     ),
   );
-  const allCourses = [...courses, ...edits.flatMap((edit) => edit.kind === 'ADD' ? [{
-    id: edit.candidateKey, revision: 0, date: edit.targetDate, sportType: edit.workout.sportType, mutable: true,
-  }] : [])];
+  const sportTypes = new Map(
+    edits.flatMap((e) =>
+      e.kind === 'UPDATE' && e.workout?.sportType
+        ? [[e.workoutId, e.workout.sportType] as const]
+        : [],
+    ),
+  );
+  const allCourses: CalendarDraftCourse[] = [
+    ...courses,
+    ...edits.flatMap((edit) =>
+      edit.kind === 'ADD'
+        ? [
+            {
+              id: edit.candidateKey,
+              revision: 0,
+              date: edit.targetDate,
+              sportType: edit.workout.sportType,
+              mutable: true,
+              immutabilityReason: null,
+            },
+          ]
+        : [],
+    ),
+  ];
   const projected = allCourses
     .filter((c) => !deleted.has(c.id))
-    .map((c) => ({ ...c, date: dates.get(c.id) ?? c.date }));
+    .map((c) => ({
+      ...c,
+      date: dates.get(c.id) ?? c.date,
+      sportType: sportTypes.get(c.id) ?? c.sportType,
+    }));
   const ids = selection.workoutIds && new Set(selection.workoutIds);
   if (ids && [...ids].some((id) => !allCourses.some((c) => c.id === id)))
     throw new Error('CALENDAR_WORKOUT_NOT_FOUND');
@@ -179,9 +210,17 @@ export function prepareCalendarDraftOperation(
       });
     course.date = targetDate;
   }
+  const protectedCourses = selected
+    .filter((c) => !c.mutable)
+    .map((c) => ({
+      workoutId: c.id,
+      date: c.date,
+      reason: c.immutabilityReason ?? 'PROTECTED',
+    }));
   return {
     edits: result,
     selected: selected.length,
-    protected: selected.filter((c) => !c.mutable).length,
+    protected: protectedCourses.length,
+    protectedCourses,
   };
 }

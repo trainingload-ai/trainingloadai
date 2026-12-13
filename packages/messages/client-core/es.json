@@ -4121,9 +4121,9 @@
       "MARATHON": "Maratón"
     },
     "backToGoal": "Todos los planes de {goal}",
-    "createDraft": "Crear plan borrador",
-    "creatingDraft": "Creando borrador…",
-    "createDraftFailed": "No se pudo crear el plan borrador. Revisa el calendario e inténtalo de nuevo.",
+    "createDraft": "Añadir al plan de entrenamiento",
+    "creatingDraft": "Añadiendo al plan de entrenamiento…",
+    "createDraftFailed": "No se pudo añadir esta plantilla a tu plan de entrenamiento. Revisa el calendario e inténtalo de nuevo.",
     "checkingAccess": "Comprobando la disponibilidad de la función…",
     "memberCoachSummary": "Cuando empiece el plan, el entrenador de IA tendrá en cuenta los entrenamientos completados, la carga, la recuperación y los cambios de agenda para sugerir ajustes a tiempo.",
     "officialTraining": "Entrenamiento oficial",

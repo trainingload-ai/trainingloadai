@@ -4121,9 +4121,9 @@
       "MARATHON": "Marathon"
     },
     "backToGoal": "Tous les plans {goal}",
-    "createDraft": "Créer un plan brouillon",
-    "creatingDraft": "Création du brouillon…",
-    "createDraftFailed": "Impossible de créer le plan brouillon. Vérifiez le calendrier et réessayez.",
+    "createDraft": "Ajouter au plan d'entraînement",
+    "creatingDraft": "Ajout au plan d'entraînement…",
+    "createDraftFailed": "Impossible d'ajouter ce modèle à votre plan d'entraînement. Vérifiez le calendrier et réessayez.",
     "checkingAccess": "Vérification de la disponibilité de la fonction…",
     "memberCoachSummary": "Une fois le plan commencé, le coach IA tient compte des séances réalisées, de la charge, de la récupération et des changements de calendrier pour proposer des ajustements au bon moment.",
     "officialTraining": "Entraînement officiel",

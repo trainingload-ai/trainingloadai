@@ -10,6 +10,7 @@ import {
   withSerializableRetry,
 } from '@/prisma/prisma-transaction-errors';
 import {
+  BadRequestException,
   ConflictException,
   GoneException,
   Injectable,
@@ -1675,20 +1676,6 @@ export class PlanWriteSupport {
     scheduledDate: Date | null,
     tx?: PlanDb,
   ) {
-    if (plan.startDate && scheduledDate) {
-      const dayOffset = this.dayOffsetFromScheduledDate(
-        plan.startDate,
-        scheduledDate,
-      );
-      if (
-        dayOffset < 0 ||
-        (plan.planningMode !== 'ROLLING' && dayOffset >= plan.periodWeeks * 7)
-      ) {
-        throw new UnprocessableEntityException(
-          'Workout lies outside the plan period',
-        );
-      }
-    }
     const timezone =
       this.parseStoredScheduleConstraints(plan.generationMetadata)
         ?.calendarTimeZone ??
@@ -1698,11 +1685,30 @@ export class PlanWriteSupport {
     const athleteTodayYmd =
       activityCalendarYmdInZone(now, timezone) ??
       now.toISOString().slice(0, 10);
+    const scheduledDateYmd = scheduledDate?.toISOString().slice(0, 10) ?? null;
+    if (plan.startDate && scheduledDate) {
+      const dayOffset = this.dayOffsetFromScheduledDate(
+        plan.startDate,
+        scheduledDate,
+      );
+      const rollingAllowsLocalToday =
+        plan.planningMode === 'ROLLING' &&
+        scheduledDateYmd != null &&
+        scheduledDateYmd >= athleteTodayYmd;
+      if (
+        (!rollingAllowsLocalToday && dayOffset < 0) ||
+        (plan.planningMode !== 'ROLLING' && dayOffset >= plan.periodWeeks * 7)
+      ) {
+        throw new UnprocessableEntityException(
+          'Workout lies outside the plan period',
+        );
+      }
+    }
     this.workoutMutability.assertMutable(
       {
         planStatus: plan.status,
         workoutStatus: 'PLANNED',
-        scheduledDateYmd: scheduledDate?.toISOString().slice(0, 10) ?? null,
+        scheduledDateYmd,
         athleteTodayYmd,
         activeActivityLinkCount: 0,
         pendingSupersessionYmd:
@@ -2707,10 +2713,48 @@ export class PlanWriteSupport {
     };
   }
 
+  private async resolveAthleteLocalAnchor(userId: string, db?: PlanDb) {
+    const now = new Date();
+    const timezone =
+      typeof this.userService?.getPreferredTimezone === 'function'
+        ? await this.userService.getPreferredTimezone(userId, db)
+        : null;
+    const todayYmd =
+      activityCalendarYmdInZone(now, timezone) ?? now.toISOString().slice(0, 10);
+    return {
+      now,
+      timezone,
+      todayYmd,
+      todayDate: new Date(`${todayYmd}T00:00:00.000Z`),
+    };
+  }
+
+  async getPrimaryPlanSchedulableStartDate(
+    userId: string,
+    tx?: Tx,
+  ): Promise<string> {
+    const { todayYmd } = await this.resolveAthleteLocalAnchor(userId, tx);
+    const existing = await this.plans.findFirst(
+      {
+        where: { userId },
+        select: { startDate: true },
+      },
+      tx,
+    );
+    const anchorYmd = existing?.startDate?.toISOString().slice(0, 10) ?? null;
+    return anchorYmd && anchorYmd > todayYmd ? anchorYmd : todayYmd;
+  }
+
   private async ensurePrimaryPlanRow(userId: string, tx?: Tx) {
     const identity = {
       where: { userId },
-      select: { id: true, startDate: true, status: true, activatedAt: true },
+      select: {
+        id: true,
+        startDate: true,
+        status: true,
+        activatedAt: true,
+        activationTimezone: true,
+      },
     } as const;
     if (!tx) {
       const existing = await this.plans.findFirst(identity);
@@ -2728,11 +2772,11 @@ export class PlanWriteSupport {
       // Always serialize primary plan repair/creation under the user advisory lock.
       await acquireHashtextAdvisoryXactLock(db, userId);
       const locked = await this.plans.findFirst(identity, db);
+      const { now, timezone, todayYmd, todayDate } =
+        await this.resolveAthleteLocalAnchor(userId, db);
       if (locked) {
         if (!locked.startDate || locked.status !== 'ACTIVE') {
-          const anchor =
-            locked.startDate ??
-            new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+          const anchor = locked.startDate ?? todayDate;
           const updated = await this.plans.update(
             {
               where: { id: locked.id },
@@ -2742,7 +2786,8 @@ export class PlanWriteSupport {
                 periodWeeks: null,
                 endDate: null,
                 startDate: anchor,
-                activatedAt: locked.activatedAt ?? new Date(),
+                activatedAt: locked.activatedAt ?? now,
+                activationTimezone: locked.activationTimezone ?? timezone,
               },
             },
             db,
@@ -2760,11 +2805,12 @@ export class PlanWriteSupport {
         return locked;
       }
 
-      const now = new Date();
-      const today = new Date(now.toISOString().slice(0, 10) + 'T00:00:00Z');
       let created: NonNullable<typeof locked> | null = null;
       if (typeof (db as { $executeRaw?: unknown }).$executeRaw === 'function') {
-        await insertPrimaryPlanIfAbsent(db, userId, now);
+        await insertPrimaryPlanIfAbsent(db, userId, now, {
+          startDateYmd: todayYmd,
+          activationTimezone: timezone,
+        });
         created = await this.plans.findFirst(identity, db);
         if (!created) {
           // Under Serializable isolation a concurrent insert may have committed after snapshot start.
@@ -2784,9 +2830,10 @@ export class PlanWriteSupport {
               status: 'ACTIVE',
               planningMode: 'ROLLING',
               periodWeeks: null,
-              startDate: today,
+              startDate: todayDate,
               endDate: null,
               activatedAt: now,
+              activationTimezone: timezone,
             },
           },
           db,
@@ -2797,7 +2844,7 @@ export class PlanWriteSupport {
         userId,
         planId: created.id,
         status: 'ACTIVE',
-        startDate: created.startDate ?? today,
+        startDate: created.startDate ?? todayDate,
         endDate: null,
       });
       return created;
@@ -2858,11 +2905,23 @@ export class PlanWriteSupport {
       const anchorDate =
         primary.startDate ??
         new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+      const anchorYmd = anchorDate.toISOString().slice(0, 10);
+      const hasTimezoneLookup =
+        typeof this.userService?.getPreferredTimezone === 'function';
+      const athleteTodayYmd = hasTimezoneLookup
+        ? (
+            await this.resolveAthleteLocalAnchor(userId, tx)
+          ).todayYmd
+        : null;
+      const earliestAllowedYmd =
+        athleteTodayYmd && athleteTodayYmd > anchorYmd
+          ? athleteTodayYmd
+          : anchorYmd;
       const importBaseDate =
         (typeof input.startDate === 'string'
           ? this.parseDate(input.startDate)
           : input.startDate) ??
-        new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+        new Date(`${earliestAllowedYmd}T00:00:00.000Z`);
 
       const overlappedSet = new Set<string>();
       const occupied = new Set<number>();
@@ -2884,6 +2943,26 @@ export class PlanWriteSupport {
         );
         return { workout, targetDate, dayOffset };
       });
+
+      const earliestWorkoutDateYmd = prepared.reduce<string | null>(
+        (min, item) => {
+          const ymd = item.targetDate.toISOString().slice(0, 10);
+          return !min || ymd < min ? ymd : min;
+        },
+        null,
+      );
+      const hasInvalidDate = prepared.some(({ targetDate, dayOffset }) => {
+        const ymd = targetDate.toISOString().slice(0, 10);
+        return dayOffset < 0 || ymd < earliestAllowedYmd;
+      });
+      if (hasInvalidDate) {
+        throw new BadRequestException({
+          code: 'PLAN_START_DATE_TOO_EARLY',
+          message: `Workouts cannot be scheduled before ${earliestAllowedYmd}`,
+          earliestAvailableDate: earliestAllowedYmd,
+          firstWorkoutDate: earliestWorkoutDateYmd,
+        });
+      }
 
       let createdIds: string[] = [];
       if (prepared.length) {
@@ -4484,7 +4563,11 @@ export class PlanWriteSupport {
     workoutId: string,
     status: PlanWorkoutStatus,
     meta?: CoachEventMeta,
-    options?: { tx?: Tx },
+    options?: {
+      tx?: Tx;
+      expectedRevision?: number;
+      expectedStatus?: PlanWorkoutStatus;
+    },
   ) {
     const run = async (tx: Tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
@@ -4496,6 +4579,24 @@ export class PlanWriteSupport {
         workoutId,
         tx,
       );
+      if (
+        options?.expectedRevision != null &&
+        workout.revision !== options.expectedRevision
+      ) {
+        throw new BusinessException({
+          code: BUSINESS_ERROR_CODE.PLAN_PROPOSAL_CONFLICT,
+          message: 'Workout revision changed; refresh the calendar',
+        });
+      }
+      if (
+        options?.expectedStatus != null &&
+        workout.status !== options.expectedStatus
+      ) {
+        throw new BusinessException({
+          code: BUSINESS_ERROR_CODE.PLAN_PROPOSAL_CONFLICT,
+          message: 'Workout status changed; refresh the calendar',
+        });
+      }
       await this.assertWorkoutMutable(userId, workout, 'STATUS', tx);
       if (status === 'SKIPPED') {
         await this.assertWorkoutHasNoActivityLink(workoutId, tx);
@@ -4779,7 +4880,13 @@ export class PlanWriteSupport {
           userId: args.source.userId || args.userId,
           planId: args.planId,
           ...this.buildWorkoutWriteData(
-            { ...args.dto, sessionIndex },
+            {
+              ...args.dto,
+              sportType: (args.dto.sportType ?? 'UNKNOWN') as NonNullable<
+                UpdatePlanWorkoutDto['sportType']
+              >,
+              sessionIndex,
+            },
             args.definition,
             args.source.plan.startDate ?? null,
           ),
@@ -4859,15 +4966,20 @@ export class PlanWriteSupport {
         });
       }
 
-      this.validatePlanWorkouts(
-        [
-          {
-            ...dto,
-            id: workoutId,
-          },
-        ],
-        workout.plan.planningMode,
-      );
+      const isNarrowReschedule =
+        dto.rescheduleOnly === true ||
+        (dto.sportType === undefined &&
+          dto.text === undefined &&
+          dto.definition === undefined &&
+          dto.name === undefined &&
+          dto.notes === undefined &&
+          dto.blocks === undefined);
+      if (isNarrowReschedule && dto.expectedRevision == null) {
+        throw new BusinessException({
+          code: BUSINESS_ERROR_CODE.PLAN_PROPOSAL_CONFLICT,
+          message: 'expectedRevision is required when rescheduling a workout',
+        });
+      }
 
       const nextDayOffset = this.toDayOffset(dto.weekIndex, dto.dayIndex);
       if (
@@ -4899,89 +5011,156 @@ export class PlanWriteSupport {
         await this.assertWorkoutHasNoActivityLink(workoutId, tx);
       }
 
-      const definition = this.resolveWorkoutDefinitionInput({
-        ...dto,
-        structureKind: workout.structureKind,
-      });
-
-      // 拷贝式顺延：原行留在原日标 MOVED；新行落到目标日为 PLANNED，
-      // new.movedFromWorkoutId = old.id。非 postpone 的改期仍原地移动。
-      const isPostponeReason =
-        dto.reason === 'postpone' || dto.reason === 'POSTPONE';
-      if (
-        movedSchedule &&
-        isPostponeReason &&
-        (workout.status === 'DONE' ||
-          workout.status === 'SKIPPED' ||
-          workout.status === 'MOVED')
-      ) {
-        throw new BusinessException({
-          code: BUSINESS_ERROR_CODE.COMMON,
-          message: 'Workout cannot be postponed',
-        });
-      }
-      const isPostpone =
-        movedSchedule &&
-        isPostponeReason &&
-        (workout.plan.status === 'ACTIVE' || workout.plan.status === 'PAUSED');
-
       let clonedWorkoutId: string | null = null;
-      if (isPostpone) {
-        clonedWorkoutId = await this.applyPostponeCopy({
-          tx,
-          userId,
-          planId,
-          source: workout,
-          dto,
-          definition,
-          meta,
-        });
-        await this.markExternalMappings(tx, [workoutId], 'LOCAL_DELETED');
-      } else {
-        const sessionIndex = movedSchedule
-          ? await this.nextSessionIndexOnDay(
-              tx,
-              planId,
-              nextDayOffset,
-              dto.sessionIndex,
-            )
-          : (dto.sessionIndex ??
-            (workout.sessionIndex > 0 ? workout.sessionIndex : 1));
-        const data = this.buildWorkoutWriteData(
-          {
-            ...dto,
-            id: workoutId,
-            sessionIndex,
-          },
-          definition,
-          workout.plan.startDate ?? null,
-        ) as Record<string, unknown>;
-
-        await this.workouts.update(
-          {
-            where: { id: workoutId },
-            data: {
-              ...data,
-              revision: { increment: 1 },
+      if (isNarrowReschedule) {
+        if (movedSchedule) {
+          const sessionIndex = await this.nextSessionIndexOnDay(
+            tx,
+            planId,
+            nextDayOffset,
+            dto.sessionIndex,
+          );
+          await this.workouts.update(
+            {
+              where: { id: workoutId },
+              data: {
+                dayOffset: nextDayOffset,
+                scheduledDate: workout.plan.startDate
+                  ? this.addDays(workout.plan.startDate, nextDayOffset)
+                  : null,
+                sessionIndex,
+                revision: { increment: 1 },
+              },
             },
-          },
-          tx,
-        );
-        await this.replaceWorkoutDefinition(
-          tx,
-          workoutId,
-          definition,
-          definition.kind === 'STRENGTH'
-            ? undefined
-            : workout.plannedSessionRpe,
-        );
-        await this.markExternalMappings(tx, [workoutId], 'LOCAL_CHANGED');
+            tx,
+          );
+          await this.markExternalMappings(tx, [workoutId], 'LOCAL_CHANGED');
+          if (
+            workout.plan.status === 'ACTIVE' ||
+            workout.plan.status === 'PAUSED'
+          ) {
+            await this.refreshChangedWorkoutEstimates(planId, [workoutId], tx);
+          }
+        }
+      } else {
+        const effectiveSportType = (dto.sportType ??
+          workout.sportType) as NonNullable<UpdatePlanWorkoutDto['sportType']>;
+        const preservedPoolLengthUnit: 'METER' | 'YARD' | undefined =
+          workout.poolLengthUnit === 'METER' || workout.poolLengthUnit === 'YARD'
+            ? workout.poolLengthUnit
+            : undefined;
+        const preservedPoolFields: Pick<
+          UpdatePlanWorkoutDto,
+          'poolLength' | 'poolLengthUnit'
+        > =
+          effectiveSportType === 'SWIM' &&
+          workout.sportType === 'SWIM' &&
+          dto.poolLength === undefined &&
+          dto.poolLengthUnit === undefined
+            ? {
+                poolLength: workout.poolLength ?? undefined,
+                poolLengthUnit: preservedPoolLengthUnit,
+              }
+            : {};
+        const effectiveDto = {
+          ...dto,
+          sportType: effectiveSportType,
+          ...preservedPoolFields,
+        };
 
+        this.validatePlanWorkouts(
+          [
+            {
+              ...effectiveDto,
+              id: workoutId,
+            },
+          ],
+          workout.plan.planningMode,
+        );
+
+        const definition = this.resolveWorkoutDefinitionInput({
+          ...effectiveDto,
+          structureKind: workout.structureKind,
+        });
+
+        // 拷贝式顺延：原行留在原日标 MOVED；新行落到目标日为 PLANNED，
+        // new.movedFromWorkoutId = old.id。非 postpone 的改期仍原地移动。
+        const isPostponeReason =
+          dto.reason === 'postpone' || dto.reason === 'POSTPONE';
         if (
-          workout.plan.status === 'ACTIVE' ||
-          workout.plan.status === 'PAUSED'
+          movedSchedule &&
+          isPostponeReason &&
+          (workout.status === 'DONE' ||
+            workout.status === 'SKIPPED' ||
+            workout.status === 'MOVED')
         ) {
-          await this.refreshChangedWorkoutEstimates(planId, [workoutId], tx);
+          throw new BusinessException({
+            code: BUSINESS_ERROR_CODE.COMMON,
+            message: 'Workout cannot be postponed',
+          });
+        }
+        const isPostpone =
+          movedSchedule &&
+          isPostponeReason &&
+          (workout.plan.status === 'ACTIVE' || workout.plan.status === 'PAUSED');
+
+        if (isPostpone) {
+          clonedWorkoutId = await this.applyPostponeCopy({
+            tx,
+            userId,
+            planId,
+            source: workout,
+            dto: effectiveDto,
+            definition,
+            meta,
+          });
+          await this.markExternalMappings(tx, [workoutId], 'LOCAL_DELETED');
+        } else {
+          const sessionIndex = movedSchedule
+            ? await this.nextSessionIndexOnDay(
+                tx,
+                planId,
+                nextDayOffset,
+                effectiveDto.sessionIndex,
+              )
+            : (effectiveDto.sessionIndex ??
+              (workout.sessionIndex > 0 ? workout.sessionIndex : 1));
+          const data = this.buildWorkoutWriteData(
+            {
+              ...effectiveDto,
+              id: workoutId,
+              sessionIndex,
+            },
+            definition,
+            workout.plan.startDate ?? null,
+          ) as Record<string, unknown>;
+
+          await this.workouts.update(
+            {
+              where: { id: workoutId },
+              data: {
+                ...data,
+                revision: { increment: 1 },
+              },
+            },
+            tx,
+          );
+          await this.replaceWorkoutDefinition(
+            tx,
+            workoutId,
+            definition,
+            definition.kind === 'STRENGTH'
+              ? undefined
+              : workout.plannedSessionRpe,
+          );
+          await this.markExternalMappings(tx, [workoutId], 'LOCAL_CHANGED');
+
+          if (
+            workout.plan.status === 'ACTIVE' ||
+            workout.plan.status === 'PAUSED'
+          ) {
+            await this.refreshChangedWorkoutEstimates(planId, [workoutId], tx);
+          }
         }
       }
 

@@ -22,14 +22,13 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import {
-  createPlanTemplatePreview,
   getPlanTemplate,
-  instantiatePlanTemplate,
   listPlanTemplates,
   type PlanTemplateCard,
   type PlanTemplateDetail,
   type RunPlanTemplateGoal,
 } from "@/api/plan-templates";
+import { executeIdempotentTemplateImport } from "@/lib/plan-write-attempt";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -282,19 +281,26 @@ export function PlanTemplateLibraryDialog({
     mutationFn: async () => {
       if (!selectedSlug || !template) throw new Error("No template selected");
       const sortedDays = [...selectedDays].sort((a, b) => a - b);
-      const preview = await createPlanTemplatePreview(selectedSlug, {
-        startDate,
-        preferredWeekdays: sortedDays,
-        locale,
-        variantId,
-        longRunWeekday: Math.max(...sortedDays),
-      });
-      if (!preview?.previewToken) {
-        throw new Error(
-          zh ? "无法生成模板预览，请稍后重试" : "Failed to preview template",
-        );
+      try {
+        return await executeIdempotentTemplateImport({
+          slug: selectedSlug,
+          startDate,
+          preferredWeekdays: sortedDays,
+          locale,
+          variantId,
+          longRunWeekday: Math.max(...sortedDays),
+        });
+      } catch (err) {
+        if (
+          err instanceof Error &&
+          err.message === "PLAN_TEMPLATE_PREVIEW_UNAVAILABLE"
+        ) {
+          throw new Error(
+            zh ? "无法生成模板预览，请稍后重试" : "Failed to preview template",
+          );
+        }
+        throw err;
       }
-      return instantiatePlanTemplate(selectedSlug, preview.previewToken);
     },
     onSuccess: async () => {
       await Promise.all([
@@ -604,6 +610,7 @@ export function PlanTemplateLibraryDialog({
                     <input
                       id="template-start-date"
                       type="date"
+                      min={dayjs().format("YYYY-MM-DD")}
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
                       className="h-9 w-full rounded-control bg-card px-3 text-body tabular-nums text-foreground transition-[background-color,box-shadow] duration-150 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -815,6 +822,13 @@ export function PlanTemplateLibraryDialog({
                                 week.weekIndex,
                                 wo.slotIndex,
                                 selectedDays,
+                                {
+                                  scheduleVersion: template.scheduleVersion,
+                                  longRunWeekday:
+                                    selectedDays.length > 0
+                                      ? Math.max(...selectedDays)
+                                      : null,
+                                },
                               );
                               const dateChip = formatProjectedShortDate(
                                 projectedDate,

@@ -14,6 +14,7 @@ import {
   Loading03Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { toast } from "sonner";
 import { Link, useRouter } from "@/i18n/navigation";
 import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import {
@@ -61,9 +62,23 @@ export default function VdotPlanImportPage() {
     setConfirming(true);
     setImportError("");
     try {
-      const plan = await importVdotPlanDraft(params.token);
-      if (!plan) throw new Error("empty_plan");
-      router.replace(buildCalendarDateHref(plan.startDate));
+      const result = await importVdotPlanDraft(params.token);
+      if (!result?.plan) throw new Error("empty_plan");
+      const addedCount =
+        typeof result.addedCount === "number"
+          ? result.addedCount
+          : (preview?.summary.workoutCount ?? 0);
+      const overlapCount = result.overlappedDates?.length ?? 0;
+      if (overlapCount > 0) {
+        toast.success(copy.importedOverlapToast(addedCount, overlapCount));
+      } else if (addedCount > 0) {
+        toast.success(copy.importedToast(addedCount));
+      }
+      const targetDate =
+        result.firstWorkoutDate ??
+        preview?.summary.startDate ??
+        result.plan.startDate;
+      router.replace(buildCalendarDateHref(targetDate));
     } catch {
       setImportError(copy.importError);
       setConfirming(false);
@@ -142,7 +157,7 @@ export default function VdotPlanImportPage() {
             <p className="mt-2 text-body text-muted-foreground">{summary.goal}</p>
           </div>
           <span className="rounded-badge bg-success-soft px-3 py-1 text-caption font-semibold text-success">
-            GENERATED · DRAFT
+            {copy.badge}
           </span>
         </div>
         <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">

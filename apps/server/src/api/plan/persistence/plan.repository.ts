@@ -4,21 +4,29 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { planDb, type PlanDb } from './plan-db';
 
-// A single anchor for calendar edits and imported workouts, independent of the DB session zone.
+// A single anchor for calendar edits and imported workouts, anchored to the athlete's local date when known.
 export async function insertPrimaryPlanIfAbsent(
   tx: PlanDb,
   userId: string,
   now: Date,
+  options?: {
+    startDateYmd?: string | null;
+    activationTimezone?: string | null;
+  },
 ) {
   const id = `plan_${randomUUID().replace(/-/g, '')}`;
+  const anchorYmd = options?.startDateYmd ?? null;
+  const activationTimezone = options?.activationTimezone ?? null;
   await tx.$executeRaw`
     INSERT INTO "t_plan" (
       "id", "created_at", "updated_at", "user_id", "title",
       "source_type", "status", "planning_mode", "period_weeks",
-      "start_date", "end_date", "activated_at"
+      "start_date", "end_date", "activated_at", "activation_timezone"
     )
     SELECT ${id}, instant, instant, ${userId}, 'Training Plan',
-           'AI', 'ACTIVE', 'ROLLING', NULL, instant::date, NULL, instant
+           'AI', 'ACTIVE', 'ROLLING', NULL,
+           COALESCE(${anchorYmd}::date, instant::date), NULL, instant,
+           ${activationTimezone}
     FROM (SELECT ${now}::timestamptz AT TIME ZONE 'UTC' AS instant) AS anchor
     ON CONFLICT ("user_id") DO NOTHING
   `;

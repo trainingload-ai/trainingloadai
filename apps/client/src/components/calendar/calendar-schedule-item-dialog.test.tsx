@@ -23,11 +23,16 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   marker: vi.fn(),
+  replaceRange: vi.fn(),
 }));
 vi.mock("@/api/calendar-markers", () => ({
   useBatchUpsertCalendarDayMarkers: () => ({
     isPending: false,
     mutateAsync: mocks.marker,
+  }),
+  useReplaceCalendarDayMarkersRange: () => ({
+    isPending: false,
+    mutateAsync: mocks.replaceRange,
   }),
 }));
 vi.mock("@/api/competition-events", async (importOriginal) => ({
@@ -56,6 +61,7 @@ beforeEach(() => {
   mocks.create.mockResolvedValue({});
   mocks.update.mockResolvedValue({});
   mocks.marker.mockResolvedValue({});
+  mocks.replaceRange.mockResolvedValue({});
 });
 afterEach(() => {
   cleanup();
