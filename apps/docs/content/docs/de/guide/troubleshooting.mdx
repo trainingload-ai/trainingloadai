@@ -56,7 +56,7 @@ Das Ändern eines Schwellenwerts beeinflusst die Einordnung nachfolgender Berech
 
 ## Eine Einheit lässt sich nicht speichern
 
-Prüfe bei Ausdauereinheiten, ob jeder strukturierte Abschnitt eine gültige Dauer oder Distanz und ein unterstütztes Ziel hat. Prüfe bei Krafteinheiten, dass:
+Prüfe bei Ausdauereinheiten, ob jeder strukturierte Abschnitt eine gültige Dauer oder Distanz sowie ein unterstütztes Ziel hat (Radfahren unterstützt primär `power` + sekundär `cadence`), ob das Schrittlimit eingehalten wird (expandierte Schritte ≤ 60 empfohlen, hartes Limit 100, keine verschachtelten Wiederholungen) und ob beim Schwimmen alle Nicht-Pausen-Distanzen exakte ganzzahlige Vielfache der gewählten Beckenlänge sind. Prüfe bei Krafteinheiten, dass:
 
 - Mindestens eine Übung vorhanden ist.
 - Jede Übung einen Namen hat.
@@ -65,21 +65,40 @@ Prüfe bei Ausdauereinheiten, ob jeder strukturierte Abschnitt eine gültige Dau
 
 Der Editor zeigt eine lokalisierte Validierungsmeldung an und hält den ungültigen Entwurf zur Korrektur geöffnet.
 
-## Der Plan wurde anderswo geändert
+## 409-Entwurfskonflikt oder Plan anderswo geändert
 
-Meldet die App einen Versions- oder Statuskonflikt, hat eine andere Anfrage den Plan verändert, nachdem deine Ansicht geladen wurde. Lade den Plan neu, prüfe den aktuellsten Stand und wende deine Änderung erneut an. Wiederhole eine veraltete löschende oder überschreibende Aktion niemals blind.
+Da Trainingload.ai einen einzelnen fortlaufenden Hauptplan im **Kalender** nutzt, kann das Bearbeiten in einem anderen Browser-Tab, in der mobilen App oder in einer weiteren KI-Coach-Sitzung die Plan- oder Entwurfsrevision erhöhen. Meldet die App einen `409`-Versions- oder Entwurfskonflikt:
+
+1. Lade den **Kalender** neu (oder aktualisiere die offene Bestätigungsleiste im KI-Coach), um den aktuellen Stand abzurufen.
+2. Prüfe, welche Einheiten sich bereits geändert haben.
+3. Wende nur noch die verbleibenden Änderungen an – wiederhole veraltete Lösch- oder Überschreibaktionen niemals blind.
+
+## Konflikte mit Tagesmarkierungen oder Wettkämpfen
+
+Fällt eine vorgeschlagene Einheit auf ein Datum mit **Tagesmarkierung** (`REST`, `SICK`, `INJURED` oder `VACATION`) oder **Wettkampf**:
+
+- Die einheitliche Bestätigungsleiste markiert die betroffene Zeile mit einer gelben Konfliktwarnung.
+- Ein Klick auf **Änderungen bestätigen** öffnet einen zweiten Bestätigungsdialog mit allen Konflikttagen und Gründen.
+- Verschiebe bzw. entferne die kollidierende Einheit zuerst (oder verwerfe die Zeile per `×`), oder bestätige bewusst **Trotzdem anwenden**, wenn die Überschneidung beabsichtigt ist.
+
+## Workout-Synchronisierung zeigt `DEGRADED` oder `UNSUPPORTED`
+
+Der automatische Workout-Push unterstützt kompatible Plattformen (Garmin, Intervals.icu, Wahoo, COROS, Suunto und Apple Watch WorkoutKit) über ein rollierendes 7-Tage-Fenster, sobald der Schalter `exportPlannedWorkouts` aktiviert ist.
+
+- **`DEGRADED`**: Die Einheit wurde mit plattformkompatiblem Fallback exportiert (z. B. vereinfachtes Ziel, RPE-Hinweise in den Schrittnotizen oder generischer Fallback bei einer nicht gemappten Kraftübung). Passe Schritte nur an, wenn du strikte native Zieltreue brauchst.
+- **`UNSUPPORTED`**: Die Zielplattform hat die Struktur abgelehnt oder kann sie nicht darstellen – häufige Ursachen sind eine Schwimmdistanz, die kein ganzzahliges Vielfaches der Beckenlänge ist (Garmin), eine nicht unterstützte Sportart-/Zielkombination oder überschrittene Schrittlimits. Korrigiere die Einheit im **Kalender** und speichere sie, um einen nahezu sofortigen Re-Sync auszulösen.
+- **Gar keine Einheiten übertragen**: Prüfe, ob die Plattform verbunden ist, `exportPlannedWorkouts` unter **Konto → Drittanbieter-Verbindungen** aktiviert ist und die Einheit in den nächsten 7 Tagen liegt.
 
 ## Mobile Aufzeichnung wurde nicht fertig synchronisiert
 
 Lass die App installiert und lösche den lokalen Speicher nicht, solange eine Wiederherstellung möglich ist. Öffne den Aufzeichnungsbildschirm erneut, lass die App die Sitzung wiederherstellen und verbinde dich wieder mit dem Netzwerk. Siehe [Mobile Aufzeichnung](/de/docs/guide/mobile-recording).
 
-## Der KI-Coach kann eine Anfrage nicht abschließen
+## KI-Coach oder Aktivitäts-KI-Auswertung nicht verfügbar
 
-- Kürze sehr umfangreiche Anfragen oder teile sie in Einzelschritte auf.
-- Prüfe, ob Plan oder Aktivität noch existieren und zugänglich sind.
-- Kontrolliere deine Nutzungslimits.
-- Schlägt die Validierung einer strukturierten Aktion fehl, beschreibe die gewünschte Änderung in klaren Worten und versuche es erneut.
-- Übernimm niemals eine Anpassung, die du nicht in der Vorher-Nachher-Vorschau prüfen kannst.
+- **KI-Dateneinwilligung deaktiviert**: Sowohl der KI-Coach als auch On-Demand-Aktivitätsauswertungen setzen deine ausdrückliche KI-Datenfreigabe voraus. Öffne **Konto → Datenschutz & KI** (`/account/privacy-ai`), aktiviere die Einwilligung und versuche es erneut. (Aktivitätsauswertungen erfolgen auf Abruf; geplante automatische Hintergrund-Reviews wurden abgeschafft.)
+- **Anfrage zu groß oder Validierung fehlgeschlagen**: Teile sehr große Anfragen in kleinere Zeitfenster (der KI-Coach plant standardmäßig in 8–14-Tage-Fenstern). Zeigt ein Vorschlag **Achtung erforderlich** (`NEEDS_ATTENTION`), lies den Grund oben in der Bestätigungsleiste und bitte den KI-Coach um Korrektur.
+- **Fehlender Kontext oder Kontingent**: Prüfe, ob Aktivität bzw. Kalendereinheit noch existieren, und sieh dir dein KI-Kontingent unter `/usage` an.
+- **Bestätigung erforderlich**: Der KI-Coach übernimmt niemals Plan-, Tagesmarkierungs-, Metrik-, Wettkampf-, Gedächtnis- oder Aktivitätsänderungen allein über Text – prüfe die gruppierte Bestätigungsleiste und klicke auf **Änderungen bestätigen**.
 
 ## Nützliche Hinweise für den Support sammeln
 

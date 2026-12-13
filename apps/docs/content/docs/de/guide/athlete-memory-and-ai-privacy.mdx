@@ -1,0 +1,103 @@
+---
+title: Athleten-Gedächtnis und KI-Datenschutz
+description: Verwalte dein Ein-Dokument-Gedächtnis athlete.md, prüfe explizite KI-Gedächtnisvorschläge in der Bestätigungsleiste und steuere deine KI-Dateneinwilligung in Trainingload.ai.
+seoTitle: "Athleten-Gedächtnis (athlete.md) & KI-Datenschutz | Trainingload.ai"
+seoDescription: "Erfahre, wie athlete.md lange Fragebögen ersetzt, wie du KI-Gedächtnisvorschläge bestätigst, dein Gedächtnis bearbeitest oder löschst und die KI-Dateneinwilligung steuerst."
+keywords:
+  [
+    "Athleten-Gedächtnis",
+    "athlete.md",
+    "KI-Datenschutz",
+    "KI-Dateneinwilligung",
+    "Trainingload.ai KI-Coach Datenschutz",
+  ]
+---
+
+# Athleten-Gedächtnis und KI-Datenschutz
+
+Trainingload.ai trennt klar zwischen **dem, was sich der KI-Coach über deine Trainingspräferenzen merkt** (`athlete.md`) und **ob du das Senden von Trainingsdaten an KI-Dienste erlaubst** (`KI-Dateneinwilligung`). Beide Einstellungen sind transparent, bearbeitbar und über deine Kontoeinstellungen im Web und mobil steuerbar.
+
+## Bevor du beginnst
+
+- Melde dich im Web und mobil mit demselben Trainingload.ai-Konto an.
+- Überlege dir, welche stabilen Rahmenbedingungen sich der KI-Coach gesprächsübergreifend merken soll (z. B. verfügbare Trainingstage, typische Einheitsdauer, Verletzungshistorie oder vorhandenes Equipment).
+- Speichere niemals Passwörter, API-Schlüssel, medizinische Aktennummern oder private Kontaktdaten in deinem Athleten-Gedächtnis.
+
+## 1. Wie `athlete.md` starre Vorab-Fragebögen ersetzt
+
+Statt dich vor jeder Trainingsplanung durch ein langes Formular zu zwingen, speichert Trainingload.ai deinen dauerhaften Coaching-Kontext in einem lesbaren Markdown-Dokument: **`athlete.md`**.
+
+- In jedem KI-Coach-Durchlauf wird ein einzelner Snapshot von `athlete.md` zusammen mit deinem aktuellen Kalender, Tagesmarkierungen, Wettkämpfen und Profil-Schwellenwerten bereitgestellt.
+- Wenn du den KI-Coach bittest, kommende Wochen zu planen, liest er zuerst `athlete.md` und stellt nur dann 1–2 knappe Rückfragen, wenn eine entscheidende Rahmenbedingung wirklich fehlt.
+- **Fakten-Priorität**: Was du im laufenden Gespräch ausdrücklich sagst, hat höchste Priorität, gefolgt von strukturierten Produktdaten (Hauptplan, Aktivitäten, Tagesmarkierungen, Profil) und erst danach langfristigen Notizen in `athlete.md`.
+
+Öffne **Konto → Athleten-Gedächtnis** (`/account/athlete-memory`) im Web oder **Profil → Menü → Konto → Athleten-Gedächtnis** (`account/athlete-memory`) mobil, um das vollständige Dokument direkt zu lesen oder zu bearbeiten.
+
+<DocsScreenshot
+  id="athlete-memory-doc"
+  title="Athleten-Gedächtnis (athlete.md)"
+  description="Prüfe, bearbeite, pausiere, lade herunter oder leere dein Ein-Dokument-Athleten-Gedächtnis für alle KI-Coach-Gespräche."
+  route="Konto → Athleten-Gedächtnis"
+/>
+
+## 2. Zwei Wege, wie das Athleten-Gedächtnis aktualisiert wird
+
+Trainingload.ai unterscheidet ausdrückliche Gedächtnisanweisungen von Hintergrundbeobachtungen, damit du jederzeit die Kontrolle behältst:
+
+1. **Explizite Updates (UI-Bestätigung erforderlich)**: Wenn du dem KI-Coach sagst, dass er sich eine Regel merken oder sie vergessen soll (z. B. *„Merk dir, dass ich nur Dienstag, Donnerstag und Samstag je 50 Minuten trainieren kann“*), stellt er einen Diff-Vorschlag unter der Gruppe **Gedächtnis** in der einheitlichen Bestätigungsleiste direkt über dem Eingabefeld bereit. Erst nach einem Klick auf **Änderungen bestätigen** wird in `athlete.md` geschrieben (oder du verwirfst diese Zeile einzeln).
+2. **Asynchrone Hintergrund-Destillation (leichter Hinweis + jederzeit editierbar)**: Nach einem regulären Coaching-Gespräch kann ein asynchroner Hintergrundprozess dauerhaften Trainingskontext in `athlete.md` festhalten, sofern das Gedächtnis aktiviert ist. Strukturierte Geschäftsdaten (Pläne, Aktivitäten oder Schwellenwerte) werden dabei niemals überschrieben, und du kannst jede Änderung unter **Athleten-Gedächtnis** prüfen, bearbeiten oder zurücksetzen.
+
+## 3. `athlete.md` bearbeiten, pausieren oder leeren
+
+Unter **Konto → Athleten-Gedächtnis** kannst du:
+
+- **Athleten-Gedächtnis ein- oder ausschalten**: Das Pausieren stoppt automatische Gedächtnis-Updates und blendet `athlete.md` in neuen KI-Coach-Gesprächen aus, ohne andere Trainingsdaten zu löschen.
+- **Markdown direkt bearbeiten**: Passe Ziele, wöchentliche Verfügbarkeit, Equipment oder Verletzungshinweise direkt an und speichere. Optimistische Versionsprüfungen (`409`-Konfliktschutz) verhindern das Überschreiben gleichzeitiger Änderungen von einem anderen Gerät oder Coach-Durchlauf.
+- **Herunterladen oder leeren**: Exportiere dein aktuelles `athlete.md` oder leere das gesamte Dokument. Das Leeren invalidiert sofort zwischengespeicherte Heute-Vorschläge und Startseiten-Zusammenfassungen, damit keine veralteten Vorgaben nachwirken.
+
+## 4. KI-Datenschutz und Einwilligung verwalten
+
+Öffne **Konto → Datenschutz & KI** (`/account/privacy-ai`) im Web oder **Profil → Menü → Konto → Datenschutz & KI** (`account/privacy-ai`) mobil.
+
+<DocsScreenshot
+  id="privacy-ai-consent"
+  title="KI-Datenschutz- und Einwilligungseinstellungen"
+  description="Steuere, ob Trainingload.ai Trainingskontext an den konfigurierten KI-Anbieter senden darf, prüfe Empfänger und Zeitstempel oder springe zum Athleten-Gedächtnis."
+  route="Konto → Datenschutz & KI"
+/>
+
+Bei Cloud-Konten zeigt **Datenschutz & KI**:
+
+- **Schalter für KI-Datenfreigabe**: Erteilt oder widerruft deine Einwilligung, Trainingskontext an den konfigurierten KI-Modellanbieter zu senden.
+- **KI-Empfänger & Einwilligungsprotokoll**: Zeigt den aktuellen Modellanbieter/Empfänger sowie den Zeitstempel deiner letzten Entscheidung.
+- **Hinweise erneut lesen**: Öffne den Einwilligungsdialog jederzeit erneut, um zu prüfen, welche Datenkategorien bei Nutzung von KI-Funktionen übermittelt werden.
+
+### Was passiert, wenn du die KI-Dateneinwilligung widerrufst
+
+Das Ausschalten der KI-Dateneinwilligung wirkt sofort:
+
+- Interaktive KI-Coach-Chats, On-Demand-KI-Erklärungen auf Aktivitätsseiten und KI-generierte Heute-Vorschläge senden keine Anfragen mehr an KI-Anbieter.
+- Dein kompletter Nicht-KI-Workflow läuft normal weiter: Kalender, einzelner Hauptplan, Import offizieller Vorlagen, manuelle Ausdauer- und Krafteditoren, Aktivitätssynchronisierung, 24/7-Gesundheitsdaten, PMC-Diagramme und Workout-Push auf Uhren bleiben vollständig verfügbar.
+- Du kannst die KI-Einwilligung jederzeit wieder einschalten und im Dialog bestätigen.
+
+Für Self-Host-Betreiber zeigt `/account/privacy-ai` statt des Cloud-Schalters die **Self-Host-KI-Einstellungen** der Instanz (BYOK-Modell-Endpunkt und Schlüsselkonfiguration). Siehe [Self-Host-Konfiguration](/de/docs/self-host/configuration).
+
+## Einrichtung prüfen
+
+- Beim Öffnen von **Konto → Athleten-Gedächtnis** werden gespeicherter `athlete.md`-Text und Schalterzustand im Web und mobil identisch angezeigt.
+- Wenn du den KI-Coach bittest, eine Zeitvorgabe zu merken, erscheint ein **Gedächtnis**-Eintrag in der Bestätigungsleiste über dem Eingabefeld statt stiller Änderung.
+- **Konto → Datenschutz & KI** zeigt deinen aktuellen Einwilligungsstatus, Empfänger und letzten Entscheidungszeitstempel.
+- Nach dem Ausschalten der KI-Einwilligung stoppen neue KI-Anfragen, während Kalender, Aktivitäten und Gesundheitsdaten zugänglich bleiben.
+
+## Fehlerbehebung
+
+- **Beim Speichern von `athlete.md` tritt ein Versionskonflikt (`409`) auf:** Ein anderer Tab, ein Mobilgerät oder eine Coach-Bestätigung hat das Dokument zuerst aktualisiert. Lade die Seite neu, übernimm deine Änderungen in den aktuellen Text und speichere erneut.
+- **Der KI-Coach fragt vor einer Antwort nach deiner Einwilligung:** Die KI-Dateneinwilligung ist derzeit aus oder noch nicht erfasst. Öffne **Konto → Datenschutz & KI** (oder nutze den Hinweis im Coach), um sie zu prüfen und zu aktivieren.
+- **Der KI-Coach erwähnt noch eine alte Verletzung oder überholte Trainingszeiten:** Öffne **Konto → Athleten-Gedächtnis**, entferne oder aktualisiere die veraltete Zeile in `athlete.md` und speichere; Heute-Vorschläge aktualisieren sich automatisch.
+- **Beim Self-Hosting erscheinen Modelleinstellungen statt eines Cloud-Schalters:** Self-Host-Betreiber konfigurieren hier ihre eigenen KI-Anbieterdaten; siehe [Self-Host-Konfiguration](/de/docs/self-host/configuration).
+
+## Nächste Schritte
+
+- Erfahre im [KI-Coach](/de/docs/guide/ai-coach), wie `athlete.md` und die gruppierte Bestätigungsleiste zusammenarbeiten.
+- Prüfe Kontosicherheit, Exporte und KI-Verbrauch unter [Konto, Berechtigungen, Exporte und KI-Nutzung](/de/docs/guide/account-permissions-and-usage).
+- Halte Schwellenwerte und Basiswerte aktuell unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones).

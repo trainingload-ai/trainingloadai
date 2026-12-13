@@ -1,0 +1,105 @@
+---
+title: Gesundheitsdaten und 24/7-Erholungsmetriken
+description: Verfolge 24/7-Schlafphasen, HRV, Ruhepuls, Stress, Body Battery, SpO2, Schritte und Gesundheitsbeobachtungen in Trainingload.ai mit Quellenpriorität und monatlicher Basiswert-Kalibrierung.
+seoTitle: "24/7 Gesundheitsdaten, Schlaf, HRV & Basiswerte | Trainingload.ai"
+seoDescription: "Prüfe 24/7-Schlafphasen, HRV, Ruhepuls, Stress, Body Battery, SpO2, Schritte und Gesundheitsbeobachtungen in Trainingload.ai mit monatlicher Basiswert-Kalibrierung."
+keywords:
+  [
+    "24/7 Gesundheitsdaten",
+    "Schlafphasen und HRV",
+    "Ruhepuls Basiswert",
+    "Trainingload.ai Gesundheitsmetriken",
+    "Erholungsmetriken verfolgen",
+  ]
+---
+
+# Gesundheitsdaten und 24/7-Erholungsmetriken
+
+Trainingload.ai führt tägliche Erholungs- und Wellnessdaten direkt neben deiner Trainingsbelastung zusammen, sodass du Schlaf, Herzfrequenzvariabilität (HRV) und Ruhepulstrends am selben Kalendertag wie deine Einheiten beurteilen kannst. Gesundheitsdaten in Trainingload.ai dienen dem Trainingskontext und dem Self-Tracking, nicht der medizinischen Diagnose.
+
+## Bevor du beginnst
+
+- Prüfe deine Konto-Zeitzone unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones), da tägliche Gesundheitsgrenzen deinem lokalen Kalendertag folgen.
+- Verbinde mindestens eine Gesundheitsdatenquelle wie Apple Health (über die Mobile-App), Garmin, COROS, Polar, Suunto oder Intervals.icu.
+- Erlaube Gesundheitsberechtigungen mobil unter **Profil → Menü → Datenfreigabe** oder aktiviere die Wellness-/Gesundheitssynchronisierung im Anbieterdialog im Web.
+
+## 1. Gesundheitsdaten im Web und mobil öffnen
+
+- **Web**: Öffne **Startseite** und folge der Breadcrumb-Navigation **Startseite → Gesundheit** (`/health`), oder klicke auf eine Gesundheitskarte auf der Startseite bzw. im KI-Coach, um direkt zum passenden Datum und zur Metrik zu springen.
+- **Mobil**: Öffne **Profil → Gesundheitsdaten**, um tägliche Einträge, Beobachtungen und Quellenangaben im selben Konto zu prüfen.
+
+Die 24/7-Übersicht auf der **Startseite** hebt Erholungstrends über 1, 3 oder 7 Tage im Vergleich zur Vorperiode hervor, während **Gesundheitsdaten** 1-, 7- und 30-Tage-Protokolle inklusive täglicher Mengen, Blutdruckwerte, Atemvariationen und Quellenberichten anzeigt, sofern deine verbundenen Plattformen diese liefern.
+
+<DocsScreenshot
+  id="health-records-overview"
+  title="24/7-Gesundheitsdaten im Überblick"
+  description="Prüfe tägliche Erholungstrends, Schlafphasen und quellenbezogene Gesundheitsbeobachtungen über 1-, 7- und 30-Tage-Fenster."
+  route="Startseite → Gesundheit"
+/>
+
+## 2. Die 7+1 24/7-Gesundheitsmetriken und Beobachtungen verstehen
+
+Trainingload.ai normalisiert anbieterneutrale Tagesmetriken in einer einheitlichen Gesundheitsschicht:
+
+| Metrik | Angezeigte Inhalte | Typische Quellen |
+| --- | --- | --- |
+| **Schlaf (4 Phasen)** | Gesamtschlaf plus Wach-, REM-, Leicht- und Tiefschlaf-Zusammensetzung (Fallback auf Gesamtschlaf, wenn keine Phasen geliefert werden) | Garmin, COROS, Polar, Suunto, Apple Health, Intervals.icu |
+| **HRV** | Nächtlicher oder täglicher HRV-Trend im Vergleich zur vorigen gleich langen Periode | Garmin, COROS, Apple Health, Intervals.icu |
+| **Ruhepuls** | Täglicher Ruhepulstrend in bpm | Garmin, COROS, Apple Health, Intervals.icu |
+| **Schlafherzfrequenz** | Nächtliche Herzfrequenz-Zusammenfassung, wenn vom Gerät gemeldet | Garmin, COROS, Polar, Suunto |
+| **Stress** | Tägliche Stress-Zusammenfassung, sofern unterstützt | Garmin (und unterstützte Anbieter-Feeds) |
+| **Body Battery** | Vom Gerät gemeldete Energiereserve | Garmin |
+| **SpO2** | Blutsauerstoffsättigung, wenn aufgezeichnet | Garmin, COROS, Apple Health |
+| **Schritte** | Tägliche Schrittzahl | Garmin, COROS, Polar, Suunto, Apple Health |
+
+Wenn verbundene Quellen zusätzliche Wellness-Beobachtungen liefern, zeigt **Gesundheitsdaten** auch tägliche Ernährungs-/Flüssigkeitsmengen, Hauttemperaturabweichungen, Blutdruckprotokolle und nächtliche Atemvariationen – jeweils mit Kennzeichnung des Herkunftsanbieters.
+
+Fehlende Tage bleiben leer statt mit künstlichen Nullwerten oder interpolierten Linien gefüllt zu werden.
+
+## 3. Quellenpriorität bei mehreren Plattformen
+
+Melden mehrere verbundene Plattformen am selben lokalen Datum dieselbe Metrik, wählt Trainingload.ai pro Metrik und Tag einen maßgeblichen Wert in der einheitlichen Gesundheitsschicht aus und behält die Quellenangabe sichtbar bei:
+
+- Direkte Wearable- oder Health-Hub-Synchronisierungen (z. B. Garmin, COROS oder Apple Health) haben Vorrang vor weitergeleiteten Zusammenfassungen.
+- Alternative Messwerte (etwa von einem zweiten Blutdruck- oder Wearable-Gerät) bleiben klar gekennzeichnet, damit du die Herkunft nachvollziehen kannst.
+- Vermeide redundante Weiterleitungsketten für dasselbe Wearable, sofern du nicht bewusst eine Fallback-Quelle möchtest.
+
+## 4. Monatliche automatische Kalibrierung von Ruhepuls und Körpergewicht
+
+Damit veraltete Profilwerte deine Herzfrequenzreserve-Zonen oder relative Leistung (`W/kg`) nicht verfälschen, kann Trainingload.ai deine Basiswerte für **Ruhepuls** und **Körpergewicht** monatlich aus geeigneten Gesundheitsdaten automatisch kalibrieren:
+
+- Die Kalibrierung wertet aktuelle gültige Tagesstichproben aus, filtert statistische Ausreißer und schließt Tage aus, die im Kalender per Tagesmarkierung als **Krank** markiert sind, damit vorübergehende Krankheit den Basiswert nicht verzerrt.
+- Ein manueller Eintrag löst eine Abklingzeit aus, sodass die automatische Kalibrierung deine manuelle Eingabe nicht sofort überschreibt.
+- Geringfügige Schwankungen innerhalb eines Totbands, zu wenige Stichproben oder physiologisch unplausible Sprünge werden automatisch übersprungen.
+- Taggleich gemessene Gesundheitswerte bleiben neben systemberechneten Monatsupdates erhalten.
+
+Deine aktuellen Profil-Basiswerte und das automatische Update-Verhalten kannst du unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones) sowie [Konto, Berechtigungen, Exporte und KI-Nutzung](/de/docs/guide/account-permissions-and-usage) prüfen.
+
+## 5. Gesundheitsdaten mit dem KI-Coach nutzen
+
+Der KI-Coach kann umfangreiche Gesundheitskarten für alle 7+1 Metriken rendern (tagesgenau bis 30 Tage mit 4-Phasen-Schlafstapelung bis 14 Tage, Wochenmittelwerte für 31 bis 90 Tage), wenn du nach Erholung, Schlafdefizit oder Einsatzbereitschaft fragst.
+
+- In der rechten KI-Coach-Seitenleiste im Web öffnet ein Klick auf eine Gesundheitskarte direkt `/health` vorgefiltert auf Zeitraum und Metrik.
+- Im Vollbild-Arbeitsbereich `/ai-coach` öffnet ein Klick auf eine Gesundheitskarte einen persistenten Snapshot-Detailtab im Vorschaubereich, ohne das Gespräch zu verlassen – inklusive Link zur vollständigen Gesundheitsseite.
+- Gesundheitsdaten fließen gemeinsam mit Trainingsbelastung und Tagesmarkierungen in heutige Empfehlungen und Planungsgespräche ein – sie ersetzen nie eine medizinische Einschätzung und ändern deinen Plan niemals ohne Bestätigung.
+
+## Einrichtung prüfen
+
+- Beim Öffnen von **Startseite → Gesundheit** (mobil: **Profil → Gesundheitsdaten**) stimmen die jüngsten Daten mit deiner lokalen Zeitzone überein.
+- Jede Metrik- und Beobachtungszeile zeigt den erwarteten Anbieternamen.
+- Schlaf zeigt gestapelte Phasen an, wenn deine Quelle Phasen liefert, und fehlende Tage zeigen Lücken statt Nullen.
+- Fragst du den KI-Coach nach aktuellem Schlaf oder HRV, zitiert er dieselben Daten und Werte wie die Gesundheitsseite.
+
+## Fehlerbehebung
+
+- **Gesundheitsdaten bleiben nach dem Verbinden leer:** Prüfe, ob der Schalter für Gesundheits-/Wellness-Synchronisierung unter **Konto → Drittanbieter-Verbindungen** (mobil: **Profil → Menü → Datenfreigabe**) aktiv ist, und starte ggf. eine manuelle Gesundheitssynchronisierung (z. B. bei COROS).
+- **Schlaf zeigt nur Gesamtdauer ohne Phasen:** Die Quellplattform stellt nur eine Tagessumme statt Phasenintervallen bereit. Prüfe in der Hersteller-App, ob deine Uhr Schlafphasen aufgezeichnet hat.
+- **Ruhepuls oder Gewicht wurden diesen Monat nicht automatisch kalibriert:** Prüfe, ob genügend gültige Tageswerte vorliegen, ob ein kürzlicher manueller Eintrag eine Abklingzeit ausgelöst hat oder ob Tage durch Krankheitsmarkierungen bzw. Ausreißerfilter ausgeschlossen wurden.
+- **Ein Messwert erscheint am falschen Tag:** Überprüfe deine Konto-Zeitzone unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones), bevor du nächtliche Schlafgrenzen vergleichst.
+- **Zwei Geräte zeigen leicht abweichende Werte:** Prüfe die Quellenangabe jeder Zeile und nutze ein primäres Wearable für 24/7-Gesundheitsmetriken.
+
+## Nächste Schritte
+
+- Schwellenwerte und Basiswerte unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones) prüfen.
+- Gesundheitsanbieter unter [Strava, Garmin und COROS verbinden](/de/docs/guide/connect-third-party-platforms) verbinden oder verifizieren.
+- Erholungskontext in [Heute und aktueller Zustand](/de/docs/guide/today-and-current-state) und im [KI-Coach](/de/docs/guide/ai-coach) mit deinem Trainingsplan kombinieren.

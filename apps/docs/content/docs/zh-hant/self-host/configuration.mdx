@@ -86,7 +86,7 @@ SELF_HOST_HTTP_PORT=43210
 
 1. 開啟 [Intervals.icu Settings](https://intervals.icu/settings)，在頁面下方複製個人 API 金鑰。客戶端連接對話框中的**取得 API 金鑰**按鈕可直接開啟此頁面。
 2. 在新手引導的「匯入活動」步驟中選擇 **Intervals.icu**，或稍後開啟**帳號 → 第三方連接 → Intervals.icu**。
-3. 輸入 API 金鑰，依需求選擇活動、計畫課表、健康資料與運動設定的同步方向，然後儲存。
+3. 輸入 API 金鑰，依需求選擇活動、計畫課表（`exportPlannedWorkouts`，涵蓋滾動 7 天視窗）、健康資料與運動設定的同步方向，然後儲存。
 4. 執行一次手動同步，並確認最新同步時間與匯入結果。
 
 依據 [Intervals.icu Open API 文件](https://www.intervals.icu/features/open-api/)，每位使用者皆可使用個人 API 金鑰呼叫 REST API，涵蓋活動上傳／下載、健康資料與計畫課表。金鑰只會傳送到你的本機伺服器；伺服器會以安裝期間產生的專用整合機密透過 AES-256-GCM 加密，將密文存入 PostgreSQL，且絕不會在後續 API 回應中回傳明文。
@@ -103,7 +103,7 @@ AI 功能預設為停用。新手引導最後一步會直接提供 BYOK AI 設�
 2. 於新手引導期間開啟**設定你的 AI 服務**，或稍後開啟**設定 → 自行託管 AI**。
 3. 選擇 OpenAI、DeepSeek、OpenRouter、DashScope 或**自訂 OpenAI 相容服務**。
 4. 初次設定或切換服務商時輸入服務商 API 金鑰，並填入標準模型與推理模型名稱。內建服務商的 Base URL 可留空以採用預設端點，自訂 OpenAI 相容服務商則必須填寫。
-5. 儲存後開啟任一 AI 功能並驗證一次請求。
+5. 儲存後開啟右側伴隨式智能教練側欄、`/ai-coach` 或活動頁按需 AI 解讀並驗證一次請求。（完成 BYOK AI 設定後，雙容器智能教練、`athlete.md` 記憶與按需活動 AI 解讀都會使用你指定的服務商；系統不再使用排程背景自動復盤。）
 
 請使用服務商支援的模型識別碼。遠端 Base URL 應使用 HTTPS；只有在你完全了解並掌控該區網網路路徑的情況下，自訂區網模型端點才可使用 HTTP。
 

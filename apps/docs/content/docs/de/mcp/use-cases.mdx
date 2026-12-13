@@ -43,7 +43,7 @@ Erwarteter Ablauf: `get_plan_adherence` + `list_planned_workouts`.
 
 `get_plan_adherence` wertet den Status der Einheiten aus, anstatt zu raten, ob eine Aktivität zu einem Trainingsplan passt. Nur `DONE` zählt als absolviert; künftige `PLANNED`-Einheiten bleiben im Nenner des gewählten Zeitraums.
 
-Für einen vollständigen Trainingsplan nutze zuerst `list_training_plans`, um dessen opake ID zu ermitteln, und danach `get_plan_summary` für Erfüllung, tatsächliche vs. geschätzte Trainingsbelastung, Wochenfortschritt und Sportartenmix.
+Für den fortlaufenden Hauptplan des Athleten nutze zuerst `list_training_plans`, um dessen opake ID zu ermitteln (fortlaufende Pläne liefern `null` für `periodWeeks` und `endDate` und weisen mit `generatedThrough` das zuletzt veröffentlichte Datum statt eines festen Planendes aus), und rufe danach `get_plan_summary` für fensterbezogene Erfüllung, tatsächliche vs. geschätzte Belastung, Wochenfortschritt und Sportartenmix ab (`workoutWindow`-Summen statt Gesamtsummen über die gesamte Historie). Beachte, dass interaktive ChatGPT-/MCP-Planvorschau-Entwürfe bis zur ausdrücklichen Speicherung im Managed-MCP-Vorschau-DTO isoliert bleiben.
 
 ## Wettkampfvorbereitung
 

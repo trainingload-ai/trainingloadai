@@ -1,55 +1,93 @@
 ---
 title: Produktbegriffe und Status
-description: Verstehe die zentralen Objekte und Status in Trainingload.ai für Trainingspläne, geplante Einheiten, absolvierte Aktivitäten, Verarbeitung, Auswertungen und KI-Nutzung.
-seoTitle: "Trainingload.ai Glossar: Pläne, Aktivitäten, Belastung & KI"
-seoDescription: "Verstehe die Begriffe in Trainingload.ai für Trainingspläne, Einheiten, Aktivitäten, Verarbeitungsstatus, Trainingsbelastung, Coach-Auswertungen, KI-Credits und Demo-Konten."
-keywords: ["Trainingload.ai Glossar", "Trainingsplan-Status", "Aktivitäts-Verarbeitungsstatus", "KI-Credits"]
+description: Nachschlagewerk für zentrale Objekte und Status in Trainingload.ai – einschließlich einzelnem Hauptplan, PlanCalendarDraft-Status, Tagesmarkierungen, athlete.md-Gedächtnis, Aktivitätsverarbeitung und Workout-Sync.
+seoTitle: "Trainingload.ai Glossar: Hauptplan, Entwürfe & Status"
+seoDescription: "Definitionen für den einzelnen Hauptplan, PlanCalendarDraft-Status, Tagesmarkierungen, athlete.md-Gedächtnis, Aktivitätsstatus und Drittanbieter-Sync in Trainingload.ai."
+keywords:
+  [
+    "Trainingload.ai Glossar",
+    "einzelner Hauptplan",
+    "PlanCalendarDraft Status",
+    "Kalender Tagesmarkierungen",
+    "athlete.md Gedächtnis",
+    "Drittanbieter Sync Status",
+  ]
 ---
 
 # Produktbegriffe und Status
 
-Schlage hier unbekannte Begriffe oder Statusmeldungen nach, um sofort zu verstehen, was sie bedeuten und was dein nächster Schritt ist.
+Nutze dieses Nachschlagewerk immer dann, wenn dir ein Objektname, ein Badge oder ein Status in Trainingload.ai unbekannt vorkommt und du wissen willst, was er bedeutet und was als Nächstes zu tun ist.
 
-## Häufige Begriffe
+## Zentrale Produktobjekte
 
 | Begriff | Bedeutung |
 | --- | --- |
-| Athletenprofil | Zeitzone, Einheiten, Schwellenwerte, Zonen, Voreinstellungen und Sportartenkontext zur Einordnung deines Trainings |
-| Trainingsplan | Ein strukturierter Zeitplan aus einzelnen Einheiten, den du als Entwurf speichern, aktivieren oder abschließen kannst |
-| Geplante Einheit | Was für ein bestimmtes Datum vorgesehen ist – inklusive Sportart, Struktur, Dauer, Intensität und erwarteter Trainingsbelastung (sofern verfügbar) |
-| Absolvierte Aktivität | Was tatsächlich aufgezeichnet, synchronisiert oder von einem Gerät bzw. einer Plattform hochgeladen wurde |
-| Plan-Aktivitäts-Verknüpfung | Eine eindeutige Zuordnung, die zeigt, dass eine absolvierte Aktivität einer bestimmten geplanten Einheit entspricht |
-| Aktueller Zustand | Jüngste Trainingsbelastung, Erholungsdaten, subjektives Feedback und weiterer Kontext für die heutige Trainingsentscheidung |
-| Auswertung (Review) | Eine Einordnung einer Aktivität, eines Tages, einer Woche, eines Monats oder eines Trainingsplans auf Basis der vorliegenden Daten |
-| KI-Aktion | Eine vorgeschlagene oder ausgeführte Aktion wie das Erstellen, Verschieben oder Ändern geplanter Einheiten |
+| **Einzelner Hauptplan (Single primary training plan)** | Jeder Athlet besitzt einen fortlaufenden, dauerhaft aktiven Trainingsplan direkt im Kalender. Mehrere parallele Pläne, Aktivieren, Pausieren und Umschalten wurden abgeschafft. |
+| **Geplante Einheit (Planned workout)** | Eine vorgesehene Ausdauer-, Kraft- oder Dehneinheit an einem konkreten Kalendertag mit Struktur, Intensitätszielen, Notizen und – sofern berechenbar – erwarteter Belastung. |
+| **Absolvierte Aktivität (Completed activity)** | Eine tatsächlich durchgeführte Trainingseinheit aus einer Plattform-Synchronisierung, einem FIT-/TCX-/GPX-Upload oder einer mobilen Aufzeichnung. |
+| **Plan-Aktivitäts-Verknüpfung** | Eine explizite Zuordnung, dass eine absolvierte Aktivität eine bestimmte geplante Einheit erfüllt hat – Grundlage für den Soll-Ist-Belastungsvergleich. |
+| **Tagesmarkierung (Day Marker)** | Ein datumsbezogener Statustag im Kalender (`REST`, `SICK`, `INJURED`, `VACATION` oder `NOTE`), der Heute-Empfehlungen und KI-Coach-Vorgaben steuert. |
+| **Athleten-Gedächtnis (`athlete.md`)** | Ein einzelnes bearbeitbares Markdown-Dokument für wiederkehrende Vorlieben, verfügbare Trainingstage, Equipment und Verletzungshinweise. Der KI-Coach liest es automatisch statt starrer Vorab-Fragebögen. |
+| **Arbeitsentwurf (`PlanCalendarDraft`)** | Ein gemeinsamer Zwischenspeicher für ausstehende Ergänzungen, Verschiebungen, Bearbeitungen oder Löschungen im Hauptplan bis zum Klick auf **Änderungen bestätigen**. |
+| **Einheitliche Bestätigungsleiste (Unified Pending Changes)** | Die Leiste direkt über dem Eingabefeld des KI-Coachs, die alle 6 Gruppen – Kalenderänderungen, Tagesmarkierungen, Fitnessmetriken, Wettkämpfe, Gedächtnis und Aktivitäten – zur expliziten Freigabe bündelt. |
+| **On-Demand-Auswertung** | Eine evidenzbasierte Einordnung einer Aktivität oder Trainingsphase, die du selbst in den Aktivitätsdetails oder im KI-Coach anforderst (regelmäßige automatische Hintergrund-KI-Reviews wurden abgeschafft). |
 
-## Aktivitätsstatus
+## Status von Arbeitsentwürfen (`PlanCalendarDraft`)
 
-| Status | Was er bedeutet | Was du tun solltest |
+Planänderungen des KI-Coachs oder gebündelte Kalenderänderungen bleiben bis zur Bestätigung im Arbeitsentwurf:
+
+| Status | Bedeutung | Empfohlene Aktion |
 | --- | --- | --- |
-| Wird hochgeladen / importiert | Die Datei oder die Daten des Anbieters werden noch übertragen | Kurz abwarten, bevor du es erneut versuchst |
-| Wird verarbeitet | Die Aktivität existiert bereits, abgeleitete Daten sind aber eventuell noch unvollständig | Fehlende Belastungswerte oder Diagramme noch nicht bewerten |
-| Bereit | Die Analyse der Aktivität ist abgeschlossen | Prüfe die Daten, die die Quelle tatsächlich geliefert hat |
-| Fehlgeschlagen | Import oder Verarbeitung konnten nicht abgeschlossen werden | Sichtbare Fehlermeldung lesen und in der Fehlerbehebung nachsehen |
-| Duplikat | Dieselbe Quellaktivität oder eine identische Datei existiert bereits | Bestehenden Eintrag prüfen und dieselbe Einheit nicht doppelt importieren |
+| `READY` | Alle vorgemerkten Änderungen haben die Servervalidierung bestanden und können angewendet werden | Daten und Inhalte prüfen; **Änderungen bestätigen** klicken (oder einzelne Zeilen per `×` entfernen) |
+| `READY` mit Konflikten | Änderungen sind gültig, aber mindestens ein Zieldatum kollidiert mit `REST`, `SICK`, `INJURED`, `VACATION` oder einem Wettkampf | Gelbes Konflikt-Badge prüfen; **Änderungen bestätigen** öffnet einen zweiten Konfliktdialog zur Anpassung oder bewussten Freigabe |
+| `ARRANGING` / `CHECKING` | Validierung und Belastungsprüfung laufen noch | Kurz warten, bis der Status feststeht |
+| `NEEDS_ATTENTION` | Mindestens ein Entwurf hat die Validierung nicht bestanden (z. B. ungültige Struktur oder Versionskonflikt) | Grund oben in der Leiste lesen, betroffenen Eintrag entfernen oder korrigieren und erneut prüfen |
 
-## Plan- und Einheitenstatus
+## Arten von Tagesmarkierungen
 
-| Status | Was er bedeutet |
+| Markierung | Bedeutung | Wirkung auf Startseite und KI-Coach |
+| --- | --- | --- |
+| `REST` | Geplanter Ruhe- oder Erholungstag | Der KI-Coach meidet diesen Tag standardmäßig; eine Belegung löst eine Konfliktwarnung aus |
+| `SICK` | Krankheitstag | Heute-Empfehlung unterdrückt harte Trainingshinweise und empfiehlt Ruhe/Verschiebung; Überschneidungen erzeugen eine Konfliktwarnung |
+| `INJURED` | Aktive Verletzungseinschränkung | Sichtbar im KI-Coach-Kontext und in Heute-Empfehlungen; der Coach entfernt deine Markierung nie stillschweigend |
+| `VACATION` | Reise- oder Urlaubszeitraum | Signalisiert Nichtverfügbarkeit und löst bei Überschneidung eine Konfliktprüfung aus |
+| `NOTE` | Allgemeine Tagesnotiz (Geschäftsreise, schlechter Schlaf, Alltagsstress) | Liefert nicht blockierenden Kontext im Kalender und KI-Coach |
+
+## Ausführungsstatus einzelner Einheiten
+
+| Status | Bedeutung |
 | --- | --- |
-| Entwurf | Der Trainingsplan kann noch geprüft und bearbeitet werden, bevor er aktiv wird |
-| Aktiv | Der Trainingsplan, dem du aktuell folgst – seine Einheiten erscheinen an den geplanten Tagen |
-| Abgeschlossen | Der Zeitraum des Plans ist beendet; er bleibt für Rückblicke verfügbar |
-| Geplant | Eine Einheit ist terminiert, hat aber noch kein endgültiges Ergebnis |
-| Abgeschlossene Einheit | Eine geplante Einheit ist als erledigt markiert, meist über eine verknüpfte Aktivität oder eine manuelle Abschlussmarkierung |
-| Übersprungen | Die Einheit wurde bewusst nicht absolviert |
-| Ungeplante Aktivität | Eine absolvierte Aktivität gehört zu keiner geplanten Einheit |
+| **Geplant (Planned)** | Für ein Datum eingetragen, noch ohne endgültiges Ergebnis |
+| **In Bearbeitung (In progress)** | Läuft gerade oder teilweise aufgezeichnet |
+| **Erledigt (Done)** | Abgeschlossen, in der Regel mit verknüpfter Aktivität |
+| **Verschoben (Moved)** | Auf ein anderes Datum verlegt bei erhaltenem Trainingsziel |
+| **Ungeplante Aktivität** | Absolvierte Aktivität bewusst unverknüpft belassen, da sie keine geplante Einheit ersetzt hat |
 
-## Trainingsbelastung, Auswertungen und KI-Credits
+## Verarbeitungsstatus von Aktivitäten
 
-- **Trainingsbelastung** ist eine abgeleitete Schätzung der Trainingsdosis. Ihre Verfügbarkeit hängt von Sportart, Dauer, Sensordaten, Schwellenwerten und den Regeln für die Belastungsquellen ab.
-- **Coach-Auswertung** ist eine datenbasierte Einordnung – weder rohe Gerätedaten noch eine medizinische Diagnose.
-- **KI-Credits** sind Nutzungseinheiten für entsprechende KI-Aktionen. Das Credit-Protokoll zeigt deinen Verbrauch; es beschreibt weder Trainingsbelastung noch Kontoberechtigungen.
-- **Demo-Konto** ermöglicht dir das Stöbern in Beispieldaten. Melde dich in deinem eigenen Konto an, um Änderungen zu speichern, Aktivitäten zu importieren oder mit deinen eigenen Trainingsdaten zu arbeiten.
+| Status | Bedeutung | Empfohlene Aktion |
+| --- | --- | --- |
+| **Hochladen / Importieren** | Datei oder Plattform-Payload wird noch übertragen | Vor einem erneuten Versuch abwarten |
+| **Wird verarbeitet (Processing)** | Eintrag existiert, aber Datenreihen, Diagramme und Belastung werden noch berechnet | Warten, bevor fehlende Diagramme oder Belastung beurteilt werden |
+| **Bereit (Ready)** | Verarbeitung erfolgreich, abgeleitete Kennzahlen vollständig | Datenreihen und Belastung aus der Quelle prüfen |
+| **Fehlgeschlagen (Failed)** | Import oder Verarbeitung konnte nicht abgeschlossen werden | Sichtbare Fehlermeldung lesen und [Fehlerbehebung](/de/docs/guide/troubleshooting) prüfen |
+| **Duplikat (Duplicate)** | Gleichwertige Aufzeichnung aus derselben oder einer anderen Quelle existiert bereits | Bestehende Aktivität prüfen statt doppelt zu importieren |
 
-Weiter geht es mit dem [vollständigen Trainings-Workflow](/de/docs/workflow) oder der [Kennzahlen-Referenz](/de/docs/metrics).
+## Drittanbieter-Verbindungen und Workout-Sync-Status
+
+Unterstützte Plattformen synchronisieren absolvierte Aktivitäten, 24×7-Gesundheitsmetriken und (bei aktivem `exportPlannedWorkouts`) ein rollierendes 7-Tage-Fenster geplanter Einheiten:
+
+| Status | Bedeutung | Empfohlene Aktion |
+| --- | --- | --- |
+| **Verbunden / Synchronisiert** | Autorisierung aktiv und letzter Abruf bzw. Workout-Push erfolgreich | Keine Aktion nötig |
+| **`DEGRADED`** | Geplante Einheit wurde übertragen, aber mindestens ein Detail fiel auf eine kompatible Vereinfachung zurück (z. B. Kraftübung oder RPE-Hinweis in Schrittnotizen) | Notizen auf dem Gerät prüfen; Training kann normal stattfinden |
+| **Nicht unterstützt / Übersprungen** | Zielplattform kann den Einheitentyp oder eine Schrittbedingung nicht abbilden | Im Kalender/mobil nutzen oder nicht unterstützte Schritte vereinfachen |
+| **Neu verbinden / Fehler** | OAuth-Token abgelaufen, Berechtigung entzogen oder Sync abgelehnt | Verbindung unter **Einstellungen** (`/account`) neu autorisieren und erneut versuchen |
+
+## Belastung, KI-Credits und Demo-Konto
+
+- **Trainingsbelastung** ist eine abgeleitete Dosisschätzung auf Basis von Sportart, Dauer, Sensordaten, Schwellenwerten und Priorität der Belastungsquellen.
+- **KI-Credits** erfassen den Verbrauch für KI-Funktionen (Vorschau und Anhängen offizieller Laufvorlagen verbrauchen null KI-Credits). Das Nutzungsprotokoll bildet KI-Nutzung ab, keine Trainingsbelastung.
+- **Demo-Konto** nutzt synthetische Beispieldaten im schreibgeschützten Modus. Melde dich mit deinem eigenen Konto an, um Einheiten, Tagesmarkierungen, Gedächtniseinträge oder Verknüpfungen zu speichern.
+
+Fahre fort mit dem [vollständigen Trainings-Workflow](/de/docs/workflow) oder prüfe Formeln in der [Kennzahlen-Referenz](/de/docs/metrics).

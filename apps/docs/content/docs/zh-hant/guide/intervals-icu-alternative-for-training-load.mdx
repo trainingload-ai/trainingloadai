@@ -15,27 +15,56 @@ keywords:
 
 # Intervals.icu 訓練負荷替代方案比較
 
-如果您目前已經在 Intervals.icu 分析訓練資料，可以先思考是要完整轉換工具，還是保留原有分析流程、同時使用 Trainingload.ai 負責計畫編排與回顧。
+如果你已經在 **Intervals.icu** 分析訓練，不必盲目切換——你可以直接連接 Intervals.icu 帳號，用同一批活動與訓練週並行比較兩套工作流程。
 
-Intervals.icu 提供活動時間軸、功率與心率圖表、間歇分析與高度自訂圖表，其最新功能可參閱 [Intervals.icu 活動分析總覽](https://www.intervals.icu/features/analyze/)。
+Intervals.icu 以高密度活動時間軸、功率與心率分析、自動間歇偵測與自訂腳本圖表聞名，現行功能見其[活動分析介紹](https://www.intervals.icu/features/analyze/)。**Trainingload.ai** 則專注把 PMC 趨勢與已完成活動轉化為具體、可審核的計畫微調，搭配智能教練與更清晰的計畫對實測日曆。
 
-## 在 Trainingload.ai 上值得優先體驗的功能
+> 想同時比較多個平台？檢視[訓練負荷工具替代方案總覽](/zh-hant/alternatives)（TrainingPeaks、Intervals.icu、Runalyze 與 FormBeat），或免註冊[開啟互動示範](https://demo.trainingload.ai/en)。
 
-- 將已完成活動關聯至計畫課表，直觀對照原始排程與實際執行結果。
-- 在訓練計畫脈絡下，同步檢視活動時間軸、PMC 與表現趨勢。
-- 直接從單筆活動或訓練計畫開啟智能教練，檢視分析回覆或審閱課表調整建議。
+## Intervals.icu vs. Trainingload.ai 核心能力對照
 
-建議先從[活動詳情](/zh-hant/docs/guide/activity-detail)、[時間軸](/zh-hant/docs/guide/activity-timeline)與[管理計畫狀態](/zh-hant/docs/planning/plan-lifecycle)開始，直接比較您平常真正會用到的訓練任務。
+| 核心能力 | Intervals.icu | Trainingload.ai |
+| --- | --- | --- |
+| **PMC（體能／疲勞／狀態）** | 支援（同日 CTL／ATL／TSB） | 支援（同日 CTL／ATL／TSB） |
+| **自訂圖表與進階欄位** | 非常豐富（自訂 JS 圖表、健康欄位） | 精選核心檢視（[活動詳情](/zh-hant/docs/guide/activity-detail)、[時間軸](/zh-hant/docs/guide/activity-timeline)、PMC） |
+| **計畫與完成度日曆** | 完整日曆 + 課表庫 | 日曆上的單一連續主計畫，支援狀態標記（`REST`/`SICK`/`INJURED`/`VACATION`）與計畫對實測關聯 |
+| **AI 教練計畫調整** | 未內建（需外部提示詞／API） | 雙容器智能教練（右側側欄 + `/ai-coach` 工作區）、`athlete.md` 記憶與 6 分組確認欄 |
+| **計畫課表推送至裝置** | 原生同步至 Garmin／Wahoo 等 | 滾動 7 天自動同步至 6 大平台（Garmin、Intervals.icu、Wahoo、COROS、Suunto、Apple Watch WorkoutKit） |
+| **24×7 健康與力量訓練** | 健康欄位與備註 | 專屬 24×7 健康頁（`/health`：睡眠四分期、HRV、靜息心率、壓力、Body Battery、SpO2、步數）+ 力量動作庫（`/exercise-library`） |
+| **結構化課表編輯器** | 純文字課表語法 | 應用程式內日曆視覺／DSL 編輯器（耐力、力量、伸展）+ 免費公開[訓練編輯器](/zh-hant/workout-editor)（Garmin FIT 與 intervals.icu JSON） |
+| **直接同步 Intervals.icu** | 原生來源平台 | 雲端版與自架版皆提供原生 Intervals.icu 整合 |
+| **自行託管／開源核心** | 雲端 SaaS | 雲端或自行託管部署（[方案價格](/zh-hant/pricing)） |
 
-## 連接您的 Intervals.icu 紀錄
+## 什麼時候 Trainingload.ai 是更合適的 Intervals.icu 替代方案
 
-1. 雲端帳號請依循[第三方平台連線指南](/zh-hant/docs/guide/connect-third-party-platforms#connect-intervalsicu)；自架版請參考 [API 金鑰設定](/zh-hant/docs/self-host/configuration#connect-intervalsicu)。
-2. 勾選所需的同步方向。在開放雙邊同時更新同一份排程之前，先決定由哪一個平台維護訓練區間與計畫課表。
-3. 先同步一筆已知活動，確認日期、持續時間、資料來源與感測器資料正確無誤。
-4. 在[訓練日曆](/zh-hant/docs/guide/calendar)中將其關聯至計畫課表，接著比較預期負荷與實際負荷。
+- 你重視 Intervals.icu 的數據精準度，但希望有一套**有引導的每週回顧流程**，而不必手動判讀數十張自訂圖表。
+- 你希望**智能教練**直接連通日曆與已完成活動，可以提問「這堂課執行如何？週四間歇需要微調嗎？」並在確認欄一鍵核准具體改動。
+- 你需要一套可在雲端運行或**自行託管**在自有主機上的開源核心平台。
 
-## 比較兩邊的數據結果
+## 什麼時候適合留在 Intervals.icu
 
-同一筆訓練活動在不同平台上的訓練負荷或區間分布可能略有差異。解讀落差前，請先核對原始紀錄、閾值設定以及訓練負荷來源優先順序。此外，連接活動紀錄並不會自動複製 Intervals.icu 裡所有的自訂圖表、自訂欄位或計畫。
+如果你的工作流程高度依賴社群撰寫的自訂 JavaScript 圖表、自訂健康欄位，或在 Intervals.icu 教練視圖管理大量學員名單，建議保留 Intervals.icu 作為分析中樞，並視需要連接 Trainingload.ai 進行 AI 計畫審核。
 
-建議先同時保留兩個平台，完整走完一次匯入、課表關聯與回顧流程，再決定哪種組合最符合需求。想先看介面操作，也可以直接[開啟線上示範](https://demo.trainingload.ai/en)。
+## 並行連接你的 Intervals.icu 紀錄
+
+1. 雲端版請見[第三方平台連接指南](/zh-hant/docs/guide/connect-third-party-platforms#connect-intervalsicu)；自行託管請見[API 金鑰設定](/zh-hant/docs/self-host/configuration#connect-intervalsicu)。
+2. 選擇所需的同步方向；若同時允許雙邊編輯課表，請先界定哪一側作為區間與課表的主控來源。
+3. 同步一筆熟悉的活動，在[活動詳情](/zh-hant/docs/guide/activity-detail)核對日期、時長、來源與感測資料流。
+4. 在[日曆](/zh-hant/docs/guide/calendar)將它關聯至計畫課表，檢視[計畫生命週期與狀態](/zh-hant/docs/planning/plan-lifecycle)，並請[智能教練](/zh-hant/docs/guide/ai-coach)評估執行並提出下週微調建議。
+
+## 比較兩平台數值時的注意事項
+
+Trainingload.ai 與 Intervals.icu 皆採用同日 TSB 慣例（`TSB = CTL − ATL`），但若 FTP、LTHR、閾值配速或負荷來源優先順序設定不同，負荷或區間分布仍可能出現差異。建議先核對閾值設定（或用 [FTP 計算機](/zh-hant/ftp-calculator)與 [VDOT 計算機](/zh-hant/vdot-calculator)確認基準）。
+
+## 常見問題
+
+### 試用 Trainingload.ai 時可以繼續使用 Intervals.icu 嗎？
+可以。由於 Trainingload.ai 直接整合 Intervals.icu，您不必取消帳號或手動匯出檔案，就能先完整測試一次課表關聯與智能教練回顧週期。
+
+### 我的 Intervals.icu 自訂圖表與自訂欄位會自動轉移嗎？
+不會。同步會轉移活動與核心訓練資料，但不包含自訂 Intervals.icu 腳本、自訂欄位或所有歷史備註。
+
+### 我可以把 Trainingload.ai 的課表匯出回 Intervals.icu 嗎？
+可以。免費的[公開訓練編輯器](/zh-hant/workout-editor)同時支援匯出 Garmin `.fit` 與 `intervals.icu` JSON 格式，結構化課表可在兩邊順暢流轉。
+
+在連接帳號前，歡迎先[開啟示範環境](https://demo.trainingload.ai/en)或瀏覽 [Trainingload.ai 方案價格](/zh-hant/pricing)。

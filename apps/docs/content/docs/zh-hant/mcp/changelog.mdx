@@ -5,6 +5,12 @@ description: TrainingLoad MCP 的公開相容性與功能變更紀錄。
 
 # MCP 更新日誌
 
+## 2026-12 — 連續主計畫讀取視窗與預覽 DTO 隔離
+
+- 將 `list_training_plans`、`get_training_plan` 與 `get_plan_summary` 對齊 Trainingload.ai 的單一連續主計畫模型：連續計畫的 `periodWeeks` 與 `endDate` 回報為 `null`，以 `generatedThrough` 呈現最新已發布日期，且 `get_plan_summary` 明確依 `workoutWindow` 彙總而非全歷史累計。
+- 將 Managed MCP 計畫預覽 DTO（`McpPlanPreviewDraft`）與核心單一主計畫執行時期隔離，確保互動式預覽流程在明確確認前不會影響運動員的即時日曆。
+- 持續以 `tools.mdx`（25 個唯讀工具）與 `resources-and-prompts.mdx`（3 項資源、3 個提示詞）驗證公開唯讀目錄契約。
+
 ## 2026-10-15 — 完整唯讀訓練能力面
 
 - 工具目錄由 17 個擴充至 24 個。

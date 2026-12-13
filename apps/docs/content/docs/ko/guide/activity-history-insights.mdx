@@ -27,7 +27,7 @@ keywords:
 
 ## 1. 연간 활동량 리뷰 (Activity Stats)
 
-**Analysis → Activity Stats**를 엽니다. 이 페이지는 현재 **Activities** 페이지에 적용된 종목 필터를 그대로 사용하므로, 리포트를 읽기 전에 종목 필터를 먼저 맞추세요.
+**Activities → Activity Stats**(`/activities/stats`)를 엽니다. 이 페이지는 현재 **Activities** 페이지에 적용된 종목 필터를 그대로 사용하므로, 리포트를 읽기 전에 종목 필터를 먼저 맞추세요.
 
 사이드바에서 연도를 선택합니다. 선택한 종목의 가장 오래된 활동 연도까지 선택할 수 있으며, 히트맵은 선택한 연도의 365일 범위를 대상으로 활동한 날짜 수를 보여 줍니다.
 
@@ -45,12 +45,12 @@ keywords:
   id="activity-stats-year"
   title="연간 활동 기록"
   description="종목과 연도를 선택한 뒤 활동 히트맵과 일·주·월별 집계 지표 하나를 나란히 비교합니다."
-  route="Analysis → Activity Stats"
+  route="Activities → Activity Stats"
 />
 
 ## 2. 구간 최고 기록 찾기 (Best Distance)
 
-**Analysis → Best Distance**를 열고 아래 순서로 확인합니다.
+**홈 → Best Distance**(`/pace/best-distance`)를 열고 아래 순서로 확인합니다.
 
 1. **Run(러닝)**, **Cycling(사이클링)** 또는 **Swim(수영)**을 선택합니다.
 2. **By Distance(거리별)** 또는 **By Time(시간별)**을 선택합니다.
@@ -65,14 +65,14 @@ keywords:
   id="best-distance-records"
   title="순위별 구간 최고 기록"
   description="종목, 거리/시간 모드, 날짜 범위, 목표를 선택한 뒤 순위 기록의 바탕이 된 원본 활동을 열어 확인합니다."
-  route="Analysis → Best Distance"
+  route="홈 → Best Distance"
 />
 
 표시된 모든 행을 곧바로 개인 최고 기록(PR)으로 단정하지 마세요. 이는 선택한 데이터와 기간 안에서 조건을 만족하는 최상위 구간이며, 일반 훈련 중 기록일 수도 있고 GPS 품질에 좌우될 수 있으며 활동을 재처리하거나 수정하면 달라질 수 있습니다.
 
 ## 3. 지도에서 경로 기록 살펴보기 (Map)
 
-**Map(지도)**을 열고 기간과 종목 필터를 설정합니다. 조건에 맞고 유효한 GPS 데이터가 포함된 활동의 경로가 지도에 그려집니다.
+**Activities → Map**(`/map` — 기존 `/routes` 경로는 통합되어 `/map`으로 리디렉션됩니다)을 열고 기간과 종목 필터를 설정합니다. 조건에 맞고 유효한 GPS 데이터가 포함된 활동의 경로가 지도에 그려집니다.
 
 지도 활용법:
 
@@ -87,7 +87,7 @@ keywords:
   id="activity-history-map"
   title="필터링된 활동 경로"
   description="기간과 종목 필터로 GPS 경로를 좁힌 뒤 경로 하나를 선택해 활동 포스터와 상세 기록을 확인합니다."
-  route="Map"
+  route="Activities → Map"
 />
 
 지도에는 민감한 위치 정보가 담겨 있습니다. 포스터를 공유하기 전에 경로를 꼭 확인해 집, 직장 등 사적인 출발 위치가 노출되지 않도록 주의하세요.

@@ -43,7 +43,7 @@ description: 바로 복사해 쓸 수 있는 프롬프트, 예상 도구 호출 
 
 `get_plan_adherence`는 활동이 플랜과 일치하는지 추측하지 않고 워크아웃 상태를 기준으로 집계합니다. `DONE`만 완료로 집계되며, 미래의 `PLANNED` 워크아웃은 선택한 기간의 분모에 포함됩니다.
 
-단일 플랜 전체를 보려면 `list_training_plans`로 불투명(opaque) ID를 찾은 뒤 `get_plan_summary`로 완료율, 실제 대비 예상 부하, 주간 진행 현황 및 종목 구성을 확인하세요.
+선수의 연속 단일 메인 플랜을 조회하려면 먼저 `list_training_plans`로 불투명(opaque) ID를 확인한 뒤(연속 플랜은 `periodWeeks`와 `endDate`가 `null`이며 고정 종료일 대신 `generatedThrough`에 최신 게시 날짜가 표시됩니다), `get_plan_summary`를 호출해 전체 기간 누계가 아닌 `workoutWindow` 범위 기준의 완료율, 실제 대비 예상 부하, 주간 진행 현황 및 종목 구성을 확인하세요. 참고로 대화형 ChatGPT / MCP 플랜 미리보기 초안은 명시적으로 저장하기 전까지 Managed MCP 미리보기 DTO에 격리됩니다.
 
 ## 대회 준비 점검
 

@@ -12,14 +12,14 @@ keywords:
 
 # Dashboard
 
-Das Dashboard ist der schnellste Weg, dein jüngstes Trainingsmuster zu erfassen. Es verbindet Übersichtskarten, den Fitnessstatus und konfigurierbare Kennzahlen an einer Stelle.
+Im Web liegen die Dashboard-Bereiche direkt auf der **Startseite** (`/` – der alte Pfad `/dashboard` leitet hierher weiter). Die Startseite ist der schnellste Weg, dein jüngstes Trainingsmuster zu erfassen: Sie verbindet den heutigen Hauptplan-Kontext, Fitnessstatus-Karten, konfigurierbare Übersichtskennzahlen sowie tiefgehende Analysebereiche (`PMC`, `Leistung`, `Pace` und `Herzfrequenz`).
 
-Nutze es für Fragen wie:
+Nutze sie für Fragen wie:
 
 - Wie viel habe ich in letzter Zeit trainiert?
 - Steigt, stagniert oder sinkt meine Trainingsbelastung?
 - Welche Sportart prägt diesen Trend?
-- Sollte ich mir Aktivitäten, PMC, Leistung, Pace oder Herzfrequenz genauer ansehen?
+- Sollte ich mir Aktivitäten, 24×7-Gesundheitsdaten (`/health`), PMC, Leistung, Pace oder Herzfrequenz genauer ansehen?
 
 ## Bevor du beginnst
 
@@ -38,8 +38,8 @@ Nutze es für Fragen wie:
 <DocsScreenshot
   id="dashboard-trend-review"
   title="Trendprüfung im Dashboard"
-  description="Prüfe Zeit- und Sportartfilter, bevor du Fitnessstatus und Übersichtskarten mit den dahinterliegenden Aktivitäten vergleichst."
-  route="Startseite → Dashboard"
+  description="Prüfe auf der Startseite Zeit- und Sportartfilter, bevor du Fitnessstatus und Übersichtskarten mit den dahinterliegenden Aktivitäten vergleichst."
+  route="Startseite"
 />
 
 ## Filter
@@ -72,13 +72,14 @@ Das zugrunde liegende Modell findest du hier:
 
 Übersichtskarten fassen Trainingsumfang und leistungsbezogene Kennzahlen zusammen. Je nach Datenlage umfassen sie Distanz, Dauer, Höhenmeter, Herzfrequenz, Leistung, Tritt-/Schrittfrequenz und weitere Trainingsfelder.
 
-Nutze die Übersichtskarten, um Veränderungen zu erkennen, und wechsle dann für Details auf die jeweilige Seite:
+Nutze die Übersichtskarten, um Veränderungen zu erkennen, und wechsle dann für Details in den passenden Bereich bzw. auf die jeweilige Seite:
 
-- **Aktivitäten** für die einzelnen Einheiten hinter den Zahlen.
-- **PMC** für den Verlauf der Trainingsbelastung.
-- **Leistung** für FTP, CP, NP, VI und Leistungskurve.
-- **Pace** für Lauf-Pace, GAP, NGP und Bestleistungs-Ansichten.
-- **Herzfrequenz** für Herzfrequenzreaktion, Zonen, EF und Decoupling.
+- **Aktivitäten** (`/activities`) für die einzelnen Einheiten hinter den Zahlen.
+- **Gesundheit** (`/health`) für 24×7-Schlafphasen, HRV, Ruhepuls, Stress, Body Battery, SpO2 und Schritte.
+- **PMC** (`/?section=pmc`) für Belastungsverlauf und Prognose.
+- **Leistung** (`/?section=power`) für FTP, CP, NP, VI und Leistungskurve.
+- **Pace** (`/?section=pace`) für Lauf-Pace, GAP, NGP und Bestleistungs-Ansichten (`/pace/best-distance`).
+- **Herzfrequenz** (`/?section=hr`) für Herzfrequenzreaktion, Zonen, EF und Decoupling.
 
 ## Layout bearbeiten
 
@@ -99,7 +100,7 @@ Reagiere nicht überhastet, wenn sich eine einzelne Karte an einem Tag veränder
 1. Prüfe, ob Zeitraum und Sportartfilter richtig eingestellt sind.
 2. Öffne die jüngsten Aktivitäten hinter der Veränderung.
 3. Vergleiche die Trainingsbelastung mit deiner subjektiven Ermüdung.
-4. Nutze den KI-Coach, wenn du eine Einordnung im Kontext deines Trainingsplans möchtest.
+4. Öffne rechts die **KI-Coach**-Seitenleiste (oder `/ai-coach`), wenn du neben deiner aktuellen Ansicht eine planbezogene Einordnung möchtest.
 
 Das Dashboard ist dein Ausgangspunkt. Die eigentliche Entscheidung sollte immer Plan, jüngste Einheiten und dein Körpergefühl einbeziehen.
 

@@ -5,6 +5,12 @@ description: TrainingLoad MCPの互換性および機能面の公開変更履歴
 
 # MCP変更履歴
 
+## 2026-12 — 継続メインプランの読み取りウィンドウとプレビュー DTO 隔離
+
+- `list_training_plans`、`get_training_plan`、`get_plan_summary` を Trainingload.ai の単一継続メインプランモデルに整合させました。継続プランでは `periodWeeks` と `endDate` が `null` となり、最新の公開済み日付が `generatedThrough` として返され、`get_plan_summary` の合計値は通算ではなく明示的に `workoutWindow` 基準となりました。
+- Managed MCP プランプレビュー DTO（`McpPlanPreviewDraft`）をコアの単一メインプランランタイムから分離し、対話型プレビューが明示的に確定されるまでアスリートのライブカレンダーに影響しないようにしました。
+- 公開読み取り専用カタログ契約を `tools.mdx`（25 個の読み取り専用ツール）および `resources-and-prompts.mdx`（3 リソース、3 プロンプト）に対して検証済みです。
+
 ## 2026-10-15 — 読み取り専用トレーニング機能の全面拡充
 
 - ツールカタログを 17個から 24個に拡張しました。

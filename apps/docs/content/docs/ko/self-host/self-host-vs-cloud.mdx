@@ -22,8 +22,8 @@ keywords:
 | --- | --- | --- |
 | 시작 방법 | 앱을 열고 계정을 생성해 바로 시작 | 릴리스 번들을 다운로드해 개인 기기에서 설치 가이드에 따라 설치 |
 | 데이터 저장 위치 | Trainingload.ai 클라우드 서비스 | 활동, 플랜, 업로드 파일을 포함해 사용자 기기에 로컬 저장 |
-| 훈련 가져오기 | 지원되는 훈련 플랫폼 연동 또는 활동 파일 업로드 | 활동 파일 업로드, 또는 개인 키로 Intervals.icu 및 Garmin Personal API 연동 |
-| AI 코치 사용 | 계정 플랜에 포함된 AI 사용량 활용 | 기본 비활성화. 본인의 AI 서비스를 직접 설정하고 해당 공급자에 비용 결제 |
+| 훈련 가져오기 및 워크아웃 전송 | OAuth 기반 지원 플랫폼 연동(활동/건강 동기화)과 6개 플랫폼(Garmin, Intervals.icu, Wahoo, COROS, Suunto 및 iOS 경유 Apple Watch WorkoutKit) 7일 예정 워크아웃 자동 전송, 또는 활동 파일 업로드 | FIT/GPX/TCX 파일 업로드, **Intervals.icu**(개인 API 키, 예정 워크아웃 동기화 포함), 또는 **Garmin Personal API**(활동·건강 데이터 읽기 전용) 연동 |
+| AI 코치 사용 | 계정 플랜에 포함된 듀얼 컨테이너 AI 코치(사이드 패널 + `/ai-coach`), `athlete.md` 메모리, 온디맨드 활동 AI 리뷰 | 기본 비활성화. 본인의 BYOK OpenAI 호환 공급자를 설정하면 동일한 듀얼 컨테이너 AI 코치, `athlete.md` 메모리, 온디맨드 활동 AI 리뷰 사용 가능 |
 | 계정 | 클라우드 계정 사용 | 셀프 호스팅 인스턴스 1개당 1인 전용 |
 | 백업 및 복구 | Trainingload.ai가 클라우드 서비스 운영 및 관리 | 사용자가 직접 백업을 보관하고 필요 시 복구 수행 |
 | 소프트웨어 업데이트 | Trainingload.ai가 자동으로 서비스 업데이트 | 업그레이드 가이드에 따라 새 릴리스를 직접 설치 |
@@ -39,12 +39,12 @@ keywords:
 셀프 호스팅은 현재 다음 가져오기 방식을 지원합니다.
 
 - **FIT, GPX, TCX** 활동 파일 업로드
-- 개인 API 키를 통한 **Intervals.icu** 연동
-- 개인 API 키를 통한 **Garmin Personal API** 연동
+- 개인 API 키를 통한 **Intervals.icu** 연동(활동, 웰니스, 예정 워크아웃 동기화)
+- 개인 API 키를 통한 **Garmin Personal API** 연동(완료 활동 및 `/health`에 표시되는 24×7 건강·회복 지표 읽기 전용, Garmin 예정 워크아웃 전송 미지원)
 
-특정 훈련 플랫폼에 의존하고 있다면 먼저 [데이터 연결](/ko/docs/guide/connect-data)과 [셀프 호스팅 연동 설정](/ko/docs/self-host/configuration#connect-intervalsicu)을 확인하세요. 클라우드와 셀프 호스팅은 지원하는 연동 방식이 다릅니다. 다른 플랫폼에서 지원되는 형식의 활동 파일을 내보낼 수 있다면 해당 파일을 직접 업로드할 수 있습니다.
+특정 훈련 플랫폼(특히 OAuth 전용인 Garmin, Wahoo, COROS, Suunto 예정 워크아웃 전송)에 의존하고 있다면 먼저 [데이터 연결](/ko/docs/guide/connect-data)과 [셀프 호스팅 연동 설정](/ko/docs/self-host/configuration#connect-intervalsicu)을 확인하세요. 클라우드와 셀프 호스팅은 지원하는 연동 방식이 다릅니다. 다른 플랫폼에서 지원되는 형식의 활동 파일을 내보낼 수 있다면 해당 파일을 직접 업로드할 수 있습니다.
 
-**Trainingload.ai는 현재 Apple Watch 앱을 지원하지 않습니다.**
+**셀프 호스팅은 웹/데스크톱 전용이며 독립형 Apple Watch 앱을 포함하지 않습니다.** 클라우드에서는 iOS 모바일 앱이 WorkoutKit을 통해 Apple Watch로 예정 워크아웃을 동기화할 수 있습니다.
 
 ## AI 동작 방식과 비용
 

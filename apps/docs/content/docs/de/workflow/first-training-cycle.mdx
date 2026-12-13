@@ -1,55 +1,70 @@
 ---
-title: Ersten Trainings- und Auswertungszyklus abschließen
-description: "Durchlaufe den kürzesten sinnvollen Trainingload.ai-Workflow: Konto kalibrieren, Aktivität importieren, Plan aktivieren, Soll und Ist abgleichen und nächste Entscheidung treffen."
-seoTitle: "Trainingload.ai Einrichtung: Dein erster Trainingszyklus"
-seoDescription: Richte dein Athletenprofil ein, verbinde Aktivitätsdaten, aktiviere einen Trainingsplan, vergleiche Soll und Ist und triff deine erste Trainingsentscheidung.
-keywords: ["Trainingload.ai Einrichtung", "erster Trainingszyklus", "Trainingsdaten verbinden", "Trainingsplan einrichten"]
+title: Deinen ersten Trainingszyklus abschließen
+description: "Schließe die kürzeste End-to-End-Einrichtung in Trainingload.ai ab: Schwellenwerte und Athleten-Gedächtnis kalibrieren, eine Aktivität importieren, deinen einzelnen Hauptplan füllen, im Kalender abgleichen und den nächsten Schritt bestätigen."
+seoTitle: "Erster Trainingszyklus: Einrichtung | Trainingload.ai"
+seoDescription: "Kalibriere Schwellenwerte und Athleten-Gedächtnis, importiere deine erste Aktivität, fülle deinen Hauptplan per Vorlage oder KI-Entwurf und prüfe deinen ersten Rückblick."
+keywords:
+  [
+    "Trainingload.ai Einrichtung",
+    "erster Trainingszyklus",
+    "einzelner Hauptplan einrichten",
+    "Athleten-Gedächtnis einrichten",
+    "Trainingsdaten verbinden",
+  ]
 ---
 
-# Ersten Trainings- und Auswertungszyklus abschließen
+# Deinen ersten Trainingszyklus abschließen
 
-## Ziel
+## Ergebnis
 
-Am Ende hast du ein verlässliches Athletenprofil, eine Aktivität im Status „Bereit“, einen aktiven oder geprüften Trainingsplan und eine klare Entscheidung für deine nächste Einheit.
+Am Ende verfügst du über ein kalibriertes Athletenprofil samt `athlete.md`-Gedächtnis, mindestens eine verarbeitete Aktivität (`Bereit`), geplante Einheiten in deinem **einzelnen Hauptplan**, saubere Soll-Ist-Verknüpfungen im Kalender und eine klare Entscheidung für die nächste Einheit.
 
-## Bevor du startest
+## Bevor du beginnst
 
-- Verwende deine eigenen Aktivitätsdaten. Prüfe vor dem Teilen von Screenshots oder Dateien, ob Zugangsdaten oder deine Wohnadresse sichtbar sind.
-- Lege dich zuerst auf einen primären Importweg fest, bevor du mehrere Zwei-Wege-Integrationen gleichzeitig aktivierst.
-- Halte eine aktuelle FIT-, TCX- oder GPX-Datei bereit, falls noch keine Plattformverbindung eingerichtet ist.
+- Nutze deine eigenen Aktivitätsdaten. Prüfe Screenshots oder geteilte Dateien vor der Weitergabe auf Kontodaten oder private GPS-Startpunkte.
+- Wähle eine primäre Synchronisierungsplattform, bevor du mehrere Integrationen verbindest, um Duplikate zu vermeiden.
+- Halte bei manuellem Erstupload eine aktuelle `.fit`-, `.tcx`- oder `.gpx`-Datei bereit.
 
-## 1. Athletenprofil kalibrieren
+## 1. Schwellenwerte und Athleten-Gedächtnis kalibrieren
 
-Folge [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones). Prüfe Zeitzone, Maßeinheiten, sportartspezifische Schwellenwerte und deine bevorzugte Belastungsquelle.
+Öffne [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones) und prüfe Zeitzone, Einheiten, sportartspezifische Schwellenwerte (Pace, LTHR, FTP oder CSS), Standard-Beckenlänge und Priorität der Belastungsquellen.
+
+Wenn du den KI-Coach nutzen möchtest, öffne **Einstellungen → Athleten-Gedächtnis** (`/account/athlete-memory`) und hinterlege wiederkehrende Rahmenbedingungen – verfügbare Trainingstage, typische Einheitsdauer, Equipment und Verletzungsgrenzen. Der KI-Coach liest `athlete.md` vor jeder Planung, sodass du weder dieselben Vorgaben wiederholen noch lange Fragebögen ausfüllen musst. Prüfe außerdem deine KI-Dateneinwilligung unter **Einstellungen → Datenschutz & KI** (`/account/privacy-ai`).
 
 ## 2. Eine absolvierte Aktivität importieren
 
-Nutze [Daten verbinden](/de/docs/guide/connect-data) für die laufende Synchronisierung oder [Aktivitätsdateien hochladen](/de/docs/guide/upload-activity-files) für einen gezielten ersten Import.
+Verbinde eine unterstützte Plattform über [Daten verbinden](/de/docs/guide/connect-data) für laufende Synchronisierung (und optionalen 7-Tage-Workout-Push auf kompatible Uhren/Radcomputer), oder lade eine einzelne Datei über [Aktivitätsdateien hochladen](/de/docs/guide/upload-activity-files) hoch.
 
-Warte, bis die Aktivität den Status „Bereit“ erreicht. Dass eine Aktivitätskarte erscheint, heißt noch nicht automatisch, dass Diagramme und Trainingsbelastung vollständig berechnet sind.
+Warte, bis die Aktivität den Status **Bereit (Ready)** erreicht. Der Eintrag in der Liste zeigt nur den Start des Imports; Diagramme und Belastung sind erst nach Abschluss der Verarbeitung fertig.
 
-## 3. Aktivitätseintrag prüfen
+## 3. Aktivitätsbelege überprüfen
 
-Öffne die [Aktivitätsdetails](/de/docs/guide/activity-detail). Kontrolliere Quelle, Startzeit, Dauer, Distanz, verfügbare Herzfrequenz- oder Leistungsdaten, Runden und Trainingsbelastung. Fehlende Sensordaten sollten als fehlend erkennbar bleiben und nicht als gemessene Werte interpretiert werden.
+Öffne [Aktivitätsdetails](/de/docs/guide/activity-detail) und prüfe Quelle, Startzeit, Dauer, Distanz, Runden, Sensorverfügbarkeit und berechnete Belastung. Wurde ein Sensor nicht getragen, bleibt diese Messreihe leer statt erfunden zu werden. Für eine KI-Auswertung starte **KI-Auswertung (AI Review)** auf Abruf direkt auf der Aktivitätsseite – beim Import laufen keine automatischen Hintergrund-Reviews.
 
-## 4. Trainingsplan erstellen oder auswählen
+## 4. Deinen einzelnen Hauptplan füllen
 
-Nutze [Trainingsplan erstellen](/de/docs/guide/create-training-plan), prüfe den Zeitplan und aktiviere den Plan erst, wenn Ziel, Termine, Sportarten und Belastungsumfang plausibel wirken.
+Jedes Konto hat bereits genau einen fortlaufenden Hauptplan – du musst keine separaten Planentwürfe speichern oder später aktivieren. Füge deinen ersten Block auf dem Weg hinzu, der am besten passt:
 
-## 5. Soll und Ist abgleichen
+- **Offizielle Laufvorlage (0 KI-Credits)**: Öffne **Kalender → Offizielle Vorlagen** (`/plans/templates`), prüfe eine der 12 kuratierten 5K-, 10K-, Halbmarathon- oder Marathon-Vorlagen, wähle Startdatum und Trainingstage und klicke **Zum Trainingsplan hinzufügen**. Bestehende Einheiten an überschneidenden Tagen bleiben erhalten.
+- **KI-Coach 2-Wochen-Entwurf**: Öffne rechts die **Trainingload AI**-Seitenleiste (oder `/ai-coach`) und schildere Ziel und aktuellen Kontext. Der KI-Coach liest `athlete.md` und deinen Kalender und schlägt im Standardfenster (heute bis Ende nächster Woche, 8–14 Tage) neue Einheiten an freien Tagen vor, ohne Bestehendes zu überschreiben. Prüfe die einheitliche Leiste **Ausstehende Änderungen** über dem Eingabefeld und klicke **Änderungen bestätigen**.
+- **Manuelle Eingabe**: Klicke auf ein beliebiges Datum im **Kalender**, um direkt eine Ausdauer- oder Krafteinheit anzulegen.
 
-Öffne den [Trainingskalender](/de/docs/guide/calendar). Verknüpfe die absolvierte Aktivität mit der passenden geplanten Einheit, wenn beide dieselbe Trainingseinheit abbilden. Lass unabhängige oder ungeplante Aktivitäten getrennt.
+Details zu allen drei Wegen findest du unter [Trainingsplan erstellen](/de/docs/guide/create-training-plan).
 
-## 6. Nächsten Schritt festlegen
+## 5. Soll und Ist im Kalender abgleichen
 
-Öffne [Heute und aktueller Status](/de/docs/guide/today-and-current-state) und stell dem [KI-Coach](/de/docs/guide/ai-coach) eine präzise Frage. Nenne die anstehende Entscheidung, den Zeitraum, deine Rahmenbedingungen und die Daten, die geprüft werden sollen.
+Öffne den [Kalender](/de/docs/guide/calendar). Prüfe nach einer abgeschlossenen Einheit, ob die importierte Aktivität mit der passenden geplanten Einheit verknüpft ist. Belasse ungeplante oder zusätzliche Aktivitäten unverknüpft, damit dein Verlauf ehrlich bleibt. Trage Ruhetage, Reisen, Krankheit oder Wettkämpfe direkt als **Tagesmarkierungen** im Kalender ein, damit sowohl du als auch der KI-Coach diese Rahmenbedingungen sehen.
+
+## 6. Startseite prüfen und den nächsten Schritt festlegen
+
+Öffne [Heute und aktueller Zustand](/de/docs/guide/today-and-current-state) auf der Startseite für deine heutige Einheit, Wochenbelastung und die reine Empfehlungskarte. Möchtest du heute oder die nächsten Tage anpassen, klicke **Trainingload AI fragen**, um die rechte Seitenleiste direkt mit heutigem Kontext zu öffnen. Stelle eine gezielte Frage und bestätige Entwürfe erst nach Prüfung von Daten und Inhalten.
 
 ## Zyklus überprüfen
 
-- Das Athletenprofil nutzt die gewünschten Einheiten, die richtige Zeitzone und passende Schwellenwerte.
-- Eine Aktivität hat den Status „Bereit“ und zeigt genau die Daten, die ihre Quelle geliefert hat.
-- Der aktuelle Trainingsplan und die heutige Einheit sind sichtbar.
-- Geplante und absolvierte Einheiten sind nur dann verknüpft, wenn sie dieselbe Einheit darstellen.
-- Jede künftige Änderung bleibt explizit und nachvollziehbar.
+- Einheiten, Zeitzone, Schwellenwerte und `athlete.md`-Vorgaben entsprechen deiner Realität.
+- Mindestens eine Aktivität hat Status **Bereit** mit korrekten Quellkennzahlen und Belastung.
+- Kommende Einheiten erscheinen konsistent auf **Startseite**, im **Kalender** und im mobilen Tab **Plan**.
+- Plan-Aktivitäts-Verknüpfungen verbinden nur passende Einheiten, und Tagesmarkierungen spiegeln reale Einschränkungen wider.
+- Jeder KI-Vorschlag blieb bis zu deiner Bestätigung in der Bestätigungsleiste.
 
-Als Nächstes führe den [Wochenrückblick](/de/docs/workflow/weekly-review) durch.
+Führe als Nächstes deinen ersten [wöchentlichen Trainingsrückblick](/de/docs/workflow/weekly-review) durch.

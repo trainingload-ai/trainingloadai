@@ -43,7 +43,7 @@ description: 可直接複製使用的提示詞、預期的工具呼叫路徑，�
 
 `get_plan_adherence` 依據課表狀態進行統計，而非猜測某筆活動是否對應計畫。僅有 `DONE` 會計為已完成；所選範圍內未來的 `PLANNED` 課表仍會計入分母。
 
-若要檢視單一完整訓練計畫，請先用 `list_training_plans` 取得其不透明 ID，再呼叫 `get_plan_summary` 讀取完成度、實際與預估負荷比較、每週進度與運動項目組成。
+針對運動員的連續主計畫，先用 `list_training_plans` 取得其不透明 ID（連續主計畫的 `periodWeeks` 與 `endDate` 為 `null`，並以 `generatedThrough` 表示目前已發布的最新日期而非固定結束日），再呼叫 `get_plan_summary` 讀取依視窗範圍統計的完成度、實際與預估負荷、每週進度與運動項目組成（以 `workoutWindow` 統計而非全歷史累計）。請留意，互動式 ChatGPT / MCP 計畫預覽草稿在明確儲存前皆隔離於 Managed MCP 預覽 DTO 中。
 
 ## 賽前準備檢視
 

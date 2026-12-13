@@ -1,165 +1,104 @@
 ---
-title: Aktiven Plan verwalten
-description: Setze einen aktiven Trainingsplan in Trainingload.ai um, aktualisiere Einheitenstatus, verknüpfe Aktivitäten, vergleiche erwartete und tatsächliche Belastung und nutze den KI-Coach für die Begleitung.
+title: Deinen Hauptplan verwalten
+description: Führe deinen einzelnen Haupttrainingsplan täglich im Web-Kalender und im mobilen Plan-Tab aus – verknüpfe abgeschlossene Aktivitäten, vergleiche erwartete und tatsächliche Belastung, reagiere auf Änderungen und arbeite mit dem KI-Coach.
 keywords:
   [
-    "aktiver Trainingsplan",
-    "Planumsetzung",
-    "Einheitenstatus",
-    "Trainingsplan-Einhaltung",
+    "Haupttrainingsplan verwalten",
+    "einzelner Hauptplan Ausführung",
+    "erwartete vs tatsächliche Belastung",
+    "Aktivität mit Workout verknüpfen",
+    "mobiler Plan-Tab",
   ]
 ---
 
-# Aktiven Plan verwalten
+# Deinen Hauptplan verwalten
 
-Dein aktiver Plan ist der Zeitplan, den du gestartet hast und dem du aktuell folgst. Nutze ihn, um Einheiten einzusehen, absolvierte Aktivitäten zu verknüpfen, Trainingsbelastungen zu vergleichen und im Gespräch mit dem KI-Coach nachzusteuern.
+Da jedes Konto einen durchgehenden **einzelnen Haupttrainingsplan** nutzt, findet die tägliche Ausführung direkt im **Kalender** (`/calendar`) im Web und im Tab **Plan** auf Mobilgeräten statt – ohne separate Entwurfs- oder pausierte Pläne zu verwalten oder zwischen Planlisten zu wechseln. (Die alten Pfade `/plan` und `/plans` leiten automatisch auf Startseite und Kalender weiter.)
 
-Du öffnest ihn über den Hauptbereich **Plan** oder wählst einen bestimmten Plan aus der Planliste aus.
+## Bevor du startest
 
-## Bevor du beginnst
+- Prüfe Zeitzone und Sportschwellen unter [Profil, Schwellen und Zonen](/de/docs/guide/profile-thresholds-zones).
+- Lass neu synchronisierte oder hochgeladene Aktivitäten die Verarbeitung abschließen (**Bereit / Ready**), bevor du sie mit geplanten Einheiten verknüpfst.
+- Wenn du geplante Workouts auf eine Uhr oder einen Radcomputer überträgst, stelle sicher, dass `exportPlannedWorkouts` für deine Plattform unter **Einstellungen** (`/account`) aktiviert ist.
 
-- Aktiviere den gewünschten Plan mit dem richtigen Startdatum.
-- Prüfe Konto-Zeitzone und aktuelle Schwellenwerte.
-- Lass absolvierte Aktivitäten fertig verarbeiten, bevor du sie verknüpfst.
-- Prüfe die aktuelle Woche regelmäßig, statt davon auszugehen, dass der ursprüngliche Entwurf noch zur Realität passt.
+## 1. Dem täglichen Ausführungszyklus folgen
 
-## Täglicher Umsetzungsablauf
-
-1. Öffne den aktuellen Plan und suche die heute geplante Einheit.
-2. Lies Struktur und Notizen vor dem Training.
-3. Öffne nach dem Training die absolvierte Aktivität und prüfe, ob es die richtige Aufzeichnung ist.
-4. Verknüpfe sie mit der geplanten Einheit und aktualisiere den Einheitenstatus ehrlich.
-5. Vergleiche erwartete und tatsächliche Trainingsbelastung im Kontext und entscheide dann, ob eine zukünftige Einheit angepasst werden sollte.
+1. **Heutige Einheit prüfen**: Öffne **Startseite** oder **Kalender** (Web) bzw. den Tab **Übersicht** / **Plan** (mobil), um Struktur, Intensitätsziele und Coaching-Hinweise von heute zu lesen.
+2. **Ausführen oder aufs Gerät synchronisieren**: Absolviere das Workout direkt auf deiner synchronisierten Uhr bzw. deinem Radcomputer (kompatible Plattformen erhalten automatisch ein rollierendes 7-Tage-Fenster) oder zeichne mit der Mobile-App auf.
+3. **Verarbeitete Aktivität prüfen**: Warte nach Upload oder Sync, bis die Aktivität unter [Aktivitäten](/de/docs/guide/activity-feed-search) den Status **Ready** erreicht.
+4. **Plan und Ist ehrlich verknüpfen**: Prüfe, ob die abgeschlossene Aktivität mit dem tatsächlich absolvierten Plan-Workout verknüpft ist; lass ungeplante Zusatzeinheiten unverknüpft.
+5. **Erwartete und tatsächliche Belastung vergleichen**: Betrachte Wochenfortschrittsbalken und Einzelbelastung nebeneinander, bevor du kommende Einheiten änderst.
 
 <DocsScreenshot
-  id="active-plan-execution"
-  title="Umsetzung des aktiven Plans"
-  description="Betrachte Einheitenstatus, verknüpfte Aktivität sowie erwartete und tatsächliche Belastung gemeinsam, bevor du den restlichen Zeitplan änderst."
-  route="Pläne → Aktueller Plan"
+  id="primary-plan-calendar-execution"
+  title="Wöchentliche Ausführung im einzelnen Hauptplan verfolgen"
+  description="Der Kalender zeigt den wöchentlichen Fortschritt von geplanter zu tatsächlicher Belastung, verknüpfte Aktivitäten, anstehende Einheiten und den Ausführungs-Drawer synchron zum mobilen Plan-Tab."
+  imageAlt="Wochenansicht des einzelnen Haupttrainingsplans im Kalender mit geplanter vs. tatsächlicher Belastung, verknüpften Aktivitäten und kommenden Workouts"
+  route="Kalender → Wöchentliche Ausführung"
+  demoLabel="Kalender in der Demo erkunden"
 />
 
-## Planstatus
+## 2. Ausführungsstatus von Workouts verstehen
 
-Trainingspläne können folgende Status haben:
+Dein Hauptplan selbst bleibt durchgehend aktiv; die Ausführungsverfolgung erfolgt auf Ebene der einzelnen Workouts:
 
-- **Entwurf**: Gespeichert, aber noch nicht gestartet.
-- **Aktiv**: Wird aktuell umgesetzt.
-- **Pausiert**: Vorübergehend angehalten, aber weiterhin für Zeitplanänderungen verfügbar.
-- **Abgeschlossen**: Beendet.
-- **Abgebrochen**: Vor Abschluss beendet.
+- **Geplant (Planned)**: Für ein Datum eingeplant, noch ohne abschließendes Ausführungsergebnis.
+- **In Bearbeitung (In progress)**: Läuft gerade oder wurde teilweise protokolliert.
+- **Erledigt (Done)**: Abgeschlossen, üblicherweise mit einer realen aufgezeichneten Aktivität verknüpft.
+- **Verschoben (Moved)**: Auf ein anderes Datum verlegt, wobei das Trainingsziel erhalten bleibt.
 
-In der Regel gilt nur ein Plan als dein aktuell aktiver Zeitplan. Entwürfe und abgeschlossene Pläne bleiben für Rückblicke nützlich, bilden aber nicht die laufende Umsetzungsoberfläche.
+Halte die Ausführungsstatus ehrlich. Eine verpasste vergangene Einheit unvollendet zu lassen (mit einer Tagesmarkierung oder Notiz zum Grund) liefert im Wochenrückblick ein klareres Bild, als eine unpassende Aktivität daran zu koppeln.
 
-## Einheitenstatus
+## 3. Abgeschlossene Aktivitäten verknüpfen und trennen
 
-Jede geplante Einheit hat ihren eigenen Status:
+Durch das Verknüpfen einer realen Aufzeichnung mit dem erfüllten Plan-Workout kann Trainingload.ai Folgendes sauber vergleichen:
 
-- **Geplant**: Terminiert, aber noch nicht begonnen.
-- **In Bearbeitung**: Wird gerade durchgeführt oder ist teilweise erledigt.
-- **Erledigt**: Abgeschlossen.
-- **Übersprungen**: Bewusst ausgelassen.
-- **Verschoben**: Auf ein anderes Datum verlegt.
+- Geplante Struktur gegenüber tatsächlicher Dauer, Distanz und Intensität.
+- Erwartete Belastung gegenüber tatsächlicher Belastung.
+- Wöchentlicher Abschlussfortschritt und Belastungstreue.
+- Belastbarer Kontext für Wochenrückblicke und Anpassungen des KI-Coaches.
 
-Nutze die Statusänderungen, um deinen Plan ehrlich zu führen. Eine übersprungene Einheit ist etwas anderes als eine absolvierte Einheit mit geringer Belastung – beides sollte klar sichtbar bleiben.
+Manche Aufzeichnungen werden automatisch verknüpft, wenn Datum und Sportart eindeutig zusammenpassen. Du kannst im Workout-Drawer des Kalenders jederzeit manuell verknüpfen oder trennen (oder den KI-Coach bitten, in der Gruppe **Aktivitäten** der Leiste „Ausstehende Änderungen“ eine Verknüpfung/Trennung vorzubereiten). Das Trennen löst nur die Verbindung zwischen Workout und Aktivität; die aufgezeichnete Aktivität wird niemals gelöscht.
 
-## Absolvierte Aktivitäten verknüpfen
+## 4. Erwartete und tatsächliche Belastung vergleichen
 
-Verknüpfe echte Aktivitäten mit den geplanten Einheiten, zu denen sie gehören.
+Vergleiche im Kalender und im mobilen Tab **Plan**:
 
-Erst durch diese Verknüpfungen werden folgende Vergleiche möglich:
+- **Erwartete Belastung**: Geschätzter Trainingsreiz aus der Struktur des geplanten Workouts und deinen gespeicherten Schwellen.
+- **Tatsächliche Belastung**: Berechnete Belastung aus der verknüpften abgeschlossenen Aktivität gemäß deiner konfigurierten Belastungsquellen-Priorität.
 
-- Geplante Einheit vs. absolvierte Aktivität.
-- Erwartete Belastung vs. tatsächliche Belastung.
-- Abschlussquote der Einheiten.
-- Belastungs-Einhaltung.
-- Planbegleitung durch den KI-Coach.
+Dieser Vergleich ist am aussagekräftigsten, wenn beide Werte auf kompatiblen Signalen beruhen (z. B. leistungsbasierte Planziele mit Powermeter-Aufzeichnung). Betrachte einzelne Tagesabweichungen als Information, nicht als Note – achte auf mehrtägige oder mehrwöchige Trends, bevor du kommende Workouts bearbeitest.
 
-Trainingload.ai kann Verknüpfungen in manchen Fällen automatisch vorschlagen oder herstellen; du kannst sie aber jederzeit manuell verknüpfen oder lösen, wenn die falsche Aktivität verbunden wurde.
+## 5. Planstörungen meistern und mit dem KI-Coach zusammenarbeiten
 
-## Erwartete vs. tatsächliche Belastung
+Wenn Reisen, Krankheit, Müdigkeit oder berufliche Termine die nächsten Tage stören:
 
-Die Planansicht kann gegenüberstellen:
+- **Zuerst Einschränkungen markieren**: Setze im [Kalender](/de/docs/guide/calendar) eine **Tagesmarkierung** (`REST`, `SICK`, `INJURED`, `VACATION` oder `NOTE`), statt zu versuchen, den Plan anzuhalten.
+- **Direkt umplanen**: Ziehe eine kommende Einheit auf ein neues Datum, bearbeite ihre Struktur direkt vor Ort oder bündle mehrere Änderungen in einem Kalenderentwurf. Abgeschlossene und mit Aktivitäten verknüpfte Workouts bleiben vor stillem Massenüberschreiben geschützt.
+- **Mit der KI-Coach-Seitenleiste arbeiten**: Öffne **Trainingload AI** neben dem Kalender und stelle gezielte Fragen:
+  - *„Vergleiche die tatsächliche Belastung dieser Woche mit meinem Hauptplan und sag mir, ob die morgige Qualitätseinheit verschoben werden sollte.“*
+  - *„Ich bin Donnerstag und Freitag auf Reisen. Markiere beide Tage als Urlaub und verschiebe das Donnerstags-Workout in die nächste Woche.“*
+  - *„Meine tatsächliche Belastung lag zwei Wochen lang über dem Plan – schlage eine konservative Anpassung für die nächsten sieben Tage vor.“*
 
-- **Erwartete Belastung**: Die geschätzte geplante Arbeitslast für die Einheit.
-- **Tatsächliche Belastung**: Die Belastung der absolvierten primären Aktivität.
+Jede vom KI-Coach vorgeschlagene Plan- oder Tagesmarkierungsänderung wartet in der einheitlichen Leiste **Ausstehende Änderungen** über dem Eingabefeld, bis du die pulsierend hervorgehobenen Kalendertage prüfst und auf **Änderungen bestätigen** klickst.
 
-Dieser Vergleich ist am aussagekräftigsten, wenn erwartete und tatsächliche Belastung auf kompatiblen Signalen beruhen. Zum Beispiel lassen sich leistungsbasierte Planbelastung und leistungsbasierte Aktivitätsbelastung deutlich besser vergleichen als Schätzungen aus unterschiedlichen Quellen.
+## Zustand deines Hauptplans prüfen
 
-Nutze den Vergleich als Planungssignal, nicht als Zeugnisnote. Eine einzelne Einheit darf bewusst leichter oder härter ausfallen als geplant – entscheidend ist das Muster über Tage und Wochen hinweg.
-
-## Ansicht „Aktueller Plan“
-
-Die Ansicht „Aktueller Plan“ ist für die tägliche Umsetzung ausgelegt. Nutze sie, um:
-
-- Die heute geplanten Einheiten zu sehen.
-- Die laufende Woche zu überblicken.
-- Einheiten-Details zu öffnen.
-- Absolvierte Aktivitäten zu verknüpfen.
-- Eine Einheit als erledigt oder übersprungen zu markieren.
-- Einheiten bei Zeitplanänderungen zu verschieben.
-- Geplante und absolvierte Wochenbelastung zu vergleichen.
-
-Nutze den [Kalender](/de/docs/guide/calendar), wenn du dieselben Plan- und Aktivitätsdaten in einer breiteren datumsbasierten Übersicht sehen möchtest.
-
-Solange der Plan aktiv oder pausiert ist, kannst du Zeitplanänderungen auf noch nicht abgeschlossene Einheiten anwenden. Erledigte oder übersprungene Einheiten sollten grundsätzlich als historische Datensätze unverändert bleiben.
-
-Um mehrere kommende Einheiten gemeinsam zu ändern, öffne den **Kalender**, klicke mit der rechten Maustaste auf ein Datum und wähle **Zeitplan anpassen**. Prüfe alle Änderungen in einem gemeinsamen Entwurf, bevor du bestätigst. Den genauen Ablauf findest du in der [Kalender-Anleitung zum Anpassen kommender Einheiten](/de/docs/guide/calendar#adjust-upcoming-workouts).
-
-## Plandetailansicht
-
-Die Plandetailseite eignet sich besser für den Blick auf den gesamten Trainingszyklus. Nutze sie, um:
-
-- Metadaten und Status des Plans zu prüfen.
-- Einen Entwurf zu aktivieren.
-- Die Woche-für-Woche-Struktur zu überprüfen.
-- Einheiten-Diagramme oder -Beschreibungen anzusehen.
-- Zusammenfassungen zur Umsetzung zu lesen.
-- Den KI-Coach die verbleibenden Einheiten prüfen zu lassen.
-
-Öffnest du den KI-Coach direkt aus einer Plandetailseite, erhält das Gespräch automatisch den Plankontext sowie die Anzahl der noch offenen Einheiten.
-
-## Wann du den Plan anpassen solltest
-
-Passe den Plan an, sobald Zeitplan und Realität spürbar auseinanderlaufen.
-
-Häufige Gründe:
-
-- Verpasste Einheiten häufen sich.
-- Die tatsächliche Belastung liegt wiederholt über der geplanten.
-- Die Ermüdung steigt schneller als die Fitness.
-- Ein Wettkampf, ein Reisetag oder zusätzlicher Erholungsbedarf verändert die kommende Woche.
-- Eine Schlüsseleinheit wurde absolviert, aber die Körperreaktion fiel ganz anders aus als erwartet.
-
-Vermeide es, den Plan bei jeder kleinen Schwankung umzubauen. Ziel ist es, den Plan im Einklang mit der Realität zu halten, ohne den Trainingsfokus aus den Augen zu verlieren.
-
-## Den KI-Coach fragen
-
-Hilfreiche Fragen:
-
-- „Prüfe meinen aktuellen Planfortschritt und meine Trainingsbelastung.“
-- „Welche offenen Einheiten sind diese Woche am wichtigsten?“
-- „Sollte ich die morgige Einheit nach der heutigen harten Einheit verschieben?“
-- „Meine tatsächliche Belastung liegt seit zwei Wochen über Plan. Was sollte ich ändern?“
-- „Hilf mir, die nächsten sieben Tage anzupassen, ohne das Hauptziel zu verlieren.“
-
-## Aktuellen Stand überprüfen
-
-- Das Planstartdatum ordnet die Einheiten den richtigen Kalendertagen zu.
-- Die heutige Einheit hat den zutreffenden Status und passende Notizen.
-- Die verknüpfte Aktivität ist tatsächlich die Aufzeichnung, die diese Einheit erfüllt hat.
-- Erwartete und tatsächliche Belastung behalten ihre getrennten Quellen und Bedeutungen.
-- Erledigte oder übersprungene Historie bleibt unverändert, wenn offene Einheiten verschoben werden.
+- **Startseite**, **Kalender** und mobiler Tab **Plan** zeigen exakt dieselben kommenden Workouts und lokalen Daten.
+- Abgeschlossene Aktivitäten sind nur mit den geplanten Einheiten verknüpft, die sie tatsächlich erfüllt haben.
+- Wöchentliche erwartete und tatsächliche Belastung bleiben klar getrennt, und fehlende Werte bleiben sichtbar statt mit Null gefüllt.
+- Vergangene abgeschlossene oder verknüpfte Workouts blieben beim Verschieben zukünftiger Sessions unverändert.
 
 ## Fehlerbehebung
 
-- **Es erscheint kein aktueller Plan:** Prüfe, ob der gewünschte Plan den Status **Aktiv** hat und nicht **Entwurf**, **Pausiert**, **Abgeschlossen** oder **Abgebrochen**.
-- **Eine Aktivität lässt sich nicht verknüpfen:** Prüfe Zeitraum, Sportartkompatibilität, Verarbeitungsstatus und ob sie bereits an anderer Stelle verknüpft ist.
-- **Die falsche Aktivität wurde automatisch verknüpft:** Löse die Verknüpfung und wähle manuell die richtige Aktivität aus, nachdem du Startzeit und Sportart geprüft hast.
-- **Eine Planänderung verursacht einen Konflikt:** Ein anderes Gerät oder eine KI-Aktion hat die Version geändert; lade neu und prüfe die neuere Planversion, bevor du es erneut versuchst.
-- **Die tatsächliche Belastung ist nicht verfügbar:** Prüfe die absolvierte Aktivität und deren Belastungsquelle, statt die geplante Schätzung zu bearbeiten.
+- **Ich finde die alte Planliste oder den Pause-Schalter nicht mehr:** Trainingload.ai verwendet jetzt einen einzelnen, dauerhaft aktiven Hauptplan im Kalender; markiere Pausen oder Ausfalltage mit **Tagesmarkierungen**, statt einen Plan zu pausieren.
+- **Eine Aktivität lässt sich nicht mit einem Workout verknüpfen:** Prüfe, ob die Aktivität den Status **Ready** erreicht hat, ob lokales Datum und Sportart kompatibel sind und ob sie nicht bereits an eine andere Einheit gebunden ist.
+- **Die falsche Aktivität wurde automatisch verknüpft:** Öffne das geplante Workout, wähle **Verknüpfung entfernen**, prüfe Startzeit und Dauer der richtigen Aufzeichnung und verknüpfe sie manuell.
+- **Eine Planänderung meldet einen Versionskonflikt (`409`):** Ein anderer Tab, ein Mobilgerät oder eine KI-Coach-Bestätigung hat den Hauptplan zuerst aktualisiert; lade neu, um den aktuellen Stand zu sehen, und wiederhole nur die verbleibenden Änderungen.
+- **Tatsächliche Belastung fehlt bei einem verknüpften Workout:** Prüfe Sensordatenströme und Schwellen der abgeschlossenen Aktivität unter [Aktivitätsdetail](/de/docs/guide/activity-detail), statt die geplante Schätzung zu verändern.
 
 ## Nächste Schritte
 
-- [Kalender](/de/docs/guide/calendar)
-- [Aktivitätsdetails](/de/docs/guide/activity-detail)
-- [KI-Coach](/de/docs/guide/ai-coach)
+- Vertiefe Tagesmarkierungen und Drag-and-drop-Bearbeitung im [Kalender](/de/docs/guide/calendar).
+- Lies mehr zu Arbeitsentwürfen und Importen in [Lebenszyklus des Hauptplans](/de/docs/planning/plan-lifecycle).
+- Führe einen proaktiven Check-in mit dem [Wöchentlichen Trainingsrückblick](/de/docs/workflow/weekly-review) oder dem [KI-Coach](/de/docs/guide/ai-coach) durch.

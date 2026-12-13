@@ -5,6 +5,12 @@ description: Öffentliche Änderungen an Kompatibilität und Funktionsumfang von
 
 # MCP-Änderungsprotokoll
 
+## 2026-12 — Lesefenster für den fortlaufenden Hauptplan und Trennung des Vorschau-DTOs
+
+- `list_training_plans`, `get_training_plan` und `get_plan_summary` an das Modell des einzelnen fortlaufenden Hauptplans von Trainingload.ai angepasst: Fortlaufende Pläne melden `null` für `periodWeeks` und `endDate`, geben `generatedThrough` als zuletzt veröffentlichtes Datum aus und begrenzen `get_plan_summary`-Summen explizit auf `workoutWindow` statt auf Gesamtsummen.
+- Das Managed-MCP-Planvorschau-DTO (`McpPlanPreviewDraft`) von der Core-Laufzeit des einzelnen Hauptplans getrennt, damit interaktive Vorschauabläufe bis zur ausdrücklichen Bestätigung vom Live-Kalender entkoppelt bleiben.
+- Den öffentlichen schreibgeschützten Katalogvertrag gegen `tools.mdx` (25 Read-only-Tools) und `resources-and-prompts.mdx` (3 Ressourcen, 3 Prompts) verifiziert.
+
 ## 2026-10-15 — Vollständige schreibgeschützte Trainingsoberfläche
 
 - Katalog von 17 auf 24 Tools erweitert.

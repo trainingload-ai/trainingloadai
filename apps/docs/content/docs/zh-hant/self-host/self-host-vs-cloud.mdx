@@ -22,8 +22,8 @@ keywords:
 | --- | --- | --- |
 | 開始使用 | 開啟應用程式並建立帳號即可使用 | 下載發行套件，並依照安裝指南在自有裝置部署 |
 | 資料存放位置 | Trainingload.ai 雲端服務 | 你的裝置，包含活動紀錄、訓練計畫與上傳檔案 |
-| 匯入訓練資料 | 連接受支援的運動平台或上傳活動檔案 | 上傳活動檔案，或使用個人金鑰連接 Intervals.icu 與 Garmin Personal API |
-| 使用智能教練 | 使用帳號方案隨附的 AI 額度 | 預設關閉；自行設定外部 AI 服務並向該服務商付費 |
+| 匯入訓練與推送課表 | 透過 OAuth 連接受支援平台同步活動／健康資料，並向 6 大平台自動推送未來 7 天計畫課表（Garmin、Intervals.icu、Wahoo、COROS、Suunto 與 iOS 端 Apple Watch WorkoutKit），或手動上傳活動檔案 | 上傳 FIT／GPX／TCX 活動檔案，使用個人 API 金鑰連接 **Intervals.icu**（含計畫課表同步），或連接 **Garmin Personal API**（唯讀活動與健康資料） |
+| 使用智能教練 | 帳號方案內含雙容器智能教練（右側側欄 + `/ai-coach`）、`athlete.md` 記憶與按需活動 AI 解讀 | 預設關閉；自行設定 BYOK OpenAI 相容服務商，即可啟用相同的雙容器智能教練、`athlete.md` 記憶與按需活動 AI 解讀 |
 | 帳號模式 | 使用你的雲端帳號 | 每個自行託管實例僅供單人使用 |
 | 備份與還原 | 由 Trainingload.ai 維護雲端服務 | 由你自行保存備份並在需要時還原 |
 | 軟體更新 | 由 Trainingload.ai 自動更新服務 | 依照升級指南安裝新的發行版本 |
@@ -39,12 +39,12 @@ keywords:
 自行託管目前支援：
 
 - 上傳 **FIT、GPX 與 TCX** 活動檔案；
-- 使用個人 API 金鑰連接 **Intervals.icu**；
-- 使用個人 API 金鑰連接 **Garmin Personal API**。
+- 使用個人 API 金鑰連接 **Intervals.icu**（活動、健康資料與計畫課表同步）；
+- 使用個人 API 金鑰連接 **Garmin Personal API**（唯讀已完成活動與呈現於 `/health` 的 24×7 健康／恢復指標；不支援向 Garmin 推送計畫課表）。
 
-如果你高度仰賴特定運動平台，請先檢視[連接資料](/zh-hant/docs/guide/connect-data)與[自行託管連接設定](/zh-hant/docs/self-host/configuration#connect-intervalsicu)。雲端版與自行託管的連接方式不盡相同。若其他平台支援匯出受支援格式的活動檔案，你也可以改用手動上傳。
+如果你高度仰賴特定運動平台——特別是僅支援 OAuth 推送的 Garmin、Wahoo、COROS 或 Suunto 課表同步——請先檢視[連接資料](/zh-hant/docs/guide/connect-data)與[自行託管連接設定](/zh-hant/docs/self-host/configuration#connect-intervalsicu)。雲端版與自行託管的連接方式不盡相同。若其他平台支援匯出受支援格式的活動檔案，你也可以改用手動上傳。
 
-**Trainingload.ai 目前尚未支援 Apple Watch 應用程式。**
+**自行託管僅限網頁端／桌面端，不包含獨立 Apple Watch 應用程式。**雲端版可透過 iOS 行動端 App 經由 WorkoutKit 將計畫課表同步至 Apple Watch。
 
 ## AI 的運作方式與費用
 

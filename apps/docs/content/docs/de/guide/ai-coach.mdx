@@ -1,172 +1,141 @@
 ---
 title: KI-Coach
-description: Nutze den KI-Coach in Trainingload.ai, um Aktivitäten auszuwerten, Trainingspläne zu begleiten, Planentwürfe zu erstellen und Trainingsdaten in fundierte Entscheidungen zu übersetzen.
+description: Nutze den KI-Coach in der Begleit-Seitenleiste, im Vollbild-Workspace /ai-coach mit Dual-Container-Ansicht oder im mobilen BottomSheet – mit athlete.md-Memory, 2-Wochen-Append-Planung, Metrik-Karten und einheitlicher 6-Gruppen-Bestätigungsleiste.
 keywords:
-  ["KI-Coach", "KI-Aktivitätsauswertung", "KI-Trainingsplan", "Trainingload.ai Coach"]
+  [
+    "KI-Coach",
+    "KI-Coach Seitenleiste",
+    "einheitliche Bestätigungsleiste",
+    "athlete.md Memory",
+    "KI-Trainingsplan Entwurf",
+  ]
 ---
 
 # KI-Coach
 
-Bitte den KI-Coach, eine Aktivität einzuordnen, den Fortschritt deines Trainingsplans zu prüfen oder zu besprechen, ob deine nächste Einheit angepasst werden sollte. Er stützt seine Antworten auf deine verfügbaren Trainingsdaten. Prüfe die herangezogenen Aufzeichnungen und vorgeschlagenen Änderungen immer sorgfältig, bevor du einen Vorschlag übernimmst.
+Der KI-Coach verbindet deinen einzelnen Haupttrainingsplan, Tagesmarkierungen im Kalender, abgeschlossene Aktivitäten, 24/7-Gesundheitssignale, Schwellen und dein langfristiges `athlete.md`-Memory in einer überprüfbaren Konversation. Jede wesentliche Änderung wird zuerst in einer einheitlichen Leiste **Ausstehende Änderungen** über dem Eingabefeld gesammelt – an deinem Plan oder Profil ändert sich nichts, bis du auf **Änderungen bestätigen** klickst.
 
-Typische Einsatzbereiche:
+## Bevor du startest
 
-- Einordnung einzelner Aktivitäten.
-- Täglicher, wöchentlicher oder monatlicher Trainingsrückblick.
-- Begleitung deines laufenden Trainingsplans.
-- KI-gestützte Erstellung eines Trainingsplans.
-- Ideen zur Anpassung kommender Einheiten.
-- Fragen zu Trainingsbelastung, Erholung, Pace, Herzfrequenz und Leistung.
+- Aktiviere die KI-Datenfreigabe unter **Einstellungen → KI & Datenschutz** (`/account/privacy-ai`) und prüfe deine Konto- oder Self-Host-KI-Konfiguration.
+- Lass aktuelle Aktivitäten die Verarbeitung abschließen (**Ready**) und verknüpfe absolvierte Sessions im [Kalender](/de/docs/guide/calendar) mit ihren geplanten Workouts.
+- Prüfe deine festen Gewohnheiten unter **Einstellungen → Athleten-Memory** (`/account/athlete-memory`), damit der KI-Coach auf Basis deiner echten Rahmenbedingungen startet.
 
-## Bevor du beginnst
+## Dual-Container-Desktop-Workspace und Mobile-Erlebnis
 
-- Warte, bis relevante Aktivitäten vollständig verarbeitet sind.
-- Halte Schwellenwerte, Zonen und Angaben zu deinem aktuellen Zustand im Profil aktuell.
-- Verknüpfe absolvierte Aktivitäten mit geplanten Einheiten, wenn du Rückmeldung zur Planumsetzung möchtest.
-- Lege dich auf eine konkrete Entscheidung oder Fragestellung fest – vermeide offene Anfragen nach einer allgemeinen Gesamtanalyse.
+Der KI-Coach läuft auf einer gemeinsamen Sitzungs-Runtime über alle Geräte hinweg, sodass Thread, Verlauf und ausstehende Änderungen überall synchron bleiben.
 
-## Ein Gespräch starten
-
-Wähle **Coach** in der Seitenleiste der Web-App oder von Personal. Du kannst den Coach auch aus der mobilen App, einer Aktivitätsdetailseite, einer Planseite oder einer Auswertungsbenachrichtigung heraus öffnen.
-
-Starte einen neuen Chat oder wähle in der Seitenleiste ein bestehendes Gespräch aus, um Nachrichten und Kontext fortzuführen.
-
-Auf der Web-Seite **Coach** findest du deinen aktiven Plan, die heutige Einheit, den Wochenfortschritt, die letzten Aktivitäten sowie deine Gespräche. Wähle den relevanten Eintrag aus, um gezielt ein Gespräch zu eröffnen. Tages-, Wochen- und Monatsauswertungen findest du im Verlauf – öffne immer die referenzierten Datensätze, bevor du eine Empfehlung anwendest.
+| Oberfläche | Ideal für | Layout & Klickverhalten |
+| --- | --- | --- |
+| **Desktop-Begleit-Seitenleiste** | Tägliche Anpassungen direkt neben **Startseite**, **Kalender**, **Aktivitäten** oder **Gesundheit** | Rechts angedockt (Standard `420px`, flexibel `320px–680px`). Ein Klick auf ein vorbereitetes Workout oder eine Kalenderkarte scrollt und **hebt das Datum pulsierend im Kalender hervor** (oder wechselt zu `/calendar?date=...`). Nicht-Kalender-Karten öffnen die Zielseite, während die Seitenleiste am Desktop offen bleibt (klappt auf schmalen Bildschirmen automatisch ein). Mit einem Klick erweiterst du dieselbe Sitzung (`?sid=...`) nach `/ai-coach`. |
+| **Vollbild-Workspace `/ai-coach`** | Tiefe Wochen-/Saisonrückblicke, Mehrfach-Diagrammvergleiche und Mehrwochenplanung | Links Konversationsverlauf + rechts größenverstellbares Multi-Tab-**Vorschaupanel** (`CoachPreviewPanel`) in 3 Stufen: (1) umfangreiche Ansichten – Aktivitätsdetail, bearbeitbarer Kalender, große Diagramme & Tabellen – öffnen sich in rechten Split-Tabs inkl. **In Vollansicht öffnen**; (2) leichte Diffs, Zonentabellen und Entitätsvorschläge erscheinen in kompakten Dialogen; (3) kleine Inline-Karten navigieren direkt per Klick. |
+| **Mobil (iPhone & iPad)** | Rückblicke und schnelle Anpassungen unterwegs | Das iPhone nutzt den Tab **Coach** mit einheitlichem **BottomSheet** und unterer Änderungsleiste; das iPad im Querformat bietet einen Dual-Sidebar-Workspace neben Kalender und Startseite. |
 
 <DocsScreenshot
   id="ai-coach-contextual-review"
-  title="Kontextbezogene Auswertung im KI-Coach"
-  description="Das Beispiel zeigt einen Trainingsrückblick direkt im Gespräch mit den gespeicherten Chats in der Seitenleiste."
+  title="Vollbild-KI-Coach mit eingebetteten Trainingskarten"
+  description="Der /ai-coach-Workspace zeigt links gespeicherte Sitzungen und rendert PMC-, Zonenverteilungs- und Gesundheitskarten direkt im Gesprächsverlauf."
+  imageAlt="Vollbildansicht des KI-Coaches mit gespeicherten Threads sowie eingebetteten PMC- und Zonenverteilungskarten"
   route="KI-Coach"
 />
 
-## Welchen Kontext der KI-Coach nutzen kann
+<DocsScreenshot
+  id="coach-side-panel-calendar-sync"
+  title="Begleit-Seitenleiste synchron mit dem Kalender"
+  description="Behalte den Kalender links im Blick und passe Workouts im 420px breiten Seitenpanel an; ein Klick auf eine vorgeschlagene Einheit hebt das Zieldatum pulsierend hervor."
+  imageAlt="Kalenderseite mit geöffneter 420px KI-Coach-Seitenleiste rechts und pulsierend hervorgehobenem Zieldatum"
+  route="Kalender → KI-Coach-Seitenleiste"
+/>
 
-Je nach Einstiegspunkt und Datenlage kann der KI-Coach folgende Informationen einbeziehen:
+<DocsScreenshot
+  id="coach-preview-panel-split"
+  title="Geteiltes Vorschaupanel in /ai-coach"
+  description="Im Vollbild-Workspace /ai-coach öffnet ein Klick auf Diagramme, Aktivitäten oder Kalendervorschauen rechts einen skalierbaren Tab, ohne den Chat zu verlassen."
+  imageAlt="Vollbild-KI-Coach geteilt zwischen Chatverlauf links und Vorschaupanel-Tab rechts"
+  route="KI-Coach → Vorschaupanel"
+/>
 
-- Jüngste Aktivitäten.
-- Aktivitätsdetails und Zeitreihenanalysen.
-- Aktueller Trainingsplan.
-- Geplante Einheiten und Ausführungsstatus.
-- Verknüpfte Aktivitäten.
-- Kennzahlen zur Trainingsbelastung.
-- Profil, Schwellenwerte und Zonen.
-- Zusammenfassungen von Tages-, Wochen- oder Monatsauswertungen.
+## Einheitliche 6-Gruppen-Leiste „Ausstehende Änderungen“ & reine UI-Bestätigung
 
-Der KI-Coach arbeitet am zuverlässigsten mit aktuellen Daten. Wenn Aktivitäten noch verarbeitet werden oder Schwellenwerte fehlen, fallen seine Empfehlungen allgemeiner aus.
+Der KI-Coach folgt einem strikten Zwei-Stufen-Änderungsmodell, damit folgenreiche Änderungen niemals unbemerkt übernommen werden:
 
-## Aktivitätsauswertung
+### Stufe 1: Explizite UI-Bestätigung (Ausstehende Änderungen)
 
-Für eine einzelne Aktivität eignen sich Fragen wie:
+Direkt über dem Nachrichtenfeld – identisch in Seitenleiste und `/ai-coach` – fasst die Leiste **Ausstehende Änderungen** alle relevanten Vorschläge in klaren, einspaltigen Zeilen zusammen:
 
-- „Hat diese Einheit das geplante Ziel getroffen?“
-- „War der Herzfrequenzdrift gegen Ende problematisch?“
-- „Wie sollte ich diese höhenmeterlastige Ausfahrt einordnen?“
-- „Worauf sollte ich vor der nächsten intensiven Einheit achten?“
+1. **Planänderungen**: `ADD`-, `MOVE`-, `UPDATE`- und `DELETE`-Bearbeitungen im gemeinsamen Arbeitsentwurf (`PlanCalendarDraft`) deines Hauptplans.
+2. **Tagesmarkierungen**: Vorschlagen, Aktualisieren oder Entfernen von `REST`-, `SICK`-, `INJURED`-, `VACATION`- oder `NOTE`-Markierungen.
+3. **Fitnesswerte**: Manuelle Schwellenänderungen (z. B. FTP, LTHR, Schwellenpace, CSS) und übernommene Fitness-Schätzungen.
+4. **Wettkämpfe**: Hinzufügen, Aktualisieren, Absagen oder Löschen von Zielrennen.
+5. **Memory**: Explizite Aktualisierungen oder Löschungen in deinem `athlete.md`-Dokument.
+6. **Aktivitäten**: Verknüpfen einer Aktivität mit einem Plan-Workout, Trennen oder unwiderrufliches Löschen einer Aktivität.
 
-Eine gute Aktivitätsauswertung verbindet immer die reinen Kennzahlen mit dem Trainingsziel der Einheit.
+Enthält nur eine Kategorie Vorschläge, zeigt die Leiste eine kompakte flache Liste; kombiniert eine Antwort mehrere Aktionen (z. B. Verletzungstag markieren **und** Schwellenlauf löschen), werden alle Zeilen in obiger Reihenfolge sauber gruppiert unter gemeinsamen Schaltflächen **Verwerfen** und **Änderungen bestätigen**. Jede Zeile besitzt rechts ein `×`, um sie einzeln zurückzuziehen.
 
-## Planbegleitung
+- **Reine UI-Bestätigungsregel**: „Ja, bestätige das“ in den Chat zu schreiben übernimmt **niemals** Änderungen. Der KI-Coach hat kein Text-Bestätigungswerkzeug und verweist freundlich auf die Schaltfläche **Änderungen bestätigen**.
+- **Einheitliche Statuszeile**: Die Leiste zeigt stets den Entwurfsstatus (`Pending changes (N)`, `Pending changes (N) · K conflicts` mit bernsteinfarbener Markierung, `Checking changes` oder `Needs attention` inkl. Grund).
+- **Zweiter Konflikt-Bestätigungsdialog**: Landet ein vorgeschlagenes Workout auf einem Tag mit `REST`, `SICK`, `INJURED`, `VACATION` oder einem Zielwettkampf, zeigt die Zeile eine bernsteinfarbene Warnung. Ein Klick auf **Änderungen bestätigen** öffnet dann einen Konfliktdialog mit allen betroffenen Tagen und Gründen.
 
-Öffne den KI-Coach direkt aus einer Plandetailseite, um den Fortschritt im richtigen Plankontext auszuwerten.
+<DocsScreenshot
+  id="coach-pending-changes-grouped"
+  title="Einheitliche 6-Gruppen-Leiste über dem Eingabefeld"
+  description="Planänderungen, Tagesmarkierungen, Memory-Updates und Konfliktwarnungen sammeln sich direkt über dem Chatfeld mit Einzelrücknahme und UI-Bestätigung."
+  imageAlt="Eingabebereich des KI-Coaches mit geöffneter Leiste Ausstehende Änderungen, gruppierten Vorschlägen und Konflikthinweis"
+  route="KI-Coach → Ausstehende Änderungen"
+/>
 
-Hilfreiche Fragen:
+### Stufe 2: Sofortige Quittungskarte + 1-Klick-Rückgängig
 
-- „Wie läuft dieser Trainingsplan bisher?“
-- „Welche verpassten Einheiten fallen am stärksten ins Gewicht?“
-- „Sollte ich die nächste Einheit verschieben?“
-- „Liegt meine tatsächliche Belastung zu deutlich über der erwarteten Belastung?“
-- „Wie sollte die nächste Woche nach der heutigen Einheit aussehen?“
+Risikoarme Einträge – Körpergewicht protokollieren (erfordert explizit `kg` oder `lb` in deiner Nachricht), Aktivitätsnotiz oder gefühlte Anstrengung aktualisieren sowie asynchrone Memory-Verfeinerung – werden sofort übernommen und zeigen eine **Quittungskarte** mit **Rückgängig (Undo)**.
 
-Wenn der KI-Coach eine Zeitplanänderung vorschlägt, klicke auf **Trainingskalender ansehen**, um ursprüngliche und vorgeschlagene Einheiten im selben Gespräch zu vergleichen. Prüfe Termine und Inhalte sorgfältig, bevor du auf **Planänderungen bestätigen** klickst. Weitere Details zum Bearbeiten findest du unter [Kalender](/de/docs/guide/calendar#adjust-upcoming-workouts).
+## Athleten-Memory (`athlete.md`) und Standard-2-Wochen-Planung
 
-## KI-Planentwürfe
+- **Kein statischer Vorab-Fragebogen**: Vor dem Entwerfen liest der KI-Coach dein `athlete.md`-Dokument zusammen mit Live-Kalender, Schwellen und aktuellen Aktivitäten. Nur wenn kritischer Kontext fehlt, stellt er 1–2 kurze Rückfragen.
+- **Fakten-Rangfolge**: Deine Aussage in der aktuellen Nachricht überschreibt strukturierte Daten (Plan, Aktivitäten, Tagesmarkierungen, Profil), die wiederum ältere Notizen in `athlete.md` überschreiben.
+- **Standard-2-Wochen-Append-Fenster**: Ohne genannten Zeitraum plant der KI-Coach im **Standard-Planungsfenster** – heute bis Ende der nächsten vollen Kalenderwoche (8–14 Tage) – rein **ergänzend (Append-Only)** an freien Tagen, ohne veröffentlichte Workouts oder andere Entwürfe zu überschreiben. Verlangst du ausdrücklich einen längeren Block (z. B. 4 Wochen) oder das Umplanen bestehender Sessions, folgt der Coach deinem Umfang.
 
-Wenn du einen KI-gestützten Trainingsplan erstellst, wird dein Briefing direkt an den KI-Coach übergeben. Fehlen wichtige Angaben, stellt der KI-Coach Rückfragen und präsentiert anschließend einen Planentwurf.
+## 9 fokussierte Fähigkeiten und 6 Metrik-Kartentypen
 
-Prüfe den Entwurf gründlich:
+Im Hintergrund leitet der KI-Coach Anfragen gezielt über 9 Domänen, damit Antworten fundiert und knapp bleiben:
 
-- Wochenstruktur.
-- Wechsel zwischen intensiven und lockeren Tagen.
-- Beschreibungen der einzelnen Einheiten.
-- Sportarten.
-- Platzierung der Erholungstage.
-- Gesamtumfang und Belastung.
+1. **Planaufbau**: Neue Sessions an freien Tagen im Hauptplan entwerfen.
+2. **Terminverwaltung**: Workouts verschieben, bearbeiten, löschen, tauschen oder gebündelt vertagen.
+3. **Wochen- & Planrückblick**: Proaktive Soll-Ist-Rückblicke aus Ausführung, Belastung, PMC und Erholung (ersetzt die eingestellten automatischen periodischen Reviews).
+4. **Fitnessbewertung**: Evidenzbasierte Schwellenschätzung als Vorschlag in der Bestätigungsleiste.
+5. **Metrik-Erklärung**: Verständliche Erklärungen zu PMC, Zonen und Methodikunterschieden.
+6. **Bereitschaftsprüfung**: Einschätzung der heutigen Trainingseignung anhand von Tagesmarkierungen, Ermüdung und Erholung.
+7. **Langzeit-Leistungsrückblick**: Saisonübergreifende Entwicklung über Langzeit-PMC und Bestleistungen.
+8. **Trainingsanalytik**: Visualisierung von Trends, Verteilungen und Aktivitätsvergleichen.
+9. **Integrationshilfe**: Diagnose von Sync-Status und Workout-Übertragung auf Geräte.
 
-Das Speichern des Entwurfs legt zwar den Plan an, nimmt dir aber nicht die Prüfung ab, ob der Zeitplan realistisch in deinen Alltag passt.
+Wenn eine Grafik hilft, rendert der KI-Coach bis zu 3 kompakte Inline-**Metrik-Karten** auf denselben Chart-Bausteinen wie die Startseite: **Dual-Panel-PMC**, **Zeitreihen & 24/7-Gesundheit** (Schlafphasen, HRV, Ruhepuls, Schlafpuls, Stress, Body Battery, SpO2, Schritte), **Leistungs-/Pace-Kurven**, **Zonenverteilungen**, **Periodenvergleiche** und **KPI-Snapshots**. Karten werden als leichte Snapshots gespeichert (keine erneuten API-Abrufe beim Scrollen). Sehr lange Zeiträume (`> 365 Tage` bei PMC/Umfang oder `> 90 Tage` bei Gesundheit) fasst der KI-Coach sauber als Text zusammen, statt überladene Grafiken zu zeichnen.
 
-## Rückfragen und Bestätigungen
+## Gezielte Prompts formulieren
 
-Der KI-Coach bittet dich um eine Auswahl zwischen Optionen, wenn ein fehlendes Detail die Empfehlung wesentlich verändern würde.
+Verbinde jede Frage mit einer konkreten Entscheidung, einem Zeitraum und klaren Rahmenbedingungen:
 
-Beispiele:
+- *„Vergleiche diese Woche mit meinem Hauptplan sowie Schlaf und HRV. Soll ich die nächste Woche so lassen oder eine Einheit anpassen?“*
+- *„Ich bin Donnerstag und Freitag auf Reisen. Markiere beide Tage als Urlaub und verschiebe den Tempolauf auf Samstag, falls die Erholung passt.“*
+- *„Mein neuer Rad-FTP liegt bei 260 W – bereite die Schwellenaktualisierung vor und prüfe, ob die Intervalle nächste Woche skaliert werden müssen.“*
+- *„Plane meine nächsten zwei Wochen Halbmarathon-Vorbereitung rund um meine gespeicherten Vorlieben und halte den Sonntag für den langen Lauf frei.“*
 
-- Bevorzugter Tag für die lange Einheit.
-- Wettkampfdatum oder Zieldistanz.
-- Aktuelle Beschwerden oder Verletzungsbedenken.
-- Ob Erholung Vorrang hat oder der Umfang gehalten werden soll.
+## Eine verlässliche Antwort prüfen
 
-Deine Antworten sorgen dafür, dass die Empfehlung zuverlässig zu deinen realen Rahmenbedingungen passt.
-
-## Änderungen und Rückgängigmachen
-
-Bestimmte Aktionen des KI-Coachs können Änderungen direkt auf deine Trainingsdaten anwenden, etwa eine Anpassung geplanter Einheiten. Änderungen mit größerer Auswirkung werden vor der Ausführung zur Bestätigung vorgelegt.
-
-Wenn eine ausgeführte Aktion ein Rückgängigmachen unterstützt, nutze die Schaltfläche **Rückgängig** zügig – diese Option kann zeitlich begrenzt sein.
-
-## Gesprächsverlauf
-
-Nutze den Verlauf, um:
-
-- Ein früheres Gespräch fortzusetzen.
-- Frühere Auswertungen erneut zu öffnen.
-- Nützliche Gespräche umzubenennen oder anzupinnen.
-- Nicht mehr benötigte Gespräche zu löschen.
-
-Wenn du die Übersicht aller Gespräche über eine Auswertungsbenachrichtigung öffnest, prüfe zuerst den gewählten Tages-, Wochen- oder Monatsfilter, bevor du einen Verlauf auswählst.
-
-Bearbeitest du eine frühere eigene Nachricht, kann nachfolgender Kontext ersetzt werden, damit das Gespräch konsistent zur geänderten Anfrage bleibt.
-
-## Bessere Eingaben formulieren
-
-Formuliere möglichst genau, welche Entscheidung ansteht.
-
-Hilfreich:
-
-- „Morgen steht mein langer Lauf an, aber die heutige Einheit war härter als geplant. Sollte ich anpassen?“
-- „Vergleiche die tatsächliche Belastung dieser Woche mit dem Plan und schlage eine konservative Anpassung vor.“
-- „Ich habe zwei lockere Einheiten verpasst. Soll ich sie nachholen oder einfach weitermachen?“
-
-Weniger hilfreich:
-
-- „Was denkst du?“
-- „Analysiere alles.“
-- „Mach mich schneller.“
-
-Der KI-Coach ist dann am stärksten, wenn deine Frage an eine konkrete Trainingsentscheidung geknüpft ist.
-
-## Eine gute Antwort überprüfen
-
-Eine hilfreiche Antwort sollte:
-
-- Auf die richtige Aktivität, den richtigen Plan, den passenden Zeitraum oder den korrekten Kennzahlenkontext Bezug nehmen.
-- Beobachtete Daten klar von Interpretation und Unsicherheit trennen.
-- Nachvollziehbar begründen, warum die Empfehlung aus den Daten folgt.
-- Eine einzelne, konservative nächste Maßnahme gegenüber einem großen, unbegründeten Umbau bevorzugen.
-- Vor einer wesentlichen Daten- oder Zeitplanänderung ausdrücklich um Bestätigung bitten.
-
-Scheint die Antwort den falschen Kontext zu verwenden, bestätige die Aktion nicht. Nenne die gewünschte Aktivität oder den Plan erneut und lass den Coach den Bezug zuerst verifizieren.
+- Der KI-Coach nennt die richtigen Daten, Hauptplan-Workouts, Aktivitäten und Gesundheits-/Belastungszeiträume.
+- Beobachtete Fakten sind klar von Interpretationen und Unsicherheiten getrennt.
+- Wichtige Änderungen liegen in der Leiste **Ausstehende Änderungen** – nicht still angewendet – und ein Klick markiert das passende Datum.
+- Konflikte mit Tagesmarkierungen oder Wettkämpfen werden vor der Bestätigung deutlich ausgewiesen.
 
 ## Fehlerbehebung
 
-- **Die Antwort ist zu allgemein:** Warte die Verarbeitung ab, ergänze fehlende Schwellenwerte und stelle deine Frage direkt von der passenden Aktivitäts- oder Planseite aus.
-- **Es wird über den falschen Plan oder die falsche Aktivität gesprochen:** Starte direkt von der richtigen Detailseite oder nenne Zielobjekt und Datum exakt.
-- **Eine werkzeuggestützte Aktion schlägt fehl:** Lade die Quellseite neu, prüfe, ob der Eintrag noch existiert, und versuche die kleinstmögliche Aktion erneut.
-- **Ein vorgeschlagener Plan wirkt unrealistisch:** Gib wöchentliche Verfügbarkeit, Ausrüstung, aktuelle Ausgangsbasis, Wettkampfdaten sowie Schmerz- oder Verletzungsgrenzen an – ohne vom Coach eine medizinische Diagnose zu erwarten.
-- **Eine Änderung wurde versehentlich angewendet:** Nutze sofort **Rückgängig**, sofern verfügbar; prüfe und korrigiere andernfalls den betroffenen Plan oder die Einheit direkt.
+- **Der KI-Coach übernimmt Änderungen nicht, wenn ich „OK, anwenden“ schreibe:** Stufe-1-Änderungen lassen sich bewusst nur über **Änderungen bestätigen** direkt über dem Eingabefeld ausführen.
+- **Die Leiste zeigt „Needs attention“:** Lies den Hinweis oben in der Leiste (z. B. Versionskonflikt oder ungültige Schrittstruktur), entferne die blockierte Zeile per `×` oder bitte den Coach um Korrektur und bestätige danach.
+- **Der KI-Coach fragt Dinge erneut, die ich schon genannt habe:** Ergänze **Einstellungen → Athleten-Memory** (`/account/athlete-memory`) oder bitte den Coach um einen Memory-Vorschlag.
+- **Keine Antwort oder KI nicht verfügbar:** Prüfe die KI-Datenfreigabe unter **Einstellungen → KI & Datenschutz** (`/account/privacy-ai`) sowie KI-Kontingent oder Self-Host-Modellkonfiguration.
+- **Ein Stufe-2-Eintrag (z. B. Gewicht oder Notiz) war fehlerhaft:** Klicke auf **Rückgängig (Undo)** in der Quittungskarte oder bearbeite den Eintrag auf der Detailseite.
 
 ## Nächste Schritte
 
-- [Benachrichtigungen und automatische Auswertungen](/de/docs/guide/notifications-and-reviews)
-- [Aktiven Plan verwalten](/de/docs/guide/manage-active-plan)
-- [Trainingsplan erstellen](/de/docs/guide/create-training-plan)
+- Lies zu Hinweisen und proaktiven Rückblicken [Benachrichtigungen und proaktive Rückblicke](/de/docs/guide/notifications-and-reviews).
+- Sieh dir konservative Wettkampfanpassungen in [KI-Anpassungen für Marathonpläne](/de/docs/guide/ai-marathon-plan-adjustments) an.
+- Entdecke alle drei Planungswege in [Trainingsplan aufbauen](/de/docs/guide/create-training-plan).

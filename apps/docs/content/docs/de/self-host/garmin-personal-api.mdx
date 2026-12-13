@@ -27,14 +27,14 @@ Du musst weder dein Garmin-Passwort noch Browser-Cookies angeben. Der Schlüssel
 | Daten | Zu prüfendes Ergebnis |
 | --- | --- |
 | Absolvierte Aktivitäten | Ein entsprechender Eintrag erscheint unter Aktivitäten; öffne ihn, um Quelle, Zeitpunkt und verfügbare Diagramme zu prüfen |
-| Schlaf, HRV, Ruhepuls, Schritte | Der jeweilige Tag zeigt die von Garmin gelieferten Werte; fehlende Werte werden nicht mit null aufgefüllt |
-| Gewicht, Stress, Sauerstoffsättigung, Body Battery | Die Garmin-Bedeutung bleibt erhalten; diese Werte ersetzen weder ATL noch CTL oder TSB |
+| Schlaf, HRV, Ruhepuls, Schritte | Der jeweilige Tag zeigt die von Garmin gelieferten Werte auf der **Gesundheitsseite** (`/health`); fehlende Werte werden nicht mit null aufgefüllt |
+| Gewicht, Stress, Sauerstoffsättigung, Body Battery | Die Garmin-Bedeutung bleibt auf `/health` erhalten; diese Werte ersetzen weder ATL noch CTL oder TSB |
 | Zusätzliche Metriken | Werden nach Datum unter **Erweiterte Daten und Vorgänge** ausgelesen, ohne lokale Sporteinstellungen automatisch zu ändern |
 | Ernährungs- und Zyklusdaten | Von der geplanten Synchronisierung ausgenommen; zusätzliche Abrufe erfordern eine separate Bestätigung |
 
 Die Verfügbarkeit hängt von Geräteaufzeichnungen, Region und Garmin-Berechtigungen ab. Nicht jedes Konto enthält jeden Eintrag dieser Tabelle. Prüfe nach dem Verbinden das Synchronisierungsergebnis. Nicht erkannte Daten erzeugen eine Fehlermeldung; ein leeres Ergebnis bedeutet nicht null.
 
-Diese Verbindung liest ausschließlich persönliche Daten. Sie erstellt keine künftigen Einheiten und sendet keine Trainingspläne an Garmin.
+Diese Verbindung liest ausschließlich persönliche Daten. Sie erstellt keine künftigen Einheiten und sendet keine geplanten Workouts an Garmin (der automatische 7-Tage-Push erfordert Cloud-Garmin-OAuth).
 
 ## Verlauf und Fortschritt
 

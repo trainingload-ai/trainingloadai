@@ -15,8 +15,8 @@ Die Kraft-DSL ist die Textform des Krafteinheiten-Builders. Nutze sie, wenn du e
 
 ## Bevor du startest
 
-- Öffne eine bearbeitbare Einheit und wähle **Krafttraining** als Sportart.
-- Wechsle auf den Tab **Regeln**. Der Tab **Manuell** bearbeitet dieselbe Struktur visuell.
+- Öffne den **Kalender** (`/calendar`), wähle am gewünschten Tag **+ Einheit hinzufügen** (oder bearbeite eine bestehende Einheit deines Hauptplans) und wähle **Krafttraining** als Sportart.
+- Wechsle auf den Tab **Regeln**. Der Tab **Manuell** bearbeitet dieselbe Struktur visuell und erlaubt die Auswahl direkt aus deiner Übungsbibliothek.
 - Kläre vorab, welche Lasten bekannt sind. Nutze `open`, statt Gewichte oder Prozentwerte zu erfinden.
 - Hinterlege Coaching-Erklärungen in den Einheiten-Notizen. Die DSL enthält ausschließlich die Trainingsvorgabe, keinen Fließtext.
 
@@ -42,17 +42,10 @@ Wähle danach **Eingabe validieren**. Dieses Beispiel bedeutet:
 Jede gültige Einheit benötigt mindestens eine Übung. Jede Übung braucht einen nicht leeren Namen in Anführungszeichen und mindestens eine `work`-Zeile.
 
 <DocsScreenshot
-  id="manual-plan-location"
-  title="Editor aus dem Planzeitplan öffnen"
-  description="Wechsle im Manuellen Plan-Builder zur Datumsauswahl und wähle am gewünschten Tag + Einheit."
-  route="Pläne → Manueller Plan-Builder → Datumsauswahl → + Einheit"
-/>
-
-<DocsScreenshot
   id="strength-dsl-rules-input"
   title="Kraft-DSL im Regelmodus"
-  description="Eine gültige Einheit mit zwei Übungen nach der Validierung samt gespeicherter Struktur in der Kraftvorschau."
-  route="Pläne → Manuelle Einheit → Krafttraining → Regeln"
+  description="Eine gültige Einheit mit zwei Übungen aus dem Kalender nach der Validierung samt gespeicherter Struktur in der Kraftvorschau."
+  route="Kalender → + Einheit hinzufügen → Krafttraining → Regeln"
 />
 
 ## Dokumentaufbau verstehen
@@ -234,7 +227,7 @@ Dieses Beispiel erzeugt drei Übungen: eine Kniebeuge mit Gewicht und fester Wie
 3. Vergleiche die Kraftvorschau mit der geplanten Anzahl an Übungen und Arbeitssätzen.
 4. Wechsle bei Bedarf auf **Manuell**, um die geparsten Felder visuell zu kontrollieren.
 5. Kehre zu **Regeln** zurück und prüfe, ob die normalisierte DSL inhaltlich noch exakt deiner Absicht entspricht.
-6. Wähle **Entwurf speichern**, öffne die Einheit erneut und prüfe sie ein weiteres Mal.
+6. Speichere die Einheit im Kalender, öffne sie erneut und prüfe sie ein weiteres Mal.
 
 Bei der Normalisierung werden Schlüsselwörter, Ausrüstungscodes und Einheiten unter Umständen kleingeschrieben oder ein explizites `open` ergänzt. Das verändert die Einheit nicht. Eine geänderte Übung, Satzanzahl, Vorgabe, Last, Anstrengung oder Pause hingegen schon.
 

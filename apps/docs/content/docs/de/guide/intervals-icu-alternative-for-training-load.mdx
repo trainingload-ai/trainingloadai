@@ -13,27 +13,56 @@ keywords:
 
 # Intervals.icu-Alternative für Trainingsbelastung
 
-Wenn du dein Training bereits in Intervals.icu analysierst, überlege zunächst, ob du ein Tool ersetzen oder deinen bisherigen Workflow behalten und Trainingload.ai ergänzend für Planung und Auswertung testen möchtest.
+Wenn du deine Einheiten bereits in **Intervals.icu** analysierst, musst du nicht blind wechseln – verbinde dein Intervals.icu-Konto direkt und vergleiche beide Workflows anhand derselben Aktivitäten und Trainingswoche.
 
-Intervals.icu bietet Aktivitäts-Timelines, Leistungs- und Herzfrequenzdiagramme, Intervallanalysen sowie frei konfigurierbare Diagramme. Den aktuellen Funktionsumfang findest du in der [Übersicht zur Aktivitätsanalyse von Intervals.icu](https://www.intervals.icu/features/analyze/).
+Intervals.icu ist bekannt für sehr dichte Aktivitäts-Timelines, Leistungs- und Herzfrequenzanalysen, Intervallerkennung und nutzerskriptbare Diagramme (aktuelle Funktionen siehe [Übersicht zur Aktivitätsanalyse](https://www.intervals.icu/features/analyze/)). **Trainingload.ai** konzentriert sich darauf, PMC-Trends und absolvierte Einheiten über einen KI-Coach und einen klaren Soll-Ist-Kalender in konkrete, prüfbare Plananpassungen zu überführen.
 
-## Was du in Trainingload.ai ausprobieren solltest
+> Du vergleichst mehrere Plattformen? Sieh dir unsere [vollständige Alternativen-Übersicht](/de/alternatives) (TrainingPeaks, Intervals.icu, Runalyze und FormBeat) an oder [öffne die interaktive Demo](https://demo.trainingload.ai/en) ohne Konto.
 
-- Verknüpfe absolvierte Aktivitäten mit geplanten Einheiten und vergleiche den ursprünglichen Zeitplan direkt mit dem tatsächlichen Verlauf.
-- Prüfe Aktivitäts-Timeline, PMC und Leistungstrends Seite an Seite mit deinem Trainingsplan.
-- Öffne den KI-Coach direkt aus einer Aktivität oder einem Plan, um eine Auswertung zu lesen oder eine vorgeschlagene Anpassung einer Einheit zu prüfen.
+## Intervals.icu vs. Trainingload.ai im Überblick
 
-Starte mit [Aktivitätsdetails](/de/docs/guide/activity-detail), [Timeline](/de/docs/guide/activity-timeline) und [Planstatus verwalten](/de/docs/planning/plan-lifecycle). Vergleiche genau die Aufgaben, die du im Trainingsalltag tatsächlich nutzt.
+| Funktion | Intervals.icu | Trainingload.ai |
+| --- | --- | --- |
+| **PMC (Fitness / Ermüdung / Form)** | Ja (tagesgleiche CTL / ATL / TSB) | Ja (tagesgleiche CTL / ATL / TSB) |
+| **Eigene Diagramme & Power-User-Felder** | Sehr umfangreich (eigene JS-Charts, Wellness-Felder) | Kuratierte Kernansichten ([Aktivitätsdetails](/de/docs/guide/activity-detail), [Timeline](/de/docs/guide/activity-timeline), PMC) |
+| **Soll-Ist-Kalender** | Vollständiger Kalender + Workout-Bibliothek | Einzelner fortlaufender Hauptplan im Kalender mit Tagesmarkierungen (`REST`/`SICK`/`INJURED`/`VACATION`) und Soll-Ist-Verknüpfung |
+| **KI-Coach-Plananpassungen** | Nicht integriert (externe Prompts/API nötig) | Dual-Container-KI-Coach (begleitende Seitenleiste + `/ai-coach`), `athlete.md`-Gedächtnis und 6-Gruppen-Bestätigungsleiste |
+| **Workout-Push auf Geräte** | Nativer Sync zu Garmin/Wahoo usw. | Automatischer 7-Tage-Workout-Sync auf 6 Plattformen (Garmin, Intervals.icu, Wahoo, COROS, Suunto, Apple Watch WorkoutKit) |
+| **24×7-Gesundheit & Krafttraining** | Wellness-Felder & Notizen | Eigene 24×7-Gesundheitsseite (`/health`: Schlafphasen, HRV, Ruhepuls, Stress, Body Battery, SpO2, Schritte) + Übungsbibliothek (`/exercise-library`) |
+| **Strukturierter Workout-Builder** | Textbasierte Workout-Syntax | Visueller/DSL-Kalendereditor (Ausdauer, Kraft, Dehnen) + kostenloser [Workout-Editor](/de/workout-editor) (Garmin FIT & intervals.icu JSON) |
+| **Direkter Intervals.icu-Sync** | Quellplattform | Native Cloud- und Self-Host-Integration für Intervals.icu |
+| **Self-Hosting / Open Core** | Cloud-SaaS | Cloud oder selbst gehosteter Betrieb ([Preise](/de/pricing)) |
 
-## Deine Intervals.icu-Daten verbinden
+## Wann Trainingload.ai die passende Intervals.icu-Alternative ist
 
-1. Folge in der Cloud der [Anleitung zum Verbinden von Drittanbieter-Plattformen](/de/docs/guide/connect-third-party-platforms#connect-intervalsicu). Für Self-Hosting nutze die [API-Schlüssel-Einstellungen](/de/docs/self-host/configuration#connect-intervalsicu).
-2. Wähle genau die Synchronisierungsrichtungen, die du brauchst. Lege fest, welche Plattform Zonen und Pläne pflegt, bevor beide denselben Zeitplan aktualisieren dürfen.
-3. Synchronisiere eine bekannte Aktivität und prüfe Datum, Dauer, Quelle und Sensordaten.
-4. Verknüpfe sie im [Kalender](/de/docs/guide/calendar) mit einer geplanten Einheit und vergleiche geplante und tatsächliche Trainingsbelastung.
+- Du schätzt die Datenpräzision von Intervals.icu, wünschst dir aber einen **geführten wöchentlichen Review-Workflow**, statt Dutzende eigener Diagramme manuell auszuwerten.
+- Du willst einen **KI-Coach**, der direkt mit Kalender und Aktivitäten verbunden ist, sodass du fragen kannst „Wie lief diese Einheit und sollte ich die Donnerstagsintervalle anpassen?“ und die konkrete Änderung mit einem Klick bestätigst.
+- Du suchst eine Open-Core-Plattform für Cloud oder **Self-Hosting** auf dem eigenen Server.
 
-## Ergebnisse vergleichen
+## Wann du bei Intervals.icu bleiben solltest
 
-Dieselbe Aktivität kann auf verschiedenen Plattformen unterschiedliche Belastungswerte oder Zonenverteilungen ergeben. Vergleiche Originalaufzeichnung, Schwellenwerte und Einstellungen der Belastungsquelle, bevor du Unterschiede bewertest. Das Verbinden von Aktivitäten überträgt nicht automatisch alle benutzerdefinierten Diagramme, Felder oder Pläne.
+Wenn dein Workflow stark von Community-JavaScript-Charts, benutzerdefinierten Wellness-Feldern oder der Verwaltung vieler Athleten in der Intervals.icu-Coach-Ansicht abhängt, behalte Intervals.icu als Analysezentrale – und verknüpfe es bei Bedarf mit Trainingload.ai für den KI-Planreview.
 
-Behalte ruhig beide Plattformen, während du einmal komplett Import, Einheitenverknüpfung und Auswertung durchläufst. Entscheide danach, welches Setup am besten zu dir passt. Wenn du die Oberfläche zuerst testen möchtest, [öffne die Demo](https://demo.trainingload.ai/en).
+## Intervals.icu-Daten direkt verbinden und vergleichen
+
+1. Folge für die Cloud der [Plattform-Verbindungsanleitung](/de/docs/guide/connect-third-party-platforms#connect-intervalsicu) bzw. beim Self-Hosting den [API-Schlüssel-Einstellungen](/de/docs/self-host/configuration#connect-intervalsicu).
+2. Wähle die benötigten Synchronisierungsrichtungen und lege fest, welche Plattform Zonen und Pläne führt, bevor beide denselben Kalender bearbeiten.
+3. Synchronisiere eine vertraute Aktivität und prüfe Datum, Dauer, Quelle und Sensordaten unter [Aktivitätsdetails](/de/docs/guide/activity-detail).
+4. Verknüpfe sie im [Kalender](/de/docs/guide/calendar), prüfe den [Planstatus](/de/docs/planning/plan-lifecycle) und bitte den [KI-Coach](/de/docs/guide/ai-coach) um eine Auswertung samt Vorschlag für nächste Woche.
+
+## Ergebnisse zwischen beiden Plattformen vergleichen
+
+Beide Plattformen nutzen die tagesgleiche TSB-Konvention (`TSB = CTL − ATL`), dennoch können Belastung und Zonen abweichen, wenn FTP, LTHR, Schwellenpace oder Belastungsquellen unterschiedlich konfiguriert sind. Prüfe zuerst deine Schwellenwerte (oder nutze [FTP-Rechner](/de/ftp-calculator) und [VDOT-Rechner](/de/vdot-calculator)).
+
+## Häufige Fragen
+
+### Kann ich Intervals.icu während des Tests weiter nutzen?
+Ja. Da Trainingload.ai direkt mit Intervals.icu integriert ist, kannst du Aktivitäten ohne Kündigung oder manuellen Export synchronisieren und einen vollständigen Plan- und KI-Review-Zyklus testen.
+
+### Werden meine benutzerdefinierten Intervals.icu-Charts und -Felder übertragen?
+Nein. Synchronisiert werden Aktivitäten und Kerndaten, nicht aber eigene Intervals.icu-Skripte, benutzerdefinierte Felder oder sämtliche historischen Notizen.
+
+### Kann ich Workouts aus Trainingload.ai zurück zu Intervals.icu exportieren?
+Ja. Der kostenlose [Workout-Editor](/de/workout-editor) exportiert sowohl Garmin-`.fit`- als auch `intervals.icu`-JSON-Dateien.
+
+Um die Oberfläche vorab kennenzulernen, [öffne die Demo](https://demo.trainingload.ai/en) oder sieh dir die [Trainingload.ai-Preise](/de/pricing) an.

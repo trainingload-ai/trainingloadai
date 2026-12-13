@@ -1,70 +1,89 @@
 ---
-title: 計畫與訓練課表
-description: 了解 Trainingload.ai 如何呈現訓練計畫、排程課表、耐力與肌力結構、預期負荷，以及已完成活動的連結。
+title: 計畫與訓練課程
+description: 了解 Trainingload.ai 的單一主計畫心智、日曆主陣地、官方範本輕量追加、智能教練兩週草稿、手動耐力與肌力編輯器、動作庫以及 DSL 語法入口。
+seoTitle: "計畫與訓練課程總覽：單一主計畫、編輯器與 DSL"
+seoDescription: "掌握 Trainingload.ai 單一主計畫的核心架構：日曆主陣地、官方範本庫輕量追加、智能教練兩週工作草稿、耐力／肌力編輯器、動作庫與文字規則 DSL。"
 keywords:
-  ["Trainingload.ai 訓練計畫", "結構化訓練課表", "訓練計畫生命週期"]
+  [
+    "Trainingload.ai 訓練計畫",
+    "單一主訓練計畫",
+    "結構化訓練課程",
+    "訓練 DSL",
+    "肌力動作庫",
+  ]
 ---
 
-# 計畫與訓練課表
+# 計畫與訓練課程
 
-Trainingload.ai 將訓練計畫視為可持續運作的工作區，而非靜態的 PDF 檔案。計畫包含指定日期或相對天數的訓練課表；每場課表皆可包含機器可讀的結構、人工備註、預期負荷、執行狀態，以及已完成活動的關聯紀錄。
+Trainingload.ai 把訓練規劃收斂為一份持續運行在**日曆**（`/calendar`）上的**單一主訓練計畫**。你不再需要維護或切換多份獨立的草稿、進行中與暫停計畫；每一節排期課程都直接落在同一條時間軸上，承載結構化步段、教練備註、預期負荷、裝置同步、執行狀態以及已完成活動關聯。
 
-## 規劃模型
+## 單一主計畫模型
 
 <Mermaid
   chart={`flowchart TD
-  Goal[目標與限制條件] --> Plan[訓練計畫]
-  Plan --> Workout[排程課表]
-  Workout --> Structure[耐力或肌力結構]
-  Structure --> Expected[預期負荷]
-  Workout --> Activity[已完成活動連結]
-  Activity --> Actual[實際負荷與執行情況]
-  Expected --> Review[計畫回顧]
+  Inputs["官方範本 · 日曆手動加課 · 智能教練兩週草稿"] --> Draft["工作草稿（智能教練或批次調整時）"]
+  Draft --> Confirm["顯式 UI 確認"]
+  Confirm --> Primary["日曆上的單一主計畫"]
+  Inputs --> Primary
+  Primary --> Structure["耐力或肌力結構 + 動作庫"]
+  Structure --> Expected["預期負荷與未來 7 天裝置推送"]
+  Primary --> Activity["關聯已完成活動"]
+  Activity --> Actual["實際負荷與執行結果"]
+  Expected --> Review["主動覆盤（首頁 / 日曆 / 智能教練）"]
   Actual --> Review
-  Review --> Adjustment[已確認的調整]
-  Adjustment --> Plan`}
+  Review --> Draft`}
 />
 
-## 計畫狀態
+## 單一主計畫與工作草稿
 
-- **草稿（Draft）** — 仍在建置中的可編輯計畫，適合在執行前進行檢視。
-- **進行中（Active）** — 目前執行中的計畫，具備開始日期與每日執行脈絡。
-- **已暫停（Paused）** — 暫時停止執行，同時完整保留計畫與歷史紀錄。
-- **已完成（Completed）** — 按預期結束的訓練計畫。
-- **已取消（Canceled）** — 未按原定目標完成而提前終止的計畫。
+- **單一主計畫（常駐啟用）**：發布在日曆上的唯一正式課表，在網頁端**首頁**、**日曆**與行動端**計畫**頁完全同步。休息、生病、受傷或出差透過**日曆狀態標記**（`REST`、`SICK`、`INJURED`、`VACATION`、`NOTE`）表達，無需暫停整份計畫。
+- **工作草稿（`PlanCalendarDraft`）**：當智能教練提出調課或你在日曆中批次編輯時的共享暫存層。系統會自動校驗狀態（就緒 `READY` 或需要調整 `NEEDS_ATTENTION`），標出與日曆標記或賽事的衝突，並只在你明確點擊確認後寫入主計畫。
 
-在變更已關聯已完成活動的計畫狀態之前，請先閱讀[管理計畫狀態](/zh-hant/docs/planning/plan-lifecycle)。
+工作草稿狀態、並行衝突保護與匯入邊界詳見[主計畫生命週期與匯入](/zh-hant/docs/planning/plan-lifecycle)。
 
-## 課表結構類型
+## 三種排課方式
 
-### 耐力訓練
+1. **官方跑步範本庫（`/plans/templates`）**：12 份經過審核的 5K、10K、半馬與全馬範本，免費預覽、零 AI 額度輕量追加到主計畫，不覆蓋已有課表。
+2. **智能教練兩週工作草稿**：在右側伴隨側欄或 `/ai-coach` 發起，結合 `athlete.md` 記憶與日曆標記，預設在未來 8–14 天空檔採用僅追加策略排課（也可按需指定更長週期）。
+3. **日曆原地手動加課**：在日曆任意日期格點擊**+ 新增訓練**，直接編寫耐力或肌力課程，無需進入舊版獨立建計畫精靈。
 
-耐力課表包含暖身、主課表、恢復、重複與相關步驟，支援以時間或距離設定，並可選擇搭配區間、配速、速度、功率、踏頻（步頻）或心率目標。
+## 訓練結構類型
 
-若要使用應用程式內的視覺化編輯器，請參考[手動課表編輯器指南](/zh-hant/docs/planning/manual-workout-editor)；若想先在公開頁面草擬課表，請前往[課表編輯與建構器](/zh-hant/workout-editor)；若偏好精簡文字規則，請參閱[耐力課表 DSL](/zh-hant/docs/planning/workout-dsl)。
+### 耐力與恢復課程（`RUN`、`CYCLING`、`SWIM`、`STRETCHING`）
 
-### 肌力訓練
+耐力課程支援熱身、主課、恢復、緩和與重複步段，可按時間或距離編排，並設定區間、配速、速度、功率、踏頻或心率目標：
 
-肌力課表由訓練動作與組數群組構成。正式組可依次數或時間規劃，並依支援情況設定未指定負重、固定重量、1RM 百分比、自身體重、自覺強度與組間休息。
+- **游泳**遵循個人檔案中的預設泳池長度（`25m`、`50m` 或 `25yd`），確保非休息泳段距離為泳池長度的整數倍。
+- **騎行**支援單步同時設定功率與踏頻（`power + cadence`）雙目標。
+- **輕恢復與伸展**統一使用伸展恢復（`STRETCHING`）類型。
+- 步段展開數量遵循裝置相容上限（建議 ≤ 60 步，硬上限 100 步），保障向手錶與碼錶穩定推送。
 
-若要使用視覺化流程，請參閱[肌力訓練課表](/zh-hant/docs/planning/strength-workouts)；若要以規則模式逐步撰寫，請參閱[肌力課表 DSL](/zh-hant/docs/planning/strength-workout-dsl)。
+應用程式內日曆視覺化編排見[手動課表編輯器指南](/zh-hant/docs/planning/manual-workout-editor)，線上體驗可使用[課表編輯器與建構工具](/zh-hant/workout-editor)，偏好精簡文字規則可查閱[耐力課表 DSL](/zh-hant/docs/planning/workout-dsl)。
+
+### 肌力課程（`STRENGTH`）與動作庫
+
+肌力課程由動作與熱身組／正式組構成，支援按次數或時間編排，相容不指定負重、固定重量（`kg`/`lb`）、1RM 百分比、自重加減載、RPE／RIR 提示與組間休息。
+
+- 在**日曆 → 動作庫**（`/exercise-library`，行動端在 `account/strength-exercises`）檢索標準動作並管理自訂動作。
+- 內建標準動作可在未來 7 天課表自動同步時平滑對應到 Garmin 標準肌力動作庫，行動端也支援直接自由記錄肌力訓練。
+
+視覺化流程見[肌力訓練課表](/zh-hant/docs/planning/strength-workouts)，規則編寫見[肌力課表 DSL](/zh-hant/docs/planning/strength-workout-dsl)。
 
 ## 預期負荷與實際負荷
 
-只有在課表結構、閾值與目標資訊提供足夠訊號時，系統才會計算預期負荷。實際負荷則來自已完成的活動紀錄，並遵循設定的負荷來源優先順序。
+只有當訓練結構、目標和個人閾值提供了足夠資訊時，系統才會估算預期負荷；實際負荷來自已完成活動並遵循個人負荷來源優先順序：
 
-這兩個數值回答不同的問題：
+- **預期負荷**：*「這節計畫課原本打算施加多少訓練壓力？」*
+- **實際負荷**：*「完成後的真實活動實際產生了多少訓練壓力？」*
 
-- 預期負荷：「這份計畫原本希望施加多少訓練壓力？」
-- 實際負荷：「實際完成的課表產生了多少訓練壓力？」
+不要為了湊出預期負荷而虛構閾值——明確留空遠比虛假的精確更可靠。
 
-切勿為了算出預期負荷而憑空設定閾值或目標。明確標示為未知，遠比虛假的精確數值更安全可靠。
+## 推薦學習順序
 
-## 建議學習順序
-
-1. [建立訓練計畫](/zh-hant/docs/guide/create-training-plan)
-2. [手動課表編輯器指南](/zh-hant/docs/planning/manual-workout-editor)
-3. [肌力課表 DSL](/zh-hant/docs/planning/strength-workout-dsl)（規劃肌力課表時閱讀）
-4. [管理計畫狀態](/zh-hant/docs/planning/plan-lifecycle)
-5. [管理進行中的計畫](/zh-hant/docs/guide/manage-active-plan)
-6. [智能教練](/zh-hant/docs/guide/ai-coach)
+1. [編排訓練計畫](/zh-hant/docs/guide/create-training-plan)
+2. [日曆](/zh-hant/docs/guide/calendar)
+3. [手動課表編輯器指南](/zh-hant/docs/planning/manual-workout-editor)
+4. [肌力訓練課表](/zh-hant/docs/planning/strength-workouts) 與 [肌力課表 DSL](/zh-hant/docs/planning/strength-workout-dsl)
+5. [主計畫生命週期與匯入](/zh-hant/docs/planning/plan-lifecycle)
+6. [管理單一主計畫](/zh-hant/docs/guide/manage-active-plan)
+7. [智能教練](/zh-hant/docs/guide/ai-coach)

@@ -1,102 +1,102 @@
 ---
 title: 匯入您的第一筆活動
-description: 連接第三方訓練平台或上傳活動檔案，接著開啟匯入完成的活動紀錄探索完整分析。
+description: 完成新手基礎設定、連接第三方訓練平台或上傳活動檔案，並在 Trainingload.ai 檢視第一筆活動與首頁概覽。
 seoTitle: "快速入門：匯入您的第一筆訓練活動 | Trainingload.ai"
-seoDescription: "連接第三方訓練平台或上傳 FIT、TCX、GPX 檔案，快速匯入您的第一筆訓練活動，並立即檢視詳情、圖表與訓練負荷。"
-keywords: ["Trainingload.ai 快速入門", "首次匯入活動", "匯入訓練紀錄", "FIT 檔案上傳"]
+seoDescription: "完成新手基礎設定、連接第三方平台或上傳 FIT、TCX、GPX 檔案匯入第一筆活動，並在首頁檢視詳情與訓練負荷。"
+keywords:
+  [
+    "Trainingload.ai 快速入門",
+    "首次匯入活動",
+    "匯入訓練紀錄",
+    "FIT 檔案上傳",
+  ]
 ---
 
 # 匯入您的第一筆活動 [#get-started-with-your-first-activity]
 
-從運動手錶、車錶或第三方訓練平台匯入一筆紀錄，立即在 Trainingload.ai 中檢視活動詳情、感測圖表與訓練負荷。本指南示範網頁版中的平台同步與手動上傳檔案流程。
+從手錶、車錶、手機或第三方訓練平台匯入一筆紀錄，讓 Trainingload.ai 自動填充您的**首頁**概覽、活動圖表、訓練負荷（CTL／ATL／TSB）與智能教練脈絡。
 
 ## 開始之前
 
-[開啟 Trainingload.ai](https://app.trainingload.ai/en) 並登入您的個人帳號。若採用自架版（Self-host），請改開您自己的實例網址。想先體驗介面操作，也可直接[瀏覽線上示範](https://demo.trainingload.ai/en)。
+- [開啟 Trainingload.ai](https://app.trainingload.ai/en) 並登入您的個人帳號（自架版請開啟自有實例）。想先體驗範例資料，可[瀏覽線上示範](https://demo.trainingload.ai/en)。
+- 準備好第三方平台登入憑證（Strava、Garmin、COROS、Polar、Suunto、Wahoo 或 Intervals.icu），或一個近期從裝置匯出的 FIT、TCX、GPX 檔案。
 
-## 1. 選擇匯入方式 [#2-choose-one-route-for-the-first-activity]
+## 1. 完成新手基礎設定
 
-| 同步方式 | 對應指南 |
-| --- | --- |
-| 從第三方訓練平台同步（Strava、Garmin、Intervals.icu） | [連接第三方平台](#connect-a-training-platform) |
-| 從活動檔案同步（FIT、TCX、GPX） | [上傳活動檔案](#upload-a-workout-file) |
-| 從手機端同步 | [閱讀手機同步指南](/zh-hant/docs/guide/account-permissions-and-usage#2-review-mobile-permissions-and-data-sources) |
+初次登入時，引導流程會協助您確認三項關鍵設定，讓第一筆活動能正確解讀：
 
-自架版使用者請參閱[自架設定說明](/zh-hant/docs/self-host/configuration)了解支援的連線項目，或直接使用下方的活動檔案上傳步驟。
+1. **時區、單位制與核心閾值**：設定本地時區、公制／英制，以及您已知的可信閾值（尚不清楚的數值可先留空，之後隨時在[個人資料、閾值與區間](/zh-hant/docs/guide/profile-thresholds-zones)補齊）。
+2. **AI 資料授權（選用）**：檢視並決定是否開啟 AI 資料共享以使用智能教練與按需活動 AI 解讀；隨時可在[運動員記憶與 AI 資料隱私](/zh-hant/docs/guide/athlete-memory-and-ai-privacy)調整。
+3. **第一個資料來源**：直接前往第三方平台連線或活動檔案上傳。
 
-## 2. 匯入您的訓練紀錄 [#3-import-and-wait-for-processing]
+<DocsScreenshot
+  id="getting-started-web-home"
+  title="Trainingload.ai 首頁工作區"
+  description="第一筆活動抵達後，首頁將三大主導覽區（首頁、日曆、活動）、今日主計畫課表、今日建議卡片與週負荷整合於同一畫面。"
+  route="首頁"
+  demoLabel="在示範環境探索首頁"
+/>
+
+## 2. 選擇匯入方式 [#2-choose-one-route-for-the-first-activity]
+
+| 同步方式 | 最適合的情境 | 詳細指南 |
+| --- | --- | --- |
+| 第三方平台同步（Strava、Garmin、COROS、Polar、Suunto、Wahoo、Intervals.icu） | 持續自動同步活動與 24×7 健康資料 | [連接 Strava、Garmin 與 COROS](/zh-hant/docs/guide/connect-third-party-platforms) |
+| 上傳活動檔案（FIT、TCX、GPX） | 單次檔案或未直連裝置 | [上傳活動檔案](/zh-hant/docs/guide/upload-activity-files) |
+| iPhone HealthKit 與行動端錄製 | Apple Watch／Apple 健康同步或手機 GPS 錄製 | [行動端運動記錄](/zh-hant/docs/guide/mobile-recording)與[帳戶、權限與用量](/zh-hant/docs/guide/account-permissions-and-usage) |
+
+自架版使用者請參閱[自架設定說明](/zh-hant/docs/self-host/configuration)了解支援連線，或直接上傳活動檔案。
+
+## 3. 匯入您的訓練紀錄 [#3-import-and-wait-for-processing]
 
 ### 方式一：連接第三方訓練平台 [#connect-a-training-platform]
 
-1. 點開側邊欄底部的帳號選單，進入**帳號（Account）**，接著捲動至**第三方平台連線（Third Party Connections）**。
-2. 選擇存放您訓練紀錄的平台，依視窗指示完成連線。
-3. 視需求勾選初始匯入或執行手動同步。
-4. 在側邊欄開啟**活動（Activities）**即可檢視同步完成的紀錄。
-
-各平台支援的歷史回溯區間各不相同，詳細連線與歷史資料匯入步驟請參閱[連接 Strava、Garmin 與其他平台](/zh-hant/docs/guide/connect-third-party-platforms)。
-
-<DocsScreenshot
-  id="integrations-connections"
-  title="選擇訓練平台"
-  description="在「帳號」頁面中捲動至「第三方平台連線」，選擇存放您訓練紀錄的平台。"
-  route="側邊欄帳號選單 → 帳號 → 第三方平台連線"
-  demoLabel="在示範環境中瀏覽支援平台"
-/>
+1. 點開側邊欄底部的帳號選單，進入**帳號**並捲動至**第三方平台連線**（見[訓練平台整合指南](/zh-hant/docs/guide/integrations)）。
+2. 選擇存放紀錄的平台並完成 OAuth 或 API 金鑰授權。
+3. 視平台提供執行一次初始匯入或手動同步（匯入較舊的 Garmin 歷史紀錄可使用 Garmin 的**檔案匯入**分頁上傳完整匯出 ZIP 或貼上臨時下載連結）。
+4. 開啟左側導覽的**活動**確認同步完成的訓練已顯示。
 
 ### 方式二：上傳活動檔案 [#upload-a-workout-file]
 
-從您的運動手錶、車錶或訓練平台匯出 FIT、TCX 或 GPX 檔案，然後依序操作：
+1. 從手錶、車錶或來源平台匯出 FIT、TCX 或 GPX 檔案。
+2. 點擊左側導覽的**活動**，在上傳面板點選**選擇活動檔案**（格式與去重細節見[上傳活動檔案](/zh-hant/docs/guide/upload-activity-files)）。
+3. 將檔案拖入上傳視窗並點擊**上傳**。
+4. 等待背景匯入進度完成後返回**活動**頁面。
 
-1. 點擊左側欄的**活動（Activities）**開啟活動頁面。
-2. 在最右側的**上傳活動檔案（Upload activity files）**卡片中，點擊**選擇活動檔案（Choose activity files）**。
+## 4. 開啟已匯入的活動 [#4-verify-the-first-recorded-result]
 
-<DocsScreenshot
-  id="activity-upload-location"
-  title="在「活動」頁面找到上傳按鈕"
-  description="點擊左側欄的「活動」，再於最右側卡片中點擊「選擇活動檔案」。"
-  route="左側欄：活動 → 右側卡片：選擇活動檔案"
-  demoLabel="在示範環境中瀏覽活動"
-/>
+在**活動**頁面依日期找到該筆訓練並點開詳情，檢視時長、距離、訓練負荷、分段、感測圖表與路線圖。完整導覽請參閱[活動詳情](/zh-hant/docs/guide/activity-detail)。
 
-3. 將欲匯入的檔案拖曳至視窗中，或點擊檔案選取區域挑選檔案。
-4. 點擊視窗右下角的**上傳（Upload）**。
+## 驗證設定
 
-<DocsScreenshot
-  id="activity-import-entry"
-  title="選取檔案並上傳"
-  description="將檔案拖曳進視窗或點擊選取，接著點擊右下角的「上傳」。"
-  route="上傳視窗：選擇檔案 → 上傳"
-  demoLabel="在示範環境中瀏覽活動"
-/>
+首次匯入完成後，確認以下四點：
 
-上傳後畫面會自動開啟匯入進度視窗。待匯入完成後返回**活動（Activities）**，即可看到您的訓練紀錄。若出現重複紀錄警告，可直接保留既有紀錄，避免同一堂課匯入兩次。更多協助請參閱[上傳活動檔案](/zh-hant/docs/guide/upload-activity-files)。
+- 活動在**活動**頁面中於正確的本地日曆日恰好出現一次。
+- 處理已完成，且圖表符合原始檔案中實際記錄的感測器（心率、配速、功率、海拔或 GPS 路線）。
+- **首頁**已顯示更新後的每週負荷與近期活動脈絡。
+- 顯示單位（`km`/`mi`、`min/km`/`min/mi`、`kg`/`lb`）與個人檔案一致。
 
-## 3. 開啟剛匯入的活動 [#4-verify-the-first-recorded-result]
+## 故障排除
 
-在**活動（Activities）**中依日期找到這筆訓練並點開詳情。您可以檢視持續時間、距離、訓練負荷，以及該筆紀錄所支援的各項圖表與路線軌跡。完整介面導覽請見[活動詳情](/zh-hant/docs/guide/activity-detail)。
+### 平台已連線但看不到活動
 
-剛匯入的新活動可能仍在處理中，請等待分析完成後再檢視全部結果。心率、功率與路線圖表都需要原始檔案具備對應採樣資料；不含 GPS 的紀錄不會顯示路線圖。
+確認平台卡片顯示**已連線**、檢查**活動**頁面的日期篩選，並確認較早歷史是否需要額外回補（例如 Strava 的初始 60 天選項、Polar 的 30 天選項或 Garmin 歷史 ZIP／連結匯入）。
 
-## 常見問題
+### 活動沒有心率、功率或路線
 
-### 已經連接平台了，但看不到我的活動
+先等待處理完成後重新整理。若原始紀錄未包含心率、功率或 GPS 資料流，對應圖表便不會顯示。
 
-確認平台卡片處於已連線狀態，並檢查「活動」頁面的日期篩選條件。過往歷史紀錄可能需要另外執行歷史匯入；請依該平台提供的選項操作，或改從原平台匯出活動檔案後手動上傳至 Trainingload.ai。
+### 活動顯示在錯誤的日期
 
-### 我的活動沒有心率或路線圖
+在[個人資料、閾值與區間](/zh-hant/docs/guide/profile-thresholds-zones)核對帳號時區，並比對原始紀錄的開始時間。
 
-請先等待系統處理完成。如果原始檔案本身沒有記錄心率、功率或 GPS 資料，對應圖表便不會顯示。若原始平台看得到這些數值，建議從原平台匯出原始活動檔案後重新上傳一次。
+### 為什麼示範環境不能上傳檔案？
 
-### 活動出現在錯誤的日期
-
-請核對您的帳號時區與活動紀錄的開始時間。時區與單位調整方式請參閱[個人檔案、閾值與訓練區間](/zh-hant/docs/guide/profile-thresholds-zones)。
-
-### 為什麼無法在示範環境中上傳檔案？
-
-示範環境僅供瀏覽範例資料。若要匯入您自己的訓練紀錄，請[開啟主應用程式](https://app.trainingload.ai/en)並登入個人帳號。
+示範環境是載有範例資料的唯讀沙盒。若要匯入自己的訓練，請[開啟正式應用程式](https://app.trainingload.ai/en)並登入個人帳號。
 
 ## 下一步 [#5-choose-the-next-task]
 
-- [探索訓練負荷的長期變化](/zh-hant/docs/guide/pmc-forecast)
-- [建立訓練計畫](/zh-hant/docs/guide/create-training-plan)
-- [請智能教練分析這堂訓練](/zh-hant/docs/guide/ai-coach)
+- [設定個人資料、閾值與區間](/zh-hant/docs/guide/profile-thresholds-zones)
+- [在單一主計畫中安排課表](/zh-hant/docs/guide/create-training-plan)
+- [將計畫課表同步至 Garmin、COROS、Wahoo、Suunto 或 Apple Watch](/zh-hant/docs/guide/workout-sync-to-devices)
+- [向智能教練詢問您的訓練狀況](/zh-hant/docs/guide/ai-coach)

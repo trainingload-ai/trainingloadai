@@ -86,7 +86,7 @@ So verbindest du Intervals.icu:
 
 1. Öffne die [Intervals.icu-Einstellungen](https://intervals.icu/settings) und kopiere deinen persönlichen API-Schlüssel ganz unten auf der Seite. Über die Schaltfläche **API-Schlüssel abrufen** im Verbindungsdialog des Clients öffnest du diese Seite direkt.
 2. Wähle **Intervals.icu** beim Onboarding im Schritt „Aktivität importieren“ oder später unter **Konto → Drittanbieter-Verbindungen → Intervals.icu**.
-3. Gib den API-Schlüssel ein, wähle die gewünschten Synchronisierungsrichtungen für Aktivitäten, geplante Einheiten, Wellness-Daten und Sporteinstellungen und speichere.
+3. Gib den API-Schlüssel ein, wähle die gewünschten Synchronisierungsrichtungen für Aktivitäten, geplante Einheiten (`exportPlannedWorkouts` für ein rollierendes 7-Tage-Fenster), Wellness-Daten und Sporteinstellungen und speichere.
 4. Starte eine manuelle Synchronisierung und prüfe den letzten Synchronisierungszeitpunkt sowie das importierte Ergebnis.
 
 Laut der [Open-API-Dokumentation von Intervals.icu](https://www.intervals.icu/features/open-api/) kann jeder Nutzer die REST-API mit einem persönlichen API-Schlüssel aufrufen – inklusive Upload/Download von Aktivitäten, Wellness-Daten und geplanten Einheiten. Der Schlüssel wird ausschließlich an deinen lokalen Server gesendet. Dort wird er mit AES-256-GCM und einem bei der Installation erzeugten Integrations-Secret verschlüsselt, als Chiffretext in PostgreSQL abgelegt und in späteren API-Antworten niemals wieder im Klartext ausgegeben.
@@ -103,7 +103,7 @@ KI ist standardmäßig deaktiviert. Der letzte Schritt des Onboardings bietet di
 2. Wähle im Onboarding **KI-Dienst konfigurieren** oder später **Einstellungen → Self-Hosted KI**.
 3. Wähle OpenAI, DeepSeek, OpenRouter, DashScope oder **Benutzerdefiniert (OpenAI-kompatibel)**.
 4. Gib beim Einrichten oder Anbieterwechsel den API-Schlüssel des Anbieters ein und trage sowohl das Standard- als auch das Reasoning-Modell ein. Die Base URL kann bei integrierten Anbietern leer bleiben, um deren Standard-Endpunkt zu verwenden; bei einem benutzerdefinierten OpenAI-kompatiblen Anbieter ist sie Pflicht.
-5. Speichere, öffne eine KI-Funktion und prüfe eine Testanfrage.
+5. Speichere und öffne die begleitende KI-Coach-Seitenleiste, `/ai-coach` oder eine On-Demand-KI-Auswertung einer Aktivität, um eine Testanfrage zu prüfen. (Sobald BYOK-KI konfiguriert ist, nutzen beide KI-Coach-Container, das `athlete.md`-Gedächtnis und On-Demand-Aktivitätsauswertungen deinen gewählten Anbieter; geplante automatische Hintergrund-Reviews gibt es nicht mehr.)
 
 Verwende Modell-IDs, die dein Anbieter unterstützt. Externe Base URLs sollten HTTPS verwenden. Ein lokaler Modell-Endpunkt im eigenen LAN darf HTTP nur nutzen, wenn du diesen Netzwerkpfad genau kennst und kontrollierst.
 

@@ -1,86 +1,103 @@
 ---
-title: Mobile Aufzeichnung
-description: Bereite Berechtigungen vor, zeichne eine Einheit sicher auf, stelle unterbrochene Sitzungen wieder her und prüfe die Synchronisierung deiner mobilen Aktivität mit Trainingload.ai.
+title: Mobile Aufzeichnung, BLE-Sensoren und Apple Watch
+description: Konfiguriere Standort- und Gesundheitsberechtigungen, kopple BLE-Herzfrequenzsensoren, synchronisiere und zeichne strukturierte Einheiten mit Apple Watch WorkoutKit auf und prüfe hochgeladene Aktivitäten.
 keywords:
-  ["mobile Trainingsaufzeichnung", "Trainingload.ai Aufzeichnung", "GPS-Trainings-App"]
+  [
+    "mobile Trainingsaufzeichnung",
+    "iOS BLE Herzfrequenzsensor",
+    "Apple Watch WorkoutKit Aufzeichnung",
+    "Trainingload.ai Aufzeichnung",
+    "GPS Trainings-App",
+  ]
 ---
 
-# Mobile Aufzeichnung
+# Mobile Aufzeichnung, BLE-Sensoren und Apple Watch
 
-Am Ende dieser Anleitung liegt deine mobil aufgezeichnete Einheit gespeichert in deiner Aktivitätshistorie von Trainingload.ai vor.
+Zeichne strukturierte oder freie Ausdauereinheiten direkt auf dem iPhone auf – optional mit Bluetooth-Low-Energy-Sensoren (BLE) sowie nativem Apple-Watch-WorkoutKit-Scheduling und Live-Spiegelung – und prüfe, ob die fertige Einheit sauber in deinem Trainingload.ai-Verlauf ankommt.
 
 ## Bevor du beginnst
 
-- Melde dich in der mobilen App mit demselben Konto an wie im Web.
-- Aktiviere die Standortberechtigung für Outdoor-GPS-Aufzeichnungen.
-- Erlaube Standortzugriff im Hintergrund, wenn dein Betriebssystem diese Option anbietet und du den Bildschirm während der Einheit sperren möchtest.
-- Deaktiviere aggressive Energiesparbeschränkungen für Trainingload.ai, falls dein Gerät Hintergrund-Apps pausiert.
-- Achte darauf, dass dein Smartphone genügend Akku und freien Speicherplatz für die geplante Dauer hat.
+- Melde dich in der mobilen App mit demselben Trainingload.ai-Konto an wie im Web.
+- Erlaube **Standort**-Berechtigung (sowie Hintergrundstandort, falls angeboten) für Outdoor-GPS und **Bluetooth** für externe BLE-Sensoren.
+- Deaktiviere aggressive Energiesparbeschränkungen, die Hintergrundaufzeichnungen anhalten könnten.
+- Prüfe Akku und freien Speicher auf deinem iPhone (und ggf. deiner gekoppelten Apple Watch).
 
-## 1. Berechtigungen prüfen
+## 1. Berechtigungen und BLE-Sensoren prüfen
 
-Öffne vor dem Training **Ich → Menü → Datenautorisierung** und kontrolliere die Berechtigungen für Standort und Gesundheitsdaten. Eine Anbieterberechtigung und die GPS-Berechtigung des Smartphones sind getrennte Dinge: Das Verbinden eines Drittanbieters erteilt dem Smartphone noch keine Erlaubnis zur Standortaufzeichnung.
+1. Öffne **Profil → Menü → Datenfreigabe** und prüfe **Standort** sowie **Gesundheit**. Eine Cloud-Plattformverbindung erteilt keine Smartphone-GPS- oder HealthKit-Rechte – das sind getrennte Zustände.
+2. Wenn du einen Standard-**BLE-Herzfrequenzgurt** (oder unterstützten BLE-Sensor) trägst, öffne **Profil → Menü → Sensoren** (`account/sensors`, sofern Bluetooth-Sensor-Support in deinem Build aktiv ist):
+   - Scanne und kopple deinen bevorzugten Standard-BLE-Herzfrequenzsensor (nur CoreBluetooth BLE Central; ANT+ und proprietäre Protokolle werden nicht unterstützt).
+   - Die App merkt sich deinen bevorzugten Sensor und verbindet vor dem Start automatisch vorab, blockiert den Start aber niemals bei getrenntem Sensor.
+   - Bricht die BLE-Verbindung unterwegs kurz ab, verbindet sich die App automatisch neu und schreibt eingehende Werte in ein dauerhaftes lokales Journal für die spätere Zusammenführung in der Multi-Sensor-FIT-Timeline. Manuelles Trennen oder Vergessen verhindert automatische Wiederverbindung bis zur erneuten Kopplung.
 
-## 2. Aufzeichnung öffnen
+## 2. Mit Apple Watch (WorkoutKit) synchronisieren und aufzeichnen
 
-Öffne unter **Heute** die geplante Einheit, prüfe Sportart und Struktur und tippe anschließend auf **Heutige Einheit starten**. Alternativ kannst du die Einheit direkt aus deinem aktiven Trainingsplan öffnen. Prüfe vor einer Outdoor-Einheit noch einmal die Standortberechtigung.
+Trainingload.ai nutzt natives iOS **WorkoutKit** (`WorkoutScheduler`), um strukturierte Ausdauereinheiten aus deinem einzelnen Hauptplan direkt auf deine gekoppelte Apple Watch zu übertragen (Apple bietet keine Cloud-Workout-Push-API).
+
+- Öffne die iPhone-App mit Internetverbindung, damit kommende strukturierte Einheiten automatisch auf der Apple Watch geplant werden (siehe [Geplante Einheiten auf Uhren und Radcomputer synchronisieren](/de/docs/guide/workout-sync-to-devices)).
+- Bei der Aufzeichnung auf der Apple Watch bietet die iPhone-App einen **Watch-Aufzeichnungsspiegel** (`record/watch`) sowie eine **Live-Aktivität**, damit du Live-Werte, Streckenkarte und Phase (`preparing`, `recording`, `paused`, `interrupted`, `ended`) verfolgen kannst, ohne versehentlich eine zweite iPhone-Aufzeichnung zu starten.
+
+## 3. Recorder öffnen und Vorbereitungsleiste prüfen
+
+Öffne unter **Übersicht (Heute)** oder im Tab **Plan** deine heutige geplante Einheit, prüfe Schritte und Ziele und tippe **Heutige Einheit starten** (oder starte eine freie Aufzeichnung direkt im Recorder).
+
+Die überarbeitete Kopfzeile zeigt GPS-Bereitschaft, verbundenen BLE-Sensorstatus sowie Apple-Watch-Sync-/-Spiegelstatus übersichtlich vor dem Start.
 
 <DocsScreenshot
   id="mobile-recording-ready"
   title="Aufzeichnung aus der heutigen Einheit starten"
-  description="Prüfe die Struktur der heutigen Einheit und tippe unten auf Heutige Einheit starten."
+  description="Prüfe Struktur, GPS-, Sensor- und Watch-Bereitschaft in der Recorder-Kopfzeile und starte die Einheit."
   route="Heute → Geplante Einheit → Heutige Einheit starten"
   platform="mobile"
 />
 
-## 3. Einheit starten und im Blick behalten
+## 4. Sicher starten, überwachen und wiederherstellen
 
-1. Tippe einmal auf **Heutige Einheit starten**, folge den Vorbereitungshinweisen und warte den Countdown ab.
-2. Prüfe, ob die verstrichene Zeit weiterläuft.
-3. Kontrolliere bei Outdoor-Einheiten, ob sich Distanz oder Routendaten aktualisieren.
-4. Sperre den Bildschirm erst, wenn die Aufzeichnung eindeutig läuft.
+1. Tippe einmal auf Start und warte den Countdown ab.
+2. Prüfe, ob die Zeit läuft, draußen Distanz/Pace aktualisiert werden und ein gekoppelter BLE-Sensor Live-Herzfrequenz liefert.
+3. Sperre den Bildschirm erst, wenn die Aufzeichnung sichtbar läuft (die Live-Aktivität hält zentrale Werte auf dem Sperrbildschirm sichtbar).
 
-Kehrt die App nach einer Unterbrechung in den Vordergrund zurück, warte, bis sie die aktive Sitzung wiederhergestellt hat. Starte während der Wiederherstellung keine zweite Aufzeichnung.
+Kehrt die App nach einer Unterbrechung oder Systempause in den Vordergrund zurück, lass die lokale SQLite-Wiederherstellung die aktive Sitzung wiederaufnehmen. Starte währenddessen niemals eine zweite Aufzeichnung.
 
-## 4. Beenden und speichern
+## 5. Beenden, speichern und hochladen
 
-Wenn deine Einheit vorbei ist:
-
-1. Stoppe die Aufzeichnung.
-2. Prüfe Dauer, Distanz und Sportart.
-3. Speichere die Einheit.
-4. Lass die App online, bis der Upload bzw. die Importübergabe abgeschlossen ist.
-
-Die mobile App sichert Aufzeichnungsdaten während des Trainings lokal und nutzt für unterbrochene Aufzeichnungen eine Wiederherstellungsfunktion. Ein erfolgreiches lokales Speichern bedeutet nicht, dass jedes Diagramm auf dem Server sofort bereitsteht – die Analyse läuft nach dem Upload weiter.
+1. Stoppe die Aufzeichnung und prüfe Dauer, Distanz, Sportart und Sensorübersicht.
+2. Speichere die Einheit und halte die App online, bis der FIT-Upload übergeben wurde.
+3. Analysediagramme und Trainingsbelastung werden nach dem ersten Eintrag asynchron auf dem Server fertiggestellt.
 
 ## Ergebnis überprüfen
 
-Öffne **Ich → Aktivitäten** oder den passenden Tag im Kalender. Prüfe:
+Öffne **Profil → Aktivitäten** oder den passenden Kalendertag und prüfe:
 
-- Für die Einheit existiert genau eine Aktivität.
+- Es existiert genau eine Aktivität für diese Einheit (kein Duplikat zwischen iPhone und Apple Watch/HealthKit).
 - Startzeit, Sportart, Dauer und Distanz sind plausibel.
-- Bei einer GPS-Einheit wird die Karte angezeigt.
-- Sensorbasierte Diagramme erscheinen nur dann, wenn die Aufzeichnung diese Daten auch enthielt.
-- Die Aktivität lässt sich mit der vorgesehenen geplanten Einheit verknüpfen.
+- Outdoor-GPS-Einheiten zeigen eine Streckenkarte, und gekoppelte BLE-Sensoren zeigen eine durchgehende Herzfrequenzkurve (Pausenintervalle werden aus aktiven Durchschnitten ausgeschlossen).
+- Die absolvierte Aktivität ist sauber mit deiner geplanten Einheit im [Kalender](/de/docs/guide/calendar) verknüpft.
 
 ## Fehlerbehebung
 
-### Die Zeit läuft weiter, aber die Distanz bleibt bei null
+### Zeit läuft, aber Distanz bleibt bei null
 
-Prüfe Standortberechtigung, GPS-Empfang und ob die gewählte Sportart überhaupt eine Outdoor-Distanz erwartet. Begib dich ins Freie und warte, bis ein stabiles GPS-Signal anliegt.
+Prüfe **Standort**-Berechtigung, GPS-Fix und ob die gewählte Sportart Outdoor-GPS-Distanz erwartet. Begib dich vor dem Start ins Freie.
 
-### Die Aufzeichnung stoppt beim Sperren des Bildschirms
+### BLE-Herzfrequenzgurt verbindet nicht oder bricht ab
 
-Aktiviere den Standortzugriff im Hintergrund und nimm die App von der Akkuoptimierung aus. Systemeinstellungen können den in der App angezeigten Berechtigungsstatus überschreiben.
+Prüfe in den iOS-Einstellungen, ob Bluetooth für Trainingload.ai aktiviert ist, wecke den Gurt auf (Elektroden anfeuchten) und prüfe, ob eine andere App oder Uhr exklusiv verbunden ist. Unterstützt werden nur Standard-BLE-Central-Sensoren (kein ANT+).
 
-### Die Aktivität erscheint doppelt
+### Apple Watch zeigt die heutige strukturierte Einheit nicht
 
-Lade die lokal aufgezeichnete Datei nicht zusätzlich manuell hoch, solange die Synchronisierung noch läuft. Vergleiche Startzeit und Dauer und lösche erst dann das eindeutig bestätigte Duplikat.
+Öffne die Trainingload.ai-iPhone-App mit Internetverbindung, damit WorkoutKit geplante Einheiten aktualisiert, und prüfe Watch-Verbindung sowie Gesundheitsberechtigungen.
 
-### Die Aktivität existiert, aber Diagramme fehlen
+### Aufzeichnung stoppt beim Sperren des Bildschirms
 
-Warte das Ende der Analyse ab und aktualisiere die Ansicht. Fehlende Herzfrequenz-, Leistungs- oder Trittfrequenzdaten können auch bedeuten, dass die Aufzeichnung diese Streams nicht enthalten hat.
+Aktiviere Hintergrundstandort für Trainingload.ai und deaktiviere restriktive Energiesparmodi.
 
-## Nächster Schritt
+### Aktivität erscheint doppelt
 
-Öffne die [Aktivitätsdetails](/de/docs/guide/activity-detail) und verknüpfe das Ergebnis über [Aktiven Plan verwalten](/de/docs/guide/manage-active-plan), falls es sich um eine geplante Einheit handelte.
+Lade keine lokale Datei manuell hoch, solange der mobile Upload oder HealthKit-Import noch läuft. Vergleiche Startzeit und Quellen-Badges und lösche nur das bestätigte Duplikat.
+
+## Nächste Schritte
+
+- Splits, Zonen und On-Demand-KI-Erklärungen prüfen unter [Aktivitätsdetails](/de/docs/guide/activity-detail).
+- Sync-Regeln aller 6 Plattformen nachlesen unter [Geplante Einheiten auf Uhren und Radcomputer synchronisieren](/de/docs/guide/workout-sync-to-devices).
+- Absolvierte Einheiten mit deinem Hauptplan verknüpfen unter [Aktiven Plan verwalten](/de/docs/guide/manage-active-plan).

@@ -22,7 +22,8 @@ keywords:
 | アクティビティが重複している | 複数のインポート経路とソース側の識別子 | [外部サービス連携](/ja/docs/guide/integrations) |
 | アクティビティはあるが負荷が計算されない | 処理ステータス、時間、心拍数・パワー・ペースの有無、プロフィール閾値 | [アクティビティ詳細](/ja/docs/guide/activity-detail) |
 | チャートやラップが表示されない | 元ファイルにレコード列やラップ情報が含まれているか | [アクティビティファイルのアップロード](/ja/docs/guide/upload-activity-files) |
-| 睡眠・HRV・安静時心拍数が空になっている | 健康データの権限、連携先での対応範囲、日付、タイムゾーン | [アカウント・権限・利用状況](/ja/docs/guide/account-permissions-and-usage) |
+| 睡眠・HRV・安静時心拍数が空になっている | 健康データの権限、`/health` の連携先対応範囲、日付、タイムゾーン | [アカウント・権限・利用状況](/ja/docs/guide/account-permissions-and-usage) |
+| 予定ワークアウトがウォッチ／サイコンに送信されない（`DEGRADED`／`UNSUPPORTED`） | `exportPlannedWorkouts` スイッチ、7 日間同期ウィンドウ、プール長の整数倍、ステップ数上限 | [トラブルシューティング](/ja/docs/guide/troubleshooting) |
 | PMC が想定より極端に低い、または高い | 重複記録、欠損日、選択中の種目、負荷ソース、閾値の変更履歴 | [トレーニング分析ワークフロー](/ja/docs/guide/training-analysis-workflow) |
 
 ## 順番に原因を切り分ける

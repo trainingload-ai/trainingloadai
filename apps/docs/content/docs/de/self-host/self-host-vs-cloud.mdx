@@ -22,8 +22,8 @@ Wähle **Cloud**, wenn du Trainingload.ai sofort nutzen möchtest. Wähle **Self
 | --- | --- | --- |
 | Einstieg | App öffnen und ein Konto erstellen | Release-Paket herunterladen und der Installationsanleitung auf deinem eigenen Gerät folgen |
 | Speicherort deiner Daten | Cloud-Dienst von Trainingload.ai | Dein eigenes Gerät – inklusive Aktivitäten, Trainingsplänen und hochgeladenen Dateien |
-| Training importieren | Unterstützte Trainingsplattform verbinden oder Aktivitätsdateien hochladen | Aktivitätsdateien hochladen oder Intervals.icu und Garmin Personal API mit eigenen Schlüsseln verbinden |
-| KI-Coach nutzen | Das in deinem Tarif enthaltene KI-Kontingent nutzen | Standardmäßig aus; eigenen KI-Dienst konfigurieren und direkt beim Anbieter bezahlen |
+| Training importieren & Workouts senden | Unterstützte Plattformen per OAuth (Aktivitäts-/Gesundheits-Sync) plus 7-Tage-Workout-Push an 6 Plattformen (Garmin, Intervals.icu, Wahoo, COROS, Suunto und Apple Watch WorkoutKit über iOS) oder Datei-Uploads | FIT-/GPX-/TCX-Uploads, **Intervals.icu** (persönlicher API-Schlüssel inkl. Workout-Sync) oder **Garmin Personal API** (nur lesend für Aktivitäten & Gesundheitsdaten) |
+| KI-Coach nutzen | Dual-Container-KI-Coach (begleitende Seitenleiste + `/ai-coach`), `athlete.md`-Gedächtnis und On-Demand-Aktivitäts-KI-Auswertung im Tarif enthalten | Standardmäßig aus; konfiguriere deinen eigenen OpenAI-kompatiblen BYOK-Anbieter für denselben Dual-Container-KI-Coach, `athlete.md`-Gedächtnis und On-Demand-Auswertungen |
 | Konten | Dein Cloud-Konto | Genau eine Person pro selbst gehosteter Instanz |
 | Backups & Wiederherstellung | Trainingload.ai betreibt und sichert den Cloud-Dienst | Du erstellst Backups und stellst sie bei Bedarf selbst wieder her |
 | Software-Updates | Trainingload.ai aktualisiert den Dienst automatisch | Du installierst neue Releases gemäß Upgrade-Anleitung |
@@ -39,12 +39,12 @@ Wähle **Cloud**, wenn du Trainingload.ai sofort nutzen möchtest. Wähle **Self
 Self-Hosting unterstützt derzeit:
 
 - das Hochladen von **FIT-, GPX- und TCX**-Aktivitätsdateien;
-- die Verbindung zu **Intervals.icu** über einen persönlichen API-Schlüssel;
-- die Verbindung zur **Garmin Personal API** über einen persönlichen API-Schlüssel.
+- die Verbindung zu **Intervals.icu** über einen persönlichen API-Schlüssel (Aktivitäten, Wellness und geplante Workouts);
+- die Verbindung zur **Garmin Personal API** über einen persönlichen API-Schlüssel (nur lesend für absolvierte Aktivitäten und 24×7-Gesundheits-/Erholungsmetriken auf `/health`; sendet keine geplanten Workouts an Garmin).
 
-Wenn du auf eine bestimmte Trainingsplattform angewiesen bist, prüfe zuerst [Daten verbinden](/de/docs/guide/connect-data) und die [Verbindungseinstellungen beim Self-Hosting](/de/docs/self-host/configuration#connect-intervalsicu). Cloud und Self-Hosting bieten unterschiedliche Integrationswege. Kann eine andere Plattform eine unterstützte Aktivitätsdatei exportieren, kannst du diese Datei jederzeit manuell hochladen.
+Wenn du auf eine bestimmte Trainingsplattform angewiesen bist – insbesondere auf den OAuth-gebundenen Workout-Push zu Garmin, Wahoo, COROS oder Suunto – prüfe zuerst [Daten verbinden](/de/docs/guide/connect-data) und die [Verbindungseinstellungen beim Self-Hosting](/de/docs/self-host/configuration#connect-intervalsicu). Cloud und Self-Hosting bieten unterschiedliche Integrationswege. Kann eine andere Plattform eine unterstützte Aktivitätsdatei exportieren, kannst du diese Datei jederzeit manuell hochladen.
 
-**Trainingload.ai unterstützt derzeit keine Apple-Watch-App.**
+**Self-Hosting ist ausschließlich für Web/Desktop gedacht und enthält keine eigenständige Apple-Watch-App.** In der Cloud unterstützt die iOS-App die Synchronisierung geplanter Einheiten auf die Apple Watch per WorkoutKit.
 
 ## Wie KI funktioniert und welche Kosten entstehen
 

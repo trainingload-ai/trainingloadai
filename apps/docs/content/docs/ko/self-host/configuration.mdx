@@ -86,7 +86,7 @@ Intervals.icu를 연결하는 방법은 다음과 같습니다.
 
 1. [Intervals.icu 설정](https://intervals.icu/settings)을 열고 페이지 하단의 개인 API 키를 복사합니다. Client 연결 대화상자의 **API 키 가져오기(Get API Key)** 버튼을 누르면 이 페이지가 바로 열립니다.
 2. 온보딩의 활동 가져오기 단계에서 **Intervals.icu**를 선택하거나, 나중에 **계정 → 타사 연동 → Intervals.icu**를 엽니다.
-3. API 키를 입력하고 필요한 활동, 예정 워크아웃, 웰니스, 종목 설정 동기화 방향을 선택한 뒤 저장합니다.
+3. API 키를 입력하고 필요한 활동, 예정 워크아웃(`exportPlannedWorkouts`, 롤링 7일 창 대상), 웰니스, 종목 설정 동기화 방향을 선택한 뒤 저장합니다.
 4. 수동 동기화를 한 번 실행해 최근 동기화 시각과 가져온 결과를 확인합니다.
 
 [Intervals.icu Open API 문서](https://www.intervals.icu/features/open-api/)에 따르면 모든 사용자는 개인 API 키로 REST API를 호출해 활동 업로드·다운로드, 웰니스 데이터, 예정 워크아웃을 다룰 수 있습니다. 입력한 키는 오직 로컬 Server로만 전송됩니다. Server는 설치 시 생성된 전용 연동 시크릿을 사용해 AES-256-GCM으로 키를 암호화해 PostgreSQL에 저장하며, 이후 어떤 API 응답에서도 평문 키를 반환하지 않습니다.
@@ -103,7 +103,7 @@ AI는 기본적으로 비활성화되어 있습니다. 마지막 온보딩 단�
 2. 온보딩 중 **AI 서비스 설정(Configure your AI service)**을 열거나, 나중에 **설정 → 셀프 호스팅 AI(Settings → Self-hosted AI)**를 엽니다.
 3. OpenAI, DeepSeek, OpenRouter, DashScope 또는 **사용자 지정 OpenAI 호환(Custom OpenAI-compatible)**을 선택합니다.
 4. 처음 설정하거나 공급자를 변경할 때 공급자 API 키를 입력하고 표준 모델과 추론 모델을 모두 지정합니다. 기본 내장 공급자는 Base URL을 비워 두면 기본 엔드포인트를 사용하지만, 사용자 지정 OpenAI 호환 공급자는 반드시 Base URL을 입력해야 합니다.
-5. 저장한 뒤 AI 기능을 하나 열어 요청이 정상 동작하는지 확인합니다.
+5. 저장한 뒤 오른쪽 AI 코치 사이드 패널, `/ai-coach`, 또는 온디맨드 활동 AI 리뷰를 열어 요청이 정상 동작하는지 확인합니다. (BYOK AI를 설정하면 두 AI 코치 컨테이너, `athlete.md` 메모리, 온디맨드 활동 리뷰가 모두 선택한 공급자를 사용하며, 예약형 백그라운드 자동 리뷰 워커는 사용되지 않습니다.)
 
 반드시 공급자가 실제로 지원하는 모델 식별자를 입력하세요. 원격 Base URL에는 HTTPS를 사용해야 합니다. 사용자 지정 LAN 모델 엔드포인트에 HTTP를 사용하는 것은 해당 네트워크 경로를 완전히 이해하고 통제할 때로만 제한하세요.
 

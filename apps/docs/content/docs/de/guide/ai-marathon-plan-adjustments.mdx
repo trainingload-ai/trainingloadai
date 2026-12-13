@@ -1,123 +1,119 @@
 ---
-title: KI-gestützte Marathonplan-Anpassungen
-description: Ein konservativer Ablauf für KI-gestützte Anpassungen von Marathon-Einheiten mit ausdrücklicher Bestätigung.
+title: KI-Anpassungen für Marathonpläne
+description: Nutze KI-Coach-Seitenleiste oder /ai-coach, die gruppierte Leiste „Ausstehende Änderungen“ und Konflikt-Bestätigungsdialoge für konservative Marathon-Taper- und Block-Anpassungen.
 keywords:
   [
-    "KI-Marathontrainingsplan",
-    "Marathon-Einheiten anpassen",
-    "adaptiver Marathonplan",
-    "KI-Coach",
+    "KI Marathonplan Anpassungen",
+    "Marathon Taper Anpassung",
+    "KI-Coach ausstehende Änderungen",
+    "Konflikt-Bestätigungsdialog",
+    "adaptives Marathontraining",
   ]
 ---
 
-# KI-gestützte Marathonplan-Anpassungen
+# KI-Anpassungen für Marathonpläne
 
-Der KI-Coach kann Plan-, Aktivitäts- und Trainingsbelastungskontext zusammenführen und daraus einen Änderungsvorschlag entwerfen. Einen Marathonblock sollte er jedoch niemals stillschweigend umschreiben. Nutze ihn stattdessen, um einen einzelnen, klaren und konservativen Vorschlag zu erstellen, den du vor der Bestätigung prüfst.
+Während einer Marathon- oder Halbmarathonvorbereitung – besonders in Spitzenumfangswochen oder im Taper – können Reisen, unerwartete Müdigkeit oder leichte Beschwerden eine sorgfältig aufgebaute Woche aus dem Takt bringen. Nutze den KI-Coach, um Fakten auszuwerten und **einen konservativen, überprüfbaren Entwurf** in deinem einzelnen Hauptplan vorzubereiten, statt den gesamten Zyklus auf einmal umzuschreiben.
 
-## Bevor du beginnst
+## Bevor du startest
 
-- Öffne den richtigen aktiven Plan und prüfe Termine, Ziel und aktuelle Trainingswoche.
-- Lass jüngste Aktivitäten vollständig verarbeiten und verknüpfe sie mit den geplanten Einheiten.
-- Prüfe das relevante PMC-Zeitfenster sowie – falls hilfreich – den Trend der effektiven VO2max / VDOT.
-- Ergänze reale Rahmenbedingungen: verfügbare Tage, Schmerzen oder Krankheitszeichen, Reisen, Ausrüstung und welche Schlüsseleinheit Vorrang hat.
-- Wähle eine einzelne Entscheidung. Beispiele: das morgige Marathontempo-Training beibehalten oder verschieben, die nächsten sieben Tage vereinfachen oder auf einen verpassten langen Lauf reagieren.
-- Bitte den KI-Coach nicht um eine medizinische Freigabe oder Verletzungsdiagnose.
+- Stelle sicher, dass dein Zielrennen unter [Wettkämpfe](/de/docs/guide/competitions) gespeichert ist und kommende Einheiten im [Kalender](/de/docs/guide/calendar) sichtbar sind.
+- Warte, bis aktuelle Aktivitäten **Ready** sind, und verknüpfe sie mit ihren geplanten Workouts.
+- Prüfe aktuelle PMC-Trends (`CTL`, `ATL`, `TSB`) in [PMC für Marathon-Anpassungen](/de/docs/guide/pmc-marathon-adjustment) sowie 24/7-Schlaf- und HRV-Signale unter `/health`.
+- Markiere bekannte Ruhetage, Krankheit, Verletzung oder Reisen mit **Tagesmarkierungen** (`REST`, `SICK`, `INJURED`, `VACATION`) im Kalender – oder lass den KI-Coach Markierung und Workout-Änderung in einer Antwort gemeinsam vorbereiten.
+- Konzentriere dich auf **eine konkrete Frage** (z. B. Verschieben einer Marathontempo-Einheit oder Kürzen des Taper-Umfangs). Bitte den KI-Coach niemals um medizinische Freigabe oder Verletzungsdiagnosen.
 
-## 1. Im Plankontext starten
+## 1. Den passenden KI-Coach-Container öffnen
 
-Öffne den KI-Coach direkt aus dem aktiven Plan oder nenne Planname und Zielwoche ausdrücklich in einem neuen Gespräch. Der Einstieg über die Planseite senkt das Risiko, über den falschen Zeitplan zu sprechen.
+- **Kalender-Seitenleiste nutzen**, wenn du deine Wettkampfwoche und Nachbareinheiten im Blick behalten und 1–2 Workouts anpassen möchtest – ein Klick auf eine vorbereitete Zeile scrollt und hebt das Zieldatum pulsierend im Kalender hervor.
+- **Vollbild `/ai-coach` nutzen**, wenn du vor einer Taper-Entscheidung PMC, Zonenverteilung und 24/7-Gesundheitskarten nebeneinander im rechten Vorschaupanel prüfen möchtest.
 
-Nutze eine Eingabe mit vier Bausteinen:
+Formuliere deinen Prompt in vier Teilen:
 
-1. **Entscheidung:** Die eine konkrete Frage, die beantwortet werden soll.
-2. **Datengrundlage:** Absolvierte und verpasste Einheiten, PMC-Verlauf, Reaktionstrend und subjektives Befinden.
-3. **Rahmenbedingungen:** Termine und Einheiten, die unverändert bleiben müssen.
-4. **Ergebnis:** Ein konservativer Entwurf samt nächstem Prüfpunkt.
+1. **Entscheidung**: die eine konkrete Frage, die geklärt werden soll.
+2. **Faktenlage**: jüngste Ausführung, PMC-Trend, Schlaf/HRV und subjektives Belastungsgefühl.
+3. **Einschränkungen**: geschützte Einheiten (z. B. Renntag, langer Lauf am Sonntag, feste Ruhetage) und Tagesmarkierungen.
+4. **Umfang**: begrenze den Vorschlag auf höchstens eine konservative Änderung in den nächsten 7–14 Tagen.
 
 Beispiel:
 
-> Prüfe Woche 7 meines aktiven Marathonplans. Die Schwelleneinheit am Dienstag war härter als geplant, ATL ist nach dem Wochenende angestiegen und der lange Lauf am Samstag muss bestehen bleiben. Entwirf höchstens eine Änderung für die nächsten sieben Tage. Behalte die wöchentliche Trainingshäufigkeit bei und erkläre Datengrundlage, exakte Einheitenänderung und den nächsten Prüfpunkt. Wende die Änderung noch nicht an.
+> „Prüfe diese Woche meines Marathonaufbaus anhand meines Hauptplans sowie aktueller PMC- und Schlaf-/HRV-Daten. Der Schwellenlauf am Dienstag war deutlich härter als erwartet, und Donnerstag bin ich auf Reisen. Markiere Donnerstag als Urlaub, lass den langen Lauf am Samstag unangetastet und schlage höchstens eine konservative Anpassung für die nächsten 7 Tage vor.“
 
-## 2. Verwendete Datengrundlage prüfen
+## 2. Fakten prüfen, bevor du den Entwurf bewertest
 
-Bevor du über eine Anpassung diskutierst, prüfe, ob die Antwort korrekt Bezug nimmt auf:
+Prüfe, ob der KI-Coach Folgendes korrekt herangezogen hat:
 
-- Den richtigen Plan, die richtige Woche und Sportart.
-- Die richtigen absolvierten oder verpassten Einheiten.
-- Einen sinnvollen Zeitraum für CTL, ATL und TSB.
-- Die tatsächliche nächste Schlüsseleinheit.
-- Deine angegebenen Rahmenbedingungen.
+- Die richtigen Daten, Hauptplan-Workouts und den Countdown zum Zielrennen.
+- Die tatsächlich absolvierten oder ausgefallenen Workouts samt verknüpften Aktivitäten.
+- Das passende Zeitfenster für PMC und 24/7-Gesundheitssignale.
+- Alle von dir genannten Einschränkungen und Tagesmarkierungen.
 
-Stimmt einer dieser Punkte nicht, brich ab und stelle ihn klar. Bestätige niemals eine plausibel klingende Empfehlung, die auf falschen Datensätzen beruht.
+Stimmt eine Grundlage nicht, bestätige den Entwurf nicht – kläre zuerst die korrekten Tage oder Aktivitäten.
 
-## 3. Nach der kleinstmöglichen Änderung fragen
+## 3. Der konservativen Anpassungsleiter folgen
 
-Halte dich an diese Reihenfolge bei Anpassungen:
+Halte dich so weit oben auf dieser Leiter wie möglich:
 
-1. Den Plan unverändert lassen, wenn die Datengrundlage nicht ausreicht.
-2. Eine Einheit verschieben, ohne ihr Trainingsziel zu verändern.
-3. Eine Einheit kürzen und dabei ihre Struktur erhalten.
-4. Eine nicht zwingende Qualitätseinheit durch lockeres aerobes Training oder Ruhe ersetzen.
-5. Wochenumfang oder Gesamtintensität erst dann breiter anpassen, wenn die kleineren Optionen das Problem nicht lösen.
+1. **Unverändert lassen**, wenn Schwankungen gering oder Daten unvollständig sind.
+2. **Datum verschieben**, ohne den Zweck der Einheit zu verändern.
+3. **Dauer verkürzen**, während Struktur und Rhythmus erhalten bleiben.
+4. **Intensität reduzieren**, indem eine nachrangige Qualitätseinheit durch lockeres Grundlagenlaufen oder Ruhe ersetzt wird.
+5. **Wochenumfang oder Taper umbauen**, erst wenn kleinere Maßnahmen kumulierte Ermüdung oder Ausfalltage nicht abfangen.
 
-Vermeide es, Häufigkeit, Umfang, Intensität und Lage der Schlüsseleinheiten gleichzeitig zu verändern – sonst lässt sich die Wirkung kaum zuordnen oder sauber rückgängig machen.
+Verändere nicht Häufigkeit, Dauer, Intensität und Abstände der Schlüsseleinheiten gleichzeitig – sonst lässt sich die körperliche Reaktion nicht mehr einordnen.
 
 <DocsScreenshot
   id="ai-adjustment-confirmation"
-  title="KI-Anpassung einer Einheit prüfen"
-  description="Der Vorschlag sollte seine Datengrundlage nennen, genau eine Änderung an einer kommenden Einheit zeigen, Rahmenbedingungen wahren und bis zur Prüfung unbestätigt bleiben."
-  route="Coach → Trainingskalender ansehen"
+  title="Gruppierte Marathon-Taper- und Planänderungen vor Bestätigung prüfen"
+  description="Vorgeschlagene Marathon-Anpassungen und zugehörige Tagesmarkierungen sammeln sich in der Leiste Ausstehende Änderungen über dem Eingabefeld, bis du auf Änderungen bestätigen klickst."
+  imageAlt="KI-Coach-Gespräch mit einem Marathon-Anpassungsvorschlag in der geöffneten Leiste Ausstehende Änderungen"
+  route="KI-Coach → Ausstehende Änderungen"
 />
 
-## 4. Vorschlag vor der Bestätigung prüfen
+## 4. Gruppierte Leiste prüfen und Konflikte lösen
 
-Wähle im Coach-Gespräch **Trainingskalender ansehen** und vergleiche ursprüngliche und vorgeschlagene Einheiten in der Vorschau.
+Jede relevante Änderung des KI-Coaches erscheint in der einheitlichen Leiste **Ausstehende Änderungen** über dem Chatfeld – niemals per Chat-Text bestätigt:
+
+- **Gruppierte einspaltige Prüfung**: Kombiniert deine Anfrage eine Tagesmarkierung (z. B. `VACATION` oder `INJURED`) mit einer Verschiebung oder Taper-Kürzung, erscheinen beide klar unter **Planänderungen** und **Tagesmarkierungen** mit `×` zum einzelnen Zurückziehen.
+- **Direkt vor Ort prüfen**: In der Seitenleiste hebt ein Klick auf eine Workout-Zeile das Datum im Kalender pulsierend hervor; in `/ai-coach` öffnet der Klick Vorher-/Nachher-Details ohne Verlassen des Chats.
+- **Jede Zeile gegenprüfen**:
 
 | Prüfpunkt | Frage |
 | --- | --- |
-| Ziel | Handelt es sich um die gewünschte zukünftige Einheit und das richtige Datum? |
-| Umfang | Wird nur eine zentrale Stellschraube verändert? |
-| Trainingsziel | Dient die Einheit weiterhin dem eigentlichen Ziel des Marathonblocks? |
-| Rahmenbedingungen | Bleiben geschützter langer Lauf, Wettkampf, Ruhetag und Verfügbarkeit unangetastet? |
-| Datengrundlage | Trennt die Erklärung beobachtete Daten klar von Interpretationen? |
-| Prüfpunkt | Ist der nächste Kontrollzeitpunkt klar benannt? |
+| Ziel | Ändert sich nur das beabsichtigte zukünftige Workout am richtigen Tag? |
+| Umfang | Wird pro betroffener Einheit höchstens eine Hauptvariable geändert? |
+| Wettkampfziel | Schützt die Änderung das Marathonblock- oder Taper-Ziel? |
+| Einschränkungen | Werden Renntag, geschützte lange Läufe und Tagesmarkierungen respektiert? |
+| Faktenbasis | Sind Messwerte und Interpretation sauber getrennt? |
 
-Lehne den Entwurf ab oder lass ihn überarbeiten, wenn er abgeschlossene Vergangenheit, den falschen Plan, mehrere unzusammenhängende Einheiten oder eine geschützte Rahmenbedingung verändert.
+- **Zweiter Konflikt-Bestätigungsdialog**: Fällt ein vorgeschlagenes Workout auf `REST`, `SICK`, `INJURED`, `VACATION` oder ein Zielrennen, zeigt die Zeile eine bernsteinfarbene Konfliktwarnung. Ein Klick auf **Änderungen bestätigen** öffnet dann den Konfliktdialog mit allen betroffenen Tagen und Gründen.
 
-## 5. Bestätigen und Plan danach kontrollieren
+## 5. Über die UI bestätigen und im Kalender verifizieren
 
-Klicke nach der Prüfung des Zeitplans auf **Planänderungen bestätigen**. Danach:
+Klicke erst auf **Änderungen bestätigen**, wenn alle verbleibenden Zeilen deine Prüfung bestanden haben („bestätigen“ im Chat übernimmt nichts). Danach:
 
-1. Öffne den aktiven Plan oder den Kalender erneut.
-2. Kontrolliere Datum, Sportart, Dauer und Struktur der angepassten Einheit.
-3. Prüfe, ob umliegende Einheiten unverändert geblieben sind.
-4. Halte die Begründung – sofern möglich – im Plan- oder Auswertungskontext fest.
-5. Setze einen Prüfpunkt nach der nächsten vergleichbaren Schlüsseleinheit.
+1. Öffne den [Kalender](/de/docs/guide/calendar) und prüfe aktualisierte Daten, Workout-Strukturen und Tagesmarkierungen.
+2. Vergewissere dich, dass Nachbareinheiten sowie abgeschlossene/verknüpfte Historie unangetastet blieben.
+3. Wähle deinen nächsten Kontrollpunkt (meist die nächste Marathontempo-Einheit oder der lange Lauf), um die Wirkung der Anpassung zu beurteilen.
 
-Wird **Rückgängig** angeboten und das Ergebnis entspricht nicht deiner Erwartung, nutze es sofort. Bearbeite andernfalls die betroffene zukünftige Einheit direkt, nachdem du die aktuelle Planversion geprüft hast.
+## Anpassung überprüfen
 
-## Anpassung verifizieren
-
-- Der KI-Coach hat den richtigen Plan, die richtige Woche, die passenden Aktivitäten und den korrekten Zeitraum verwendet.
-- Der Vorschlag zeigte vor der Bestätigung genau den Vorher-Nachher-Unterschied.
-- Nur die gewünschte zukünftige Einheit wurde geändert.
-- Abgeschlossene, übersprungene und verknüpfte Historie blieb vollständig erhalten.
-- Geschützte Rahmenbedingungen und das Ziel des Marathonblocks wurden gewahrt.
-- Aktiver Plan und Kalender zeigen dieselbe aktualisierte Einheit.
-- Ein konkreter nächster Prüfpunkt ist festgehalten.
+- Die Begründung des KI-Coaches stützt sich auf deinen echten Hauptplan, verarbeitete Aktivitäten, PMC-Fenster und 24/7-Erholungsdaten.
+- Vorgeschlagene Workouts und Tagesmarkierungen wurden in **Ausstehende Änderungen** geprüft und per Schaltfläche bestätigt.
+- Eventuelle Tagesmarkierungs- oder Wettkampfkonflikte wurden ausdrücklich im Konfliktdialog geprüft.
+- Nur die vorgesehenen kommenden Einheiten wurden verändert; abgeschlossene und verknüpfte Historie blieb unberührt.
+- Kalender, Startseite und mobiler Tab Plan zeigen exakt denselben aktualisierten Plan.
 
 ## Fehlerbehebung
 
-- **Die Antwort ist zu allgemein:** Starte von der Planseite aus, nenne Woche und Einheit exakt und liefere die relevante Datengrundlage samt Rahmenbedingungen.
-- **Es wird auf die falsche Aktivität oder den falschen Plan verwiesen:** Nicht bestätigen. Öffne den richtigen Eintrag oder starte ein neues Gespräch im Plankontext.
-- **Der Vorschlag baut zu viel um:** Verlange genau eine Änderung, eine zentrale Variable, geschützte Rahmenbedingungen und maximal sieben Tage Reichweite.
-- **Die Aktion scheitert an einem Versionskonflikt:** Lade den aktiven Plan neu, vergleiche die aktuellste Version und fordere die kleinstmögliche Änderung erneut an oder wende sie neu an.
-- **Die angewendete Einheit sieht unerwartet aus:** Nutze sofort **Rückgängig**, sofern verfügbar; prüfe andernfalls den Plan und korrigiere manuell nur die zukünftige Einheit.
-- **Daten werden noch verarbeitet oder fehlen:** Lass den Plan unverändert, warte Verarbeitung oder Verknüpfung ab und komm zurück, sobald der Kontext vollständig ist.
-- **Schmerzen, Krankheit oder ungewöhnliche Symptome sind der Auslöser:** Hole qualifizierten medizinischen oder trainerischen Rat ein; der KI-Coach kann weder Diagnosen stellen noch Training freigeben.
+- **Der KI-Coach hat nichts übernommen, als ich „sieht gut aus, bestätigen“ schrieb:** Stufe-1-Änderungen an Plan und Tagesmarkierungen erfordern einen Klick auf **Änderungen bestätigen** über dem Eingabefeld.
+- **Der Entwurf ändert zu viele Workouts:** Ziehe überflüssige Zeilen per `×` zurück oder bitte den Coach, höchstens eine Hauptvariable in den nächsten 7 Tagen anzupassen.
+- **Beim Bestätigen öffnet sich ein Konfliktdialog:** Lies den gelisteten Tagesmarkierungs- oder Wettkampfkonflikt; brich ab, um die Einheit auf einen freien Tag zu legen, oder bestätige bewusst, wenn die Überschneidung gewollt ist.
+- **Bestätigung schlägt mit Versionskonflikt (`409`) fehl:** Ein anderer Tab oder ein anderes Gerät hat den Kalender zuerst geändert; lade neu, prüfe den aktuellen Stand und bestätige erneut.
+- **Schmerzen, Krankheit oder ungewöhnliche Symptome sind der Auslöser:** Markiere die betroffenen Tage als `INJURED` oder `SICK` und sprich mit medizinischem Fachpersonal oder Trainern – der KI-Coach darf weder diagnostizieren noch Startfreigaben erteilen.
 
 ## Nächste Schritte
 
-- Lerne das vollständige Interaktions- und Rückgängig-Modell des [KI-Coachs](/de/docs/guide/ai-coach) kennen.
-- Prüfe die Belastungsentwicklung mit [PMC für Marathon-Anpassungen](/de/docs/guide/pmc-marathon-adjustment).
-- Setze den Plan weiter um und prüfe die Ergebnisse unter [Aktiven Plan verwalten](/de/docs/guide/manage-active-plan).
+- Vertiefe Dual-Container und Bestätigungsabläufe im [KI-Coach](/de/docs/guide/ai-coach).
+- Bewerte Taper-Belastungskurven mit [PMC für Marathon-Anpassungen](/de/docs/guide/pmc-marathon-adjustment).
+- Verfolge tägliche Ausführung und Aktivitätsverknüpfung in [Deinen Hauptplan verwalten](/de/docs/guide/manage-active-plan).
