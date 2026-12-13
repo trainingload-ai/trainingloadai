@@ -3505,7 +3505,7 @@
       "references": [
         {
           "file": "apps/client/src/components/layout/MainAppShell.tsx",
-          "line": 273
+          "line": 277
         },
         {
           "file": "apps/client/src/lib/tiptap-utils.ts",
@@ -4261,7 +4261,7 @@
         },
         {
           "file": "apps/client/src/components/auth/RequireSignedIn.tsx",
-          "line": 42
+          "line": 44
         },
         {
           "file": "apps/client/src/hooks/use-runtime-environment.ts",

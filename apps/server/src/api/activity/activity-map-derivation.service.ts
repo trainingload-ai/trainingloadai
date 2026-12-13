@@ -326,14 +326,15 @@ export class ActivityMapDerivationService {
     }
 
     // 3. Cold cache misses: resolve in a single batched Parquet/DuckDB read.
+    // Always extract at 100% resolution when persisting back to the polyline
+    // cache so overview batching never degrades single-activity detail tracks.
     const uncachedActivities = activities.filter(
       (activity) => !polylinesByActivityId.has(activity.id),
     );
     if (uncachedActivities.length > 0) {
-      const samplingPercentage = Math.max(
-        1,
-        Math.min(100, options?.samplingPercentage ?? 100),
-      );
+      const samplingPercentage = options?.readOnly
+        ? Math.max(1, Math.min(100, options.samplingPercentage ?? 100))
+        : 100;
       const extracted = await this.sensorData.getActivitiesLocationData(
         uncachedActivities.map((activity) => activity.id),
         samplingPercentage,

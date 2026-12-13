@@ -183,4 +183,76 @@ describe("activity analysis cache", () => {
     await invalidateAfterActivityPipelineComplete(qc);
     expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
   });
+
+  it("removes readiness, strength, and swimOverview caches alongside detail on deletion (AD02)", async () => {
+    const qc = client();
+    const deleted = [
+      queryKeys.activity.detail("a"),
+      queryKeys.activity.layer("a"),
+      queryKeys.activity.readiness("a"),
+      queryKeys.activity.strength("a"),
+      queryKeys.activity.swimOverview("a"),
+      queryKeys.activity.metricSeries("a", "heartRate"),
+    ];
+    deleted.forEach((key) => qc.setQueryData(key, { ok: true }));
+    const sibling = queryKeys.activity.detail("b");
+    qc.setQueryData(sibling, { hashId: "b" });
+
+    await removeActivityAnalysisCaches(qc, "a");
+
+    expect(deleted.every((key) => qc.getQueryData(key) === undefined)).toBe(true);
+    expect(qc.getQueryData(sibling)).toEqual({ hashId: "b" });
+  });
+
+  it("refetches activity detail immediately on revisit when cached state is ANALYZING (AD03)", async () => {
+    const qc = client();
+    vi.mocked(fetchActivity)
+      .mockResolvedValueOnce({
+        ...original,
+        processingStatus: "ANALYZING",
+        load: 30,
+        sessionRpe: 8,
+      })
+      .mockResolvedValueOnce({
+        ...original,
+        processingStatus: "READY",
+        load: 80,
+        sessionRpe: 8,
+      });
+
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+
+    const firstMount = renderHook(() => useGetActivity("rpe-1"), { wrapper });
+    await waitFor(() => expect(firstMount.result.current.data?.load).toBe(30));
+    firstMount.unmount();
+
+    // Revisit detail page after recompute finishes on server — must refetch instead of serving stale load 30.
+    const secondMount = renderHook(() => useGetActivity("rpe-1"), { wrapper });
+    await waitFor(() => expect(secondMount.result.current.data?.load).toBe(80));
+    expect(fetchActivity).toHaveBeenCalledTimes(2);
+    secondMount.unmount();
+  });
+
+  it("invalidates activity detail and single-activity layer caches when import replaces an activity (AD10)", async () => {
+    const qc = client();
+    const detailA = queryKeys.activity.detail("a");
+    const layerA = queryKeys.activity.layer("a");
+    const seriesA = queryKeys.activity.metricSeries("a", "heartRate");
+    const detailB = queryKeys.activity.detail("b");
+    [detailA, layerA, seriesA, detailB].forEach((key) =>
+      qc.setQueryData(key, { version: 1 }),
+    );
+
+    await invalidateAfterActivityPipelineComplete(qc, {
+      batchId: "batch-1",
+      activityIds: ["a"],
+    });
+
+    expect(qc.getQueryState(detailA)?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(layerA)?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(seriesA)?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(detailB)?.isInvalidated).toBe(false);
+  });
 });

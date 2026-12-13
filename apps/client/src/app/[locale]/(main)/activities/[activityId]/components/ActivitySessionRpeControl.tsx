@@ -66,6 +66,17 @@ export function ActivitySessionRpeControl({
     onSuccess: (data) => {
       const cleared = data.sessionRpe === null;
       toast.success(cleared ? t("cleared") : t("saved"));
+      queryClient.setQueryData<Activity | undefined>(
+        queryKeys.activity.detail(hashId),
+        (prev) =>
+          prev
+            ? {
+                ...prev,
+                sessionRpe: data.sessionRpe,
+                processingStatus: "ANALYZING",
+              }
+            : prev,
+      );
       void Promise.all([
         queryClient.invalidateQueries({
           queryKey: queryKeys.activity.detail(hashId),

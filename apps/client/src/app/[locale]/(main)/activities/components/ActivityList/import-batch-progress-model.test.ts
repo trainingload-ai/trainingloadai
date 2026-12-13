@@ -6,6 +6,7 @@ import {
 } from "@/api/activities";
 import {
   getImportBatchActivityProgress,
+  getImportPipelinePollIntervalMs,
   hasImportItemFailure,
   isImportPipelineSettled,
   isImportPipelineSuccessful,
@@ -138,5 +139,87 @@ describe("import batch progress model", () => {
       kind: "activity",
       status: ActivityProcessingStatus.READY,
     });
+  });
+
+  it("treats ASSOCIATED_NO_REBUILD as successful completion without requiring createdActivities (IMP06)", () => {
+    const associatedOnly = batch({
+      status: "COMPLETED",
+      totalCount: 1,
+      successCount: 1,
+      failedCount: 0,
+      skippedCount: 0,
+      counts: {
+        items: 1,
+        createdActivities: 0,
+        readyActivities: 1,
+        processingActivities: 0,
+        analysisFailedActivities: 0,
+        eventLogs: 0,
+      },
+      postProcessJob: {
+        id: "post-ok",
+        status: "COMPLETED",
+        isTerminal: true,
+        retrying: false,
+        createdAt: "2026-11-05T09:00:00.000Z",
+        updatedAt: "2026-11-05T09:00:02.000Z",
+      },
+    });
+
+    expect(getImportBatchActivityProgress(associatedOnly)).toMatchObject({
+      ready: 1,
+      failed: 0,
+      settled: 1,
+      total: 1,
+    });
+    expect(isImportPipelineSettled(associatedOnly)).toBe(true);
+    expect(isImportPipelineSuccessful(associatedOnly)).toBe(true);
+  });
+
+  it("keeps polling with backoff while postProcessJob is FAILED and stops on DEAD (IMP07)", () => {
+    const retrying = batch({
+      status: "COMPLETED",
+      totalCount: 1,
+      successCount: 1,
+      failedCount: 0,
+      skippedCount: 0,
+      counts: {
+        items: 1,
+        createdActivities: 1,
+        readyActivities: 1,
+        processingActivities: 0,
+        analysisFailedActivities: 0,
+        eventLogs: 0,
+      },
+      postProcessJob: {
+        id: "post-retry",
+        status: "FAILED",
+        isTerminal: false,
+        retrying: true,
+        attempts: 1,
+        nextAttemptAt: new Date(Date.now() + 8_000).toISOString(),
+        createdAt: "2026-11-05T09:00:00.000Z",
+        updatedAt: "2026-11-05T09:00:01.000Z",
+      },
+    });
+
+    expect(isImportPipelineSettled(retrying)).toBe(false);
+    expect(isImportPipelineSuccessful(retrying)).toBe(false);
+    const interval = getImportPipelinePollIntervalMs(retrying);
+    expect(typeof interval).toBe("number");
+    expect(interval as number).toBeGreaterThanOrEqual(3000);
+
+    const dead = batch({
+      ...retrying,
+      postProcessJob: {
+        ...retrying.postProcessJob!,
+        status: "DEAD",
+        isTerminal: true,
+        retrying: false,
+      },
+    });
+    expect(isImportPipelineSettled(dead)).toBe(true);
+    expect(isImportPipelineSuccessful(dead)).toBe(false);
+    expect(getImportPipelinePollIntervalMs(dead)).toBe(false);
   });
 });

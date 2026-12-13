@@ -31,6 +31,7 @@ import {
   type SportType,
 } from '@prisma/client';
 import type { CanonicalActivityPayload } from '@/importing/canonical-activity.types';
+import { getImportSourceKindPriority } from '@/importing/cross-source-activity-match.policy';
 import { createActivityInputReplayJob } from '@/analyze/activity-recompute-job.writer';
 import {
   ACTIVITY_DATASET_QUALITY_VERSION,
@@ -92,30 +93,42 @@ function qualityScore(source: SourceCandidate) {
   return -1;
 }
 
+function compareFallbackSourceCandidates(
+  left: SourceCandidate,
+  right: SourceCandidate,
+): number {
+  const leftScore = qualityScore(left);
+  const rightScore = qualityScore(right);
+  const leftValid = leftScore >= 0 ? 1 : 0;
+  const rightValid = rightScore >= 0 ? 1 : 0;
+  if (rightValid !== leftValid) return rightValid - leftValid;
+
+  // IMP03: Match normal ingest precedence so hardware/direct sources outrank
+  // aggregators, which outrank APPLE_HEALTH fallback even if raw score differs.
+  const leftPriority = getImportSourceKindPriority(left.sourceKind) ?? 0;
+  const rightPriority = getImportSourceKindPriority(right.sourceKind) ?? 0;
+  if (rightPriority !== leftPriority) return rightPriority - leftPriority;
+
+  return (
+    rightScore - leftScore ||
+    left.createdAt.getTime() - right.createdAt.getTime()
+  );
+}
+
 export function selectFallbackActivitySource(
   sources: SourceCandidate[],
 ): SourceCandidate | null {
   return (
     [...sources]
       .filter((source) => source.canonicalSnapshot?.payload != null)
-      .sort(
-        (left, right) =>
-          qualityScore(right) - qualityScore(left) ||
-          left.createdAt.getTime() - right.createdAt.getTime(),
-      )[0] ?? null
+      .sort(compareFallbackSourceCandidates)[0] ?? null
   );
 }
 
 function selectBestActivitySource(
   sources: SourceCandidate[],
 ): SourceCandidate | null {
-  return (
-    [...sources].sort(
-      (left, right) =>
-        qualityScore(right) - qualityScore(left) ||
-        left.createdAt.getTime() - right.createdAt.getTime(),
-    )[0] ?? null
-  );
+  return [...sources].sort(compareFallbackSourceCandidates)[0] ?? null;
 }
 
 function projectionSourceUid(rawData: unknown): string | null {

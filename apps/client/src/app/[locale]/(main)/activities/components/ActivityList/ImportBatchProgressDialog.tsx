@@ -41,6 +41,7 @@ import { trackCompletedImportBatch } from "@deployment/managed-ui";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import {
   getImportBatchActivityProgress,
+  getImportPipelinePollIntervalMs,
   hasImportItemFailure,
   isImportPipelineSettled,
   isImportPipelineSuccessful,
@@ -160,7 +161,7 @@ export function ImportBatchProgressDialog({
       if (!batchId) return false;
       if (!batch) return 2000;
 
-      return isImportPipelineSettled(batch) ? false : 2000;
+      return getImportPipelinePollIntervalMs(batch);
     },
   });
 
@@ -189,9 +190,15 @@ export function ImportBatchProgressDialog({
 
     settledBatchIdRef.current = batchId;
 
-    void invalidateAfterActivityPipelineComplete(queryClient, { batchId });
+    const activityIds = itemsQuery.data?.items
+      ?.map((item) => item.activity?.hashId)
+      .filter((id): id is string => typeof id === "string" && id.length > 0);
+    void invalidateAfterActivityPipelineComplete(queryClient, {
+      batchId,
+      activityIds: activityIds && activityIds.length > 0 ? activityIds : undefined,
+    });
     onOverallDone?.(batchId);
-  }, [batchId, onOverallDone, pipelineSettled, queryClient]);
+  }, [batchId, itemsQuery.data?.items, onOverallDone, pipelineSettled, queryClient]);
 
   const visibleItems = useMemo(
     () => itemsQuery.data?.items ?? [],

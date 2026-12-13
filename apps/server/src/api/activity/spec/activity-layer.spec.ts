@@ -158,12 +158,106 @@ describe('ActivityMapDerivationService.getActivitiesLayersBatch', () => {
     );
 
     expect(sensorData.getActivitiesLocationData).toHaveBeenCalledTimes(1);
+    // Persisted backfill always reads at 100% fidelity so detail polylines are never degraded.
     expect(sensorData.getActivitiesLocationData).toHaveBeenCalledWith(
       [10, 11],
-      50,
+      100,
     );
     expect(maps).toEqual([{ hashId: 'h-10', polyline: coldTrack }]);
     expect(thumbJobs.enqueueForActivity).toHaveBeenCalledTimes(1);
+  });
+
+  it('persists full multi-segment detail while decimating overview response on mixed-duration batches (AD01)', async () => {
+    const longRideCached = makeDensePolyline(500);
+    const shortSeg1 = makeDensePolyline(60);
+    const shortSeg2 = makeDensePolyline(5);
+    const persistedCalls: Array<{ activityId: number; polylines: string[] }> = [];
+    const tx = {
+      $executeRaw: jest.fn(async () => 1),
+      activityPolyline: {
+        upsert: jest.fn(async () => undefined),
+        deleteMany: jest.fn(async () => undefined),
+      },
+    };
+    const prisma = {
+      activityPolylineSegment: {
+        findMany: jest.fn(async () => [
+          { activityId: 1, polyline: longRideCached },
+        ]),
+      },
+      activityPolyline: {
+        findMany: jest.fn(async () => []),
+      },
+      $transaction: jest.fn(async (fn: (client: typeof tx) => Promise<void>) =>
+        fn(tx),
+      ),
+    };
+    const sensorData = {
+      getActivitiesLocationData: jest.fn(async () => [
+        { hashId: 'short-run', polyline: shortSeg1 },
+        { hashId: 'short-run', polyline: shortSeg2 },
+      ]),
+    };
+    const thumbJobs = { enqueueForActivity: jest.fn(async () => undefined) };
+    const service = new ActivityMapDerivationService(
+      prisma as never,
+      sensorData as never,
+      thumbJobs as never,
+      { t: jest.fn((key: string) => key) } as never,
+    );
+    const persistSpy = jest.spyOn(
+      service as unknown as { persistPolylines: (id: number, v: string[]) => Promise<string[]> },
+      'persistPolylines',
+    );
+    persistSpy.mockImplementation(async (activityId: number, polylines: string[]) => {
+      persistedCalls.push({ activityId, polylines });
+      return polylines;
+    });
+
+    const maps = await service.getActivitiesLayersBatch(
+      [
+        { id: 1, hashId: 'long-ride', userId: 'u-1', elapsedTime: 36000 },
+        { id: 2, hashId: 'short-run', userId: 'u-1', elapsedTime: 600 },
+      ],
+      { samplingPercentage: 10, maxPointsPerPolyline: 40 },
+    );
+
+    expect(sensorData.getActivitiesLocationData).toHaveBeenCalledWith([2], 100);
+    expect(persistedCalls).toEqual([
+      { activityId: 2, polylines: [shortSeg1, shortSeg2] },
+    ]);
+    const shortRunMaps = maps.filter((m) => m.hashId === 'short-run');
+    expect(shortRunMaps).toHaveLength(2);
+    expect(polyline.decode(shortRunMaps[0].polyline)).toHaveLength(40);
+    expect(polyline.decode(shortRunMaps[1].polyline)).toHaveLength(5);
+  });
+
+  it('honors samplingPercentage in readOnly mode without persisting to cache (AD01)', async () => {
+    const track = makeDensePolyline(20);
+    const prisma = {
+      activityPolylineSegment: { findMany: jest.fn(async () => []) },
+      activityPolyline: { findMany: jest.fn(async () => []) },
+      $transaction: jest.fn(),
+    };
+    const sensorData = {
+      getActivitiesLocationData: jest.fn(async () => [
+        { hashId: 'ro-1', polyline: track },
+      ]),
+    };
+    const service = new ActivityMapDerivationService(
+      prisma as never,
+      sensorData as never,
+      { enqueueForActivity: jest.fn(async () => undefined) } as never,
+      { t: jest.fn((key: string) => key) } as never,
+    );
+
+    await service.getActivitiesLayersBatch(
+      [{ id: 9, hashId: 'ro-1', userId: 'u-1', elapsedTime: 36000 }],
+      { readOnly: true, samplingPercentage: 10, maxPointsPerPolyline: 120 },
+    );
+
+    expect(sensorData.getActivitiesLocationData).toHaveBeenCalledWith([9], 10);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
 

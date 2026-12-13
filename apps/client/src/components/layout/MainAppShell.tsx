@@ -38,7 +38,10 @@ import {
 } from "@/components/mobile-app/components/MobilePushSidePage";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
-import { clearActivityFeedCaches } from "@/api/v2-activities";
+import {
+  clearActivityFeedCaches,
+  setActivityFeedCacheUser,
+} from "@/api/v2-activities";
 import { CoachPanelProvider } from "@/components/coach-panel/CoachPanelProvider";
 import { CoachCourseChangeSync } from "@/components/coach-panel/CoachCourseChangeSync";
 import {
@@ -54,6 +57,7 @@ function QuerySessionCacheGuard() {
   useEffect(() => {
     if (isPending) return;
     const currentUserId = viewer?.user?.id ?? null;
+    setActivityFeedCacheUser(currentUserId);
     if (
       prevUserIdRef.current !== undefined &&
       prevUserIdRef.current !== null &&

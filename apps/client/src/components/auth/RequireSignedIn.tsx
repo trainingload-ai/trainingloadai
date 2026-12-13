@@ -13,6 +13,7 @@ import {
   type InitialViewerSession,
 } from "@/components/auth/ServerSessionProvider";
 import { getLoginHrefWithCallback } from "@/lib/auth-callback";
+import { setActivityFeedCacheUser } from "@/api/v2-activities";
 
 export function RequireSignedIn({
   children,
@@ -39,6 +40,7 @@ export function RequireSignedIn({
     if (publicDemo.active) return;
     if (session.isPending) return;
     if (!session.data?.user) {
+      setActivityFeedCacheUser(null);
       const target = process.env.NEXT_PUBLIC_SELF_HOST_MODE
         ? "/setup"
         : getLoginHrefWithCallback();

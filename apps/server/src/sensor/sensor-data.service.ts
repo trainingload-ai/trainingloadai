@@ -910,7 +910,10 @@ export class SensorDataService implements OnModuleDestroy {
             ROW_NUMBER() OVER (
               PARTITION BY activityId, CAST(COALESCE(lapIndex, 0) AS BIGINT)
               ORDER BY timestamp
-            ) as row_num
+            ) as row_num,
+            COUNT(*) OVER (
+              PARTITION BY activityId, CAST(COALESCE(lapIndex, 0) AS BIGINT)
+            ) as segment_count
           FROM read_parquet([${parquetFiles.join(', ')}], union_by_name=true)
           WHERE positionLat IS NOT NULL AND positionLong IS NOT NULL
         )
@@ -922,7 +925,7 @@ export class SensorDataService implements OnModuleDestroy {
           positionLong,
           distance,
         FROM sampled_data
-        ${samplingInterval != 1 ? `WHERE row_num % ${samplingInterval} = 1` : ''}
+        ${samplingInterval != 1 ? `WHERE row_num = 1 OR row_num = segment_count OR row_num % ${samplingInterval} = 1` : ''}
         ORDER BY activityId, routeSegmentIndex, row_num
       `;
       const rows = await this.executeQuery(sql);

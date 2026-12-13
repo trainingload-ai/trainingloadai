@@ -109,7 +109,11 @@ export class PlanDeliveryReadService {
       },
       { sportType: row.sportType },
     );
+    const isExplicitOpenWater = String(row.sportDefinitionCode ?? '')
+      .toUpperCase()
+      .includes('OPEN_WATER');
     const hasExplicitPoolLength =
+      !isExplicitOpenWater &&
       typeof row.poolLength === 'number' &&
       Number.isFinite(row.poolLength) &&
       row.poolLength > 0;
@@ -130,7 +134,11 @@ export class PlanDeliveryReadService {
         poolLength: row.poolLength as number,
         poolLengthUnit,
       };
-    } else if (row.sportType === 'SWIM' && this.userQuery) {
+    } else if (
+      !isExplicitOpenWater &&
+      row.sportType === 'SWIM' &&
+      this.userQuery
+    ) {
       const userDefault = await this.userQuery.getDefaultSwimPool(userId);
       resolvedPool = {
         poolLength: userDefault.poolLength,

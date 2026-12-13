@@ -50,9 +50,15 @@ const Stat = ({
   const lengths = swimOverview?.lengths ?? [];
 
   const summary = summarizeSwimLengths(lengths);
-  const lengthValue = summary[id as keyof typeof summary];
+  const rawLengthValue = summary[id as keyof typeof summary];
+  const validLengthValue =
+    typeof rawLengthValue === "number" &&
+    Number.isFinite(rawLengthValue) &&
+    (id !== "speed" || rawLengthValue > 0)
+      ? rawLengthValue
+      : undefined;
   const displayValue =
-    lengthValue ??
+    validLengthValue ??
     (typeof fallbackValue === "number" && Number.isFinite(fallbackValue) && fallbackValue > 0
       ? fallbackValue
       : undefined);

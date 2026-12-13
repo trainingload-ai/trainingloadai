@@ -785,6 +785,20 @@ export function SimpleUplotChart({
           (v) => v != null && Number.isFinite(v),
         ).length;
         const useSpline = Boolean(s.spline) && finiteCount >= 3;
+        const isolatedPointIndices =
+          !(s.spanGaps ?? false) && !s.showPoints
+            ? s.values.reduce<number[]>((acc, value, index) => {
+                if (value == null || !Number.isFinite(value)) return acc;
+                const prev = index > 0 ? s.values[index - 1] : null;
+                const next =
+                  index + 1 < s.values.length ? s.values[index + 1] : null;
+                const hasPrev = prev != null && Number.isFinite(prev);
+                const hasNext = next != null && Number.isFinite(next);
+                if (!hasPrev && !hasNext) acc.push(index);
+                return acc;
+              }, [])
+            : [];
+        const hasIsolatedPoints = isolatedPointIndices.length > 0;
 
         const fill: uPlot.Series.Fill | undefined =
           s.type === "area"
@@ -825,13 +839,22 @@ export function SimpleUplotChart({
                 stroke: cardBg,
                 width: 1.5,
               }
-            : {
-                show: false,
-                size: 7,
-                fill: stroke,
-                stroke: cardBg,
-                width: 2,
-              },
+            : hasIsolatedPoints
+              ? {
+                  show: true,
+                  size: s.pointSize ?? 6,
+                  fill: stroke,
+                  stroke: cardBg,
+                  width: 1.5,
+                  filter: () => isolatedPointIndices,
+                }
+              : {
+                  show: false,
+                  size: 7,
+                  fill: stroke,
+                  stroke: cardBg,
+                  width: 2,
+                },
         };
       }),
     ];

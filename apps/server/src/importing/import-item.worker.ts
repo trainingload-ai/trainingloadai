@@ -4,6 +4,7 @@ import { withSerializableRetry } from '@/prisma/prisma-transaction-errors';
 import { inheritedImportAuthorization } from './import-publication-authorization';
 import { matchesIntervalsAuthorization } from '@/integrations/intervals-icu/intervals-icu-authorization';
 import { ImportIdentityConflictError } from './import-identity-conflict.error';
+import { executeCanonicalDatasetCommit } from './canonical-dataset-commit';
 import {
   Injectable,
   Inject,
@@ -1061,58 +1062,27 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
           thirdPartyActivityId,
         );
       }
-      if (materialized.pendingCommit) {
-        // 已有 Activity 的 primary 切换采用两阶段提交：先上传不可见的
-        // Parquet，再原子切换 source / summary / laps / Parquet 指针，最后
-        // 基于新指针重算 LIGHT 指标。
-        const stagedParquetFiles =
-          await this.activityService.stageParquetFilesByCanonicalPayload(
-            materialized.activity,
-            payload,
-          );
-        try {
-          await this.materializer.commitStagedDataset({
-            token: materialized.pendingCommit,
-            userId: args.userId,
-            batchJobId: args.batchJobId,
-            sourceObjectId: args.sourceObjectId,
-            payload,
-            stagedParquetFiles,
-            itemJobId: args.jobId,
-            itemLockToken: this.activeLeaseTokens.get(args.jobId),
-          });
-        } catch (error) {
-          // 事务结果可能不确定，不能立即删对象。先进入延迟清单，GC
-          // 会在删除前检查路径是否已经成为 live manifest。
-          await this.activityService
-            .retireStagedParquetFiles(
-              stagedParquetFiles,
-              'canonical_commit_failed',
-            )
-            .catch(() => undefined);
-          throw error;
-        }
-        await this.activityService.runLightMetricsPipeline(
-          materialized.activity.id,
-          args.userId,
-          {
-            publish: (work) =>
-              this.withCurrentDataset(args, materialized.pendingCommit!, work),
-          },
-        );
-        await this.activityMapDerivation.scheduleAfterCanonicalCommit(
-          materialized.activity.id,
-          args.userId,
-        );
-      } else {
-        // 新活动没有旧数据集需要保护，继续复用完整生成管线。
-        await this.activityService.generateParquetFileByCanonicalPayload(
-          materialized.activity,
+      await executeCanonicalDatasetCommit(
+        {
+          materializer: this.materializer,
+          activityService: this.activityService,
+          activityMapDerivation: this.activityMapDerivation,
+        },
+        {
+          materialized,
           payload,
-          args.userId,
-          { analysisMode: ActivityAnalyzeMode.LIGHT },
-        );
-      }
+          userId: args.userId,
+          batchJobId: args.batchJobId,
+          sourceObjectId: args.sourceObjectId,
+          itemJobId: args.jobId,
+          itemLockToken: this.activeLeaseTokens.get(args.jobId),
+          analysisMode: ActivityAnalyzeMode.LIGHT,
+          publishStagedLightMetrics: materialized.pendingCommit
+            ? (work) =>
+                this.withCurrentDataset(args, materialized.pendingCommit!, work)
+            : undefined,
+        },
+      );
       // Parquet 一旦成为 canonical 数据集即可异步排队。天气失败不能阻塞
       // 活动进入 ANALYZING/READY，也不能延长主导入链路。
       await this.activityWeather

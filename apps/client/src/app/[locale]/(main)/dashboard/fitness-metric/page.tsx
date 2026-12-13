@@ -100,6 +100,12 @@ function FitnessMetricPageContent() {
   const metricKey: MetricKey = METRIC_KEYS.includes(normalizedMetricParam)
     ? normalizedMetricParam
     : "vo2Max";
+  const rawFrom = (searchParams?.get("from") ?? "").trim().slice(0, 10);
+  const rawTo = (searchParams?.get("to") ?? "").trim().slice(0, 10);
+  const dateRange =
+    isCalendarDate(rawFrom) && isCalendarDate(rawTo) && rawFrom <= rawTo
+      ? { from: rawFrom, to: rawTo }
+      : undefined;
   const defaultRangeDays = resolveRangeDaysFromQuery(
     metricKey,
     searchParams?.get("from"),
@@ -160,6 +166,7 @@ function FitnessMetricPageContent() {
         currentValue={currentValue}
         unit={unit}
         defaultRangeDays={defaultRangeDays}
+        dateRange={dateRange}
         sportTypeOverride={sportTypeOverride}
         description={description}
         links={

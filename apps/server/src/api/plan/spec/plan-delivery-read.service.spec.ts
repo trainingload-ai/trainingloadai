@@ -181,4 +181,21 @@ describe('provider-neutral reviewed plan snapshot', () => {
     const withSport = await f.service.snapshot('owner', 'workout');
     expect(withSport?.name).toBe('RUN');
   });
+
+  it('does not inject user default poolLength into explicit OPEN_WATER_SWIMMING workouts (RH03b)', async () => {
+    const f = fixture({
+      defaultSwimPool: {
+        poolLength: 25,
+        poolLengthUnit: 'METER',
+        isCustomConfigured: true,
+      },
+    });
+    f.row.sportType = 'SWIM';
+    f.row.sportDefinitionCode = 'OPEN_WATER_SWIMMING';
+    f.row.poolLength = null;
+    f.row.poolLengthUnit = null;
+    const snap = await f.service.snapshot('owner', 'workout');
+    expect(snap?.poolLength).toBeUndefined();
+    expect(snap?.poolLengthUnit).toBeUndefined();
+  });
 });

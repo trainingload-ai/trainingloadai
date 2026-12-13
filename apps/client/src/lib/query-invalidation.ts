@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { clearActivityFeedCaches } from "@/api/v2-activities";
 import { queryKeys } from "./query-keys";
-import { invalidateActivityAnalysisCaches } from "./activity-analysis-cache";
+import { invalidateActivityDetailAndAnalysisCaches } from "./activity-analysis-cache";
 
 /**
  * 活动入库 / PMC 依赖侧缓存（不含导入批次自身 query）。
@@ -40,7 +40,7 @@ export async function invalidateActivityDerivedCaches(qc: QueryClient) {
  */
 export async function invalidateAfterActivityPipelineComplete(
   qc: QueryClient,
-  options?: { batchId?: string },
+  options?: { batchId?: string; activityIds?: readonly string[] },
 ) {
   const extra: Promise<unknown>[] = [];
   if (options?.batchId) {
@@ -56,7 +56,7 @@ export async function invalidateAfterActivityPipelineComplete(
   await Promise.all([
     ...extra,
     invalidateActivityDerivedCaches(qc),
-    invalidateActivityAnalysisCaches(qc),
+    invalidateActivityDetailAndAnalysisCaches(qc, options?.activityIds),
   ]);
 }
 

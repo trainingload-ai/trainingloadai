@@ -15,13 +15,13 @@ export interface SwimReviewResult {
      */
     elapsedTime: number;
     /**
-     * current distance
+     * current distance (null when pool length is unknown)
      */
-    distance: number;
+    distance: number | null;
     /**
-     * total strokes
+     * total strokes (null when stroke count is unavailable)
      */
-    totalStrokes: number;
+    totalStrokes: number | null;
     /**
      * current speed
      */

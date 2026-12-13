@@ -20,6 +20,7 @@ import {
   invalidateActivityDerivedCaches,
   invalidateAfterPlanMutation,
 } from "@/lib/query-invalidation";
+import { removeActivityAnalysisCaches } from "@/lib/activity-analysis-cache";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { isMobileCoachViewport } from "@/components/coach-panel/coach-viewport";
 import {
@@ -102,6 +103,7 @@ export function CalendarActivityInspector({
     setDeleting(true);
     try {
       await deleteActivity(activityId);
+      await removeActivityAnalysisCaches(queryClient, activityId);
       await Promise.all([
         invalidateActivityDerivedCaches(queryClient),
         invalidateAfterPlanMutation(queryClient),

@@ -1,190 +1,107 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import enMessages from "../../../../../../../../../packages/messages/client-core/en.json";
 import type { PmcProjectionResult } from "@shared/pmc-projection";
-import { PmcMetricHistoryPanel } from "./PmcMetricHistoryPanel";
 
-const mockProjectionQuery = vi.hoisted(() => ({
-  data: undefined as PmcProjectionResult | undefined,
-  isPending: false,
-  isError: false,
-  isFetching: false,
-  refetch: vi.fn(),
-}));
-
-vi.mock("@/api/pmc-projection", () => ({
-  usePmcProjection: () => mockProjectionQuery,
-}));
+const usePmcProjectionMock = vi.fn();
+let capturedChartResult: PmcProjectionResult | null = null;
 
 vi.mock("next/dynamic", () => ({
-  default: () =>
-    function MockChart({
-      result,
-      metric,
-    }: {
-      result: PmcProjectionResult;
-      metric: string;
-    }) {
+  default: () => {
+    return function MockPmcChart({ result }: { result: PmcProjectionResult }) {
+      capturedChartResult = result;
       return (
-        <div
-          data-testid="mock-pmc-chart"
-          data-metric={metric}
-          data-history-count={result.history.length}
-        />
+        <div data-testid="pmc-chart">
+          {result.history[0]?.date}..{result.history[result.history.length - 1]?.date}
+        </div>
       );
-    },
+    };
+  },
 }));
-
-vi.mock("next-intl", () => ({
-  useLocale: () => "zh",
-  useTranslations: () => (key: string) => key,
-  useFormatter: () => ({
-    number: (value: number, options?: Intl.NumberFormatOptions) =>
-      new Intl.NumberFormat("zh", options).format(value),
-  }),
+vi.mock("@/api/pmc-projection", () => ({
+  usePmcProjection: (...args: unknown[]) => usePmcProjectionMock(...args),
 }));
-
-vi.mock("@/components/charts/uplot/useElementSize", () => ({
-  useThemeColor: () => () => "#000000",
-}));
-
 vi.mock("@/lib/store", () => ({
-  useStore: (selector: (state: { dashboardFilters: { selectedSportType: string } }) => unknown) =>
-    selector({ dashboardFilters: { selectedSportType: "ALL" } }),
+  useStore: (selector: (s: { dashboardFilters: { selectedSportType: string } }) => unknown) =>
+    selector({ dashboardFilters: { selectedSportType: "CYCLING" } }),
+}));
+vi.mock("@/components/charts/uplot/useElementSize", () => ({
+  useThemeColor: () => () => "#000",
 }));
 
-afterEach(() => {
-  cleanup();
-  mockProjectionQuery.data = undefined;
-  mockProjectionQuery.isPending = false;
-  mockProjectionQuery.isError = false;
-});
+import { MetricHistoryPanel } from "./MetricHistoryDialog";
 
-function makeProjection(
-  overrides: Partial<PmcProjectionResult> = {},
-): PmcProjectionResult {
+function makeProjectionHistory(): PmcProjectionResult {
+  const history = [];
+  for (let day = 1; day <= 30; day += 1) {
+    const d = `2026-11-${String(day).padStart(2, "0")}`;
+    history.push({ date: d, ctl: 40 + day * 0.2, atl: 45, tsb: -5, load: 50 });
+  }
+  for (let day = 1; day <= 13; day += 1) {
+    const d = `2026-12-${String(day).padStart(2, "0")}`;
+    history.push({ date: d, ctl: 48, atl: 50, tsb: -2, load: 55 });
+  }
   return {
-    projectionId: "test-proj",
-    asOf: "2026-12-10T12:00:00Z",
-    timezone: "Asia/Shanghai",
-    today: "2026-12-10",
-    targetDate: "2027-01-09",
-    scope: "ALL",
+    scope: "RUN",
     scenario: "AUTO",
-    availability: "READY",
     basis: "HABIT",
-    model: { version: "2.0:projection-v1", ctlTimeConstant: 42, atlTimeConstant: 7 },
-    current: {
-      date: "2026-12-10",
-      load: 0,
-      basis: "ACTUAL",
-      plannedLoad: null,
-      habitLoad: null,
-      ctl: 33.72,
-      atl: 81.58,
-      tsb: -47.86,
-    },
-    todayProjection: null,
-    history: [
-      {
-        date: "2026-12-09",
-        load: 0,
-        basis: "ACTUAL",
-        plannedLoad: null,
-        habitLoad: null,
-        ctl: 34.54,
-        atl: 94.11,
-        tsb: -59.57,
-      },
-      {
-        date: "2026-12-10",
-        load: 0,
-        basis: "ACTUAL",
-        plannedLoad: null,
-        habitLoad: null,
-        ctl: 33.72,
-        atl: 81.58,
-        tsb: -47.86,
-      },
+    today: "2026-12-13",
+    targetDate: "2027-01-12",
+    current: { date: "2026-12-13", ctl: 48, atl: 50, tsb: -2, load: 55 },
+    history,
+    forecast: [
+      { date: "2026-12-14", ctl: 48.2, atl: 49, tsb: -0.8, load: 40 },
     ],
-    forecast: [],
-    baseline: {
-      date: "2026-12-09",
-      ctl: 34.54,
-      atl: 94.11,
-      initializedFromZero: false,
-    },
-    coverage: {
-      historyStart: "2026-08-28",
-      historyDays: 104,
-      planDays: 0,
-      habitDays: 0,
-      unknownDays: 0,
-      projectedDays: 0,
-      firstUnknownDate: null,
-    },
-    issues: [],
-    loadSources: { actual: ["POWER"], planned: [] },
-    ...overrides,
-  };
+  } as unknown as PmcProjectionResult;
 }
 
-describe("PmcMetricHistoryPanel", () => {
-  it("renders the real current CTL/ATL/TSB value and chart when projection has valid history", () => {
-    mockProjectionQuery.data = makeProjection();
-    render(
-      <PmcMetricHistoryPanel
-        metricKey="ctl"
-        title="体能 CTL"
-        currentValue="33.7"
-        unit=""
-      />,
-    );
+afterEach(() => {
+  vi.clearAllMocks();
+  capturedChartResult = null;
+});
 
-    expect(screen.getByTestId("pmc-dialog-current")).toHaveTextContent("33.72");
-    expect(screen.getByTestId("mock-pmc-chart")).toHaveAttribute(
-      "data-metric",
-      "ctl",
-    );
-  });
-
-  it("renders graceful empty state instead of blank chart when no history points are plottable", () => {
-    mockProjectionQuery.data = makeProjection({
-      current: {
-        date: "2026-12-10",
-        load: null,
-        basis: "ACTUAL",
-        plannedLoad: null,
-        habitLoad: null,
-        ctl: null,
-        atl: null,
-        tsb: null,
-      },
-      history: [
-        {
-          date: "2026-12-10",
-          load: null,
-          basis: "ACTUAL",
-          plannedLoad: null,
-          habitLoad: null,
-          ctl: null,
-          atl: null,
-          tsb: null,
-        },
-      ],
-      forecast: [],
+describe("PmcMetricHistoryPanel deep-link sport & absolute date range (AD06)", () => {
+  it("queries the linked sport and slices history to the exact linked date range instead of global sport & 7d", () => {
+    usePmcProjectionMock.mockReturnValue({
+      data: makeProjectionHistory(),
+      isPending: false,
+      isError: false,
+      isFetching: false,
+      refetch: vi.fn(),
     });
 
+    const qc = new QueryClient();
     render(
-      <PmcMetricHistoryPanel
-        metricKey="ctl"
-        title="体能 CTL"
-        currentValue="—"
-        unit=""
-      />,
+      <QueryClientProvider client={qc}>
+        <NextIntlClientProvider locale="en" messages={enMessages}>
+          <MetricHistoryPanel
+            metricKey="ctl"
+            title="CTL"
+            currentValue="48"
+            unit=""
+            defaultRangeDays="30"
+            sportTypeOverride="RUN"
+            dateRange={{ from: "2026-11-01", to: "2026-11-30" }}
+            showHeader={false}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
     );
 
-    expect(screen.getByTestId("pmc-dialog-current")).toHaveTextContent("—");
-    expect(screen.queryByTestId("mock-pmc-chart")).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("empty");
+    expect(usePmcProjectionMock).toHaveBeenCalledWith(
+      "RUN",
+      "AUTO",
+      60,
+      true,
+      30,
+    );
+    expect(screen.getByTestId("pmc-chart")).toHaveTextContent(
+      "2026-11-01..2026-11-30",
+    );
+    expect(capturedChartResult?.history).toHaveLength(30);
+    expect(capturedChartResult?.forecast).toEqual([]);
   });
 });

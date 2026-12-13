@@ -18,7 +18,10 @@ import { useGetActivity } from "@/hooks/useActivities";
 import { ActivityDetailIdContext } from "@/hooks/useActivityId";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { formatSwimPace } from "@/lib/swim-metrics";
-import { getActivityDetailPolicy } from "@/lib/activity-detail-policy";
+import {
+  getActivityDetailPolicy,
+  type ActivityDetailSection,
+} from "@/lib/activity-detail-policy";
 import { GenericActivityDataNotice } from "@/components/activities/generic-activity-data-notice";
 import { getOtherActivitySummaryCapabilities } from "@/lib/activity-presentation";
 import { invalidateActivityDerivedCaches } from "@/lib/query-invalidation";
@@ -110,6 +113,17 @@ function MobileActivityRpeSection({ activity }: { activity: Activity }) {
       updateActivitySessionRpe(activityId, sessionRpe),
     onSuccess: (result) => {
       toast.success(result?.sessionRpe == null ? t("cleared") : t("saved"));
+      queryClient.setQueryData<Activity | undefined>(
+        queryKeys.activity.detail(activityId),
+        (prev) =>
+          prev
+            ? {
+                ...prev,
+                sessionRpe: result?.sessionRpe ?? null,
+                processingStatus: "ANALYZING",
+              }
+            : prev,
+      );
       void Promise.all([
         queryClient.invalidateQueries({
           queryKey: queryKeys.activity.detail(activityId),
@@ -194,10 +208,12 @@ export function MobileActivityDetailSheetContent({
   previewActivity,
   showAnalysis = true,
   embeddedInPopover = false,
+  initialSection,
 }: {
   previewActivity: Activity;
   showAnalysis?: boolean;
   embeddedInPopover?: boolean;
+  initialSection?: ActivityDetailSection;
 }) {
   const locale = useLocale();
   const t = useTranslations();
@@ -445,6 +461,7 @@ export function MobileActivityDetailSheetContent({
               key={activityId}
               activity={activity}
               activityId={activityId}
+              initialSection={initialSection}
               presentation="embedded"
               showPlanned={false}
             />

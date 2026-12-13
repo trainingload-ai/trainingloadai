@@ -68,6 +68,11 @@ export type UserPostProcessJobStatus =
 export interface ImportBatchPostProcessJob {
   id: string;
   status: UserPostProcessJobStatus;
+  isTerminal?: boolean;
+  retrying?: boolean;
+  attempts?: number;
+  availableAt?: string | null;
+  nextAttemptAt?: string | null;
   recomputeFrom?: string;
   recomputeTo?: string;
   startedAt?: string;
@@ -163,15 +168,28 @@ export const TERMINAL_IMPORT_BATCH_STATUSES: ImportBatchJobStatus[] = [
 
 export const TERMINAL_POST_PROCESS_STATUSES: UserPostProcessJobStatus[] = [
   "COMPLETED",
-  "FAILED",
   "DEAD",
 ];
 
 export const isTerminalImportBatchStatus = (status: ImportBatchJobStatus) =>
   TERMINAL_IMPORT_BATCH_STATUSES.includes(status);
 
-export const isTerminalPostProcessStatus = (status: UserPostProcessJobStatus) =>
-  TERMINAL_POST_PROCESS_STATUSES.includes(status);
+export const isTerminalPostProcessStatus = (
+  statusOrJob:
+    | UserPostProcessJobStatus
+    | Pick<ImportBatchPostProcessJob, "status" | "isTerminal" | "retrying">,
+) => {
+  if (typeof statusOrJob === "string") {
+    return TERMINAL_POST_PROCESS_STATUSES.includes(statusOrJob);
+  }
+  if (typeof statusOrJob.isTerminal === "boolean") {
+    return statusOrJob.isTerminal;
+  }
+  if (statusOrJob.retrying === true) {
+    return false;
+  }
+  return TERMINAL_POST_PROCESS_STATUSES.includes(statusOrJob.status);
+};
 
 // Type definition for checking duplicate activities
 export interface DuplicateActivityInfo {

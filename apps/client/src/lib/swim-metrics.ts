@@ -42,24 +42,94 @@ export function formatSwimPace(speed: number | null | undefined): string | undef
 export type SwimLengthSample = {
   duration: number;
   elapsedTime: number;
-  distance: number;
+  distance?: number | null;
   speed: number;
-  totalStrokes: number;
+  totalStrokes?: number | null;
+  strokeCount?: number | null;
 };
 
+function resolveLengthStrokes(length: {
+  totalStrokes?: number | null;
+  strokeCount?: number | null;
+}): number | undefined {
+  if (
+    typeof length.totalStrokes === "number" &&
+    Number.isFinite(length.totalStrokes) &&
+    length.totalStrokes >= 0
+  ) {
+    return length.totalStrokes;
+  }
+  if (
+    typeof length.strokeCount === "number" &&
+    Number.isFinite(length.strokeCount) &&
+    length.strokeCount >= 0
+  ) {
+    return length.strokeCount;
+  }
+  return undefined;
+}
+
+function resolveLengthDistance(length: SwimLengthSample): number | undefined {
+  if (
+    typeof length.distance === "number" &&
+    Number.isFinite(length.distance) &&
+    length.distance > 0
+  ) {
+    return length.distance;
+  }
+  if (
+    typeof length.speed === "number" &&
+    Number.isFinite(length.speed) &&
+    length.speed > 0 &&
+    typeof length.duration === "number" &&
+    Number.isFinite(length.duration) &&
+    length.duration > 0
+  ) {
+    return length.speed * length.duration;
+  }
+  return undefined;
+}
+
 export function isActiveSwimLength(length: SwimLengthSample) {
-  return Number.isFinite(length.duration) && length.duration > 0 &&
-    (length.speed > 0 || length.totalStrokes > 0);
+  const strokes = resolveLengthStrokes(length);
+  return (
+    Number.isFinite(length.duration) &&
+    length.duration > 0 &&
+    (length.speed > 0 || (strokes !== undefined && strokes > 0))
+  );
 }
 
 export function summarizeSwimLengths(lengths: SwimLengthSample[]) {
   const active = lengths.filter(isActiveSwimLength);
-  const duration = active.reduce((total, length) => total + length.duration, 0);
-  const distance = active.reduce((total, length) => total + length.distance, 0);
+  let weightedDistance = 0;
+  let weightedDuration = 0;
+  const strokeValues: number[] = [];
+  const swolfInputs: SwimLengthForSwolf[] = [];
+
+  for (const length of active) {
+    const effectiveDistance = resolveLengthDistance(length);
+    if (effectiveDistance !== undefined && effectiveDistance > 0) {
+      weightedDistance += effectiveDistance;
+      weightedDuration += length.duration;
+    }
+    const strokes = resolveLengthStrokes(length);
+    if (strokes !== undefined) {
+      strokeValues.push(strokes);
+      swolfInputs.push({ duration: length.duration, totalStrokes: strokes });
+    }
+  }
+
   return {
-    speed: duration > 0 ? distance / duration : undefined,
-    totalStrokes: active.length ? active.reduce((total, length) => total + length.totalStrokes, 0) / active.length : undefined,
-    swolf: computeAverageSwolf(active),
+    speed:
+      weightedDuration > 0 && weightedDistance > 0
+        ? weightedDistance / weightedDuration
+        : undefined,
+    totalStrokes:
+      strokeValues.length > 0
+        ? strokeValues.reduce((sum, value) => sum + value, 0) /
+          strokeValues.length
+        : undefined,
+    swolf: computeAverageSwolf(swolfInputs),
   };
 }
 
@@ -68,13 +138,19 @@ export function swimChartRows(lengths: SwimLengthSample[]) {
   let distance = 0;
   return lengths.map((length) => {
     const active = isActiveSwimLength(length);
-    if (active) distance += length.distance;
+    const effectiveDistance = active ? resolveLengthDistance(length) : undefined;
+    if (active && effectiveDistance !== undefined) {
+      distance += effectiveDistance;
+    }
+    const strokes = active ? resolveLengthStrokes(length) : undefined;
     return {
       elapsedTime: length.elapsedTime,
       distance,
       pace: active && length.speed > 0 ? 100 / length.speed : undefined,
-      totalStrokes: active ? length.totalStrokes : undefined,
-      swolf: active ? computeLengthSwolf(length) : undefined,
+      totalStrokes: strokes,
+      swolf: active
+        ? computeLengthSwolf({ duration: length.duration, totalStrokes: strokes })
+        : undefined,
     };
   });
 }

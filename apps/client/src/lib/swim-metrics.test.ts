@@ -39,4 +39,46 @@ describe("swim metrics", () => {
       ]),
     ).toBe(57);
   });
+
+  it("estimates active length distance from measured speed when pool length is unknown (AD04)", () => {
+    const lengths = [
+      { duration: 20, elapsedTime: 20, distance: 0, speed: 1.25, totalStrokes: 15 },
+      { duration: 20, elapsedTime: 40, distance: null, speed: 1.25, totalStrokes: 17 },
+    ];
+    expect(summarizeSwimLengths(lengths)).toEqual({
+      speed: 1.25,
+      totalStrokes: 16,
+      swolf: 36,
+    });
+  });
+
+  it("falls back to strokeCount when totalStrokes is null and omits SWOLF when stroke data is missing (AD04)", () => {
+    const withStrokeCount = [
+      { duration: 20, elapsedTime: 20, distance: 25, speed: 1.25, totalStrokes: null, strokeCount: 12 },
+    ];
+    expect(summarizeSwimLengths(withStrokeCount)).toEqual({
+      speed: 1.25,
+      totalStrokes: 12,
+      swolf: 32,
+    });
+
+    const withoutAnyStrokes = [
+      { duration: 20, elapsedTime: 20, distance: 25, speed: 1.25, totalStrokes: null, strokeCount: null },
+    ];
+    expect(summarizeSwimLengths(withoutAnyStrokes)).toEqual({
+      speed: 1.25,
+      totalStrokes: undefined,
+      swolf: undefined,
+    });
+
+    // Explicit zero strokes (e.g. kick drill) remains valid.
+    const zeroStrokeDrill = [
+      { duration: 25, elapsedTime: 25, distance: 25, speed: 1.0, totalStrokes: 0 },
+    ];
+    expect(summarizeSwimLengths(zeroStrokeDrill)).toEqual({
+      speed: 1.0,
+      totalStrokes: 0,
+      swolf: 25,
+    });
+  });
 });

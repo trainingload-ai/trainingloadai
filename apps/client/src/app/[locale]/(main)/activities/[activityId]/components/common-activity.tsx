@@ -204,11 +204,14 @@ export function ActivityDetailContent({
     availableDataCharts.some((chart) =>
       visibleDataCharts.some((visible) => visible.id === chart.id),
     );
+  const hasHiddenConfigurableCharts =
+    !embedded && !readOnly && canConfigureOverview && !hasOverviewCharts;
   const hasOverviewContent =
     isSwimming ||
     hasOverviewWeather ||
     isStrengthActivity ||
-    hasOverviewCharts;
+    hasOverviewCharts ||
+    hasHiddenConfigurableCharts;
   const rawVisibleSections = embedded
     ? sections.filter(({ value }) => hasSection(value))
     : sections;
@@ -243,11 +246,22 @@ export function ActivityDetailContent({
         {isSwimming ? <SwimOverview /> : null}
         <ActivityWeatherCard weather={activity?.weather} />
         {activity ? <ActivityStrengthSection activity={activity} showPlanned={showPlanned} presentation={presentation} /> : null}
-        {visibleDataCharts.length > 0 ? (
+        {hasOverviewCharts && visibleDataCharts.length > 0 ? (
           <div className="grid w-full grid-cols-1 gap-3 pc:gap-4">
             {visibleDataCharts.map((chart) => (
               <ActivityDataChart key={chart.id} activityId={activityId} chartId={chart.id} />
             ))}
+          </div>
+        ) : hasHiddenConfigurableCharts &&
+          !isSwimming &&
+          !hasOverviewWeather &&
+          !isStrengthActivity ? (
+          <div
+            data-testid="overview-hidden-charts-recovery"
+            className="flex items-center justify-between gap-3 rounded-card bg-surface px-4 py-3 text-caption text-muted-foreground"
+          >
+            <span>{tOverview("noData")}</span>
+            <ActivityConfigDialog defaultTab="dataCharts" tabs={["dataCharts"]} />
           </div>
         ) : null}
       </div>

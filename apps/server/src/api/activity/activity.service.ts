@@ -914,6 +914,11 @@ export class ActivityService {
       tx,
     );
 
+    // IMP09: Record minimal deletion tombstones per (userId, sourceKind, sourceUid)
+    // inside the same delete transaction so automatic background sync retries
+    // cannot resurrect explicitly deleted activities.
+    await this.recordActivityDeletionTombstones(tx, userId, activity.id);
+
     // 先删除第三方活动（会级联删除映射）
     if (thirdPartyActivityIds.length > 0) {
       await tx.thirdPartyActivity.deleteMany({
@@ -935,6 +940,94 @@ export class ActivityService {
     return {
       afterCommit: async () => undefined,
     };
+  }
+
+  private async recordActivityDeletionTombstones(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    activityId: number,
+  ): Promise<void> {
+    if (
+      typeof tx.activitySource?.findMany !== 'function' ||
+      typeof tx.importSourceObject?.upsert !== 'function'
+    ) {
+      return;
+    }
+
+    const sources = await tx.activitySource.findMany({
+      where: { activityId, userId },
+      select: {
+        sourceKind: true,
+        provider: true,
+        sourceUid: true,
+        externalId: true,
+        sourceObjectId: true,
+      },
+    });
+    if (!sources.length) return;
+
+    const deletedAtIso = new Date().toISOString();
+    const tombstoneKeys = new Map<
+      string,
+      {
+        sourceKind: $Enums.ImportSourceKind;
+        provider: $Enums.ThirdPartyProvider | null;
+        sourceUid: string;
+        externalId: string | null;
+      }
+    >();
+
+    for (const source of sources) {
+      const normalizedExternalId = source.externalId?.trim() || null;
+      tombstoneKeys.set(`${source.sourceKind}:${source.sourceUid}`, {
+        sourceKind: source.sourceKind,
+        provider: source.provider,
+        sourceUid: source.sourceUid,
+        externalId: normalizedExternalId,
+      });
+    }
+
+    for (const entry of tombstoneKeys.values()) {
+      const identity = {
+        userId,
+        sourceKind: entry.sourceKind,
+        sourceUid: entry.sourceUid,
+      };
+      const existing =
+        typeof tx.importSourceObject.findUnique === 'function'
+          ? await tx.importSourceObject.findUnique({
+              where: { import_source_object_identity_unique: identity },
+              select: { metadata: true, externalId: true },
+            })
+          : null;
+      const existingMeta =
+        existing?.metadata &&
+        typeof existing.metadata === 'object' &&
+        !Array.isArray(existing.metadata)
+          ? (existing.metadata as Record<string, unknown>)
+          : {};
+      const nextMeta: Prisma.InputJsonValue = {
+        ...existingMeta,
+        userDeletedAt: deletedAtIso,
+        userDeletedActivityId: activityId,
+      };
+      await tx.importSourceObject.upsert({
+        where: { import_source_object_identity_unique: identity },
+        create: {
+          ...identity,
+          provider: entry.provider ?? undefined,
+          externalId: entry.externalId ?? undefined,
+          objectType: 'activity_deleted_tombstone',
+          metadata: nextMeta,
+        },
+        update: {
+          ...(entry.externalId && !existing?.externalId
+            ? { externalId: entry.externalId }
+            : {}),
+          metadata: nextMeta,
+        },
+      });
+    }
   }
 
   /**
@@ -1206,11 +1299,6 @@ export class ActivityService {
         return { maps: [] };
       }
 
-      const maxElapsedTime = activities.reduce(
-        (max, activity) => Math.max(max, activity.elapsedTime ?? 0),
-        0,
-      );
-      const batchSampling = this.computeSamplingPercentage(maxElapsedTime);
       const batchMaps = await this.mapDerivation.getActivitiesLayersBatch(
         activities.map((activity) => ({
           id: activity.id,
@@ -1221,7 +1309,18 @@ export class ActivityService {
         {
           readOnly: filters?.readOnly,
           maxPointsPerPolyline: MAX_OVERVIEW_POLYLINE_POINTS,
-          samplingPercentage: batchSampling,
+          // Keep persisted polylines full-resolution; only pass a downsampling
+          // hint for read-only requests that never write back to the cache.
+          ...(filters?.readOnly
+            ? {
+                samplingPercentage: this.computeSamplingPercentage(
+                  activities.reduce(
+                    (max, activity) => Math.max(max, activity.elapsedTime ?? 0),
+                    0,
+                  ),
+                ),
+              }
+            : {}),
         },
       );
 
@@ -1855,11 +1954,23 @@ export class ActivityService {
       });
     }
 
-    // 计算每条 length 的持续时间（使用累计 elapsedTime 的差值）和距离（使用泳池长度）
-    const poolLengthValue = activity.poolLength ?? 0;
+    // Compute each length's cumulative elapsed time, preserving unknown pool
+    // length and unavailable stroke counts instead of fabricating zeros.
+    const poolLengthValue =
+      typeof activity.poolLength === 'number' &&
+      Number.isFinite(activity.poolLength) &&
+      activity.poolLength > 0
+        ? activity.poolLength
+        : null;
     let totalElapsedTime = 0;
     const lengths = sensorLength.map((row, idx) => {
       totalElapsedTime += row.totalElapsedTime ?? 0;
+      const resolvedTotalStrokes =
+        typeof row.totalStrokes === 'number' && Number.isFinite(row.totalStrokes)
+          ? row.totalStrokes
+          : typeof row.strokeCount === 'number' && Number.isFinite(row.strokeCount)
+            ? row.strokeCount
+            : null;
       return {
         timestamp: dayjs(row.timestamp).toDate(),
         messageIndex: row.messageIndex ?? null,
@@ -1868,7 +1979,7 @@ export class ActivityService {
         duration: row.totalElapsedTime,
         elapsedTime: totalElapsedTime,
         distance: poolLengthValue,
-        totalStrokes: row.totalStrokes ?? 0,
+        totalStrokes: resolvedTotalStrokes,
         speed: row.avgSpeed ?? 0,
         swimStroke: row.swimStroke ?? '',
         avgSwimmingCadence: row.avgSwimmingCadence ?? 0,

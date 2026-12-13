@@ -39,6 +39,7 @@ export interface MetricHistoryDialogProps {
   sportTypeOverride?: "all" | "RUN" | "CYCLING" | "SWIM";
   fallbackSportType?: EnduranceSport;
   defaultRangeDays?: RangeDays;
+  dateRange?: { from: string; to: string };
   allowedRangeDays?: readonly RangeDays[];
   description?: string;
   links?: Array<{ label: string; href: string }>;
@@ -56,6 +57,7 @@ export interface MetricHistoryPanelProps {
   sportTypeOverride?: "all" | "RUN" | "CYCLING" | "SWIM";
   fallbackSportType?: EnduranceSport;
   defaultRangeDays?: RangeDays;
+  dateRange?: { from: string; to: string };
   allowedRangeDays?: readonly RangeDays[];
   description?: string;
   links?: MetricHistoryDialogProps["links"];
@@ -75,6 +77,7 @@ export function MetricHistoryPanel({
   sportTypeOverride,
   fallbackSportType = "RUN",
   defaultRangeDays,
+  dateRange,
   allowedRangeDays,
   description,
   links,
@@ -119,6 +122,9 @@ export function MetricHistoryPanel({
         title={title}
         currentValue={currentValue}
         unit={unit}
+        sportTypeOverride={effectiveSportTypeOverride}
+        defaultRangeDays={defaultRangeDays}
+        dateRange={dateRange}
         description={description}
         links={links}
         enabled={enabled}
@@ -265,6 +271,7 @@ export function MetricHistoryDialog({
   sportTypeOverride,
   fallbackSportType,
   defaultRangeDays,
+  dateRange,
   allowedRangeDays,
   description,
   links,

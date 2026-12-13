@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { notFound } from "next/navigation";
+import { notFound, useSearchParams } from "next/navigation";
 import { useActivityId } from "@/hooks/useActivityId";
 import { useGetActivity } from "@/hooks/useActivities";
 import { useMobileViewport } from "@/hooks/use-mobile";
@@ -26,6 +26,7 @@ import {
   trackProductFunnelEvent,
 } from "@deployment/managed-ui";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { resolveActivityDetailSectionParam } from "@/lib/activity-detail-policy";
 
 const CommonActivityDetail = dynamic(
   () => import("./components/common-activity"),
@@ -114,6 +115,10 @@ function ProcessingPlaceholder({
 
 const ActivityDetailPage = () => {
   const activityId = useActivityId();
+  const searchParams = useSearchParams();
+  const initialSection =
+    resolveActivityDetailSectionParam(searchParams?.get("section")) ??
+    undefined;
   const { data: activity, isLoading } = useGetActivity(activityId || "");
   const t = useTranslations("ActivityDetail");
   const tActivityTitle = useTranslations("ActivityTitle");
@@ -158,7 +163,12 @@ const ActivityDetailPage = () => {
   }
 
   if (isMobile) {
-    return <MobileActivityDetailPageContent previewActivity={activity} />;
+    return (
+      <MobileActivityDetailPageContent
+        previewActivity={activity}
+        initialSection={initialSection}
+      />
+    );
   }
 
   // Activity existence was validated above; the state was derived before the

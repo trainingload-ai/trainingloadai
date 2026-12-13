@@ -233,11 +233,19 @@ export class ActivityRecomputeWorkerService
         job.triggerSource === 'activity_deleted' ||
         job.triggerSource === 'activities_batch_deleted' ||
         job.triggerSource === 'activity_source_removed_or_reselected';
-      // Shift back by 24h so PMC recomputation covers the deleted/hidden
-      // activity's local calendar day regardless of IANA timezone offset.
+      // Shift PMC bounds by +/-24h so PMC recomputation covers the deleted/hidden
+      // activity's local calendar day regardless of west or east IANA timezone
+      // offsets (IMP05: e.g., UTC+8 early morning deletes while UTC is prior day).
       const forcePmcRecomputeFrom =
         !persistedEffectiveFrom && isActivityRemovalTrigger
           ? new Date(job.recomputeFrom.getTime() - 24 * 60 * 60 * 1000)
+          : undefined;
+      const forcePmcRecomputeTo =
+        !persistedEffectiveFrom && isActivityRemovalTrigger
+          ? new Date(
+              Math.max(job.recomputeTo.getTime(), job.recomputeFrom.getTime()) +
+                24 * 60 * 60 * 1000,
+            )
           : undefined;
       const replayResult =
         await this.recomputeExecutor.executeMetricChangeRecompute({
@@ -254,6 +262,7 @@ export class ActivityRecomputeWorkerService
           includeActivityIds: job.includeActivityIds,
           sourceLockToken: job.lockToken,
           ...(forcePmcRecomputeFrom ? { forcePmcRecomputeFrom } : {}),
+          ...(forcePmcRecomputeTo ? { forcePmcRecomputeTo } : {}),
         });
       if (!replayResult.completed && replayResult.nextCheckpoint) {
         const yielded = await this.prisma.activityRecomputeJob.updateMany({

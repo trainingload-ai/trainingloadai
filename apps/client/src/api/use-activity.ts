@@ -20,13 +20,13 @@ export interface SwimReviewResult {
      */
     elapsedTime: number;
     /**
-     * Distance of this lap
+     * Distance of this lap (null when pool length is unknown)
      */
-    distance: number;
+    distance: number | null;
     /**
-     * Total strokes
+     * Total strokes (null when unavailable)
      */
-    totalStrokes: number;
+    totalStrokes: number | null;
     /**
      * Speed of this lap
      */

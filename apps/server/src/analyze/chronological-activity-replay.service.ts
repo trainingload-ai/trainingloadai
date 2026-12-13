@@ -88,6 +88,7 @@ export type ChronologicalReplayRequest = {
    * an activity).
    */
   forcePmcRecomputeFrom?: Date | null;
+  forcePmcRecomputeTo?: Date | null;
 };
 
 export type ChronologicalReplayResult = {
@@ -893,7 +894,11 @@ export class ChronologicalActivityReplayService {
       pageStats: { processedActivities, highFrequencyReads, fingerprintHits },
       nextCheckpoint: page.nextCheckpoint,
       pmcRecomputeFrom,
-      pmcRecomputeTo: effectiveReplayTo,
+      pmcRecomputeTo:
+        request.forcePmcRecomputeTo &&
+        request.forcePmcRecomputeTo > effectiveReplayTo
+          ? request.forcePmcRecomputeTo
+          : effectiveReplayTo,
     });
     void expectedRevision;
     await this.drainPendingPmcInvalidation(request, lease);

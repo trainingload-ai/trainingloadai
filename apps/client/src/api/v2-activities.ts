@@ -174,12 +174,16 @@ export type ActivityTimelineQuery = Omit<
 
 type FeedCacheEntry = {
   expiresAt: number;
+  epoch: number;
+  userId: string | null;
   data?: V2ActivitiesFeedResponse;
   promise?: Promise<V2ActivitiesFeedResponse>;
 };
 
 type TimelineCacheEntry = {
   expiresAt: number;
+  epoch: number;
+  userId: string | null;
   data?: ActivityTimelineResponse;
   promise?: Promise<ActivityTimelineResponse>;
 };
@@ -193,15 +197,23 @@ const FEED_CACHE_TTL_MS = 8_000;
 export const MAX_ACTIVITY_FEED_CACHE_ENTRIES = 50;
 const feedCache = new Map<string, FeedCacheEntry>();
 const timelineCache = new Map<string, TimelineCacheEntry>();
+let activeCacheUserId: string | null = null;
+let cacheEpoch = 0;
 
-function touchCacheEntry<T extends { expiresAt: number }>(
-  cache: Map<string, T>,
-  key: string,
-  now: number,
-): T | undefined {
+function scopedCacheKey(userId: string | null, queryKey: string): string {
+  return `${userId ?? "__anon__"}:${queryKey}`;
+}
+
+function touchCacheEntry<
+  T extends { expiresAt: number; epoch: number; userId: string | null },
+>(cache: Map<string, T>, key: string, now: number): T | undefined {
   const existing = cache.get(key);
   if (!existing) return undefined;
-  if (existing.expiresAt <= now) {
+  if (
+    existing.expiresAt <= now ||
+    existing.epoch !== cacheEpoch ||
+    existing.userId !== activeCacheUserId
+  ) {
     cache.delete(key);
     return undefined;
   }
@@ -234,8 +246,30 @@ function setBoundedCacheEntry<T extends { expiresAt: number }>(
 }
 
 export function clearActivityFeedCaches(): void {
+  cacheEpoch += 1;
   feedCache.clear();
   timelineCache.clear();
+}
+
+export function setActivityFeedCacheUser(userId: string | null): void {
+  const normalized = userId && userId.trim().length > 0 ? userId : null;
+  if (normalized === activeCacheUserId) return;
+  activeCacheUserId = normalized;
+  clearActivityFeedCaches();
+}
+
+export function getActivityFeedCacheStateForTests(): {
+  userId: string | null;
+  epoch: number;
+  feed: number;
+  timeline: number;
+} {
+  return {
+    userId: activeCacheUserId,
+    epoch: cacheEpoch,
+    feed: feedCache.size,
+    timeline: timelineCache.size,
+  };
 }
 
 export function getActivityFeedCacheSizesForTests(): {
@@ -332,7 +366,9 @@ export async function getActivityTimeline(
   const signal = options?.signal;
   const effectiveQuery = resolveTimelineQuery(query);
   const queryString = buildTimelineQueryString(effectiveQuery);
-  const cacheKey = queryString || "?";
+  const requestUserId = activeCacheUserId;
+  const requestEpoch = cacheEpoch;
+  const cacheKey = scopedCacheKey(requestUserId, queryString || "?");
   const now = Date.now();
   if (!forceRefresh) {
     const cached = touchCacheEntry(timelineCache, cacheKey, now);
@@ -366,12 +402,19 @@ export async function getActivityTimeline(
     return JSON.parse(raw) as ActivityTimelineResponse;
   });
 
-  if (!forceRefresh && !signal) {
+  if (
+    !forceRefresh &&
+    !signal &&
+    cacheEpoch === requestEpoch &&
+    activeCacheUserId === requestUserId
+  ) {
     setBoundedCacheEntry(
       timelineCache,
       cacheKey,
       {
         expiresAt: now + FEED_CACHE_TTL_MS,
+        epoch: requestEpoch,
+        userId: requestUserId,
         promise: request,
       },
       now,
@@ -379,13 +422,20 @@ export async function getActivityTimeline(
   }
   try {
     const data = await request;
-    if (!forceRefresh && !signal?.aborted) {
+    if (
+      !forceRefresh &&
+      !signal?.aborted &&
+      cacheEpoch === requestEpoch &&
+      activeCacheUserId === requestUserId
+    ) {
       const completedAt = Date.now();
       setBoundedCacheEntry(
         timelineCache,
         cacheKey,
         {
           expiresAt: completedAt + FEED_CACHE_TTL_MS,
+          epoch: requestEpoch,
+          userId: requestUserId,
           data,
         },
         completedAt,
@@ -393,7 +443,15 @@ export async function getActivityTimeline(
     }
     return data;
   } catch (error) {
-    if (!forceRefresh && !signal) timelineCache.delete(cacheKey);
+    if (
+      !forceRefresh &&
+      !signal &&
+      cacheEpoch === requestEpoch &&
+      activeCacheUserId === requestUserId &&
+      timelineCache.get(cacheKey)?.promise === request
+    ) {
+      timelineCache.delete(cacheKey);
+    }
     throw error;
   }
 }
@@ -409,7 +467,9 @@ export async function getV2ActivitiesFeed(
   const forceRefresh = options?.forceRefresh === true;
   const signal = options?.signal;
   const effectiveQuery = resolveFeedQuery(query);
-  const cacheKey = getFeedCacheKey(effectiveQuery);
+  const requestUserId = activeCacheUserId;
+  const requestEpoch = cacheEpoch;
+  const cacheKey = scopedCacheKey(requestUserId, getFeedCacheKey(effectiveQuery));
   const now = Date.now();
 
   if (!forceRefresh) {
@@ -452,12 +512,19 @@ export async function getV2ActivitiesFeed(
     return JSON.parse(raw) as V2ActivitiesFeedResponse;
   });
 
-  if (!forceRefresh && !signal) {
+  if (
+    !forceRefresh &&
+    !signal &&
+    cacheEpoch === requestEpoch &&
+    activeCacheUserId === requestUserId
+  ) {
     setBoundedCacheEntry(
       feedCache,
       cacheKey,
       {
         expiresAt: now + FEED_CACHE_TTL_MS,
+        epoch: requestEpoch,
+        userId: requestUserId,
         promise: request,
       },
       now,
@@ -466,13 +533,20 @@ export async function getV2ActivitiesFeed(
 
   try {
     const data = await request;
-    if (!forceRefresh && !signal?.aborted) {
+    if (
+      !forceRefresh &&
+      !signal?.aborted &&
+      cacheEpoch === requestEpoch &&
+      activeCacheUserId === requestUserId
+    ) {
       const completedAt = Date.now();
       setBoundedCacheEntry(
         feedCache,
         cacheKey,
         {
           expiresAt: completedAt + FEED_CACHE_TTL_MS,
+          epoch: requestEpoch,
+          userId: requestUserId,
           data,
         },
         completedAt,
@@ -480,7 +554,13 @@ export async function getV2ActivitiesFeed(
     }
     return data;
   } catch (error) {
-    if (!forceRefresh && !signal) {
+    if (
+      !forceRefresh &&
+      !signal &&
+      cacheEpoch === requestEpoch &&
+      activeCacheUserId === requestUserId &&
+      feedCache.get(cacheKey)?.promise === request
+    ) {
       feedCache.delete(cacheKey);
     }
     throw error;
