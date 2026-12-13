@@ -30,6 +30,15 @@ keywords:
    - App 会记住首选设备并在开练前尝试预连接；即使传感器暂未连上，也绝不会阻止你点击开始训练。
    - 训练途中意外断连时会自动重连，并在锁屏或切后台时将传感器数据安全写入原生本地日志，结束后完整并入多传感器 FIT 时间线；只有手动断开或忘记设备后才会停止自动重连。
 
+<DocsScreenshot
+  id="mobile-sensors-ble"
+  title="配对与管理 BLE 蓝牙传感器"
+  description="扫描标准 BLE 心率带与骑行传感器，查看实时连接状态，并在开始录制前管理首选设备。"
+  route="我的 → 菜单 → 传感器"
+  platform="mobile"
+  platformLabel="移动端"
+/>
+
 ## 2. 使用 Apple Watch WorkoutKit 同步与录制
 
 Apple 不提供云端课表推送接口，因此 Trainingload.ai 在 iOS 端直接通过原生 **WorkoutKit**（`WorkoutScheduler`）将单一主计划中的结构化耐力课调度到已配对的 Apple Watch（详见[将计划课表同步到运动设备](/zh/docs/guide/workout-sync-to-devices)）。

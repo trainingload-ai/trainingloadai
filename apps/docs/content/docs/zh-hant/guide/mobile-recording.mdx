@@ -30,6 +30,14 @@ keywords:
    - App 會記住慣用感測器並在開練前自動預連，但感測器未連上絕不會阻擋您點擊開始。
    - 訓練中若 BLE 心率帶短暫斷線，App 會自動重連並將收到的資料安全寫入本機日誌，最終合併進多感測器 FIT 時間軸。若手動中斷或忘記感測器，則在您重新連線前不會自動重連。
 
+<DocsScreenshot
+  id="mobile-sensors-ble"
+  title="配對與管理 BLE 感測器"
+  description="掃描標準 BLE 心率帶與騎行感測器，查看即時連線狀態，並在錄製前管理慣用裝置。"
+  route="我的 → 選單 → 感測器"
+  platform="mobile"
+/>
+
 ## 2. 與 Apple Watch（WorkoutKit）同步並錄製
 
 Trainingload.ai 使用原生 iOS **WorkoutKit**（`WorkoutScheduler`），將單一主計畫中的結構化耐力課表直接排程至配對的 Apple Watch（Apple 未提供雲端課表推送 API）。

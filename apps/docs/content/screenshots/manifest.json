@@ -45,17 +45,17 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/",
-      "state": "Today tab showing the next planned workout",
+      "state": "Overview (Today) tab showing today’s primary-plan workout, pure advice card with Ask Trainingload AI action, weekly load, and 5-tab native bar",
       "asset": "docs/mobile/en/today.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/today.webp",
         "zh": "docs/mobile/zh/today.webp"
       },
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "dataSource": "Native iOS simulator running current mobile components with isolated App Store demo transport; synthetic athlete and documentation-only provider/strength responses",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "capturedRoute": "/today",
       "darkAsset": "docs/mobile/en/today-dark.webp",
       "localizedDarkAssets": {
@@ -68,8 +68,8 @@
       ],
       "companionId": "getting-started-web-home",
       "navigation": {
-        "en": "Today",
-        "zh": "今日"
+        "en": "Overview",
+        "zh": "概览"
       }
     },
     {
@@ -78,17 +78,17 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/",
-      "state": "Authenticated tab navigation with Today, Calendar, Coach, Plan, and Me",
+      "state": "Native 5-tab navigation bar (Overview, Plan, Coach, Calendar, Me) with today’s primary-plan summary",
       "asset": "docs/mobile/en/today.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/today.webp",
         "zh": "docs/mobile/zh/today.webp"
       },
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "dataSource": "Native iOS simulator running current mobile components with isolated App Store demo transport; synthetic athlete and documentation-only provider/strength responses",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "capturedRoute": "/today",
       "darkAsset": "docs/mobile/en/today-dark.webp",
       "localizedDarkAssets": {
@@ -99,7 +99,11 @@
         "light",
         "dark"
       ],
-      "companionId": "getting-started-web-home"
+      "companionId": "getting-started-web-home",
+      "navigation": {
+        "en": "Overview",
+        "zh": "概览"
+      }
     },
     {
       "id": "product-tour-web-home",
@@ -139,18 +143,18 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/",
-      "state": "Native Today workout details sheet with sport, structure preview, and Start today’s workout action, before beginning a recording",
+      "state": "Native workout details and recording preparation view with structured steps, targets, and Start today’s workout action",
       "asset": "docs/mobile/en/mobile-recording-ready.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/mobile-recording-ready.webp",
         "zh": "docs/mobile/zh/mobile-recording-ready.webp"
       },
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "dataSource": "Native iOS simulator running current mobile components with isolated App Store demo transport; synthetic athlete and documentation-only provider/strength responses",
-      "capturedRoute": "/today",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
+      "capturedRoute": "/plan?demoWorkoutId=demo-workout-w0-fri-tempo",
       "darkAsset": "docs/mobile/en/mobile-recording-ready-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/mobile-recording-ready-dark.webp",
@@ -159,37 +163,10 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
-    },
-    {
-      "id": "mobile-manual-plan-schedule",
-      "article": "guide/mobile-plans-and-strength",
-      "platform": "mobile",
-      "status": "ready",
-      "route": "/plans/create/manual",
-      "state": "Full native manual-plan schedule step after entering a plan name; empty days show add controls and week navigation",
-      "asset": "docs/mobile/en/mobile-manual-plan-schedule.webp",
-      "localizedAssets": {
-        "en": "docs/mobile/en/mobile-manual-plan-schedule.webp",
-        "zh": "docs/mobile/zh/mobile-manual-plan-schedule.webp"
-      },
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
-      "viewport": "1206x2622",
-      "aspectRatio": "1206 / 2622",
-      "dataSource": "Native iOS simulator running current mobile components with isolated App Store demo transport; synthetic athlete and documentation-only provider/strength responses",
-      "darkAsset": "docs/mobile/en/mobile-manual-plan-schedule-dark.webp",
-      "localizedDarkAssets": {
-        "en": "docs/mobile/en/mobile-manual-plan-schedule-dark.webp",
-        "zh": "docs/mobile/zh/mobile-manual-plan-schedule-dark.webp"
-      },
-      "capturedThemes": [
-        "light",
-        "dark"
       ],
       "navigation": {
-        "en": "Plan → Create manually → Schedule",
-        "zh": "计划 → 手动创建 → 编排课表"
+        "en": "Today → Scheduled workout",
+        "zh": "今日 → 当天课次"
       }
     },
     {
@@ -197,19 +174,19 @@
       "article": "guide/mobile-plans-and-strength",
       "platform": "mobile",
       "status": "ready",
-      "route": "/plan",
-      "state": "Full native strength session paused, with timer, one completed set, remaining set inputs, and resume/finish actions",
+      "route": "/calendar",
+      "state": "Native live strength session paused with timer, completed set, remaining weight/reps/RIR inputs, and exercise controls",
       "asset": "docs/mobile/en/mobile-strength-session.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/mobile-strength-session.webp",
         "zh": "docs/mobile/zh/mobile-strength-session.webp"
       },
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "dataSource": "Native iOS simulator running current mobile components with isolated App Store demo transport; synthetic athlete and documentation-only provider/strength responses",
-      "capturedRoute": "/strength/docs-strength",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
+      "capturedRoute": "/strength/demo-strength-live",
       "darkAsset": "docs/mobile/en/mobile-strength-session-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/mobile-strength-session-dark.webp",
@@ -218,7 +195,11 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Plan → Strength workout",
+        "zh": "计划 → 力量训练"
+      }
     },
     {
       "id": "integrations-connections",
@@ -849,34 +830,6 @@
       }
     },
     {
-      "id": "review-automation-mobile",
-      "article": "guide/notifications-and-reviews",
-      "platform": "mobile",
-      "status": "ready",
-      "route": "/account",
-      "state": "Review automation settings for activity, daily, weekly, monthly, and plan reviews",
-      "asset": "docs/mobile/en/review-automation-mobile.webp",
-      "localizedAssets": {
-        "en": "docs/mobile/en/review-automation-mobile.webp",
-        "zh": "docs/mobile/zh/review-automation-mobile.webp"
-      },
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
-      "viewport": "1206x2622",
-      "aspectRatio": "1206 / 2622",
-      "dataSource": "Native iOS simulator running current mobile components with isolated App Store demo transport; synthetic athlete and documentation-only provider/strength responses",
-      "capturedRoute": "/account/review-automation",
-      "darkAsset": "docs/mobile/en/review-automation-mobile-dark.webp",
-      "localizedDarkAssets": {
-        "en": "docs/mobile/en/review-automation-mobile-dark.webp",
-        "zh": "docs/mobile/zh/review-automation-mobile-dark.webp"
-      },
-      "capturedThemes": [
-        "light",
-        "dark"
-      ]
-    },
-    {
       "id": "analysis-hub-tools",
       "article": "guide/performance-analysis-pages",
       "platform": "web",
@@ -1068,17 +1021,17 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/account",
-      "state": "Full native Data authorization screen showing Location and training platform sources; HealthKit is disabled in this isolated demo build",
+      "state": "Native Data authorization screen showing Location, HealthKit, and official third-party platform connection cards",
       "asset": "docs/mobile/en/mobile-permission-sources.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/mobile-permission-sources.webp",
         "zh": "docs/mobile/zh/mobile-permission-sources.webp"
       },
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "dataSource": "Native iOS simulator running current mobile components with isolated App Store demo transport; synthetic athlete and documentation-only provider/strength responses",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "capturedRoute": "/account/connections",
       "darkAsset": "docs/mobile/en/mobile-permission-sources-dark.webp",
       "localizedDarkAssets": {
@@ -1197,18 +1150,18 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/account",
-      "state": "Synthetic connected provider sheet with sync directions, Save settings, Sync now, and Disconnect; no provider account identifier",
+      "state": "Native connected provider settings sheet with sync directions, Save settings, Sync now, and Disconnect",
       "asset": "docs/mobile/en/mobile-provider-settings.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/mobile-provider-settings.webp",
         "zh": "docs/mobile/zh/mobile-provider-settings.webp"
       },
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "dataSource": "Native iOS simulator running current mobile components with isolated App Store demo transport; synthetic athlete and documentation-only provider/strength responses",
-      "capturedRoute": "/account/connections",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
+      "capturedRoute": "/account/connections?provider=strava&sheetPage=provider-settings",
       "darkAsset": "docs/mobile/en/mobile-provider-settings-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/mobile-provider-settings-dark.webp",
@@ -1543,7 +1496,7 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/account",
-      "state": "Strava authorization settings",
+      "state": "Native Strava authorization and sync direction sheet",
       "asset": "docs/mobile/en/strava-oauth-mobile.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/strava-oauth-mobile.webp",
@@ -1551,9 +1504,9 @@
       },
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
-      "dataSource": "Real native mobile components running isolated synthetic App Store demo transport",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "darkAsset": "docs/mobile/en/strava-oauth-mobile-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/strava-oauth-mobile-dark.webp",
@@ -1566,7 +1519,8 @@
       "navigation": {
         "en": "Data authorization → Strava",
         "zh": "数据授权 → Strava"
-      }
+      },
+      "capturedRoute": "/account/connections?provider=strava&sheetPage=provider-settings&demoUnconnected=1"
     },
     {
       "id": "intervals-auth-mobile",
@@ -1574,7 +1528,7 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/account",
-      "state": "Intervals.icu authorization settings",
+      "state": "Native Intervals.icu authorization and planned workout sync sheet",
       "asset": "docs/mobile/en/intervals-auth-mobile.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/intervals-auth-mobile.webp",
@@ -1582,9 +1536,9 @@
       },
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
-      "dataSource": "Real native mobile components running isolated synthetic App Store demo transport",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "darkAsset": "docs/mobile/en/intervals-auth-mobile-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/intervals-auth-mobile-dark.webp",
@@ -1597,7 +1551,8 @@
       "navigation": {
         "en": "Data authorization → Intervals.icu",
         "zh": "数据授权 → Intervals.icu"
-      }
+      },
+      "capturedRoute": "/account/connections?provider=intervals-icu&sheetPage=intervals-icu-settings"
     },
     {
       "id": "garmin-oauth-mobile",
@@ -1605,7 +1560,7 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/account",
-      "state": "Garmin OAuth settings",
+      "state": "Native Garmin OAuth and Push planned workouts toggle sheet",
       "asset": "docs/mobile/en/garmin-oauth-mobile.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/garmin-oauth-mobile.webp",
@@ -1613,9 +1568,9 @@
       },
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
-      "dataSource": "Real native mobile components running isolated synthetic App Store demo transport",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "darkAsset": "docs/mobile/en/garmin-oauth-mobile-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/garmin-oauth-mobile-dark.webp",
@@ -1628,7 +1583,8 @@
       "navigation": {
         "en": "Data authorization → Garmin → Manage connections",
         "zh": "数据授权 → Garmin → 管理连接"
-      }
+      },
+      "capturedRoute": "/account/connections?provider=garmin&sheetPage=garmin-settings"
     },
     {
       "id": "garmin-history-mobile",
@@ -1636,7 +1592,7 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/account",
-      "state": "Garmin historical file import",
+      "state": "Native Garmin historical ZIP and temporary download URL import screen",
       "asset": "docs/mobile/en/garmin-history-mobile.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/garmin-history-mobile.webp",
@@ -1644,9 +1600,9 @@
       },
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
-      "dataSource": "Real native mobile components running isolated synthetic App Store demo transport",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "darkAsset": "docs/mobile/en/garmin-history-mobile-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/garmin-history-mobile-dark.webp",
@@ -1659,38 +1615,8 @@
       "navigation": {
         "en": "Garmin → History import",
         "zh": "Garmin → 历史导入"
-      }
-    },
-    {
-      "id": "plan-overview-mobile",
-      "article": "guide/manage-active-plan",
-      "platform": "mobile",
-      "status": "ready",
-      "route": "/plan",
-      "state": "Current plan overview and scheduled sessions",
-      "asset": "docs/mobile/en/plan-overview-mobile.webp",
-      "localizedAssets": {
-        "en": "docs/mobile/en/plan-overview-mobile.webp",
-        "zh": "docs/mobile/zh/plan-overview-mobile.webp"
       },
-      "viewport": "1206x2622",
-      "aspectRatio": "1206 / 2622",
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
-      "dataSource": "Real native mobile components running isolated synthetic App Store demo transport",
-      "darkAsset": "docs/mobile/en/plan-overview-mobile-dark.webp",
-      "localizedDarkAssets": {
-        "en": "docs/mobile/en/plan-overview-mobile-dark.webp",
-        "zh": "docs/mobile/zh/plan-overview-mobile-dark.webp"
-      },
-      "capturedThemes": [
-        "light",
-        "dark"
-      ],
-      "navigation": {
-        "en": "Plan",
-        "zh": "计划"
-      }
+      "capturedRoute": "/account/connections?provider=garmin&sheetPage=garmin-settings&garminHistory=1"
     },
     {
       "id": "calendar-overview-mobile",
@@ -1698,7 +1624,7 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/calendar",
-      "state": "Native calendar agenda with a planned synthetic run on the selected date",
+      "state": "Native Calendar tab showing primary-plan sessions, day markers, and completed activities on today’s week",
       "asset": "docs/mobile/en/calendar-overview-mobile.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/calendar-overview-mobile.webp",
@@ -1706,9 +1632,9 @@
       },
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.13",
-      "dataSource": "Real native mobile components running isolated synthetic App Store demo transport",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "darkAsset": "docs/mobile/en/calendar-overview-mobile-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/calendar-overview-mobile-dark.webp",
@@ -1721,7 +1647,9 @@
       "navigation": {
         "en": "Calendar",
         "zh": "日历"
-      }
+      },
+      "companionId": "calendar-plan-actual",
+      "capturedRoute": "/calendar"
     },
     {
       "id": "coach-review-mobile",
@@ -1729,7 +1657,7 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/ai-coach",
-      "state": "Native coach conversation with a synthetic load chart and planned tempo workout",
+      "state": "Native Coach tab conversation with rich PMC/load cards and structured review feedback",
       "asset": "docs/mobile/en/coach-review-mobile.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/coach-review-mobile.webp",
@@ -1737,9 +1665,9 @@
       },
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.13",
-      "dataSource": "Real native mobile components running isolated synthetic App Store demo transport",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "darkAsset": "docs/mobile/en/coach-review-mobile-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/coach-review-mobile-dark.webp",
@@ -1752,7 +1680,9 @@
       "navigation": {
         "en": "Coach",
         "zh": "教练"
-      }
+      },
+      "companionId": "ai-coach-contextual-review",
+      "capturedRoute": "/coach?sid=app-store-demo"
     },
     {
       "id": "activity-feed-mobile",
@@ -1760,7 +1690,7 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/activities",
-      "state": "Activity feed with synthetic training records",
+      "state": "Native Activity records list with multisport sessions, provider sync badges, and load summaries",
       "asset": "docs/mobile/en/activity-feed-mobile.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/activity-feed-mobile.webp",
@@ -1768,9 +1698,9 @@
       },
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
-      "dataSource": "Real native mobile components running isolated synthetic App Store demo transport",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "darkAsset": "docs/mobile/en/activity-feed-mobile-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/activity-feed-mobile-dark.webp",
@@ -1783,7 +1713,9 @@
       "navigation": {
         "en": "Me → Activity records",
         "zh": "我的 → 活动记录"
-      }
+      },
+      "companionId": "activities-feed-review",
+      "capturedRoute": "/activities"
     },
     {
       "id": "activity-detail-mobile",
@@ -1791,7 +1723,7 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/activities",
-      "state": "Activity overview with summary and analysis navigation",
+      "state": "Native activity detail overview with summary metrics, route thumbnail, and analysis navigation",
       "asset": "docs/mobile/en/activity-detail-mobile.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/activity-detail-mobile.webp",
@@ -1799,9 +1731,9 @@
       },
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
-      "dataSource": "Real native mobile components running isolated synthetic App Store demo transport",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "darkAsset": "docs/mobile/en/activity-detail-mobile-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/activity-detail-mobile-dark.webp",
@@ -1814,7 +1746,9 @@
       "navigation": {
         "en": "Activities → Open an activity",
         "zh": "活动记录 → 打开活动"
-      }
+      },
+      "companionId": "activity-detail-review",
+      "capturedRoute": "/activities/demo-act-run-tue"
     },
     {
       "id": "profile-settings-mobile",
@@ -1822,7 +1756,7 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/account",
-      "state": "Personal profile and threshold settings",
+      "state": "Native personal profile and threshold settings including pool length and monthly auto-calibration controls",
       "asset": "docs/mobile/en/profile-settings-mobile.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/profile-settings-mobile.webp",
@@ -1830,9 +1764,9 @@
       },
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
-      "dataSource": "Real native mobile components running isolated synthetic App Store demo transport",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "darkAsset": "docs/mobile/en/profile-settings-mobile-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/profile-settings-mobile-dark.webp",
@@ -1845,7 +1779,9 @@
       "navigation": {
         "en": "Account → Personal information",
         "zh": "账户 → 个人信息"
-      }
+      },
+      "companionId": "profile-thresholds-calibration",
+      "capturedRoute": "/account/personal"
     },
     {
       "id": "usage-ledger-mobile",
@@ -1853,7 +1789,7 @@
       "platform": "mobile",
       "status": "ready",
       "route": "/usage",
-      "state": "Membership and AI credit usage",
+      "state": "Native membership and AI credit usage ledger screen",
       "asset": "docs/mobile/en/usage-ledger-mobile.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/usage-ledger-mobile.webp",
@@ -1861,9 +1797,9 @@
       },
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
-      "dataSource": "Real native mobile components running isolated synthetic App Store demo transport",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "darkAsset": "docs/mobile/en/usage-ledger-mobile-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/usage-ledger-mobile-dark.webp",
@@ -1876,15 +1812,17 @@
       "navigation": {
         "en": "Me → Membership → Usage",
         "zh": "我的 → 会员 → 用量"
-      }
+      },
+      "companionId": "ai-usage-ledger",
+      "capturedRoute": "/usage"
     },
     {
       "id": "pmc-history-mobile",
       "article": "guide/training-analysis-workflow",
       "platform": "mobile",
       "status": "ready",
-      "route": "/pmc",
-      "state": "Recorded CTL, ATL and TSB history; no mobile forecast implied",
+      "route": "/?section=pmc",
+      "state": "Native recorded CTL, ATL, and TSB history curve; no mobile forecast implied",
       "asset": "docs/mobile/en/pmc-history-mobile.webp",
       "localizedAssets": {
         "en": "docs/mobile/en/pmc-history-mobile.webp",
@@ -1892,9 +1830,9 @@
       },
       "viewport": "1206x2622",
       "aspectRatio": "1206 / 2622",
-      "capturedAt": "2026-11-13",
-      "sourceVersion": "1.1.22",
-      "dataSource": "Real native mobile components running isolated synthetic App Store demo transport",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
       "darkAsset": "docs/mobile/en/pmc-history-mobile-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/mobile/en/pmc-history-mobile-dark.webp",
@@ -1905,9 +1843,11 @@
         "dark"
       ],
       "navigation": {
-        "en": "Today → PMC",
-        "zh": "今日 → PMC"
-      }
+        "en": "Overview → PMC",
+        "zh": "概览 → PMC"
+      },
+      "companionId": "training-analysis-decision",
+      "capturedRoute": "/metrics/pmc"
     },
     {
       "id": "coach-side-panel-calendar-sync",
@@ -1969,7 +1909,8 @@
       "navigation": {
         "en": "Coach → Pending changes (8)",
         "zh": "教练 → 待确认变更 (8)"
-      }
+      },
+      "companionId": "coach-mobile-bottom-sheet"
     },
     {
       "id": "coach-preview-panel-split",
@@ -2124,7 +2065,8 @@
       "navigation": {
         "en": "Calendar → Planned workout",
         "zh": "日历 → 计划课表详情"
-      }
+      },
+      "companionId": "mobile-primary-plan-overview"
     },
     {
       "id": "primary-plan-lifecycle-flow",
@@ -2186,7 +2128,8 @@
       "navigation": {
         "en": "Overview → Health",
         "zh": "概览 → 健康"
-      }
+      },
+      "companionId": "health-records-mobile"
     },
     {
       "id": "exercise-library-web",
@@ -2217,7 +2160,8 @@
       "navigation": {
         "en": "Calendar → Exercise library",
         "zh": "日历 → 动作库"
-      }
+      },
+      "companionId": "exercise-library-mobile"
     },
     {
       "id": "athlete-memory-doc",
@@ -2341,6 +2285,204 @@
       "navigation": {
         "en": "Overview → Notifications",
         "zh": "概览 → 通知"
+      },
+      "companionId": "notifications-inbox-mobile"
+    },
+    {
+      "id": "coach-mobile-bottom-sheet",
+      "article": "guide/ai-coach",
+      "platform": "mobile",
+      "status": "ready",
+      "route": "/ai-coach",
+      "state": "Native Coach screen with expanded grouped pending-changes bottom sheet and confirmation actions",
+      "asset": "docs/mobile/en/coach-mobile-bottom-sheet.webp",
+      "localizedAssets": {
+        "en": "docs/mobile/en/coach-mobile-bottom-sheet.webp",
+        "zh": "docs/mobile/zh/coach-mobile-bottom-sheet.webp"
+      },
+      "viewport": "1206x2622",
+      "aspectRatio": "1206 / 2622",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
+      "capturedRoute": "/coach?sid=app-store-demo&demoPendingSheet=expanded",
+      "darkAsset": "docs/mobile/en/coach-mobile-bottom-sheet-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/mobile/en/coach-mobile-bottom-sheet-dark.webp",
+        "zh": "docs/mobile/zh/coach-mobile-bottom-sheet-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "companionId": "coach-pending-changes-grouped",
+      "navigation": {
+        "en": "Coach → Pending changes",
+        "zh": "教练 → 待确认变更"
+      }
+    },
+    {
+      "id": "mobile-primary-plan-overview",
+      "article": "guide/manage-active-plan",
+      "platform": "mobile",
+      "status": "ready",
+      "route": "/calendar",
+      "state": "Native Plan tab showing single primary plan rolling schedule, weekly completion progress, and upcoming workouts",
+      "asset": "docs/mobile/en/mobile-primary-plan-overview.webp",
+      "localizedAssets": {
+        "en": "docs/mobile/en/mobile-primary-plan-overview.webp",
+        "zh": "docs/mobile/zh/mobile-primary-plan-overview.webp"
+      },
+      "viewport": "1206x2622",
+      "aspectRatio": "1206 / 2622",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
+      "capturedRoute": "/plan",
+      "darkAsset": "docs/mobile/en/mobile-primary-plan-overview-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/mobile/en/mobile-primary-plan-overview-dark.webp",
+        "zh": "docs/mobile/zh/mobile-primary-plan-overview-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "companionId": "primary-plan-calendar-execution",
+      "navigation": {
+        "en": "Plan",
+        "zh": "计划"
+      }
+    },
+    {
+      "id": "health-records-mobile",
+      "article": "guide/health-records",
+      "platform": "mobile",
+      "status": "ready",
+      "route": "/health",
+      "state": "Native 24x7 Health records screen displaying sleep stages, HRV, resting heart rate, and recovery baselines",
+      "asset": "docs/mobile/en/health-records-mobile.webp",
+      "localizedAssets": {
+        "en": "docs/mobile/en/health-records-mobile.webp",
+        "zh": "docs/mobile/zh/health-records-mobile.webp"
+      },
+      "viewport": "1206x2622",
+      "aspectRatio": "1206 / 2622",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
+      "capturedRoute": "/account/health-records",
+      "darkAsset": "docs/mobile/en/health-records-mobile-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/mobile/en/health-records-mobile-dark.webp",
+        "zh": "docs/mobile/zh/health-records-mobile-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "companionId": "health-records-overview",
+      "navigation": {
+        "en": "Me → Health records",
+        "zh": "我的 → 健康记录"
+      }
+    },
+    {
+      "id": "exercise-library-mobile",
+      "article": "guide/exercise-library",
+      "platform": "mobile",
+      "status": "ready",
+      "route": "/exercise-library",
+      "state": "Native strength exercise library screen with built-in and custom movements and free-strength logging entry",
+      "asset": "docs/mobile/en/exercise-library-mobile.webp",
+      "localizedAssets": {
+        "en": "docs/mobile/en/exercise-library-mobile.webp",
+        "zh": "docs/mobile/zh/exercise-library-mobile.webp"
+      },
+      "viewport": "1206x2622",
+      "aspectRatio": "1206 / 2622",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
+      "capturedRoute": "/account/strength-exercises",
+      "darkAsset": "docs/mobile/en/exercise-library-mobile-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/mobile/en/exercise-library-mobile-dark.webp",
+        "zh": "docs/mobile/zh/exercise-library-mobile-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "companionId": "exercise-library-web",
+      "navigation": {
+        "en": "Me → Exercise library",
+        "zh": "我的 → 动作库"
+      }
+    },
+    {
+      "id": "notifications-inbox-mobile",
+      "article": "guide/notifications-and-reviews",
+      "platform": "mobile",
+      "status": "ready",
+      "route": "/notifications",
+      "state": "Native Notifications inbox listing import, workout sync, and coaching notification items",
+      "asset": "docs/mobile/en/notifications-inbox-mobile.webp",
+      "localizedAssets": {
+        "en": "docs/mobile/en/notifications-inbox-mobile.webp",
+        "zh": "docs/mobile/zh/notifications-inbox-mobile.webp"
+      },
+      "viewport": "1206x2622",
+      "aspectRatio": "1206 / 2622",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
+      "capturedRoute": "/notifications",
+      "darkAsset": "docs/mobile/en/notifications-inbox-mobile-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/mobile/en/notifications-inbox-mobile-dark.webp",
+        "zh": "docs/mobile/zh/notifications-inbox-mobile-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "companionId": "notifications-inbox-web",
+      "navigation": {
+        "en": "Me → Notifications",
+        "zh": "我的 → 通知"
+      }
+    },
+    {
+      "id": "mobile-sensors-ble",
+      "article": "guide/mobile-recording",
+      "platform": "mobile",
+      "status": "ready",
+      "route": "/account",
+      "state": "Native Bluetooth Low Energy (BLE) sensors management screen for pairing and checking heart rate and cycling sensors",
+      "asset": "docs/mobile/en/mobile-sensors-ble.webp",
+      "localizedAssets": {
+        "en": "docs/mobile/en/mobile-sensors-ble.webp",
+        "zh": "docs/mobile/zh/mobile-sensors-ble.webp"
+      },
+      "viewport": "1206x2622",
+      "aspectRatio": "1206 / 2622",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "dataSource": "Native iOS Simulator (iPhone 16 Pro, iOS 27.2) running Trainingload.ai Mobile with isolated Demo Transport v2 via capture-docs-mobile.mjs",
+      "capturedRoute": "/account/sensors",
+      "darkAsset": "docs/mobile/en/mobile-sensors-ble-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/mobile/en/mobile-sensors-ble-dark.webp",
+        "zh": "docs/mobile/zh/mobile-sensors-ble-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Me → Menu → Sensors",
+        "zh": "我的 → 菜单 → 传感器"
       }
     }
   ]
