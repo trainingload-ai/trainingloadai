@@ -101,9 +101,9 @@ const SURFACE_BY_SOURCE_INDEX: Record<number, PreviewSurface> = {
 
 const APP_PATH_BY_SURFACE: Record<PreviewSurface, string> = {
   home: "",
-  plan: "/plan",
+  plan: "/plans/templates",
   calendar: "/calendar",
-  analysis: "/analysis",
+  analysis: "/?section=pmc",
   coach: "/ai-coach",
 };
 
@@ -121,13 +121,6 @@ function previewAssets(
   theme: "light" | "dark",
 ) {
   const suffix = theme === "dark" ? "-dark" : "";
-
-  if (surface === "analysis") {
-    return {
-      web: productScreenshotUrl(`/5k-training-plan/web-plan${suffix}-v2-${locale}.png`),
-      mobile: `/5k-training-plan/mobile-analysis${suffix}-v2-${locale}.png`,
-    };
-  }
 
   return {
     web: productScreenshotUrl(`/5k-training-plan/web-${surface}${suffix}-v2-${locale}.png`),

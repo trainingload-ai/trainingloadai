@@ -13,17 +13,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/",
-      "state": "Home with the workspace sidebar, today’s workout and synthetic current training state",
+      "state": "Home v2 with 3-item navigation sidebar, today's suggestion card, weekly load, and current training state",
       "asset": "docs/daily/en/getting-started-home.webp",
       "localizedAssets": {
         "en": "docs/daily/en/getting-started-home.webp",
         "zh": "docs/daily/zh/getting-started-home.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/getting-started-home-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/getting-started-home-dark.webp",
@@ -35,8 +35,8 @@
       ],
       "companionId": "choose-path-mobile-today",
       "navigation": {
-        "en": "Home",
-        "zh": "首页"
+        "en": "Overview",
+        "zh": "概览"
       }
     },
     {
@@ -107,17 +107,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/",
-      "state": "Home with the workspace sidebar, today’s workout and synthetic current training state",
+      "state": "Home v2 workspace showing 3-item primary navigation, Ask Trainingload AI toggle, and bottom account menu",
       "asset": "docs/daily/en/getting-started-home.webp",
       "localizedAssets": {
         "en": "docs/daily/en/getting-started-home.webp",
         "zh": "docs/daily/zh/getting-started-home.webp"
       },
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/getting-started-home-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/getting-started-home-dark.webp",
@@ -127,7 +127,11 @@
         "light",
         "dark"
       ],
-      "companionId": "choose-path-mobile-today"
+      "companionId": "choose-path-mobile-today",
+      "navigation": {
+        "en": "Overview",
+        "zh": "概览"
+      }
     },
     {
       "id": "mobile-recording-ready",
@@ -183,7 +187,6 @@
         "light",
         "dark"
       ],
-      "companionId": "manual-plan-location",
       "navigation": {
         "en": "Plan → Create manually → Schedule",
         "zh": "计划 → 手动创建 → 编排课表"
@@ -223,17 +226,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/account",
-      "state": "Account settings scrolled to the third-party training data providers and their connection actions",
+      "state": "Account Third Party Connections section showing Intervals.icu, Garmin, Strava, Polar, and login accounts",
       "asset": "docs/captures/en/integrations-connections.webp",
       "localizedAssets": {
         "en": "docs/captures/en/integrations-connections.webp",
         "zh": "docs/captures/zh/integrations-connections.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/integrations-connections-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/integrations-connections-dark.webp",
@@ -245,8 +248,8 @@
       ],
       "companionId": "mobile-permission-sources",
       "navigation": {
-        "en": "Sidebar account menu → Account → Third Party Connections",
-        "zh": "侧栏底部账号菜单 → 账户 → 第三方连接"
+        "en": "Account → Third Party Connections",
+        "zh": "账户 → 第三方连接"
       }
     },
     {
@@ -254,18 +257,18 @@
       "article": "guide/activity-timeline",
       "platform": "web",
       "status": "ready",
-      "route": "/activities/17921623926005309429",
-      "state": "First device lap from 0:00 to 8:00 selected, with range statistics and route highlight",
+      "route": "/activities/17971760298517942521?section=timeline",
+      "state": "Interval run timeline with Lap 1 selected showing range statistics and synchronized map highlight",
       "asset": "docs/activities/en/activity-timeline-selection.webp",
       "localizedAssets": {
         "en": "docs/activities/en/activity-timeline-selection.webp",
         "zh": "docs/activities/zh/activity-timeline-selection.webp"
       },
       "viewport": "1280x1200",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 1200",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/activities/en/activity-timeline-selection-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/activities/en/activity-timeline-selection-dark.webp",
@@ -274,25 +277,29 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Activities → Activity → Timeline → Lap 1",
+        "zh": "活动 → 活动详情 → 时间轴 → 第 1 圈"
+      }
     },
     {
       "id": "activity-timeline-full",
       "article": "guide/activity-timeline",
       "platform": "web",
       "status": "ready",
-      "route": "/activities/17921623926005309429",
-      "state": "Full synthetic interval run timeline with device laps and recorded sensor series",
+      "route": "/activities/17971760298517942521?section=timeline",
+      "state": "Full interval run timeline tab showing synchronized device laps and multi-track pace/heart-rate/power curves",
       "asset": "docs/activities/en/activity-timeline-full.webp",
       "localizedAssets": {
         "en": "docs/activities/en/activity-timeline-full.webp",
         "zh": "docs/activities/zh/activity-timeline-full.webp"
       },
       "viewport": "1280x1200",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 1200",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/activities/en/activity-timeline-full-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/activities/en/activity-timeline-full-dark.webp",
@@ -301,25 +308,29 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Activities → Activity → Timeline",
+        "zh": "活动 → 活动详情 → 时间轴"
+      }
     },
     {
       "id": "manual-workout-editor",
       "article": "planning/manual-workout-editor",
       "platform": "web",
       "status": "ready",
-      "route": "/plans/create/manual",
-      "state": "Workout editor opened from a day in the manual plan schedule",
+      "route": "/calendar",
+      "state": "Endurance workout builder opened from a calendar date with structured warmup/work/cooldown steps and target controls",
       "asset": "docs/captures/en/manual-workout-editor.webp",
       "localizedAssets": {
         "en": "docs/captures/en/manual-workout-editor.webp",
         "zh": "docs/captures/zh/manual-workout-editor.webp"
       },
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/manual-workout-editor-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/manual-workout-editor-dark.webp",
@@ -328,25 +339,29 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Calendar → Add to date → Add workout",
+        "zh": "日历 → 添加到日期 → 添加训练"
+      }
     },
     {
       "id": "activity-detail-review",
       "article": "guide/activity-detail",
       "platform": "web",
       "status": "ready",
-      "route": "/activities/17921623926005309429",
-      "state": "Synthetic interval run showing activity summary, planned workout link, route, and analysis tabs",
+      "route": "/activities/17971760298517942521",
+      "state": "5x1600m threshold interval run detail page with summary metrics, synthetic park loop map, and analysis tabs",
       "asset": "docs/activities/en/activity-detail-review.webp",
       "localizedAssets": {
         "en": "docs/activities/en/activity-detail-review.webp",
         "zh": "docs/activities/zh/activity-detail-review.webp"
       },
       "viewport": "1280x1200",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 1200",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/activities/en/activity-detail-review-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/activities/en/activity-detail-review-dark.webp",
@@ -356,7 +371,11 @@
         "light",
         "dark"
       ],
-      "companionId": "activity-detail-mobile"
+      "companionId": "activity-detail-mobile",
+      "navigation": {
+        "en": "Activities → Activity detail",
+        "zh": "活动 → 活动详情"
+      }
     },
     {
       "id": "activities-feed-review",
@@ -364,17 +383,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/activities",
-      "state": "Activity feed with completed synthetic sessions, search, contribution heatmap, and the file import entry",
+      "state": "Activities feed with multisport records, provider badges, contribution heatmap, search, and file upload entry",
       "asset": "docs/captures/en/activities-feed-review.webp",
       "localizedAssets": {
         "en": "docs/captures/en/activities-feed-review.webp",
         "zh": "docs/captures/zh/activities-feed-review.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/activities-feed-review-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/activities-feed-review-dark.webp",
@@ -384,7 +403,11 @@
         "light",
         "dark"
       ],
-      "companionId": "activity-feed-mobile"
+      "companionId": "activity-feed-mobile",
+      "navigation": {
+        "en": "Activities",
+        "zh": "活动"
+      }
     },
     {
       "id": "today-execution-overview",
@@ -392,17 +415,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/",
-      "state": "Home with the workspace sidebar, today’s workout and synthetic current training state",
+      "state": "Home v2 today guidance, weekly load overview, multisport volume, and current fitness state cards",
       "asset": "docs/daily/en/getting-started-home.webp",
       "localizedAssets": {
         "en": "docs/daily/en/getting-started-home.webp",
         "zh": "docs/daily/zh/getting-started-home.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/getting-started-home-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/getting-started-home-dark.webp",
@@ -412,7 +435,11 @@
         "light",
         "dark"
       ],
-      "companionId": "choose-path-mobile-today"
+      "companionId": "choose-path-mobile-today",
+      "navigation": {
+        "en": "Overview",
+        "zh": "概览"
+      }
     },
     {
       "id": "calendar-plan-actual",
@@ -420,17 +447,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/calendar",
-      "state": "Monthly calendar with booked workouts, recorded activity and the Training tab for the selected date",
+      "state": "Infinite-scroll calendar centered on today's week showing primary plan workouts, completed activities, and weekly load totals",
       "asset": "docs/daily/en/calendar-plan-actual.webp",
       "localizedAssets": {
         "en": "docs/daily/en/calendar-plan-actual.webp",
         "zh": "docs/daily/zh/calendar-plan-actual.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/calendar-plan-actual-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/calendar-plan-actual-dark.webp",
@@ -440,25 +467,29 @@
         "light",
         "dark"
       ],
-      "companionId": "calendar-overview-mobile"
+      "companionId": "calendar-overview-mobile",
+      "navigation": {
+        "en": "Calendar",
+        "zh": "日历"
+      }
     },
     {
       "id": "dashboard-trend-review",
       "article": "guide/dashboard",
       "platform": "web",
       "status": "ready",
-      "route": "/dashboard",
-      "state": "Overview with synthetic training trends, current fitness and weekly activity summary cards",
+      "route": "/",
+      "state": "Home v2 scrolled to multisport volume, fitness trends, and current state cards",
       "asset": "docs/analysis/en/dashboard-trend-review.webp",
       "localizedAssets": {
         "en": "docs/analysis/en/dashboard-trend-review.webp",
         "zh": "docs/analysis/zh/dashboard-trend-review.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/dashboard-trend-review-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/dashboard-trend-review-dark.webp",
@@ -467,25 +498,29 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Overview → Trends",
+        "zh": "概览 → 趋势"
+      }
     },
     {
       "id": "profile-thresholds-calibration",
       "article": "guide/profile-thresholds-zones",
       "platform": "web",
       "status": "ready",
-      "route": "/account",
-      "state": "Athlete profile with time zone, current thresholds, source priorities, and automatic update settings",
+      "route": "/account#zones",
+      "state": "Account personal profile and thresholds showing time zone, HR/pace/FTP/CSS thresholds, swim pool length, and auto-update calibration",
       "asset": "docs/captures/en/profile-thresholds-calibration.webp",
       "aspectRatio": "1280 / 960",
       "localizedAssets": {
         "en": "docs/captures/en/profile-thresholds-calibration.webp",
         "zh": "docs/captures/zh/profile-thresholds-calibration.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/profile-thresholds-calibration-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/profile-thresholds-calibration-dark.webp",
@@ -495,7 +530,11 @@
         "light",
         "dark"
       ],
-      "companionId": "profile-settings-mobile"
+      "companionId": "profile-settings-mobile",
+      "navigation": {
+        "en": "Account → Personal Information & Zones",
+        "zh": "账户 → 个人信息与区间"
+      }
     },
     {
       "id": "ai-coach-contextual-review",
@@ -503,17 +542,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/ai-coach",
-      "state": "Saved weekly Coach review with a training and recovery comparison chart, source tables, and the workspace sidebar",
+      "state": "Full-page AI Coach workspace with session history, weekly review markdown table, and interactive PMC dual-panel curve",
       "asset": "docs/captures/en/ai-coach-contextual-review.webp",
       "localizedAssets": {
         "en": "docs/captures/en/ai-coach-contextual-review.webp",
         "zh": "docs/captures/zh/ai-coach-contextual-review.webp"
       },
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/ai-coach-contextual-review-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/ai-coach-contextual-review-dark.webp",
@@ -523,25 +562,29 @@
         "light",
         "dark"
       ],
-      "companionId": "coach-review-mobile"
+      "companionId": "coach-review-mobile",
+      "navigation": {
+        "en": "Coach",
+        "zh": "教练"
+      }
     },
     {
       "id": "strength-workout-builder",
       "article": "planning/strength-workouts",
       "platform": "web",
       "status": "ready",
-      "route": "/plans/create/manual",
-      "state": "Manual strength workout builder showing two exercises and the first exercise's warm-up and work groups",
+      "route": "/calendar",
+      "state": "Strength workout builder opened from a calendar date with exercise selection and warm-up/work set groups",
       "asset": "docs/captures/en/strength-workout-builder.webp",
       "localizedAssets": {
         "en": "docs/captures/en/strength-workout-builder.webp",
         "zh": "docs/captures/zh/strength-workout-builder.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/strength-workout-builder-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/strength-workout-builder-dark.webp",
@@ -550,108 +593,29 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
-    },
-    {
-      "id": "plan-active-summary",
-      "article": "planning/plan-lifecycle",
-      "platform": "web",
-      "status": "ready",
-      "route": "/plan",
-      "state": "Current training cycle, planned and recorded load, and today’s workout",
-      "asset": "docs/captures/en/plan-active-summary.webp",
-      "localizedAssets": {
-        "en": "docs/captures/en/plan-active-summary.webp",
-        "zh": "docs/captures/zh/plan-active-summary.webp"
-      },
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
-      "viewport": "1280x960",
-      "aspectRatio": "1280 / 960",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
-      "darkAsset": "docs/captures/en/plan-active-summary-dark.webp",
-      "localizedDarkAssets": {
-        "en": "docs/captures/en/plan-active-summary-dark.webp",
-        "zh": "docs/captures/zh/plan-active-summary-dark.webp"
-      },
-      "capturedThemes": [
-        "light",
-        "dark"
       ],
-      "companionId": "plan-overview-mobile"
-    },
-    {
-      "id": "plan-create-paths",
-      "article": "guide/create-training-plan",
-      "platform": "web",
-      "status": "ready",
-      "route": "/plans/create",
-      "state": "AI plan creation form with sport, training intent, and a plan brief",
-      "asset": "docs/captures/en/plan-create-paths.webp",
-      "localizedAssets": {
-        "en": "docs/captures/en/plan-create-paths.webp",
-        "zh": "docs/captures/zh/plan-create-paths.webp"
-      },
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
-      "viewport": "1280x960",
-      "aspectRatio": "1280 / 960",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
-      "darkAsset": "docs/captures/en/plan-create-paths-dark.webp",
-      "localizedDarkAssets": {
-        "en": "docs/captures/en/plan-create-paths-dark.webp",
-        "zh": "docs/captures/zh/plan-create-paths-dark.webp"
-      },
-      "capturedThemes": [
-        "light",
-        "dark"
-      ]
-    },
-    {
-      "id": "active-plan-execution",
-      "article": "guide/manage-active-plan",
-      "platform": "web",
-      "status": "ready",
-      "route": "/plan",
-      "state": "Current training cycle, complete workout list and today’s workout",
-      "asset": "docs/captures/en/plan-active-summary.webp",
-      "localizedAssets": {
-        "en": "docs/captures/en/plan-active-summary.webp",
-        "zh": "docs/captures/zh/plan-active-summary.webp"
-      },
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
-      "viewport": "1280x960",
-      "aspectRatio": "1280 / 960",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
-      "darkAsset": "docs/captures/en/plan-active-summary-dark.webp",
-      "localizedDarkAssets": {
-        "en": "docs/captures/en/plan-active-summary-dark.webp",
-        "zh": "docs/captures/zh/plan-active-summary-dark.webp"
-      },
-      "capturedThemes": [
-        "light",
-        "dark"
-      ],
-      "companionId": "plan-overview-mobile"
+      "navigation": {
+        "en": "Calendar → Add to date → Add workout → Strength",
+        "zh": "日历 → 添加到日期 → 添加训练 → 力量训练"
+      }
     },
     {
       "id": "training-analysis-decision",
       "article": "guide/training-analysis-workflow",
       "platform": "web",
       "status": "ready",
-      "route": "/pmc",
-      "state": "Current CTL, ATL and TSB with recorded daily load and the outlook in the same training window",
+      "route": "/?section=pmc",
+      "state": "Home v2 PMC chart displaying current CTL/ATL/TSB, daily training load bars, and 91-day trend with forecast",
       "asset": "docs/analysis/en/pmc-forecast-overview.webp",
       "localizedAssets": {
         "en": "docs/analysis/en/pmc-forecast-overview.webp",
         "zh": "docs/analysis/zh/pmc-forecast-overview.webp"
       },
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/pmc-forecast-overview-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/pmc-forecast-overview-dark.webp",
@@ -661,25 +625,29 @@
         "light",
         "dark"
       ],
-      "companionId": "pmc-history-mobile"
+      "companionId": "pmc-history-mobile",
+      "navigation": {
+        "en": "Overview → Fitness Curve (PMC)",
+        "zh": "概览 → 体能曲线 (PMC)"
+      }
     },
     {
       "id": "pmc-forecast-overview",
       "article": "guide/pmc-forecast",
       "platform": "web",
       "status": "ready",
-      "route": "/pmc",
-      "state": "Recorded running load and plan- and habit-based forecast with Form selected",
+      "route": "/?section=pmc",
+      "state": "PMC dual-panel chart showing 91-day recorded load, CTL/ATL/TSB curves, and primary-plan forecast",
       "asset": "docs/analysis/en/pmc-forecast-overview.webp",
       "localizedAssets": {
         "en": "docs/analysis/en/pmc-forecast-overview.webp",
         "zh": "docs/analysis/zh/pmc-forecast-overview.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/pmc-forecast-overview-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/pmc-forecast-overview-dark.webp",
@@ -688,25 +656,29 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Overview → Fitness Curve (PMC)",
+        "zh": "概览 → 体能曲线 (PMC)"
+      }
     },
     {
       "id": "pmc-forecast-date",
       "article": "guide/pmc-forecast",
       "platform": "web",
       "status": "ready",
-      "route": "/pmc",
-      "state": "Fitness selected with a future date and projected load displayed in the chart tooltip",
+      "route": "/?section=pmc",
+      "state": "PMC dual-panel chart hovering a projected date to display forecast CTL, ATL, and TSB tooltip details",
       "asset": "docs/analysis/en/pmc-forecast-date.webp",
       "localizedAssets": {
         "en": "docs/analysis/en/pmc-forecast-date.webp",
         "zh": "docs/analysis/zh/pmc-forecast-date.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/pmc-forecast-date-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/pmc-forecast-date-dark.webp",
@@ -715,25 +687,29 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Overview → Fitness Curve (PMC)",
+        "zh": "概览 → 体能曲线 (PMC)"
+      }
     },
     {
       "id": "pmc-forecast-unavailable",
       "article": "guide/pmc-forecast",
       "platform": "web",
       "status": "ready",
-      "route": "/pmc",
-      "state": "Recorded load with a future date that has no available forecast",
+      "route": "/?section=pmc",
+      "state": "PMC dual-panel chart in YTD window inspecting boundary dates beyond the forecast horizon",
       "asset": "docs/analysis/en/pmc-forecast-unavailable.webp",
       "localizedAssets": {
         "en": "docs/analysis/en/pmc-forecast-unavailable.webp",
         "zh": "docs/analysis/zh/pmc-forecast-unavailable.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/pmc-forecast-unavailable-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/pmc-forecast-unavailable-dark.webp",
@@ -742,25 +718,29 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Overview → Fitness Curve (PMC) → YTD",
+        "zh": "概览 → 体能曲线 (PMC) → 今年"
+      }
     },
     {
       "id": "pmc-marathon-window",
       "article": "guide/pmc-marathon-adjustment",
       "platform": "web",
       "status": "ready",
-      "route": "/pmc",
-      "state": "Synthetic running history and forecast with current CTL, ATL and TSB and daily training load",
+      "route": "/?section=pmc",
+      "state": "PMC chart highlighting half-marathon taper build window with CTL/ATL/TSB trajectory",
       "asset": "docs/analysis/en/pmc-forecast-overview.webp",
       "localizedAssets": {
         "en": "docs/analysis/en/pmc-forecast-overview.webp",
         "zh": "docs/analysis/zh/pmc-forecast-overview.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/pmc-forecast-overview-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/pmc-forecast-overview-dark.webp",
@@ -769,25 +749,29 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Overview → Fitness Curve (PMC)",
+        "zh": "概览 → 体能曲线 (PMC)"
+      }
     },
     {
       "id": "effective-vo2max-trend",
       "article": "guide/effective-vo2max-for-endurance",
       "platform": "web",
       "status": "ready",
-      "route": "/dashboard",
-      "state": "Dashboard VO₂ Max detail with a synthetic running trend",
+      "route": "/dashboard/fitness-metric?metricKey=vo2Max",
+      "state": "Dedicated VO₂ Max fitness metric history page displaying 90-day running effective VO₂ Max trend",
       "asset": "docs/analysis/en/effective-vo2max-trend.webp",
       "localizedAssets": {
         "en": "docs/analysis/en/effective-vo2max-trend.webp",
         "zh": "docs/analysis/zh/effective-vo2max-trend.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/effective-vo2max-trend-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/effective-vo2max-trend-dark.webp",
@@ -796,7 +780,11 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Overview → Current State → VO₂ Max",
+        "zh": "概览 → 当前状态 → VO₂ Max"
+      }
     },
     {
       "id": "ai-adjustment-confirmation",
@@ -804,17 +792,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/ai-coach",
-      "state": "Coach conversation with a schedule adjustment open in the workout calendar",
+      "state": "Half-marathon taper conversation with expanded grouped CoachPendingChangesBar above composer",
       "asset": "docs/captures/en/ai-adjustment-confirmation.webp",
       "localizedAssets": {
         "en": "docs/captures/en/ai-adjustment-confirmation.webp",
         "zh": "docs/captures/zh/ai-adjustment-confirmation.webp"
       },
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/ai-adjustment-confirmation-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/ai-adjustment-confirmation-dark.webp",
@@ -823,7 +811,11 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Coach → Pending changes",
+        "zh": "教练 → 待确认变更"
+      }
     },
     {
       "id": "competition-event-details",
@@ -831,17 +823,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/competitions",
-      "state": "Competition detail with importance, goal, countdown, and synthetic plan impact",
+      "state": "Competitions page showing completed 10K Tune-up Race and upcoming A-priority City Half Marathon",
       "asset": "docs/captures/en/competition-event-details.webp",
       "localizedAssets": {
         "en": "docs/captures/en/competition-event-details.webp",
         "zh": "docs/captures/zh/competition-event-details.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/competition-event-details-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/competition-event-details-dark.webp",
@@ -850,7 +842,11 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Calendar → Competitions",
+        "zh": "日历 → 赛事"
+      }
     },
     {
       "id": "review-automation-mobile",
@@ -878,26 +874,25 @@
       "capturedThemes": [
         "light",
         "dark"
-      ],
-      "companionId": "review-automation-web"
+      ]
     },
     {
       "id": "analysis-hub-tools",
       "article": "guide/performance-analysis-pages",
       "platform": "web",
       "status": "ready",
-      "route": "/dashboard",
-      "state": "Training Tools with training and performance groups, search, and the Progression card marked Soon",
+      "route": "/?section=pmc",
+      "state": "Home v2 deep analytics workbench showing PMC performance curve, zone distribution, and multisport thresholds",
       "asset": "docs/captures/en/analysis-hub-tools.webp",
       "localizedAssets": {
         "en": "docs/captures/en/analysis-hub-tools.webp",
         "zh": "docs/captures/zh/analysis-hub-tools.webp"
       },
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/analysis-hub-tools-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/analysis-hub-tools-dark.webp",
@@ -906,25 +901,29 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Overview → Fitness Curve (PMC)",
+        "zh": "概览 → 体能曲线 (PMC)"
+      }
     },
     {
       "id": "power-analysis-tabs",
       "article": "guide/performance-analysis-pages",
       "platform": "web",
       "status": "ready",
-      "route": "/power",
-      "state": "Power duration curve showing synthetic Cycling data for two date ranges, with Curve, Maximum, Zones, and Profile tabs",
+      "route": "/?section=power&sport=CYCLING",
+      "state": "Home v2 highlighted Cycling Power Curve (MMP) widget with 5s/1m/5m/20m/60m peak outputs and 30d/90d/YTD selector",
       "asset": "docs/captures/en/power-analysis-tabs.webp",
       "localizedAssets": {
         "en": "docs/captures/en/power-analysis-tabs.webp",
         "zh": "docs/captures/zh/power-analysis-tabs.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/power-analysis-tabs-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/power-analysis-tabs-dark.webp",
@@ -933,7 +932,11 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Overview → Power Curve",
+        "zh": "概览 → 功率曲线"
+      }
     },
     {
       "id": "activity-stats-year",
@@ -941,17 +944,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/activities/stats",
-      "state": "Synthetic activity history with a yearly contribution heatmap, monthly distance chart, and three year options",
+      "state": "Annual activity statistics page with contribution heatmap, monthly distance chart, and year switcher",
       "asset": "docs/captures/en/activity-stats-year.webp",
       "localizedAssets": {
         "en": "docs/captures/en/activity-stats-year.webp",
         "zh": "docs/captures/zh/activity-stats-year.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/activity-stats-year-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/activity-stats-year-dark.webp",
@@ -960,7 +963,11 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Activities → Statistics",
+        "zh": "活动 → 统计"
+      }
     },
     {
       "id": "best-distance-records",
@@ -968,17 +975,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/pace/best-distance",
-      "state": "Running, By Distance, all-time, and the 10 km target selected with ranked synthetic records linked to source activities",
+      "state": "Best distance records page with Running, By Distance, All Time, and 10km target selected",
       "asset": "docs/captures/en/best-distance-records.webp",
       "localizedAssets": {
         "en": "docs/captures/en/best-distance-records.webp",
         "zh": "docs/captures/zh/best-distance-records.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/best-distance-records-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/best-distance-records-dark.webp",
@@ -987,7 +994,11 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Overview → Best Distance",
+        "zh": "概览 → 最佳距离"
+      }
     },
     {
       "id": "activity-history-map",
@@ -995,17 +1006,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/map",
-      "state": "Full activity map with a synthetic park loop, a synthetic basemap, and sport and time filters",
+      "state": "Activity route history map displaying synthetic Pudong park loop routes with sport and time filters",
       "asset": "docs/captures/en/activity-history-map.webp",
       "localizedAssets": {
         "en": "docs/captures/en/activity-history-map.webp",
         "zh": "docs/captures/zh/activity-history-map.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/activity-history-map-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/activity-history-map-dark.webp",
@@ -1014,7 +1025,11 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Activities → Map",
+        "zh": "活动 → 地图"
+      }
     },
     {
       "id": "account-security-status",
@@ -1022,17 +1037,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/account",
-      "state": "Account settings with a synthetic email address and password management entry",
+      "state": "Account overview with synthetic email, password management, and PRO membership status",
       "asset": "docs/captures/en/account-security-status.webp",
       "localizedAssets": {
         "en": "docs/captures/en/account-security-status.webp",
         "zh": "docs/captures/zh/account-security-status.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/account-security-status-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/account-security-status-dark.webp",
@@ -1041,7 +1056,11 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Account",
+        "zh": "账户"
+      }
     },
     {
       "id": "mobile-permission-sources",
@@ -1082,17 +1101,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/usage",
-      "state": "Synthetic active membership and balance, seven-day credit use chart, and debit and grant events",
+      "state": "Membership and AI credit usage ledger showing PRO balance, 7-day usage chart, and credit events",
       "asset": "docs/captures/en/ai-usage-ledger.webp",
       "localizedAssets": {
         "en": "docs/captures/en/ai-usage-ledger.webp",
         "zh": "docs/captures/zh/ai-usage-ledger.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/ai-usage-ledger-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/ai-usage-ledger-dark.webp",
@@ -1102,7 +1121,11 @@
         "light",
         "dark"
       ],
-      "companionId": "usage-ledger-mobile"
+      "companionId": "usage-ledger-mobile",
+      "navigation": {
+        "en": "Account → AI Usage",
+        "zh": "账户 → AI 用量"
+      }
     },
     {
       "id": "strava-oauth-settings",
@@ -1110,17 +1133,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/account",
-      "state": "Strava connection dialog with OAuth, initial history sync, and ongoing data options",
+      "state": "Strava settings dialog showing OAuth authorization, initial 60-day import, and automatic new activity sync",
       "asset": "docs/captures/en/strava-oauth-settings.webp",
       "localizedAssets": {
         "en": "docs/captures/en/strava-oauth-settings.webp",
         "zh": "docs/captures/zh/strava-oauth-settings.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/strava-oauth-settings-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/strava-oauth-settings-dark.webp",
@@ -1133,7 +1156,7 @@
       "companionId": "strava-oauth-mobile",
       "navigation": {
         "en": "Account → Third Party Connections → Strava",
-        "zh": "账号 → 第三方连接 → Strava"
+        "zh": "账户 → 第三方连接 → Strava"
       }
     },
     {
@@ -1142,17 +1165,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/account",
-      "state": "Intervals.icu connection dialog with the API Key tab selected and the key field empty",
+      "state": "Intervals.icu settings dialog with API Key tab selected and planned workout export option visible",
       "asset": "docs/captures/en/intervals-icu-auth-methods.webp",
       "localizedAssets": {
         "en": "docs/captures/en/intervals-icu-auth-methods.webp",
         "zh": "docs/captures/zh/intervals-icu-auth-methods.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/intervals-icu-auth-methods-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/intervals-icu-auth-methods-dark.webp",
@@ -1162,7 +1185,11 @@
         "light",
         "dark"
       ],
-      "companionId": "intervals-auth-mobile"
+      "companionId": "intervals-auth-mobile",
+      "navigation": {
+        "en": "Account → Third Party Connections → Intervals.icu",
+        "zh": "账户 → 第三方连接 → Intervals.icu"
+      }
     },
     {
       "id": "mobile-provider-settings",
@@ -1203,17 +1230,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/account",
-      "state": "Garmin File Import tab before selecting an export archive or temporary link",
+      "state": "Garmin settings dialog File import tab with export ZIP upload and temporary download URL options",
       "asset": "docs/captures/en/garmin-history-import.webp",
       "localizedAssets": {
         "en": "docs/captures/en/garmin-history-import.webp",
         "zh": "docs/captures/zh/garmin-history-import.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/garmin-history-import-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/garmin-history-import-dark.webp",
@@ -1223,25 +1250,29 @@
         "light",
         "dark"
       ],
-      "companionId": "garmin-history-mobile"
+      "companionId": "garmin-history-mobile",
+      "navigation": {
+        "en": "Account → Third Party Connections → Garmin → File import",
+        "zh": "账户 → 第三方连接 → Garmin → 文件导入"
+      }
     },
     {
       "id": "strength-dsl-rules-input",
       "article": "planning/strength-workout-dsl",
       "platform": "web",
       "status": "ready",
-      "route": "/plans/create/manual",
-      "state": "Strength workout Rules tab with a validated two-exercise example and its parsed preview",
+      "route": "/calendar",
+      "state": "Strength workout editor switched to DSL text mode with validated two-exercise example and parsed preview",
       "asset": "docs/captures/en/strength-dsl-rules-input.webp",
       "localizedAssets": {
         "en": "docs/captures/en/strength-dsl-rules-input.webp",
         "zh": "docs/captures/zh/strength-dsl-rules-input.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/strength-dsl-rules-input-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/strength-dsl-rules-input-dark.webp",
@@ -1250,7 +1281,11 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Calendar → Add workout → Strength → DSL text",
+        "zh": "日历 → 添加训练 → 力量训练 → DSL 规则"
+      }
     },
     {
       "id": "today-suggestion-details",
@@ -1258,17 +1293,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/",
-      "state": "Today's advice and its evidence, with actions to open an existing workout or ask Coach",
+      "state": "Expanded Today's Suggestion dialog with recommendation rationale, evidence tag, and single Ask Trainingload AI action",
       "asset": "docs/daily/en/today-suggestion-details.webp",
       "localizedAssets": {
         "en": "docs/daily/en/today-suggestion-details.webp",
         "zh": "docs/daily/zh/today-suggestion-details.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/today-suggestion-details-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/today-suggestion-details-dark.webp",
@@ -1277,7 +1312,11 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Overview → Today's Suggestion",
+        "zh": "概览 → 今日建议"
+      }
     },
     {
       "id": "today-workout-preview",
@@ -1285,17 +1324,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/",
-      "state": "Suggested independent workout structure with the explicit add action, before saving",
+      "state": "Planned workout structure preview opened from today's primary plan workout",
       "asset": "docs/daily/en/today-workout-preview.webp",
       "localizedAssets": {
         "en": "docs/daily/en/today-workout-preview.webp",
         "zh": "docs/daily/zh/today-workout-preview.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/today-workout-preview-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/today-workout-preview-dark.webp",
@@ -1304,7 +1343,11 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Overview → Workout preview",
+        "zh": "概览 → 课表预览"
+      }
     },
     {
       "id": "calendar-activity-details",
@@ -1312,17 +1355,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/calendar",
-      "state": "The same calendar date with the Activities tab selected",
+      "state": "Calendar with completed activity inspector open showing recorded metrics and load comparison",
       "asset": "docs/daily/en/calendar-activity-details.webp",
       "localizedAssets": {
         "en": "docs/daily/en/calendar-activity-details.webp",
         "zh": "docs/daily/zh/calendar-activity-details.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/calendar-activity-details-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/calendar-activity-details-dark.webp",
@@ -1332,7 +1375,11 @@
         "light",
         "dark"
       ],
-      "companionId": "calendar-overview-mobile"
+      "companionId": "calendar-overview-mobile",
+      "navigation": {
+        "en": "Calendar → Activity details",
+        "zh": "日历 → 活动详情"
+      }
     },
     {
       "id": "calendar-adjustment-draft",
@@ -1354,12 +1401,16 @@
         "light",
         "dark"
       ],
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "state": "Calendar adjustment editor with the original and proposed dates marked before review",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data"
+      "state": "Calendar alongside expanded Coach side panel displaying pending schedule edits and grouped confirmation controls",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "navigation": {
+        "en": "Calendar → Ask Trainingload AI → Pending changes",
+        "zh": "日历 → 问 Trainingload AI → 待确认变更"
+      }
     },
     {
       "id": "calendar-adjustment-entry",
@@ -1381,12 +1432,16 @@
         "light",
         "dark"
       ],
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "state": "Calendar date context menu with Adjust schedule visible",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data"
+      "state": "Calendar day menu showing Add workout, Race, day markers (Sick/Injured/Rest Day/Vacation/Note), and card density options",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "navigation": {
+        "en": "Calendar → Date menu",
+        "zh": "日历 → 日期菜单"
+      }
     },
     {
       "id": "activity-import-entry",
@@ -1394,17 +1449,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/activities",
-      "state": "Activities page with the activity file upload dialog open",
+      "state": "Activities page with the Import Activity Files (.gpx, .tcx, .fit) dialog open",
       "asset": "docs/daily/en/activity-import-entry.webp",
       "localizedAssets": {
         "en": "docs/daily/en/activity-import-entry.webp",
         "zh": "docs/daily/zh/activity-import-entry.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/activity-import-entry-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/activity-import-entry-dark.webp",
@@ -1413,25 +1468,29 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
+      ],
+      "navigation": {
+        "en": "Activities → Import Activity Files",
+        "zh": "活动 → 导入活动文件"
+      }
     },
     {
       "id": "garmin-oauth-settings",
       "article": "guide/connect-third-party-platforms",
       "platform": "web",
       "route": "/account",
-      "state": "Garmin OAuth tab before authorization, with activities and health options and the adjacent File Import tab",
+      "state": "Garmin settings dialog OAuth tab with New activities, Health and recovery, Push planned workouts toggle, and adjacent File import tab",
       "status": "ready",
       "asset": "docs/captures/en/garmin-oauth-settings.webp",
       "localizedAssets": {
         "en": "docs/captures/en/garmin-oauth-settings.webp",
         "zh": "docs/captures/zh/garmin-oauth-settings.webp"
       },
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/garmin-oauth-settings-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/garmin-oauth-settings-dark.webp",
@@ -1441,25 +1500,29 @@
         "light",
         "dark"
       ],
-      "companionId": "garmin-oauth-mobile"
+      "companionId": "garmin-oauth-mobile",
+      "navigation": {
+        "en": "Account → Third Party Connections → Garmin → OAuth",
+        "zh": "账户 → 第三方连接 → Garmin → OAuth"
+      }
     },
     {
       "id": "activity-upload-location",
       "article": "guide/upload-activity-files",
       "platform": "web",
       "route": "/activities",
-      "state": "Activities page with the file upload action visible",
+      "state": "Activities page highlighting the Choose activity files import action",
       "status": "ready",
       "asset": "docs/daily/en/activity-upload-location.webp",
       "localizedAssets": {
         "en": "docs/daily/en/activity-upload-location.webp",
         "zh": "docs/daily/zh/activity-upload-location.webp"
       },
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/activity-upload-location-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/activity-upload-location-dark.webp",
@@ -1468,38 +1531,10 @@
       "capturedThemes": [
         "light",
         "dark"
-      ]
-    },
-    {
-      "id": "manual-plan-location",
-      "article": "planning/manual-workout-editor",
-      "platform": "web",
-      "status": "ready",
-      "route": "/plans/create/manual",
-      "state": "Manual plan schedule grid with the add-session action on each day",
-      "asset": "docs/captures/en/manual-plan-location.webp",
-      "localizedAssets": {
-        "en": "docs/captures/en/manual-plan-location.webp",
-        "zh": "docs/captures/zh/manual-plan-location.webp"
-      },
-      "viewport": "1280x960",
-      "aspectRatio": "1280 / 960",
-      "capturedAt": "2026-11-22",
-      "sourceVersion": "1.1.27",
-      "dataSource": "Current Public Client rendered with synthetic Playwright training data",
-      "darkAsset": "docs/captures/en/manual-plan-location-dark.webp",
-      "localizedDarkAssets": {
-        "en": "docs/captures/en/manual-plan-location-dark.webp",
-        "zh": "docs/captures/zh/manual-plan-location-dark.webp"
-      },
-      "capturedThemes": [
-        "light",
-        "dark"
       ],
-      "companionId": "mobile-manual-plan-schedule",
       "navigation": {
-        "en": "Plans → Manual Plan Builder → Date Selection",
-        "zh": "计划 → 手动创建计划 → 编排课表"
+        "en": "Activities → Choose activity files",
+        "zh": "活动 → 选择活动文件"
       }
     },
     {
@@ -1875,34 +1910,437 @@
       }
     },
     {
-      "id": "review-automation-web",
-      "article": "guide/notifications-and-reviews",
+      "id": "coach-side-panel-calendar-sync",
+      "article": "guide/ai-coach",
       "platform": "web",
       "status": "ready",
-      "route": "/account",
-      "state": "Account review automation settings showing the controls for all review intervals",
-      "asset": "docs/captures/en/review-automation-web.webp",
+      "route": "/calendar",
+      "state": "Calendar workspace with right-side 420px CoachSidePanel expanded and grouped pending calendar changes visible",
+      "asset": "docs/captures/en/coach-side-panel-calendar-sync.webp",
       "localizedAssets": {
-        "en": "docs/captures/en/review-automation-web.webp",
-        "zh": "docs/captures/zh/review-automation-web.webp"
+        "en": "docs/captures/en/coach-side-panel-calendar-sync.webp",
+        "zh": "docs/captures/zh/coach-side-panel-calendar-sync.webp"
       },
       "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "capturedAt": "2026-11-23",
-      "sourceVersion": "1.1.27",
-      "dataSource": "Current Client rendered in Playwright with synthetic athlete data",
-      "darkAsset": "docs/captures/en/review-automation-web-dark.webp",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/captures/en/coach-side-panel-calendar-sync-dark.webp",
       "localizedDarkAssets": {
-        "en": "docs/captures/en/review-automation-web-dark.webp",
-        "zh": "docs/captures/zh/review-automation-web-dark.webp"
+        "en": "docs/captures/en/coach-side-panel-calendar-sync-dark.webp",
+        "zh": "docs/captures/zh/coach-side-panel-calendar-sync-dark.webp"
       },
       "capturedThemes": [
         "light",
         "dark"
       ],
       "navigation": {
-        "en": "Account → AI review automation",
-        "zh": "账号 → AI 复盘自动化"
+        "en": "Calendar → Ask Trainingload AI",
+        "zh": "日历 → 问 Trainingload AI"
+      }
+    },
+    {
+      "id": "coach-pending-changes-grouped",
+      "article": "guide/ai-coach",
+      "platform": "web",
+      "status": "ready",
+      "route": "/ai-coach",
+      "state": "Expanded 6-group CoachPendingChangesBar above composer showing schedule, calendar markers, metrics, competitions, memory, activities, and 1 rest-day conflict",
+      "asset": "docs/captures/en/coach-pending-changes-grouped.webp",
+      "localizedAssets": {
+        "en": "docs/captures/en/coach-pending-changes-grouped.webp",
+        "zh": "docs/captures/zh/coach-pending-changes-grouped.webp"
+      },
+      "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "aspectRatio": "1280 / 960",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/captures/en/coach-pending-changes-grouped-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/captures/en/coach-pending-changes-grouped-dark.webp",
+        "zh": "docs/captures/zh/coach-pending-changes-grouped-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Coach → Pending changes (8)",
+        "zh": "教练 → 待确认变更 (8)"
+      }
+    },
+    {
+      "id": "coach-preview-panel-split",
+      "article": "guide/ai-coach",
+      "platform": "web",
+      "status": "ready",
+      "route": "/ai-coach",
+      "state": "Full-page AI Coach dual-container split view with conversation + PMC chart on the left and Calendar preview panel on the right",
+      "asset": "docs/captures/en/coach-preview-panel-split.webp",
+      "localizedAssets": {
+        "en": "docs/captures/en/coach-preview-panel-split.webp",
+        "zh": "docs/captures/zh/coach-preview-panel-split.webp"
+      },
+      "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "aspectRatio": "1280 / 960",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/captures/en/coach-preview-panel-split-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/captures/en/coach-preview-panel-split-dark.webp",
+        "zh": "docs/captures/zh/coach-preview-panel-split-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Coach → Calendar split preview",
+        "zh": "教练 → 日历分屏预览"
+      }
+    },
+    {
+      "id": "calendar-day-markers",
+      "article": "guide/calendar",
+      "platform": "web",
+      "status": "ready",
+      "route": "/calendar",
+      "state": "Calendar day markers dialog open for configuring Rest day, Vacation, Sick, Injured, or Note schedule items",
+      "asset": "docs/daily/en/calendar-day-markers.webp",
+      "localizedAssets": {
+        "en": "docs/daily/en/calendar-day-markers.webp",
+        "zh": "docs/daily/zh/calendar-day-markers.webp"
+      },
+      "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "aspectRatio": "1280 / 960",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/daily/en/calendar-day-markers-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/daily/en/calendar-day-markers-dark.webp",
+        "zh": "docs/daily/zh/calendar-day-markers-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Calendar → Add to date → Rest Day",
+        "zh": "日历 → 添加到日期 → 休息日"
+      }
+    },
+    {
+      "id": "calendar-add-workout-entry",
+      "article": "planning/manual-workout-editor",
+      "platform": "web",
+      "status": "ready",
+      "route": "/calendar",
+      "state": "Calendar date add menu opened showing Add workout, Race, and day marker entries",
+      "asset": "docs/captures/en/calendar-add-workout-entry.webp",
+      "localizedAssets": {
+        "en": "docs/captures/en/calendar-add-workout-entry.webp",
+        "zh": "docs/captures/zh/calendar-add-workout-entry.webp"
+      },
+      "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "aspectRatio": "1280 / 960",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/captures/en/calendar-add-workout-entry-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/captures/en/calendar-add-workout-entry-dark.webp",
+        "zh": "docs/captures/zh/calendar-add-workout-entry-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Calendar → Add to date",
+        "zh": "日历 → 添加到日期"
+      }
+    },
+    {
+      "id": "plan-templates-lightweight-import",
+      "article": "guide/create-training-plan",
+      "platform": "web",
+      "status": "ready",
+      "route": "/plans/templates/half-marathon",
+      "state": "Official Half Marathon template library page displaying structured plan options and lightweight import action",
+      "asset": "docs/captures/en/plan-templates-lightweight-import.webp",
+      "localizedAssets": {
+        "en": "docs/captures/en/plan-templates-lightweight-import.webp",
+        "zh": "docs/captures/zh/plan-templates-lightweight-import.webp"
+      },
+      "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "aspectRatio": "1280 / 960",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/captures/en/plan-templates-lightweight-import-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/captures/en/plan-templates-lightweight-import-dark.webp",
+        "zh": "docs/captures/zh/plan-templates-lightweight-import-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Calendar → Templates → Half Marathon",
+        "zh": "日历 → 模板库 → 半程马拉松"
+      }
+    },
+    {
+      "id": "primary-plan-calendar-execution",
+      "article": "guide/manage-active-plan",
+      "platform": "web",
+      "status": "ready",
+      "route": "/calendar",
+      "state": "Single primary plan calendar execution view with planned workout inspector open showing structured targets and weekly load",
+      "asset": "docs/captures/en/primary-plan-calendar-execution.webp",
+      "localizedAssets": {
+        "en": "docs/captures/en/primary-plan-calendar-execution.webp",
+        "zh": "docs/captures/zh/primary-plan-calendar-execution.webp"
+      },
+      "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "aspectRatio": "1280 / 960",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/captures/en/primary-plan-calendar-execution-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/captures/en/primary-plan-calendar-execution-dark.webp",
+        "zh": "docs/captures/zh/primary-plan-calendar-execution-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Calendar → Planned workout",
+        "zh": "日历 → 计划课表详情"
+      }
+    },
+    {
+      "id": "primary-plan-lifecycle-flow",
+      "article": "planning/plan-lifecycle",
+      "platform": "web",
+      "status": "ready",
+      "route": "/calendar",
+      "state": "Two-week calendar window displaying published primary-plan workouts alongside pending AI working-draft adjustments",
+      "asset": "docs/captures/en/primary-plan-lifecycle-flow.webp",
+      "localizedAssets": {
+        "en": "docs/captures/en/primary-plan-lifecycle-flow.webp",
+        "zh": "docs/captures/zh/primary-plan-lifecycle-flow.webp"
+      },
+      "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "aspectRatio": "1280 / 960",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/captures/en/primary-plan-lifecycle-flow-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/captures/en/primary-plan-lifecycle-flow-dark.webp",
+        "zh": "docs/captures/zh/primary-plan-lifecycle-flow-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Calendar → Primary plan & working draft",
+        "zh": "日历 → 主计划与工作草稿"
+      }
+    },
+    {
+      "id": "health-records-overview",
+      "article": "guide/health-records",
+      "platform": "web",
+      "status": "ready",
+      "route": "/health",
+      "state": "Health records page showing daily nutrition, hydration, skin temperature delta, and 1d/7d/30d selector",
+      "asset": "docs/captures/en/health-records-overview.webp",
+      "localizedAssets": {
+        "en": "docs/captures/en/health-records-overview.webp",
+        "zh": "docs/captures/zh/health-records-overview.webp"
+      },
+      "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "aspectRatio": "1280 / 960",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/captures/en/health-records-overview-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/captures/en/health-records-overview-dark.webp",
+        "zh": "docs/captures/zh/health-records-overview-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Overview → Health",
+        "zh": "概览 → 健康"
+      }
+    },
+    {
+      "id": "exercise-library-web",
+      "article": "guide/exercise-library",
+      "platform": "web",
+      "status": "ready",
+      "route": "/exercise-library",
+      "state": "Strength exercise library page with custom presets, body-part and equipment filters, and Add exercise action",
+      "asset": "docs/captures/en/exercise-library-web.webp",
+      "localizedAssets": {
+        "en": "docs/captures/en/exercise-library-web.webp",
+        "zh": "docs/captures/zh/exercise-library-web.webp"
+      },
+      "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "aspectRatio": "1280 / 960",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/captures/en/exercise-library-web-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/captures/en/exercise-library-web-dark.webp",
+        "zh": "docs/captures/zh/exercise-library-web-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Calendar → Exercise library",
+        "zh": "日历 → 动作库"
+      }
+    },
+    {
+      "id": "athlete-memory-doc",
+      "article": "guide/athlete-memory-and-ai-privacy",
+      "platform": "web",
+      "status": "ready",
+      "route": "/account/athlete-memory",
+      "state": "Athlete memory page displaying cross-conversation memory toggle and editable athlete.md document",
+      "asset": "docs/captures/en/athlete-memory-doc.webp",
+      "localizedAssets": {
+        "en": "docs/captures/en/athlete-memory-doc.webp",
+        "zh": "docs/captures/zh/athlete-memory-doc.webp"
+      },
+      "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "aspectRatio": "1280 / 960",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/captures/en/athlete-memory-doc-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/captures/en/athlete-memory-doc-dark.webp",
+        "zh": "docs/captures/zh/athlete-memory-doc-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Account → Athlete memory",
+        "zh": "账户 → 运动员记忆"
+      }
+    },
+    {
+      "id": "privacy-ai-consent",
+      "article": "guide/athlete-memory-and-ai-privacy",
+      "platform": "web",
+      "status": "ready",
+      "route": "/account/privacy-ai",
+      "state": "AI privacy and data consent page displaying AI coach sharing toggle and consent boundary description",
+      "asset": "docs/captures/en/privacy-ai-consent.webp",
+      "localizedAssets": {
+        "en": "docs/captures/en/privacy-ai-consent.webp",
+        "zh": "docs/captures/zh/privacy-ai-consent.webp"
+      },
+      "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "aspectRatio": "1280 / 960",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/captures/en/privacy-ai-consent-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/captures/en/privacy-ai-consent-dark.webp",
+        "zh": "docs/captures/zh/privacy-ai-consent-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Account → AI privacy & consent",
+        "zh": "账户 → AI 隐私与授权"
+      }
+    },
+    {
+      "id": "third-party-workout-sync-settings",
+      "article": "guide/workout-sync-to-devices",
+      "platform": "web",
+      "status": "ready",
+      "route": "/account",
+      "state": "Garmin OAuth settings dialog highlighting Push planned workouts 7-day rolling sync and 3-day immediate coach change sync",
+      "asset": "docs/captures/en/third-party-workout-sync-settings.webp",
+      "localizedAssets": {
+        "en": "docs/captures/en/third-party-workout-sync-settings.webp",
+        "zh": "docs/captures/zh/third-party-workout-sync-settings.webp"
+      },
+      "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "aspectRatio": "1280 / 960",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/captures/en/third-party-workout-sync-settings-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/captures/en/third-party-workout-sync-settings-dark.webp",
+        "zh": "docs/captures/zh/third-party-workout-sync-settings-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Account → Third Party Connections → Garmin → Push planned workouts",
+        "zh": "账户 → 第三方连接 → Garmin → 推送计划训练"
+      }
+    },
+    {
+      "id": "notifications-inbox-web",
+      "article": "guide/notifications-and-reviews",
+      "platform": "web",
+      "status": "ready",
+      "route": "/notifications",
+      "state": "Notifications inbox page listing import, workout sync, and review notifications with read actions",
+      "asset": "docs/captures/en/notifications-inbox-web.webp",
+      "localizedAssets": {
+        "en": "docs/captures/en/notifications-inbox-web.webp",
+        "zh": "docs/captures/zh/notifications-inbox-web.webp"
+      },
+      "viewport": "1280x960",
+      "capturedAt": "2026-12-13",
+      "sourceVersion": "1.3.4",
+      "aspectRatio": "1280 / 960",
+      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "darkAsset": "docs/captures/en/notifications-inbox-web-dark.webp",
+      "localizedDarkAssets": {
+        "en": "docs/captures/en/notifications-inbox-web-dark.webp",
+        "zh": "docs/captures/zh/notifications-inbox-web-dark.webp"
+      },
+      "capturedThemes": [
+        "light",
+        "dark"
+      ],
+      "navigation": {
+        "en": "Overview → Notifications",
+        "zh": "概览 → 通知"
       }
     }
   ]
