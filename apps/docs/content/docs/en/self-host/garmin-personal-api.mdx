@@ -27,14 +27,14 @@ You do not need to supply a Garmin password or browser cookies. The key is encry
 | Data | Result to check |
 | --- | --- |
 | Completed activities | A matching record appears in Activities; open it to inspect the source, time, and available charts |
-| Sleep, HRV, resting heart rate, steps | The relevant date shows data supplied by Garmin; missing values are not filled with zero |
-| Weight, stress, oxygen saturation, Body Battery | Garmin's meaning is preserved; these values do not replace ATL, CTL, or TSB |
+| Sleep, HRV, resting heart rate, steps | The relevant date shows data supplied by Garmin on the **Health** page (`/health`); missing values are not filled with zero |
+| Weight, stress, oxygen saturation, Body Battery | Garmin's meaning is preserved on `/health`; these values do not replace ATL, CTL, or TSB |
 | Additional metrics | Read by date in **Advanced data and operations**, without automatically changing local sport settings |
 | Nutrition and menstrual data | Excluded from scheduled sync; additional reads require separate confirmation |
 
 Availability depends on device records, region, and Garmin permissions. Not every account has every item in this table. Check the sync result after connecting. Unrecognized data produces an error; an empty result does not mean zero.
 
-This connection reads personal data. It does not create or send future workouts to Garmin.
+This connection reads personal data only. It does not create or push future planned workouts to Garmin (automatic 7-day Garmin planned-workout push requires Cloud Garmin OAuth).
 
 ## History and progress
 

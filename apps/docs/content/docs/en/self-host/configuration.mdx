@@ -86,7 +86,7 @@ To connect Intervals.icu:
 
 1. Open [Intervals.icu Settings](https://intervals.icu/settings) and copy the personal API key near the bottom of the page. The **Get API Key** button in the Client connection dialog opens this page directly.
 2. Choose **Intervals.icu** in the onboarding Import activity step, or later open **Account → Third-party connections → Intervals.icu**.
-3. Enter the API key, choose the activity, planned-workout, wellness, and sport-setting sync directions you need, then save.
+3. Enter the API key, choose the activity, planned-workout (`exportPlannedWorkouts`, covering a rolling 7-day window), wellness, and sport-setting sync directions you need, then save.
 4. Run one manual sync and verify the latest sync time and imported result.
 
 [Intervals.icu's Open API documentation](https://www.intervals.icu/features/open-api/) states that every user can call the REST API with a personal API key, including activity upload/download, wellness data, and planned workouts. The key is submitted only to your local Server. The Server encrypts it with AES-256-GCM using a dedicated integration secret generated during installation, stores the ciphertext in PostgreSQL, and never returns the plaintext through later API responses.
@@ -103,7 +103,7 @@ AI is disabled by default. The final onboarding step offers BYOK AI configuratio
 2. Open **Configure your AI service** during onboarding, or later open **Settings → Self-hosted AI**.
 3. Choose OpenAI, DeepSeek, OpenRouter, DashScope, or **Custom OpenAI-compatible**.
 4. Enter the provider API key when configuring or switching providers, and fill in both the standard and reasoning model. The Base URL may be left blank for built-in providers to use their default endpoint, but it is required for a custom OpenAI-compatible provider.
-5. Save, then open an AI feature and verify one request.
+5. Save, then open the companion AI Coach side panel, `/ai-coach`, or an on-demand Activity AI Review to verify one request. (Once BYOK AI is configured, both AI Coach containers, `athlete.md` memory, and on-demand activity reviews use your chosen provider; scheduled automatic background review workers are not used.)
 
 Use model identifiers supported by your provider. Remote base URLs should use HTTPS. A custom LAN model endpoint may use HTTP only when you understand and control that network path.
 

@@ -56,7 +56,7 @@ Changing a threshold can affect interpretation of later calculations. Record why
 
 ## A workout cannot be saved
 
-For endurance workouts, verify that each structured step has a valid duration or distance and a supported target. For strength workouts, verify that:
+For endurance workouts, verify that each structured step has a valid duration or distance, uses a supported target (cycling supports primary `power` + secondary `cadence`), stays within the step limit (expanded step count ≤ 60 recommended, hard limit 100, no nested repeats), and for swimming uses non-rest step distances that are exact integer multiples of the selected pool length. For strength workouts, verify that:
 
 - At least one exercise exists.
 - Every exercise has a name.
@@ -65,21 +65,40 @@ For endurance workouts, verify that each structured step has a valid duration or
 
 The editor shows a localized validation message and keeps the invalid draft open for correction.
 
-## Plan changed elsewhere
+## 409 draft conflict or plan changed elsewhere
 
-If the app reports a version or state conflict, another request changed the plan after your screen loaded. Refresh the plan, verify the latest state, and apply the edit again. Do not retry an outdated destructive action blindly.
+Because Trainingload.ai uses one continuous primary plan on **Calendar**, editing the calendar from another browser tab, the mobile app, or a separate AI Coach session can advance the plan or draft revision. When the app returns a `409` version or draft conflict:
+
+1. Refresh **Calendar** (or reload the pending confirmation bar in AI Coach) to fetch the latest state.
+2. Verify which workouts already changed.
+3. Re-apply only the remaining edits—do not blindly retry an outdated delete or overwrite action.
+
+## Calendar Day Marker or competition conflicts
+
+If a drafted workout lands on a date marked with a **Day Marker** (`REST`, `SICK`, `INJURED`, or `VACATION`) or a **Competition** event:
+
+- The unified confirmation bar highlights the affected row with an amber conflict warning.
+- Clicking **Confirm Changes** opens a secondary confirmation dialog listing every conflicting date and reason.
+- Either move/remove the conflicting workout first (or withdraw the row with `×`), or explicitly confirm **Apply anyway** when the overlap is intentional.
+
+## Planned workout sync shows `DEGRADED` or `UNSUPPORTED`
+
+Automatic planned workout push covers supported platforms (Garmin, Intervals.icu, Wahoo, COROS, Suunto, and Apple Watch WorkoutKit) over a rolling 7-day window when the platform's planned-workout sync toggle (`exportPlannedWorkouts`) is enabled.
+
+- **`DEGRADED`**: The workout was exported using a platform-compatible fallback (for example, simplifying a target, preserving RPE cues in workout notes, or falling back on an unmapped strength exercise). Inspect the sync details and adjust the step only if you need exact native target fidelity.
+- **`UNSUPPORTED`**: The target platform rejected or cannot represent the workout structure—common causes include a swim step distance that is not an integer multiple of the configured pool length (for Garmin), an unsupported sport/target combination, or exceeding device step limits. Edit the workout on **Calendar** to fix the flagged issue and save to trigger a near-real-time re-sync.
+- **No workouts pushed at all**: Confirm the platform is connected, `exportPlannedWorkouts` is turned on in **Account → Connections**, and the workout date is within the next 7 days.
 
 ## Mobile recording did not finish syncing
 
 Keep the app installed and avoid clearing local storage while recovery is possible. Reopen the recording screen, let the app restore the session, and reconnect to the network. See [Mobile Recording](/docs/guide/mobile-recording).
 
-## AI Coach cannot complete a request
+## AI Coach or activity AI review is unavailable
 
-- Shorten very large requests or split them into stages.
-- Confirm the plan or activity still exists and is accessible.
-- Review usage limits.
-- If a structured action fails validation, describe the intended change in plain language and retry.
-- Never apply an adjustment you cannot verify in the before/after preview.
+- **AI data consent not enabled**: Both AI Coach and on-demand Activity AI Review require explicit AI data sharing consent. Open **Account → Privacy & AI** (`/account/privacy-ai`), enable AI data consent, and retry. (Activity AI reviews are triggered on demand from the activity detail page; scheduled automatic background reviews are retired.)
+- **Request too large or validation failed**: Shorten very large requests or split them into smaller windows (AI Coach plans in 8–14 day windows by default). If a structured proposal shows **Needs attention** (`NEEDS_ATTENTION`), read the blocking reason at the top of the confirmation bar and ask AI Coach to fix it.
+- **Missing context or quota**: Confirm the activity or calendar workout still exists and check AI usage limits on `/usage`.
+- **Confirmation required**: AI Coach never commits plan, day marker, metric, competition, memory, or activity changes from text alone—review the grouped confirmation bar and click **Confirm Changes**.
 
 ## Collect useful evidence
 

@@ -87,23 +87,27 @@ Use the route to relate effort changes to terrain. Hills, stops, and environment
 
 If the session belongs to a planned workout, check the association in the calendar or plan. Verify that it is the intended session before comparing planned content, completion, and load. Correct an incorrect association before requesting a plan review. Follow [Manage an Active Plan](/docs/guide/manage-active-plan) for the association workflow.
 
-## 6. Read the coach review or ask a focused question
+## 6. Trigger an on-demand AI review or ask a focused question
 
-The **Coach review** section shows the available AI review state. If the page asks you to review data sharing, complete that choice before using AI with your own data. Processing or a review request can also still be pending. Use the displayed retry action when a request fails.
+Activity AI reviews are **user-initiated on demand**—importing or recording a workout no longer runs automatic background AI reviews. On the activity detail page, select the **AI Review** action when you want Trainingload.ai to summarize execution, intensity, and plan alignment for that session. If you have not yet granted AI data sharing consent, the page prompts you to review that choice first. Use the displayed retry action if a review request fails.
 
-When continuing with AI Coach, include the activity and question. Useful starting points include whether the workout matched the planned intensity, what changed late in the session, and how the activity fits recent training. Verify the activity, date range, and evidence used in the answer before applying a proposed plan change.
+To investigate further, open the right-hand AI Coach side panel (or the full `/ai-coach` workspace) with the activity in context. Useful starting points include whether the workout matched the planned intensity, what changed late in the session, and how the activity fits recent training. Verify the activity, date range, and evidence used in the answer before confirming any proposed plan change in the grouped confirmation bar.
 
 See [AI Coach](/docs/guide/ai-coach) for the review and confirmation workflow.
 
 ## Verify your review
 
-You should be able to identify the activity and its data source, explain the effort you inspected, and state which recorded signals support your conclusion. For planned training, check the linked workout. Write down any missing sensor data or uncertain interpretation before making the next training decision.
+You should be able to identify the activity and its data source, explain the effort you inspected, and state which recorded signals support your conclusion. For planned training, check the linked workout on the calendar. Write down any missing sensor data or uncertain interpretation before making the next training decision.
 
-## Common questions
+## Troubleshooting
 
 ### Why are some charts or tabs missing?
 
 Check processing status, sport, and sensor coverage. Summary-only files do not provide the same analysis as files with recorded samples. Desktop Web and native mobile also expose different detail workflows.
+
+### Why is there no automatic AI review after import?
+
+Trainingload.ai generates activity AI reviews only when you explicitly request one on the activity detail page. Click the **AI Review** action for that activity (after enabling AI data consent in account settings if prompted).
 
 ### Why does a value differ between views?
 
@@ -117,7 +121,7 @@ The file may lack GPS, privacy handling may remove location data, or the map req
 
 The public demo lets you inspect the example. Activity edits, saved analysis segments, and plan changes require an appropriate signed-in account.
 
-## Continue
+## Next steps
 
 - [Analyze a Workout with Timeline](/docs/guide/activity-timeline)
 - [Performance Analysis Pages](/docs/guide/performance-analysis-pages)

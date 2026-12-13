@@ -22,8 +22,8 @@ Choose Cloud to start using Trainingload.ai directly. Choose self-hosting if you
 | --- | --- | --- |
 | Getting started | Open the app and create an account | Download a release bundle and follow the installation guide on your own device |
 | Where your data lives | Trainingload.ai's Cloud service | Your device, including activities, plans, and uploaded files |
-| Importing training | Connect a supported training platform or upload activity files | Upload activity files, or connect Intervals.icu and Garmin Personal API with your own keys |
-| Using AI Coach | Use the AI allowance included with your account plan | Off by default; configure your own AI service and pay that provider |
+| Importing training & pushing workouts | Connect supported platforms (OAuth) for activity/health sync plus 7-day planned workout push to 6 platforms (Garmin, Intervals.icu, Wahoo, COROS, Suunto, and Apple Watch WorkoutKit via iOS), or upload activity files | Upload FIT/GPX/TCX files, connect **Intervals.icu** (personal API key, including planned-workout sync), or connect **Garmin Personal API** (read-only activities & health data) |
+| Using AI Coach | Dual-container AI Coach (companion side panel + `/ai-coach`), `athlete.md` memory, and on-demand activity AI review included with your account plan | Off by default; configure your own BYOK OpenAI-compatible provider to unlock the same dual-container AI Coach, `athlete.md` memory, and on-demand activity AI review |
 | Accounts | Use your Cloud account | One person per self-hosted instance |
 | Backups and recovery | Trainingload.ai maintains the Cloud service | You save backups and restore them when needed |
 | Software updates | Trainingload.ai updates the service | You follow the upgrade guide to install a new release |
@@ -39,12 +39,12 @@ Choose Cloud to start using Trainingload.ai directly. Choose self-hosting if you
 Self-hosting currently supports:
 
 - uploading **FIT, GPX, and TCX** activity files;
-- connecting **Intervals.icu** with a personal API key;
-- connecting **Garmin Personal API** with a personal API key.
+- connecting **Intervals.icu** with a personal API key (activities, wellness, and planned-workout sync);
+- connecting **Garmin Personal API** with a personal API key (read-only completed activities and 24×7 health/recovery metrics shown on `/health`; does not push planned workouts to Garmin).
 
-If you rely on a particular training platform, check [Connect data](/docs/guide/connect-data) and the [self-hosted connection settings](/docs/self-host/configuration#connect-intervalsicu) first. Cloud and self-hosting offer different connection methods. If another platform can export a supported activity file, you can upload that file instead.
+If you rely on a particular training platform—especially OAuth-only planned workout push to Garmin, Wahoo, COROS, or Suunto—check [Connect data](/docs/guide/connect-data) and the [self-hosted connection settings](/docs/self-host/configuration#connect-intervalsicu) first. Cloud and self-hosting offer different connection methods. If another platform can export a supported activity file, you can upload that file instead.
 
-**Trainingload.ai does not currently support an Apple Watch app.**
+**Self-hosting is web/desktop only and does not include a standalone Apple Watch app.** On Cloud, the iOS mobile app supports syncing planned workouts to Apple Watch via WorkoutKit.
 
 ## How AI works and what it costs
 

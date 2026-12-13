@@ -15,8 +15,8 @@ Strength DSL is the text form of the strength workout builder. Use it when copyi
 
 ## Before you begin
 
-- Open an editable workout and choose **Strength Training** as the sport.
-- Select the **Rules** tab. The **Manual** tab edits the same workout structure visually.
+- Open **Calendar** (`/calendar`), select **+ Add Workout** on the target date (or edit an existing session in your primary plan), and choose **Strength Training** as the sport.
+- Select the **Rules** tab. The **Manual** tab edits the same workout structure visually and lets you pick exercises from your exercise library.
 - Decide which loads are known. Use `open` instead of inventing weight or percentage values.
 - Keep coaching explanations in workout notes. DSL contains the prescription, not free-form prose.
 
@@ -42,17 +42,10 @@ Then select **Validate Input**. This example means:
 Every valid workout needs at least one exercise. Every exercise needs a non-empty quoted name and at least one `work` line.
 
 <DocsScreenshot
-  id="manual-plan-location"
-  title="Open the editor from the plan schedule"
-  description="In Manual Plan Builder, continue to Date Selection, then select + Session on the intended day."
-  route="Plans → Manual Plan Builder → Date Selection → + Session"
-/>
-
-<DocsScreenshot
   id="strength-dsl-rules-input"
   title="Strength DSL in Rules mode"
-  description="A valid two-exercise session after validation, with the saved structure visible in the strength preview."
-  route="Plans → Manual workout → Strength Training → Rules"
+  description="A valid two-exercise session opened from Calendar after validation, with the saved structure visible in the strength preview."
+  route="Calendar → + Add Workout → Strength Training → Rules"
 />
 
 ## Understand the document shape
@@ -234,7 +227,7 @@ This produces three exercises: a loaded repetition exercise, a bodyweight repeti
 3. Compare the strength preview with the intended exercise count and work-set count.
 4. Switch to **Manual** if you want to inspect the parsed fields visually.
 5. Return to **Rules** and confirm the normalized DSL still has the same meaning.
-6. Select **Save Draft**, reopen the workout, and verify it again.
+6. Save the workout to your calendar, reopen it, and verify it again.
 
 Normalization may lowercase keywords, equipment codes, and units or insert an explicit `open`. Those changes do not alter the workout. A changed exercise, set count, prescription, load, effort, or rest does.
 

@@ -27,7 +27,7 @@ These pages describe recorded data. They do not certify a race result, predict a
 
 ## 1. Review yearly activity volume
 
-Open **Analysis → Activity Stats**. The page uses the current Activities sport filter, so set that filter before interpreting the report.
+Open **Activities → Activity Stats** (`/activities/stats`). The page uses the current Activities sport filter, so set that filter before interpreting the report.
 
 Choose a year from the sidebar. The available years extend back to the earliest activity for the selected sport. The heatmap covers the selected year's available 365-day window and counts activity days.
 
@@ -45,12 +45,12 @@ Then aggregate the line chart by day, week, or month. Use daily data to investig
   id="activity-stats-year"
   title="Yearly activity history"
   description="Select a sport and year, then compare the activity heatmap with one metric aggregated by day, week, or month."
-  route="Analysis → Activity Stats"
+  route="Activities → Activity Stats"
 />
 
 ## 2. Find best efforts
 
-Open **Analysis → Best Distance** and follow this order:
+Open **Home → Best Distance** (`/pace/best-distance`) and follow this order:
 
 1. Select **Run**, **Cycling**, or **Swim**.
 2. Choose **By Distance** or **By Time**.
@@ -65,14 +65,14 @@ Open **Analysis → Best Distance** and follow this order:
   id="best-distance-records"
   title="Ranked best efforts"
   description="Select sport, distance-or-time mode, date range, and target before opening the activity behind a ranked result."
-  route="Analysis → Best Distance"
+  route="Home → Best Distance"
 />
 
 Do not call every row a personal record. A result is the best qualifying segment found in the selected data and range. It can come from a training activity, depend on GPS quality, and change after reprocessing or correcting an activity.
 
 ## 3. Inspect route history on Map
 
-Open **Map**, then set the time and sport filters. The page draws routes for matching activities that contain usable GPS data.
+Open **Activities → Map** (`/map` — the legacy `/routes` path has been merged and now redirects to `/map`), then set the time and sport filters. The page draws routes for matching activities that contain usable GPS data.
 
 Use Map to:
 
@@ -87,7 +87,7 @@ Select a route to open its activity poster. From the poster, continue to the ful
   id="activity-history-map"
   title="Filtered activity routes"
   description="Use time and sport filters to narrow GPS routes, then select one route to inspect its activity poster and source detail."
-  route="Map"
+  route="Activities → Map"
 />
 
 Map is sensitive location data. Review the poster and route before sharing, and avoid exposing home, workplace, or another private start location.

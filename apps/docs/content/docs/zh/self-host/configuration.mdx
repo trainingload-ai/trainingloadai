@@ -86,7 +86,7 @@ Self-host 同时支持 [Garmin Personal API](/zh/docs/self-host/garmin-personal-
 
 1. 打开 [Intervals.icu Settings](https://intervals.icu/settings)，在页面底部复制个人 API Key；Client 连接弹窗中的 **获取 API Key** 按钮会直接打开该页面。
 2. 在首次引导的“导入活动”步骤选择 **Intervals.icu**，或稍后打开 **账号 → 第三方连接 → Intervals.icu**。
-3. 填入 API Key，选择需要的活动、计划课、wellness 和运动设置同步方向，然后保存。
+3. 填入 API Key，选择需要的活动、计划课表同步（`exportPlannedWorkouts`，覆盖未来 7 天滚动窗口）、健康数据和运动设置同步方向，然后保存。
 4. 完成一次手动同步，确认最近同步时间和导入结果。
 
 [Intervals.icu Open API 说明](https://www.intervals.icu/features/open-api/)每个用户都可以用个人 API Key 调用 REST API，并支持上传/下载活动、wellness 和计划课等能力。API Key 只提交给你的本地 Server；Server 使用安装时生成的独立 integration secret 通过 AES-256-GCM 加密后保存到 PostgreSQL，后续接口不会返回明文。
@@ -103,7 +103,7 @@ AI 默认关闭。首次引导的最后一步会直接提供自有 AI 配置，�
 2. 在首次引导中打开“配置你的 AI 服务”，或稍后打开 **设置 → 自托管 AI**。
 3. 选择 OpenAI、DeepSeek、OpenRouter、阿里云百炼，或**自定义 OpenAI-compatible**。
 4. 首次配置或切换服务商时输入供应商 API Key，并填写常规模型和推理模型；内置服务商的 Base URL 可留空使用默认地址，自定义 OpenAI-compatible 服务商则必须填写完整 Base URL。
-5. 保存后打开一项 AI 功能，验证一次请求。
+5. 保存后，打开桌面右侧智能教练侧栏、`/ai-coach` 或在活动详情页按需触发一次 AI 解读，验证请求是否正常。（配置自有 AI 后，双容器智能教练、`athlete.md` 长期记忆和按需活动 AI 解读均直接调用你配置的供应商；系统不再使用周期性后台自动复盘任务。）
 
 模型名称必须是供应商实际支持的标识。远程 Base URL 应使用 HTTPS；只有完全控制局域网链路时，才考虑对本地模型端点使用 HTTP。
 

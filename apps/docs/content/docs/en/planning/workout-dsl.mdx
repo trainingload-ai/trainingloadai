@@ -7,7 +7,7 @@ description: Write and validate endurance workout steps, targets, repeats, and s
 
 Use this DSL to describe one structured endurance workout in **Rules** mode. A training plan can contain many workouts; each workout is parsed and validated separately. **One line represents one step**, and the steps run from top to bottom.
 
-This page covers running, cycling, and swimming endurance steps. For exercises and sets, use the [Strength Workouts](/docs/planning/strength-workouts) structure instead.
+This page covers running, cycling, swimming, and stretching/mobility endurance steps. For exercise-and-set sessions, use the [Strength Workouts](/docs/planning/strength-workouts) structure instead.
 
 ## Before you begin
 
@@ -28,7 +28,7 @@ Each line contains up to three space-separated parts in this order:
 | ② How long / how it ends     | **Only one** “number + unit” first: time, distance, kJ, or HR rule | `5m`, `3km`, `500kj`, `hr<150bpm`                |
 | ③ What to aim for (optional) | Pace, power, HR, cadence…                                          | `pace …`, `power …`, `hr …`                      |
 
-Use **at most one target** in ③. A step may target pace, power, heart rate, cadence, or grade, but not several at once. Split multiple goals into separate steps or keep secondary guidance in the workout notes. `work: 20m` and `work 20m` are equivalent; the colon is optional.
+Use **at most one target** in ③ for running, swimming, and other non-cycling sports. **Cycling (`CYCLING`)** uniquely supports a dual target pairing primary `power` with secondary `cadence` on the same step (for example, `work 10m power 180-210W cadence 85-95rpm`). For all other sports, split multiple goals into separate steps or keep secondary guidance in workout notes. `work: 20m` and `work 20m` are equivalent; the colon is optional.
 
 ---
 
@@ -55,8 +55,8 @@ This determines **when the step ends**—by time, distance, energy, or a sensor 
 
 | Form                            | Basically                                       |
 | ------------------------------- | ----------------------------------------------- |
-| `30s`, `5m`, `25min`, `1h`      | Clock time                                      |
-| `5km`, `400m`                   | Distance (`3km` is three km, not three seconds) |
+| `30s`, `5m`, `25min`, `1h`      | Clock time (`50m` is 50 minutes, not 50 meters) |
+| `5km`, `5mi`, `400meters`, `100yd` | Distance (`3km` is three km; use `meters` or `yd` for short distances and swimming) |
 | `500kj`                         | Kilojoules on the bike                          |
 | `hr<150bpm`, `power>250W`, etc. | End this part when HR / power hits a rule       |
 
@@ -126,7 +126,7 @@ repeat until cadence<80rpm {
 }
 ```
 
-`repeat until` accepts time, distance, calories, heart rate, power, and cadence conditions. Nested repeats are intentionally rejected. An integration that cannot represent a condition must report it as unsupported or explicitly degraded instead of silently changing the workout.
+`repeat until` accepts time, distance, calories, heart rate, power, and cadence conditions. Nested repeats are intentionally rejected. Keep the **expanded step count ≤ 60** (hard limit **100** steps across all expanded repeats), workout title ≤ 160 characters, and notes ≤ 800 characters. An integration that cannot represent a condition or exceeds device limits reports it as `UNSUPPORTED` or explicitly `DEGRADED` instead of silently changing the workout.
 
 ---
 
@@ -150,21 +150,37 @@ Top to bottom = session order.
 
 ---
 
-## Example 2: bike
+## Example 2: bike (including dual power + cadence target)
 
 ```text
-work 8m power 220-250W
+work 10m power 180-210W cadence 85-95rpm
 recovery 2m
 work 5m hr 150-160bpm
 ```
 
-- Line 1: eight minutes, 220–250 W.
+- Line 1: ten minutes at 180–210 W with an 85–95 rpm cadence target (dual `power` + `cadence` targets are supported on **Cycling** steps).
 - Line 2: two minutes easy, nothing else.
-- Line 3: five minutes, HR 150–160.
+- Line 3: five minutes, HR 150–160 bpm.
 
 ---
 
-## Example 3: four intervals
+## Example 3: pool swim (pool-length multiple rule)
+
+```text
+warmup 200meters freestyle
+repeat 4 {
+  work 100meters freestyle pace 1:55-2:05 100m
+  recovery 20s
+}
+cooldown 100meters freestyle
+```
+
+- Write swim distances with `meters` or `yd` (remember `50m` means 50 minutes, not 50 meters).
+- Every non-rest swim step distance **must be an exact integer multiple of the workout's configured pool length** (for example, `50meters`, `100meters`, `150meters`, `200meters` in a `50m` pool, or `25yd`, `50yd`, `100yd` in a `25yd` pool). Non-multiples fail Garmin workout sync validation.
+
+---
+
+## Example 4: four intervals
 
 ```text
 repeat 4 {
@@ -191,9 +207,16 @@ Saved text may be normalized to lowercase keywords and canonical units. Normaliz
 
 ## Sports and DSL capabilities
 
-Planned workouts keep an exact sport such as road running, trail running, treadmill running, road cycling, mountain biking, indoor cycling, pool swimming, or open-water swimming. Related sports still share run, cycling, or swim zones and load analysis, while exports to Suunto, Intervals.icu, and COROS prefer the exact sport mapping.
+Planned workouts keep an exact sport such as road running, trail running, treadmill running, road cycling, mountain biking, indoor cycling, pool swimming, open-water swimming, and **stretching / mobility (`STRETCHING`)**. Related sports still share run, cycling, or swim zones and load analysis, while exports to Garmin, Suunto, Intervals.icu, Wahoo, COROS, and Apple Watch WorkoutKit prefer the exact sport mapping.
 
-In the API, `sportType` is the broad family such as running, cycling, or swimming, while `subSportType` is the canonical subtype such as `TRAIL_RUNNING` or `INDOOR_CYCLING`.
+In the API, `sportType` is the broad family (`RUN`, `CYCLING`, `SWIM`, `STRENGTH`, `STRETCHING`), while `subSportType` is the canonical subtype such as `TRAIL_RUNNING` or `INDOOR_CYCLING`.
+
+### Step and length limits
+
+- **Expanded step count**: keep total steps after expanding repeats **≤ 60** (hard limit **100** steps).
+- **No nested repeats**: a `repeat` block cannot contain another `repeat`.
+- **Swimming pool length**: non-rest swim distances must be exact integer multiples of the selected pool length (`25m`, `50m`, `25yd`, or custom).
+- **Text lengths**: workout title ≤ 160 characters; workout notes ≤ 800 characters.
 
 A disabled sport in the selector means the structured editor cannot represent it without losing meaning yet. It can still be used as an activity type, and the app will not silently convert an unsupported structure into a different workout.
 
@@ -202,7 +225,9 @@ A disabled sport in the selector means the structured editor cannot represent it
 ## Verify the workout
 
 - Every step appears in the preview in the order you entered it.
-- Each line has one primary ending condition and no more than one target.
+- Each line has one primary ending condition and at most one target (or primary `power` + secondary `cadence` on cycling steps).
+- Expanded step count stays within the 60-step recommendation (hard max 100) with no nested repeats.
+- For pool swimming, every non-rest distance is an integer multiple of the configured pool length.
 - Zone references resolve against the intended sport and athlete profile.
 - Repeat blocks contain the expected steps and number or ending condition.
 - Reopening the workout preserves the same structure and sport subtype.
@@ -211,7 +236,9 @@ A disabled sport in the selector means the structured editor cannot represent it
 
 - **A line reports an unknown keyword:** use a supported step type or target name and remove punctuation that is not shown in the grammar.
 - **A duration or distance is wrong:** check the unit and position. The first measure after the step type is the ending condition.
-- **The parser rejects multiple targets:** keep one target on the line and move secondary guidance to notes or another step.
+- **The parser rejects multiple targets:** only **Cycling** supports primary `power` + secondary `cadence` on one line; for all other sports or combinations, keep one target per line and move secondary guidance to notes or another step.
+- **Swim distance rejected or fails Garmin sync:** use `meters` or `yd` (not `m`, which means minutes) and make every non-rest distance an exact integer multiple of the selected pool length.
+- **Too many steps:** simplify or shorten repeats so the expanded step count stays ≤ 60 (hard limit 100).
 - **A threshold-duration line rejects a target:** `work hr<150bpm` already uses heart rate as its ending condition; use `work 25m hr <150bpm` for a fixed-duration step with an HR ceiling.
 - **A repeat fails:** close the braces, avoid nested repeats, and verify the `repeat until` condition.
 - **The preview changes after switching sport:** zone and unit meaning depend on sport. Re-select the correct sport and review every target.

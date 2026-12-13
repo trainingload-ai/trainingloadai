@@ -43,7 +43,7 @@ description: 可直接复制的训练问题、预期工具路径和答案应包�
 
 `get_plan_adherence` 使用课程状态，而不是猜测活动是否匹配计划。`DONE` 才计为完成；未来仍为 `PLANNED` 的课程会保留在所选区间的分母中。
 
-如果要复盘完整计划，先用 `list_training_plans` 发现 opaque ID，再调用 `get_plan_summary` 查看完成率、实际与预计负荷、每周进度和项目构成。
+如果要复盘运动员的单一持续主计划，先用 `list_training_plans` 获取其 opaque ID（持续主计划的 `periodWeeks` 与 `endDate` 为 `null`，`generatedThrough` 表示当前最新发布日期而非固定结束日），再调用 `get_plan_summary` 查看窗口范围内的完成率、实际与预计负荷、每周进度和项目构成（汇总覆盖 `workoutWindow`，而非全生命周期总计）。在 ChatGPT / MCP 交互式计划预览流程中，预览草稿通过独立的 Managed MCP 计划预览 DTO 隔离承载，仅在用户确认保存后才写入账号。
 
 ## 比赛准备
 

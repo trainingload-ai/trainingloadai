@@ -43,7 +43,7 @@ Expected path: `get_plan_adherence` + `list_planned_workouts`.
 
 `get_plan_adherence` uses workout status rather than guessing whether an activity matches a plan. Only `DONE` counts as complete; future `PLANNED` workouts remain in the selected range's denominator.
 
-For one complete plan, use `list_training_plans` to discover its opaque ID, then `get_plan_summary` for completion, actual-versus-estimated load, weekly progress, and sport mix.
+For the athlete's continuous primary plan, use `list_training_plans` to discover its opaque ID (continuous plans report `null` for `periodWeeks` and `endDate`, with `generatedThrough` showing the latest published date rather than a fixed plan end), then call `get_plan_summary` for window-scoped completion, actual-versus-estimated load, weekly progress, and sport mix (`workoutWindow` totals rather than lifetime totals). Note that interactive ChatGPT / MCP plan-preview drafts remain isolated in the Managed MCP preview DTO until explicitly saved.
 
 ## Race preparation
 

@@ -12,14 +12,14 @@ keywords:
 
 # Dashboard
 
-The dashboard is the fastest way to understand your recent training pattern. It combines summary cards, fitness status, and configurable overview metrics.
+On Web, the dashboard sections live directly on **Home** (`/` — the legacy `/dashboard` path redirects here). Home is the fastest way to understand your recent training pattern, combining today's primary-plan context, fitness status cards, configurable overview metrics, and deep analysis sections (`PMC`, `Power`, `Pace`, and `Heart Rate`).
 
 Use it when you want to answer:
 
 - How much have I trained recently?
 - Is my load rising, stable, or falling?
 - Which sport is driving the trend?
-- Do I need to look deeper at activities, PMC, power, pace, or heart rate?
+- Do I need to look deeper at activities, 24×7 health records (`/health`), PMC, power, pace, or heart rate?
 
 ## Before you begin
 
@@ -38,8 +38,8 @@ Use it when you want to answer:
 <DocsScreenshot
   id="dashboard-trend-review"
   title="Dashboard trend review"
-  description="Confirm time and sport filters before comparing fitness status and overview cards with the activities behind them."
-  route="Home → Dashboard"
+  description="Confirm time and sport filters on Home before comparing fitness status and overview cards with the activities behind them."
+  route="Home"
 />
 
 ## Filters
@@ -72,13 +72,14 @@ For the underlying model, read:
 
 Overview cards summarize activity volume and performance-related metrics. Depending on your data, they can include distance, duration, elevation, heart rate, power, cadence, and other training fields.
 
-Use overview cards to spot changes, then open the relevant page for detail:
+Use overview cards to spot changes, then open the relevant section or page for detail:
 
-- **Activities** for the workouts behind the numbers.
-- **PMC** for load trend.
-- **Power** for FTP, CP, NP, VI, and power curve context.
-- **Pace** for running pace, GAP, NGP, and best-distance views.
-- **Heart Rate** for HR response, zones, EF, and decoupling.
+- **Activities** (`/activities`) for the workouts behind the numbers.
+- **Health** (`/health`) for 24×7 sleep stages, HRV, resting heart rate, stress, Body Battery, SpO2, and steps.
+- **PMC** (`/?section=pmc`) for load trend and forecast.
+- **Power** (`/?section=power`) for FTP, CP, NP, VI, and power curve context.
+- **Pace** (`/?section=pace`) for running pace, GAP, NGP, and best-distance views (`/pace/best-distance`).
+- **Heart Rate** (`/?section=hr`) for HR response, zones, EF, and decoupling.
 
 ## Edit layout
 
@@ -99,7 +100,7 @@ Do not overreact to one card changing for one day. A better workflow:
 1. Check whether the time range and sport filter are correct.
 2. Open recent activities behind the change.
 3. Compare load with subjective fatigue.
-4. Use AI Coach if you want a plan-aware interpretation.
+4. Open the right-hand **AI Coach** side panel (or `/ai-coach`) if you want a plan-aware interpretation alongside your current view.
 
 The dashboard is your starting point. The decision should still consider the plan, recent workouts, and how you feel.
 
