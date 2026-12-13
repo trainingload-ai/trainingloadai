@@ -1,43 +1,73 @@
 ---
-title: When Training Does Not Match the Plan
-description: Handle skipped, shortened, replaced, delayed, and unplanned workouts without hiding the difference between the plan and what actually happened.
-seoTitle: "Skipped or Changed Workout: Update Your Training Plan"
-seoDescription: Learn how to record skipped, shortened, replaced, delayed, and unplanned workouts while keeping plan-versus-actual history accurate.
-keywords: ["missed workout", "shortened workout", "unplanned workout", "adjust training plan"]
+title: When Training Changes
+description: Record illness, injury, travel, rest days, and disrupted workouts with calendar Day Markers, honest plan-versus-actual history, and confirmed single-primary-plan adjustments.
+seoTitle: "When Training Changes: Day Markers & Plan Adjustments"
+seoDescription: Handle missed, shortened, replaced, or disrupted workouts using Day Markers, AI Coach side panel drafts, conflict alerts, and minimal single-plan rescheduling.
+keywords:
+  [
+    "missed workout",
+    "calendar day markers",
+    "reschedule training plan",
+    "illness training adjustment",
+    "AI coach conflict confirmation",
+  ]
 ---
 
-# When Training Does Not Match the Plan
+# When Training Changes
 
 ## Outcome
 
-Preserve an honest plan-versus-actual history and make only the smallest justified change to future training.
+Keep an honest record of what actually happened, mark real-life constraints directly on Calendar with **Day Markers**, and make the smallest justified adjustment to upcoming workouts in your single primary plan.
 
-## Choose the matching case
+## Record what happened without distorting history
 
-| What happened | Record it as | Do not do |
+| Real-world situation | How to record it | What to avoid |
 | --- | --- | --- |
-| Workout skipped | Keep the planned workout skipped or incomplete | Upload a fake zero-duration activity |
-| Workout shortened | Link the real shorter activity to the planned workout | Edit the completed data to match the target |
-| Workout replaced | Keep the planned and completed session types visible | Rename an unrelated activity to hide the change |
-| Unplanned workout | Keep the activity unlinked unless it replaced a specific session | Force it onto the nearest workout by date |
-| Workout moved | Move the planned session only if that reflects the real decision | Shift the completed activity timestamp |
+| Illness, injury, travel, or planned off-day | Add a **Day Marker** (`SICK`, `INJURED`, `VACATION`, `REST`, or `NOTE`) on the affected dates | Pausing or recreating an entire plan |
+| Missed session | Leave the past planned workout uncompleted and add a Day Marker or note if a constraint explains why | Uploading a fake zero-duration activity |
+| Shortened session | Link the actual shorter activity to the planned workout so both planned and recorded load remain visible | Editing recorded metrics to look like the target |
+| Replaced session | Keep the planned session and the actual activity type visible as recorded | Renaming an unrelated activity to hide the swap |
+| Unplanned session | Leave the activity unlinked unless it intentionally replaced a specific planned workout | Forcing an extra workout onto the nearest calendar slot |
+| Shifted upcoming session | Move or edit the future workout in Calendar or through an AI Coach working draft | Changing the timestamp of an already completed activity |
 
-## Review before adjusting
+## 1. Mark the constraint on Calendar first
 
-1. Open the relevant day in [Calendar](/docs/guide/calendar).
-2. Confirm activity source and processing state in [Activities](/docs/guide/activity-feed-search).
-3. Review load and sensor coverage in [Activity detail](/docs/guide/activity-detail).
-4. Compare the change with recent load, sleep or recovery context, and the next key session.
-5. If an adjustment is justified, change one primary variable first: timing, duration, or intensity.
+Open [Calendar](/docs/guide/calendar) and add a **Day Marker** on any affected date:
 
-## Apply the schedule change
+- **`REST`**: planned recovery or unavailable day.
+- **`SICK`**: illness day (also stops Today's Suggestion from recommending hard training).
+- **`INJURED`**: injury constraint (surfaces in AI Coach context and blocks silent hard-session scheduling).
+- **`VACATION`**: travel or away period.
+- **`NOTE`**: free-form context such as work travel or high life stress.
 
-On the web or in Personal, right-click a date and choose **Adjust schedule**. Move the upcoming workout or edit its prescription in the draft. Compare its original and revised dates and content, then confirm. Follow the [calendar adjustment steps](/docs/guide/calendar#adjust-upcoming-workouts) to save a draft and continue later.
+Because Day Markers live on the same calendar as your single primary plan, both **Home** (Today's Suggestion) and **AI Coach** read them automatically. You can also ask AI Coach to propose Day Markers and schedule edits together in a single turn—both appear grouped in the confirmation bar before anything is written.
 
-## Use AI Coach precisely
+## 2. Inspect actual evidence before changing next week
 
-Ask a decision question such as: “Yesterday's easy run was shortened from 45 to 25 minutes because of poor sleep. Should Saturday's long run change?” Avoid prompts that ask the coach to rewrite the entire plan without constraints.
+1. Confirm recent activities finished processing in [Activities](/docs/guide/activity-feed-search).
+2. Check duration, intensity, sensor coverage, and load in [Activity detail](/docs/guide/activity-detail).
+3. Compare recent load and recovery trends on Home or `/health` against the next key workout or target race.
+4. Change one primary variable first: move the date, trim duration, or step down intensity before redesigning the whole week.
+
+## 3. Reschedule directly or with the AI Coach side panel
+
+You have two clean ways to update upcoming workouts without touching completed or linked history:
+
+- **Direct calendar editing**: on [Calendar](/docs/guide/calendar#adjust-upcoming-workouts), drag an upcoming workout to a new date, open a date or workout menu to edit/move/remove sessions, or batch multiple edits into one working draft and confirm.
+- **Companion AI Coach side panel**: keep **Calendar** open on the left and open **Trainingload AI** on the right. Describe the constraint and what should stay fixed:
+  > "I have a knee flare-up today and marked Thursday and Friday as injured. Remove Thursday's threshold run and push Saturday's long run to next week if needed, keeping Sunday as rest."
+
+AI Coach stages the Day Marker update (if requested) and the schedule edits in the unified **Pending changes** bar directly above the chat input. Clicking any staged workout row scrolls and pulses the target date on Calendar so you can inspect the impact side by side.
+
+## 4. Handle conflict alerts and confirm explicitly
+
+AI Coach will never silently clear your Day Markers or overwrite completed/linked workouts. If a proposed move lands on a date marked `REST`, `SICK`, `INJURED`, `VACATION`, or a target competition, the pending row shows an amber conflict warning. When you click **Confirm changes**, a secondary conflict confirmation dialog lists every affected date and reason so you can either adjust the draft or explicitly acknowledge and apply it.
+
+You can withdraw any single row with `×` or discard the entire working draft without affecting your published plan.
 
 ## Verify the result
 
-The calendar should still show what was planned, what was completed, why they differ, and which future workout changed. The original activity evidence must remain unchanged.
+- Affected rest, illness, injury, or travel dates carry the right Day Markers.
+- Past completed and activity-linked workouts remain unchanged.
+- Only the intended future workouts moved or changed in your single primary plan.
+- Today's Suggestion on Home reflects the updated calendar and markers after refresh.

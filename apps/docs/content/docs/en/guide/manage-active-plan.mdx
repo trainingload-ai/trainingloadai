@@ -1,165 +1,106 @@
 ---
-title: Manage an Active Plan
-description: Execute an active training plan in Trainingload.ai, update workout status, link activities, compare expected and actual load, and ask AI Coach for follow-up.
+title: Manage Your Primary Plan
+description: Execute your single primary training plan day to day on web Calendar and the mobile Plan tab—link completed activities, compare expected versus actual load, handle schedule changes, and collaborate with AI Coach.
+seoTitle: "Manage Your Single Primary Plan: Execution & Load Sync"
+seoDescription: Run your single primary training plan across web Calendar and the mobile Plan tab—link activities, compare expected versus actual load, handle disruptions, and review with AI Coach.
 keywords:
   [
-    "active training plan",
-    "plan execution",
-    "workout status",
-    "training plan compliance",
+    "manage primary training plan",
+    "single primary plan execution",
+    "expected vs actual load",
+    "link workout activity",
+    "mobile plan tab",
   ]
 ---
 
-# Manage an Active Plan
+# Manage Your Primary Plan
 
-Your active plan is the schedule you have activated and are following. Use it to view workouts, link completed activities, compare training load, and continue a conversation with AI Coach.
-
-Open it from the main **Plan** area, or open a specific plan from the plan list.
+Because every account runs one continuous **single primary training plan**, daily execution happens directly on **Calendar** (`/calendar`) on web and the **Plan** tab on mobile—without managing separate draft or paused plans or switching between plan lists. (The legacy `/plan` and `/plans` paths now redirect automatically to Home and Calendar.)
 
 ## Before you begin
 
-- Activate the intended plan with the correct start date.
-- Confirm profile time zone and current thresholds.
-- Let completed activities finish processing before linking them.
-- Review the current week instead of assuming the original draft still matches reality.
+- Confirm your account time zone and sport thresholds in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones).
+- Let newly synced or uploaded activities finish processing (**Ready**) before linking them to planned sessions.
+- If you push planned workouts to a watch or bike computer, confirm `exportPlannedWorkouts` is enabled for your platform in **Settings** (`/account`).
 
-## Daily execution workflow
+## 1. Follow the daily execution loop
 
-1. Open the current plan and find today's planned workout.
-2. Read the structure and notes before training.
-3. After training, open the completed activity and confirm its identity.
-4. Link it to the planned workout and update the workout status honestly.
-5. Compare expected and actual load in context, then decide whether any future workout needs adjustment.
+1. **Check today's session**: open **Home** or **Calendar** (web) or the **Overview** / **Plan** tab (mobile) to read today's workout structure, intensity targets, and coaching notes.
+2. **Execute or sync to device**: run the workout directly on your synced watch/bike computer (compatible platforms receive a rolling 7-day window automatically) or record with the mobile app.
+3. **Verify the processed activity**: once uploaded or synced, wait until the activity reaches **Ready** in [Activities](/docs/guide/activity-feed-search).
+4. **Link plan and actual honestly**: confirm the completed activity is linked to the planned workout it fulfilled; keep bonus or unplanned sessions unlinked.
+5. **Compare expected versus actual load**: read the weekly progress bar and session load side by side before deciding whether upcoming workouts need any change.
 
 <DocsScreenshot
-  id="active-plan-execution"
-  title="Active plan execution"
-  description="Keep workout status, linked activity, and expected-versus-actual load together before changing the remaining schedule."
-  route="Plans → Current plan"
+  id="primary-plan-calendar-execution"
+  title="Track weekly execution in your single primary plan"
+  description="Calendar displays weekly planned versus actual load progress, linked completed activities, upcoming sessions, and the selected workout execution drawer alongside the mobile Plan tab."
+  imageAlt="Single primary training plan weekly view on Calendar showing planned versus actual load progress, linked activities, and upcoming workouts"
+  route="Calendar → Weekly execution"
+  demoLabel="Explore Calendar in Demo"
 />
 
-## Plan status
+## 2. Understand workout execution states
 
-Plans can have these statuses:
+Your primary plan itself stays continuously active; execution tracking lives at the individual workout level:
 
-- **Draft**: saved, but not started.
-- **Active**: currently being executed.
-- **Paused**: temporarily stopped, but still available for schedule changes.
-- **Completed**: finished.
-- **Cancelled**: ended before completion.
+- **Planned**: scheduled for a date with no final execution outcome yet.
+- **In progress**: currently underway or partially logged.
+- **Done**: completed, typically linked to a real recorded activity.
+- **Moved**: shifted to another date while keeping its training intent.
 
-Only one plan is usually treated as the current active schedule. Draft and completed plans remain useful for review, but they are not the current execution surface.
+Keep execution states honest. Leaving a missed past session uncompleted (with a Day Marker or note explaining why) tells a clearer story during weekly review than forcing an unrelated activity onto that slot.
 
-## Workout status
+## 3. Link and unlink completed activities
 
-Each planned workout has its own status:
+Linking connects a real recording to the planned workout it fulfilled so Trainingload.ai can compare:
 
-- **Planned**: scheduled but not started.
-- **In progress**: currently being worked through or partially handled.
-- **Done**: completed.
-- **Skipped**: intentionally missed.
-- **Moved**: rescheduled.
+- Planned structure versus actual duration, distance, and intensity.
+- Expected load versus actual load.
+- Weekly completion progress and load compliance.
+- Accurate context for AI Coach weekly reviews and adjustments.
 
-Use status changes to keep the plan honest. A skipped workout is different from a completed workout with low load, and both should be visible.
+Some recordings link automatically when date and sport match clearly, and you can link or unlink manually from the workout drawer on Calendar (or ask AI Coach to stage a link/unlink proposal inside the **Activities** group of the Pending changes bar). Removing a link only separates the workout and activity; it never deletes the recorded activity.
 
-## Link completed activities
+## 4. Compare expected versus actual load
 
-Link real activities to planned workouts when they belong together.
+On Calendar and in the mobile **Plan** tab, compare:
 
-Activity links make these comparisons possible:
+- **Expected load**: estimated stress derived from the planned workout's structure and your saved thresholds.
+- **Actual load**: calculated load from the linked completed activity using your configured load-source priority.
 
-- Planned session vs completed session.
-- Expected load vs actual load.
-- Session completion rate.
-- Load compliance.
-- AI Coach plan follow-up.
+This comparison is sharpest when both numbers rely on compatible signals (for example, power-based planned targets paired with a power-meter recording). Treat single-day variance as information rather than a grade—look for multi-day or multi-week drift before editing future workouts.
 
-Trainingload.ai may suggest or create links automatically in some cases, but you can also link or unlink manually when the wrong activity is connected.
+## 5. Handle schedule disruptions and collaborate with AI Coach
 
-## Expected vs actual load
+When travel, illness, fatigue, or life commitments disrupt upcoming days:
 
-The plan view can compare:
+- **Tag constraints first**: add a **Day Marker** (`REST`, `SICK`, `INJURED`, `VACATION`, or `NOTE`) on [Calendar](/docs/guide/calendar) rather than trying to stop the plan.
+- **Reschedule directly**: drag an upcoming session to a new date, edit its structure in place, or batch multiple changes in a Calendar draft. Completed and activity-linked workouts remain protected from silent bulk overwrites.
+- **Work with the AI Coach side panel**: open **Trainingload AI** alongside Calendar and ask focused follow-up questions:
+  - *"Compare this week's actual load with my primary plan and tell me whether tomorrow's quality session should move."*
+  - *"I'm traveling Thursday–Friday. Mark those days as vacation and shift Thursday's workout into next week."*
+  - *"My actual load has run higher than planned for two weeks—propose one conservative adjustment for the next seven days."*
 
-- **Expected load**: the planned workload estimate for the workout.
-- **Actual load**: the load from the completed primary activity.
+Every schedule change or Day Marker update AI Coach proposes waits in the unified **Pending changes** bar above the input box until you inspect the pulse-highlighted Calendar dates and click **Confirm changes**.
 
-This comparison is most useful when the expected and actual load are based on compatible signals. For example, power-based planned load and power-based activity load are easier to compare than mixed-source estimates.
+## Verify your primary plan state
 
-Use the comparison as a planning signal, not a scorecard. One workout can be intentionally lighter or harder than planned; the pattern across days and weeks matters more.
-
-## Current plan view
-
-The current plan view is designed for daily execution. Use it to:
-
-- See today's scheduled workouts.
-- Review the current week.
-- Open workout details.
-- Link completed activities.
-- Mark a workout done or skipped.
-- Move workouts when the schedule changes.
-- Compare weekly planned and completed load.
-
-Use [Calendar](/docs/guide/calendar) when you want the same plan and activity data in a broader date-based view.
-
-When the plan is active or paused, schedule changes can be applied to unfinished workouts. Completed or skipped workouts should generally stay as historical records.
-
-To change several upcoming workouts together, open **Calendar**, right-click a date, and choose **Adjust schedule**. Review the changes in one draft before confirming. See the [calendar adjustment steps](/docs/guide/calendar#adjust-upcoming-workouts).
-
-## Plan detail view
-
-The plan detail page is better for reviewing the whole cycle. Use it to:
-
-- Check plan metadata and status.
-- Activate a draft.
-- Review week-by-week structure.
-- Inspect workout charts or descriptions.
-- See execution summaries.
-- Ask AI Coach to review remaining work.
-
-From a plan detail page, the AI Coach follow-up includes plan context and the number of unfinished workouts.
-
-## When to adjust the plan
-
-Adjust the plan when the schedule and reality have clearly diverged.
-
-Common reasons:
-
-- Missed workouts are accumulating.
-- Actual load is repeatedly higher than planned.
-- Fatigue is rising faster than fitness.
-- A race, travel day, or recovery need changes the next week.
-- A key workout was completed, but the response was very different from expected.
-
-Avoid changing the plan after every small fluctuation. The goal is to keep the plan aligned with reality without losing the training intent.
-
-## Ask AI Coach
-
-Helpful prompts:
-
-- "Review my current plan progress and load."
-- "Which unfinished workouts matter most this week?"
-- "Should I move tomorrow's workout after today's hard session?"
-- "My actual load is above plan for two weeks. What should change?"
-- "Help me adjust the next seven days without losing the main goal."
-
-## Verify the current state
-
-- The plan start date maps workouts to the intended calendar days.
-- Today's workout has the correct status and notes.
-- The linked activity is the real session that fulfilled the workout.
-- Expected and actual load retain their separate sources and meanings.
-- Completed or skipped history remains unchanged when unfinished workouts move.
+- **Home**, **Calendar**, and the mobile **Plan** tab display the exact same upcoming workouts and local dates.
+- Completed activities are linked only to the planned sessions they truly represented.
+- Weekly expected and actual load figures remain clearly distinguished, and missing values stay visible rather than zeroed out.
+- Past completed or linked workouts remained untouched when future sessions moved.
 
 ## Troubleshooting
 
-- **No current plan appears:** confirm that the intended plan is Active rather than Draft, Paused, Completed, or Cancelled.
-- **An activity will not link:** check date range, sport compatibility, processing state, and whether it is already linked elsewhere.
-- **The wrong activity linked automatically:** unlink it and manually choose the correct activity after verifying start time and sport.
-- **A plan edit conflicts:** another device or AI action changed the version; refresh and review the newer plan before retrying.
-- **Actual load is unavailable:** inspect the completed activity and its load source rather than editing the planned estimate.
+- **I cannot find the old plan list or pause toggle:** Trainingload.ai now uses a single always-active primary plan on Calendar; mark off-days or breaks with **Day Markers** instead of pausing a plan.
+- **An activity will not link to a workout:** verify the activity reached **Ready**, check its local date and sport compatibility, and confirm it is not already attached to another session.
+- **The wrong activity linked automatically:** open the planned workout, choose **Remove link**, verify the correct recording's start time and duration, and link the intended activity.
+- **A schedule edit returns a version conflict (`409`):** another tab, mobile device, or AI Coach confirmation updated the primary plan first; refresh to load the latest state and retry only the remaining edits.
+- **Actual load is missing on a linked workout:** inspect the completed activity's sensor streams and thresholds in [Activity Detail](/docs/guide/activity-detail) instead of altering the planned estimate.
 
 ## Next steps
 
-- [Calendar](/docs/guide/calendar)
-- [Activity Detail](/docs/guide/activity-detail)
-- [AI Coach](/docs/guide/ai-coach)
+- Deep-dive into Day Markers and drag-and-drop editing in [Calendar](/docs/guide/calendar).
+- Review working draft states and imports in [Primary Plan Lifecycle](/docs/planning/plan-lifecycle).
+- Run a proactive check-in with [Weekly Training Review](/docs/workflow/weekly-review) or [AI Coach](/docs/guide/ai-coach).

@@ -1,67 +1,85 @@
 ---
-title: Manage Your Primary Plan and Imports
-description: Understand how the single primary training plan works, how AI Coach working drafts are confirmed, workout execution states, and template or VDOT imports.
+title: Primary Plan Lifecycle and Imports
+description: Understand the complete lifecycle of your single primary training plan—always-active timeline, PlanCalendarDraft working drafts, explicit confirmation, Day Markers, activity links, and lightweight template or legacy VDOT imports.
+seoTitle: "Primary Plan Lifecycle: Working Drafts, Confirm & Imports"
+seoDescription: Learn how Trainingload.ai's single primary plan moves from working drafts to confirmed published workouts, protects completed history, and appends templates or VDOT links.
 keywords:
   [
-    "primary training plan",
-    "import training plan",
-    "working draft confirmation",
-    "VDOT training plan",
+    "primary training plan lifecycle",
+    "PlanCalendarDraft working draft",
+    "confirm plan changes",
+    "official template append",
+    "VDOT plan import",
   ]
 ---
 
-# Manage Your Primary Plan and Imports
+# Primary Plan Lifecycle and Imports
 
-Every account uses one continuous **primary training plan**. Multi-plan draft activation, pausing, and canceling are retired. To adjust upcoming training, edit dates on the calendar, add day markers for rest or injury, or review and confirm an AI Coach working draft.
+Every Trainingload.ai account maintains one continuous, always-active **single primary training plan** on Calendar. Legacy multi-plan draft creation, separate activation, pausing, and plan switching have been retired. Instead, changes move cleanly along one lifecycle: **Working Draft (`PlanCalendarDraft`) → Explicit UI Confirmation → Published Primary Plan → Execution, Activity Linking, and Adjustment**.
 
-## Before you adjust your plan
+## Before you begin
 
-- Open Calendar (web) or the Plan tab (mobile) to verify upcoming sessions.
-- Confirm or discard any pending AI Coach working draft open on another device.
-- Completed and activity-linked workouts are protected from silent bulk overwrites.
+- Open [Calendar](/docs/guide/calendar) (web) or the **Plan** tab (mobile) to review upcoming published sessions.
+- Check whether an unconfirmed working draft is already open in AI Coach or Calendar on another device so you do not edit against stale state.
+- Remember that completed and activity-linked workouts are protected from silent bulk overwrites.
 
-## AI Coach working drafts [#activate]
+## 1. Always-active primary plan (no pausing or switching)
 
-When AI Coach proposes adding, moving, editing, or deleting workouts, those changes are staged in a unified **working draft** rather than written immediately.
+Your primary plan is initialized automatically and stays active indefinitely:
 
-Before confirming, review:
+- **No separate start/pause flow**: you never need to activate a draft plan or pause a cycle when life gets busy.
+- **Use Day Markers for breaks**: mark illness (`SICK`), injury (`INJURED`), travel (`VACATION`), or off-days (`REST`) directly on Calendar, then reschedule or trim upcoming workouts while keeping completed activities and links intact.
 
-- Target dates and workout changes.
-- Conflicts with rest, injury, illness, vacation markers, or target races (which require explicit confirmation).
-- Expected load impact and guardrail warnings.
+## 2. Working drafts (`PlanCalendarDraft`) to published workouts [#activate]
 
-Workouts are written to your primary plan only after you click **Confirm**. You can withdraw individual items or discard the entire working draft at any time.
+Whenever AI Coach proposes schedule edits (`ADD`, `MOVE`, `UPDATE`, `DELETE`) or you batch multiple moves in Calendar, changes stage inside one shared **working draft** (`PlanCalendarDraft`) that coexists visually with your published schedule until confirmed:
 
-## Breaks, illness, and day markers
+- **Automatic validation**: every draft edit runs server-side validation immediately, resolving to **`READY`** (confirmable, with amber badges if any date hits a Day Marker or race) or **`NEEDS_ATTENTION`** (blocked until you withdraw or fix the invalid item).
+- **UI-only confirmation**: workouts publish to your primary plan only when you click **Confirm changes** in the Pending changes bar (or **Confirm plan changes** in Calendar). Typing confirmation in chat never publishes a draft.
+- **Per-row control & rollover**: withdraw any individual draft item with `×` or discard the whole draft at any time. Because the draft is shared across sessions and devices, past-date draft items automatically roll off after midnight so stale proposals never linger.
 
-You do not need to pause a plan during illness, injury, travel, or recovery weeks. Mark affected days on the calendar and reschedule or trim upcoming sessions directly or with AI Coach. Completed activities and workout links remain intact.
+<DocsScreenshot
+  id="primary-plan-lifecycle-flow"
+  title="Published primary-plan workouts alongside an unconfirmed working draft"
+  description="Calendar displays published workouts (solid) and staged AI working-draft proposals (pending state) on the same two-week horizon until you confirm or discard them."
+  imageAlt="Two-week Calendar view showing published primary-plan workouts alongside pending working-draft sessions awaiting confirmation"
+  route="Calendar → Primary plan & working draft"
+  demoLabel="Explore Calendar in Demo"
+/>
 
-## Existing VDOT plan links
+## 3. Published execution, activity linking, and device sync
 
-The public VDOT plan generator is no longer available. If you already have an active import link, preview its dates, pace targets, and schedule first; confirming appends all sessions directly to your current primary training plan while preserving existing workouts on overlapping dates. If the old link has expired, use [Build Your Training Plan](/docs/guide/create-training-plan) to add sessions via official templates, manual calendar scheduling, or AI Coach.
+Once published into your primary plan:
 
-## Workout execution states
+- **Device workout push**: if you enabled planned-workout sync (`exportPlannedWorkouts`) in **Settings** (`/account`), sessions within the rolling 7-day window queue automatically for connected platforms.
+- **Honest execution states**: individual workouts track `Planned`, `In progress`, `Done`, or `Moved`, while a **plan-to-activity link** records the real activity evidence separately.
+- **Protected history**: past completed or activity-linked sessions stay locked against silent bulk rescheduling so historical plan-versus-actual records remain trustworthy.
 
-Individual planned workouts can be marked complete, skipped, or postponed according to your daily workflow. A completed activity link is separate evidence: status records the plan decision; the link records which real activity fulfilled the session.
+## 4. Official template append and legacy VDOT import boundaries
 
-## Concurrent edits
+- **Official running templates (`/plans/templates`)**: pure lightweight append—pick a start date and training days, preview free, and append all sessions directly into your primary plan with **zero AI credits**. Overlapping existing workouts are preserved rather than overwritten, and you can refine individual weeks later with AI Coach.
+- **Existing VDOT import links**: the public VDOT plan generator is no longer offered. If you still hold an unexpired, unused import token (`/plans/import/[token]`), preview its dates and pace targets first; confirming appends those sessions directly into your primary plan while preserving existing workouts on overlapping dates. If a link has expired, schedule via official templates, manual calendar entry, or AI Coach in [Build Your Training Plan](/docs/guide/create-training-plan).
 
-Workout edits and working-draft confirmations use version-aware checks. If another device or AI action modified a session after your page loaded, refresh and review the newest version before retrying.
+## 5. Concurrent edits and optimistic version checks
 
-## Verify your changes
+Both Calendar edits and working-draft confirmations enforce version checks (`revision`). If another browser tab, mobile device, or AI Coach action modifies your primary plan after your screen loaded, the server blocks the stale write (`409` version conflict) instead of silently overwriting newer training decisions. Refresh to inspect the latest schedule before reapplying remaining changes.
 
-- Today, Calendar, and the mobile Plan tab reflect the same primary schedule.
-- Existing workout completion states and activity links remain intact.
-- Appended template or VDOT workouts appear on their expected start dates without overwriting existing sessions.
+## Verify your lifecycle state
+
+- Published workouts appear identically on **Home**, **Calendar**, and the mobile **Plan** tab.
+- Confirmed working drafts clear cleanly from the **Pending changes** bar and become solid published sessions on Calendar.
+- Existing completed workouts, activity links, and Day Markers remain intact after template appends or future rescheduling.
 
 ## Troubleshooting
 
-- **Workouts appear on unexpected dates:** compare your chosen start date, account time zone, and calendar date.
-- **An update reports a version conflict:** reload and reapply the edit against the newest version.
-- **A VDOT import link fails:** verify the full link; if expired or already used, add workouts with an official template, manual scheduling, or AI Coach.
+- **Workouts landed on unexpected dates after an import or draft confirmation:** check your chosen start date, account time zone, and local Calendar date before dragging or rescheduling them.
+- **Confirmation fails with a version conflict (`409`):** reload the latest schedule or draft revision, verify which edits still apply, and confirm again.
+- **The working draft shows `NEEDS_ATTENTION`:** read the validation message at the top of the Pending changes bar, withdraw the blocked item with `×` or ask AI Coach to correct its structure, then re-verify.
+- **An older staged draft item disappeared overnight:** unconfirmed draft items scheduled for dates that have passed automatically roll off across midnight so outdated proposals are not applied accidentally.
+- **A legacy VDOT import link fails:** check that the full URL is intact; if expired or already redeemed, populate your schedule with an official template, manual entry, or AI Coach instead.
 
 ## Next steps
 
-- Continue with [Manage an Active Plan](/docs/guide/manage-active-plan) to link activities and compare expected versus actual load.
-- Use [Calendar](/docs/guide/calendar) to verify scheduled dates.
-- Read [AI Coach](/docs/guide/ai-coach) before applying plan-aware adjustments.
+- Follow day-to-day execution and load comparison in [Manage Your Primary Plan](/docs/guide/manage-active-plan).
+- Master Day Markers and batch editing in [Calendar](/docs/guide/calendar).
+- Review the unified 6-group confirmation flow in [AI Coach](/docs/guide/ai-coach).

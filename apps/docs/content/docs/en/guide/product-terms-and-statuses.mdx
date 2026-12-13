@@ -1,55 +1,93 @@
 ---
 title: Product Terms and Statuses
-description: Understand the product objects and states that connect training plans, planned workouts, completed activities, processing, reviews, and AI usage.
-seoTitle: "Trainingload.ai Glossary: Plans, Activities, Load & AI"
-seoDescription: Understand Trainingload.ai terms for plans, workouts, completed activities, processing states, training load, coach reviews, AI credits, and Demo accounts.
-keywords: ["Trainingload.ai glossary", "training plan status", "activity processing status", "AI credits"]
+description: Reference the exact objects and statuses in Trainingload.ai—including the single primary plan, PlanCalendarDraft states, Day Markers, athlete.md memory, activity processing, and workout sync statuses.
+seoTitle: "Trainingload.ai Glossary: Primary Plan, Drafts & Statuses"
+seoDescription: Look up definitions for Trainingload.ai's single primary plan, PlanCalendarDraft statuses, Day Markers, athlete.md memory, activity states, and third-party sync statuses.
+keywords:
+  [
+    "Trainingload.ai glossary",
+    "single primary plan",
+    "PlanCalendarDraft status",
+    "calendar day markers",
+    "athlete.md memory",
+    "third-party sync status",
+  ]
 ---
 
 # Product Terms and Statuses
 
-Look up unfamiliar names or statuses here to understand what they mean and what to do next.
+Use this reference whenever an object name, badge, or status in Trainingload.ai looks unfamiliar and you want to know what it means and what to do next.
 
-## Common terms
+## Core product objects
 
 | Term | Meaning |
 | --- | --- |
-| Athlete profile | Time zone, units, thresholds, zones, preferences, and sport context used to interpret training |
-| Training plan | A training schedule with individual workouts that you can save as a draft, activate, or end |
-| Planned workout | What was intended for a specific date, including sport, structure, duration, intensity, and expected load when available |
-| Completed activity | What was actually recorded, synchronized, or uploaded from a device or platform |
-| Plan-to-activity link | An explicit relationship showing that a completed activity represents a particular planned workout |
-| Current state | Recent training load, recovery inputs, subjective feedback, and other context used for today's decision |
-| Review | An interpretation of an activity, day, week, month, or plan based on available evidence |
-| AI operation | A proposed or executed action such as creating, moving, or changing planned training |
+| **Single primary training plan** | Every athlete has one continuous, always-active training plan anchored to Calendar. Multi-plan draft activation, pausing, and switching have been retired. |
+| **Planned workout** | An intended endurance, strength, or stretching session placed on a specific calendar date, carrying structure, intensity targets, notes, and expected load when calculable. |
+| **Completed activity** | An actual training session imported from a third-party platform, uploaded from a FIT / TCX / GPX file, or recorded in the mobile app. |
+| **Plan-to-activity link** | An explicit link recording that a completed activity fulfilled a specific planned workout, enabling expected-versus-actual load comparison. |
+| **Day Marker** | A date-level status tag placed on Calendar (`REST`, `SICK`, `INJURED`, `VACATION`, or `NOTE`) that informs Today's Suggestion and AI Coach constraints. |
+| **Athlete Memory (`athlete.md`)** | A single editable Markdown document storing recurring preferences, weekly availability, equipment, and injury constraints. AI Coach reads it automatically instead of running static pre-plan questionnaires. |
+| **Working draft (`PlanCalendarDraft`)** | A shared staging area for pending additions, moves, edits, or deletions to your single primary plan before you click **Confirm changes**. |
+| **Unified Pending Changes** | The confirmation bar directly above AI Coach's input box that groups all tier-1 proposals—Schedule changes, Day markers, Fitness metrics, Competitions, Memory, and Activities—for explicit UI confirmation. |
+| **On-demand review** | An evidence-based interpretation of an activity or training period requested directly by you in Activity Detail or AI Coach (periodic automated AI reviews have been retired). |
 
-## Activity states
+## Working draft (`PlanCalendarDraft`) states
+
+Schedule changes proposed by AI Coach or batched in Calendar stay in a shared working draft until confirmed:
 
 | State | What it means | What to do |
 | --- | --- | --- |
-| Uploading or importing | The file or provider payload is still being transferred | Wait before retrying |
-| Processing | The activity exists, but derived data may still be incomplete | Do not interpret missing load or charts yet |
-| Ready | Activity analysis has finished | Review the data the source actually supplied |
-| Failed | Import or processing could not complete | Read the visible error, then use troubleshooting |
-| Duplicate | The same source activity or equivalent file already exists | Check the existing record and avoid importing the same workout twice |
+| `READY` | All staged schedule edits passed server validation and can be applied | Review dates and content; click **Confirm changes** (or withdraw individual rows with `×`) |
+| `READY` with conflicts | Edits are valid, but one or more target dates collide with a `REST`, `SICK`, `INJURED`, `VACATION` Day Marker or a competition | Inspect the amber conflict badge; clicking **Confirm changes** opens a secondary conflict dialog so you can adjust or explicitly confirm |
+| `ARRANGING` / `CHECKING` | Validation and load checks are currently running | Wait briefly until the status resolves before clicking confirm |
+| `NEEDS_ATTENTION` | At least one staged edit failed validation (for example, an invalid workout structure or version mismatch) | Read the blocker reason at the top of the pending bar, withdraw or revise the blocked item, then re-verify |
 
-## Plan and workout states
+## Day Marker types
 
-| State | What it means |
+| Marker | Meaning | Effect on Home and AI Coach |
+| --- | --- | --- |
+| `REST` | Planned off-day or recovery day | AI Coach avoids scheduling workouts here by default; placing one triggers a conflict warning |
+| `SICK` | Illness day | Today's Suggestion suppresses hard/train advice and guides toward rest or rescheduling; AI Coach raises a conflict if a workout lands here |
+| `INJURED` | Active injury constraint | Surfacing in AI Coach context and Today's Suggestion; Coach will never silently remove your marker |
+| `VACATION` | Travel or away period | Signals scheduling unavailability and triggers a conflict check if a session overlaps |
+| `NOTE` | General day note (work travel, poor sleep, life stress) | Provides non-blocking context visible on Calendar and in AI Coach |
+
+## Individual workout execution states
+
+| State | Meaning |
 | --- | --- |
-| Draft | The plan can still be reviewed or edited before it becomes current |
-| Active | The plan you are following, with workouts shown on their scheduled dates |
-| Completed | The plan period has ended and remains available for review |
-| Planned | A workout is scheduled but has no final execution result yet |
-| Completed workout | A planned workout is marked complete, usually with a linked activity or explicit completion record |
-| Skipped | The workout was intentionally not completed |
-| Unplanned activity | A completed activity does not represent a scheduled workout |
+| **Planned** | Scheduled on a date with no final execution outcome yet |
+| **In progress** | Currently underway or partially recorded |
+| **Done** | Completed, typically backed by a linked completed activity |
+| **Moved** | Shifted to another calendar date while preserving training intent |
+| **Unplanned activity** | A completed activity kept unlinked because it did not fulfill a scheduled session |
 
-## Load, review, and credits
+## Activity processing states
 
-- **Training load** is a derived training-dose estimate. Its availability depends on sport, duration, sensor data, thresholds, and load-source rules.
-- **Coach review** is an evidence-based interpretation, not raw device data and not a medical diagnosis.
-- **AI credits** are usage units for eligible AI operations. A credit ledger describes consumption; it does not describe training load or account permissions.
-- **Demo account** lets you browse sample data. Sign in to your own account to save changes, import activities, or work with your own training records.
+| State | What it means | What to do |
+| --- | --- | --- |
+| **Uploading / Importing** | The file or provider payload is still transferring | Wait before retrying |
+| **Processing** | The record exists, but streams, charts, and load calculations are still running | Wait before judging missing charts or load |
+| **Ready** | Processing succeeded and derived metrics are complete | Inspect the streams and load that the source actually supplied |
+| **Failed** | Ingestion or processing could not finish | Read the visible error message and check [Troubleshooting](/docs/guide/troubleshooting) |
+| **Duplicate** | An equivalent recording from the same or another source already exists | Check the existing activity instead of importing twice |
 
-Continue with the [complete training workflow](/docs/workflow) or open the [metrics reference](/docs/metrics).
+## Third-party connection & workout sync states
+
+Supported platforms can sync completed activities, 24x7 health metrics, and (when `exportPlannedWorkouts` is enabled) a rolling 7-day window of planned workouts:
+
+| State | What it means | What to do |
+| --- | --- | --- |
+| **Connected / Synced** | Authorization is active and the latest activity pull or planned-workout push succeeded | No action required |
+| **`DEGRADED`** | A planned workout still pushed to the target device/platform, but at least one detail had to fall back (for example, a strength movement or RPE note simplified to fit platform rules) | Check the pushed workout notes on your device; training can proceed normally |
+| **Unsupported / Skipped** | The target platform cannot represent that workout type or step constraint | Keep the session in Calendar/mobile or simplify unsupported step combinations |
+| **Needs reconnect / Error** | OAuth token expired, permission was revoked, or provider rejected the sync | Re-authorize the connection under **Settings** (`/account`) and retry |
+
+## Load, credits, and Demo accounts
+
+- **Training load** is a derived dose estimate governed by sport, duration, sensor streams, thresholds, and load-source priority.
+- **AI credits** track consumption for eligible AI features (previewing and appending official running templates uses zero AI credits). The usage ledger reflects AI usage, not training load.
+- **Demo account** uses synthetic sample data for read-only exploration. Sign in to your own account to save workouts, Day Markers, memory edits, or activity links.
+
+Continue with the [Complete Training Workflow](/docs/workflow) or inspect metric formulas in the [Metrics Reference](/docs/metrics).

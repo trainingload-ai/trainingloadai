@@ -1,55 +1,70 @@
 ---
-title: Complete Your First Training and Review
-description: "Complete the shortest useful Trainingload.ai workflow: calibrate the account, bring in an activity, activate a plan, reconcile plan and actual, and review the next decision."
-seoTitle: "Trainingload.ai Setup: Complete Your First Training Cycle"
-seoDescription: Set up your athlete profile, connect activity data, activate a training plan, compare planned and completed workouts, and make your first training decision.
-keywords: ["Trainingload.ai setup", "first training cycle", "connect training data", "training plan setup"]
+title: Complete Your First Training Cycle
+description: "Complete the shortest end-to-end setup in Trainingload.ai: calibrate thresholds and athlete memory, import one activity, populate your single primary plan, reconcile on Calendar, and confirm your next step."
+seoTitle: "First Training Cycle Setup Guide | Trainingload.ai"
+seoDescription: Calibrate thresholds and athlete memory, import your first activity, add workouts to your single primary plan via template or AI Coach draft, and verify your first review.
+keywords:
+  [
+    "Trainingload.ai setup",
+    "first training cycle",
+    "single primary plan setup",
+    "athlete memory setup",
+    "connect training data",
+  ]
 ---
 
-# Complete Your First Training and Review
+# Complete Your First Training Cycle
 
 ## Outcome
 
-Finish with one trustworthy athlete profile, one Ready activity, one active or reviewed plan, and a clear next-workout decision.
+Finish with a calibrated athlete profile and `athlete.md` memory, at least one processed (`Ready`) activity, upcoming sessions scheduled in your **single primary training plan**, accurate plan-versus-actual links on Calendar, and one clear next-session decision.
 
 ## Before you begin
 
-- Use your own activity records. Check for account credentials or home locations before sharing a screenshot or file.
-- Choose one primary import path before enabling multiple two-way integrations.
-- Have a recent FIT, TCX, or GPX file available if no platform connection is ready.
+- Use your own activity records. Check screenshots or shared files for account details or home GPS locations before sharing.
+- Pick one primary sync platform before connecting multiple integrations so you avoid duplicate imports.
+- Keep a recent `.fit`, `.tcx`, or `.gpx` file handy if you prefer a manual first upload.
 
-## 1. Calibrate the athlete profile
+## 1. Calibrate thresholds and athlete memory
 
-Follow [Profile, thresholds, and zones](/docs/guide/profile-thresholds-zones). Confirm time zone, units, sport-specific thresholds, and the preferred load source.
+Open [Profile, thresholds, and zones](/docs/guide/profile-thresholds-zones) and confirm your time zone, display units, sport-specific thresholds (pace, LTHR, FTP, or CSS), default swim pool length, and load-source priority.
 
-## 2. Bring in one completed activity
+If you plan to use AI Coach, open **Settings → Athlete Memory** (`/account/athlete-memory`) and review or note your recurring constraints—available training days, typical session length, equipment, and any injury boundaries. AI Coach reads `athlete.md` before scheduling so you do not have to repeat the same preferences or fill out a static questionnaire every time. Also verify your AI data consent choice under **Settings → AI & Privacy** (`/account/privacy-ai`).
 
-Use [Connect data](/docs/guide/connect-data) for continuous synchronization or [Upload activity files](/docs/guide/upload-activity-files) for a controlled first import.
+## 2. Import one completed activity
 
-Wait until the activity is Ready. A visible activity card alone does not prove that charts and load have finished processing.
+Connect a supported platform through [Connect data](/docs/guide/connect-data) for ongoing sync (and optional 7-day planned-workout push to compatible watches or bike computers), or upload a single file via [Upload activity files](/docs/guide/upload-activity-files).
 
-## 3. Check the activity record
+Wait until the activity reaches the **Ready** state. Seeing a row in the feed only means ingestion started; charts and training load finish once processing completes.
 
-Open [Activity detail](/docs/guide/activity-detail). Check source, start time, duration, distance, heart rate or power availability, laps, and load. Missing sensor data should remain missing rather than be inferred as measured data.
+## 3. Verify the activity evidence
 
-## 4. Create or select the plan
+Open [Activity detail](/docs/guide/activity-detail) and check the source, start time, duration, distance, laps, sensor availability, and calculated load. If a sensor was not worn, that stream stays blank rather than being fabricated. If you want an AI breakdown of the session, trigger **AI review** on demand from the activity page—importing an activity does not run automatic reviews in the background.
 
-Use [Create a training plan](/docs/guide/create-training-plan), inspect the schedule, and activate it only after the goal, dates, sports, and workload look plausible.
+## 4. Populate your single primary training plan
 
-## 5. Reconcile plan and actual
+Every account already has one continuous primary training plan—there is no multi-plan draft to save separately or activate later. Add your first block of workouts using the option that fits best:
 
-Open [Calendar](/docs/guide/calendar). Link the completed activity to the correct planned workout when they represent the same session. Leave unrelated or unplanned activities separate.
+- **Official running template (zero AI credits)**: open **Calendar → Official templates** (`/plans/templates`), preview one of the 12 reviewed 5K, 10K, half-marathon, or marathon templates, pick your start date and training days, and select **Add to training plan**. Existing workouts on overlapping dates are preserved.
+- **AI Coach 2-week draft**: open the right-side **Trainingload AI** panel (or `/ai-coach`) and state your goal and immediate context. AI Coach reads `athlete.md` and your calendar, then stages new sessions across open dates in the default planning window (today through the end of next week, 8–14 days) without overwriting existing workouts. Inspect the unified **Pending changes** bar above the input box and click **Confirm changes** to publish them to your primary plan.
+- **Manual entry**: click any date on **Calendar** to add an endurance or strength session directly.
 
-## 6. Decide what happens next
+See [Build your training plan](/docs/guide/create-training-plan) for full details on all three paths.
 
-Open [Today and current state](/docs/guide/today-and-current-state), then ask [AI Coach](/docs/guide/ai-coach) one focused question. Include the decision, time range, constraints, and evidence you want checked.
+## 5. Reconcile plan and actual on Calendar
+
+Open [Calendar](/docs/guide/calendar). After completing a session, confirm the imported activity is linked to the matching planned workout when they represent the same session. Leave unplanned or bonus activities unlinked so your history stays honest. If you have rest days, travel, illness, or races coming up, add **Day Markers** directly on the calendar so both you and AI Coach see those constraints.
+
+## 6. Check Home and make one next-step decision
+
+Open [Today and current state](/docs/guide/today-and-current-state) on Home to review today's scheduled workout, weekly load, and the pure-advice today card. If you want to adjust today or the next few days, click **Ask Trainingload AI** to open the right-side panel in place with today's context already attached. Ask one focused question and confirm any staged draft only after checking the dates and workout details.
 
 ## Verify the cycle
 
-- The athlete profile uses the intended units, time zone, and thresholds.
-- One activity is Ready and exposes the data that its source actually supplied.
-- The current plan and today's workout are visible.
-- Plan and actual are linked only when they represent the same session.
-- Any future change is explicit and remains reviewable.
+- Units, time zone, thresholds, and `athlete.md` constraints match your real setup.
+- At least one activity is **Ready** and shows accurate source metrics and load.
+- Upcoming workouts appear in your single primary plan across **Home**, **Calendar**, and the mobile **Plan** tab.
+- Plan-to-activity links connect only matching sessions, and day markers reflect real constraints.
+- Every AI-proposed edit stayed in the pending confirmation bar until you clicked confirm.
 
-Next, run the [weekly review](/docs/workflow/weekly-review).
+Next, run your first [weekly training review](/docs/workflow/weekly-review).

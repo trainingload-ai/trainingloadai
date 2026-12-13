@@ -1,123 +1,121 @@
 ---
 title: AI Marathon Plan Adjustments
-description: A conservative method for using AI-generated marathon workout adjustments with explicit confirmation.
+description: Use the AI Coach side panel or /ai-coach workbench, grouped Pending Changes Bar, and conflict confirmation dialogs to make conservative marathon taper and mid-block adjustments.
+seoTitle: "AI Marathon Plan Adjustments: Safe Taper & Draft Review"
+seoDescription: Make conservative marathon and half-marathon plan adjustments using Day Markers, AI Coach's grouped Pending Changes Bar, and secondary conflict confirmation dialogs.
 keywords:
   [
-    "AI marathon training plan",
-    "marathon workout adjustments",
-    "adaptive marathon plan",
-    "AI coach",
+    "AI marathon plan adjustments",
+    "marathon taper adjustment",
+    "AI coach pending changes",
+    "conflict confirmation dialog",
+    "adaptive marathon training",
   ]
 ---
 
 # AI Marathon Plan Adjustments
 
-AI Coach can connect plan, activity, and training-load context, then draft a change. It should not silently rewrite a marathon block. Use it to produce one explicit, conservative proposal that you inspect before confirmation.
+During a marathon or half-marathon build—especially in peak volume or race-week taper—travel, unexpected fatigue, or minor soreness can throw a carefully spaced week off balance. Use AI Coach to evaluate evidence and stage **one conservative, reviewable draft** in your single primary plan rather than rewriting an entire race block at once.
 
 ## Before you begin
 
-- Open the correct active plan and confirm its dates, goal, and current week.
-- Let recent activities finish processing and link them to planned workouts.
-- Review the relevant PMC window and, when useful, the effective VO2max/VDOT trend.
-- Add real constraints: available days, pain or illness concerns, travel, equipment, and which key session matters most.
-- Choose one decision. Examples: keep or move tomorrow's marathon-pace workout, simplify the next seven days, or respond to a missed long run.
-- Do not ask AI Coach for medical clearance or injury diagnosis.
+- Confirm your target race is saved in [Competitions](/docs/guide/competitions) and your upcoming workouts are visible on [Calendar](/docs/guide/calendar).
+- Wait for recent activities to reach **Ready** and link completed sessions to their planned workouts.
+- Check recent PMC trends (`CTL`, `ATL`, `TSB`) in [PMC for Marathon Adjustments](/docs/guide/pmc-marathon-adjustment) and recent 24x7 sleep/HRV signals on `/health`.
+- Mark any known off-days, illness, injury, or travel with **Day Markers** (`REST`, `SICK`, `INJURED`, `VACATION`) on Calendar—or ask AI Coach to stage the Day Marker and workout edit together in one turn.
+- Decide on **one concrete question** (for example, adjusting a mid-week marathon-pace session or trimming taper volume). Do not ask AI Coach for medical clearance or injury diagnosis.
 
-## 1. Start with plan context
+## 1. Open AI Coach in the right container
 
-Open AI Coach from the active plan or name the exact plan and target week in a new conversation. A plan entry point reduces the risk of discussing the wrong schedule.
+- **Use the Calendar side panel** when you want to see your race week and surrounding sessions while adjusting one or two workouts—clicking any staged row scrolls and pulse-highlights the target date on Calendar.
+- **Use full-page `/ai-coach`** when you want to inspect PMC, zone distribution, and 24x7 health cards side by side in the right-hand Preview Panel before making a taper call.
 
-Use a prompt with four parts:
+Write a four-part prompt:
 
-1. **Decision:** the single question you need answered.
-2. **Evidence:** completed and missed sessions, PMC pattern, response trend, and subjective state.
-3. **Constraints:** dates and workouts that must not change.
-4. **Output:** one conservative draft plus a review point.
+1. **Decision**: the single question you need answered.
+2. **Evidence**: recent execution, PMC trend, sleep/HRV, and subjective effort.
+3. **Constraints**: protected sessions (such as race day, Sunday long run, or fixed rest days) and any Day Markers.
+4. **Scope**: cap the adjustment to one conservative change within the next 7–14 days.
 
 Example:
 
-> Review week 7 of my active marathon plan. Tuesday's threshold session was harder than planned, ATL rose after the weekend, and Saturday's long run must remain. Draft at most one change for the next seven days. Preserve weekly frequency and explain the evidence, exact workout change, and next review point. Do not apply it yet.
+> "Review this week of my marathon build against my primary plan and recent PMC + sleep/HRV. Tuesday's threshold session felt much harder than expected and I'm traveling Thursday. Mark Thursday as vacation, keep Saturday's long run intact, and propose at most one conservative adjustment for the next 7 days."
 
-## 2. Inspect the evidence used
+## 2. Verify the evidence before looking at the draft
 
-Before discussing a change, confirm that the answer references:
+Confirm that AI Coach cited:
 
-- The correct plan, week, and sport.
-- The correct completed or missed workouts.
-- A relevant date range for CTL, ATL, and TSB.
-- The actual next key session.
-- The constraints you supplied.
+- The right dates, primary-plan sessions, and target race countdown.
+- The actual completed or missed workouts and linked activities.
+- The matching date window for PMC and 24x7 health signals.
+- Every constraint and Day Marker you mentioned.
 
-If any target is wrong, stop and restate it. Do not confirm a plausible recommendation built on the wrong record.
+If any underlying record is wrong, do not confirm the draft—restate the target dates or activities first.
 
-## 3. Ask for the smallest change
+## 3. Follow the conservative adjustment ladder
 
-Use this adjustment order:
+Ask AI Coach to stay as close to the top of this ladder as the evidence allows:
 
-1. Keep the plan unchanged when evidence is insufficient.
-2. Move a workout without changing its purpose.
-3. Shorten one workout while preserving structure.
-4. Replace one non-essential quality exposure with easy aerobic work or rest.
-5. Change broader weekly volume or intensity only when the smaller options do not address the problem.
+1. **Keep unchanged** when the fluctuation is minor or data is incomplete.
+2. **Shift date** without altering the workout's purpose.
+3. **Shorten duration** while preserving structure and rhythm.
+4. **Step down intensity** by replacing one secondary quality session with easy aerobic running or rest.
+5. **Reshape weekly volume or taper** only when smaller changes cannot address accumulated fatigue or disrupted days.
 
-Avoid simultaneously changing frequency, volume, intensity, and key-session placement. That makes the result difficult to attribute or reverse.
+Avoid changing frequency, duration, intensity, and key-session spacing all at once—doing so makes the physiological response impossible to read.
 
 <DocsScreenshot
   id="ai-adjustment-confirmation"
-  title="Review an AI workout adjustment"
-  description="The proposal should identify its evidence, show one exact future-workout change, preserve constraints, and remain unconfirmed until reviewed."
-  route="Coach → View workout calendar"
+  title="Review grouped marathon taper and schedule changes before confirming"
+  description="Proposed marathon workout adjustments and any companion Day Markers gather in the unified Pending Changes Bar directly above the input box until you click Confirm changes."
+  imageAlt="AI Coach conversation showing a marathon adjustment proposal in the expanded Pending Changes Bar above the composer"
+  route="AI Coach → Pending changes"
 />
 
-## 4. Review the proposal before confirmation
+## 4. Inspect the grouped Pending Changes Bar and handle conflicts
 
-Select **View workout calendar** in the coach conversation. Compare the original and proposed sessions in the preview.
+Every high-impact edit AI Coach proposes appears in the unified **Pending changes** bar directly above the chat input—never committed from chat text:
 
-| Check       | Question                                                                |
-| ----------- | ----------------------------------------------------------------------- |
-| Target      | Is this the intended future workout and date?                           |
-| Scope       | Is only one primary variable changing?                                  |
-| Purpose     | Does the workout still serve the intended marathon-block goal?          |
-| Constraints | Are the protected long run, race, rest day, and availability unchanged? |
-| Evidence    | Does the explanation distinguish observed data from interpretation?     |
-| Review      | Is the next checkpoint explicit?                                        |
+- **Grouped single-column review**: if your prompt combined a Day Marker (such as `VACATION` or `INJURED`) with a workout move or taper trim, both appear grouped cleanly under **Schedule changes** and **Day markers** with per-row `×` withdraw buttons.
+- **Inspect in place**: in the side panel, click any workout row to pulse-highlight the date on Calendar; in `/ai-coach`, click the row to inspect the before/after workout details without leaving the thread.
+- **Check every row**:
 
-Reject or revise the draft when it modifies completed history, the wrong plan, multiple unrelated workouts, or a protected constraint.
+| Check | Question |
+| --- | --- |
+| Target | Is only the intended future workout and date changing? |
+| Scope | Is at most one primary variable changing per affected session? |
+| Race intent | Does the change protect the marathon-block or taper goal? |
+| Constraints | Are race day, protected long runs, and Day Markers respected? |
+| Evidence | Are observed data and interpretation kept clearly separate? |
 
-## 5. Confirm, then check the plan
+- **Secondary conflict confirmation dialog**: if a proposed workout lands on a date marked `REST`, `SICK`, `INJURED`, `VACATION`, or a target race, the row shows an amber conflict warning. Clicking **Confirm changes** opens a conflict confirmation dialog listing every affected date and reason so you can either adjust the draft or explicitly acknowledge and apply it.
 
-Select **Confirm plan changes** after reviewing the schedule. Then:
+## 5. Confirm via UI and verify Calendar
 
-1. Reopen the active plan or calendar.
-2. Verify the target workout date, sport, duration, and structure.
-3. Confirm surrounding workouts did not change unexpectedly.
-4. Record the rationale in the plan or review context when available.
-5. Set a checkpoint after the next comparable key workout.
+Click **Confirm changes** only after every remaining row passes your review (typing "confirm" in chat never submits changes). Then:
 
-When Undo is offered and the applied result is wrong, use it promptly. Otherwise, edit the affected future workout directly after reviewing the current plan version.
+1. Check [Calendar](/docs/guide/calendar) and confirm the updated workout dates, structure, and Day Markers.
+2. Verify surrounding workouts and completed/linked history stayed untouched.
+3. Pick your next checkpoint (typically the next key marathon-pace or long-run session) to judge whether the taper or recovery adjustment worked.
 
 ## Verify the adjustment
 
-- AI Coach used the correct plan, week, activities, and date range.
-- The proposal showed the exact before/after effect before confirmation.
-- Only the intended future workout changed.
-- Completed, skipped, and linked history remained intact.
-- Protected constraints and the marathon-block purpose were preserved.
-- The active plan and calendar show the same updated workout.
-- A specific next review point is recorded.
+- AI Coach grounded its reasoning in your real primary plan, processed activities, PMC window, and 24x7 recovery signals.
+- Proposed workouts and Day Markers were reviewed in the **Pending changes** bar and confirmed via UI button.
+- Any Day Marker or race conflict passed through the secondary conflict dialog explicitly.
+- Only the intended upcoming workouts changed; completed and linked history remained intact.
+- Calendar, Home, and the mobile Plan tab show the identical updated schedule.
 
 ## Troubleshooting
 
-- **The answer is generic:** start from the plan page, name the exact week and workout, and provide the relevant evidence and constraints.
-- **The wrong activity or plan is referenced:** do not confirm. Open the correct record or start a new plan-context conversation.
-- **The proposal rewrites too much:** ask for one change, one primary variable, protected constraints, and a seven-day maximum scope.
-- **The action fails with a version conflict:** reload the active plan, compare the latest version, and request or apply the smallest change again.
-- **The applied workout is unexpected:** use Undo immediately when available; otherwise inspect the plan and manually correct only the future workout.
-- **Evidence is still processing or missing:** keep the plan unchanged, finish data processing or linking, and return when the context is complete.
-- **Pain, illness, or unusual symptoms drive the question:** use qualified medical or coaching guidance; AI Coach cannot diagnose or clear training.
+- **AI Coach did not apply changes when I replied "looks good, confirm":** tier-1 schedule and Day Marker changes require clicking **Confirm changes** in the bar above the input box.
+- **The draft proposes changing too many workouts:** withdraw extra rows with `×`, or ask Coach to limit changes to one primary variable over the next 7 days.
+- **A conflict dialog appears when clicking Confirm changes:** read the listed Day Marker or competition conflict; cancel to move the session to an open date, or confirm explicitly if the overlap is intentional.
+- **Confirmation fails with a version conflict (`409`):** another tab or device updated Calendar first; refresh, inspect the latest draft status, and confirm against the current schedule.
+- **Pain, illness, or unusual symptoms are behind the question:** mark the affected days as `INJURED` or `SICK` and consult a qualified clinician or coach—AI Coach cannot diagnose or clear you to race.
 
 ## Next steps
 
-- Learn the full [AI Coach](/docs/guide/ai-coach) interaction and undo model.
-- Review pressure with [PMC for Marathon Adjustments](/docs/guide/pmc-marathon-adjustment).
-- Continue executing and checking the result in [Manage an Active Plan](/docs/guide/manage-active-plan).
+- Master all dual-container and confirmation features in [AI Coach](/docs/guide/ai-coach).
+- Evaluate marathon taper load curves with [PMC for Marathon Adjustments](/docs/guide/pmc-marathon-adjustment).
+- Track daily execution and activity links in [Manage Your Primary Plan](/docs/guide/manage-active-plan).

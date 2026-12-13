@@ -1,69 +1,89 @@
 ---
 title: 计划与训练课程
-description: 了解 Trainingload.ai 如何组织训练计划、计划课程、耐力与力量结构、预期负荷，以及已完成活动的关联。
-keywords: ["Trainingload.ai 训练计划", "结构化训练", "训练计划状态"]
+description: 了解 Trainingload.ai 的单一主计划心智、日历主阵地、官方模板轻量追加、智能教练两周草稿、手动耐力与力量编辑器、动作库以及 DSL 语法入口。
+seoTitle: "计划与训练课程总览：单一主计划、编辑器与 DSL"
+seoDescription: 掌握 Trainingload.ai 单一主计划的核心架构：日历主阵地、官方模板库轻量追加、智能教练两周工作草稿、耐力/力量编辑器、动作库与文本规则 DSL。
+keywords:
+  [
+    "Trainingload.ai 训练计划",
+    "单一主训练计划",
+    "结构化训练课程",
+    "训练 DSL",
+    "力量动作库",
+  ]
 ---
 
 # 计划与训练课程
 
-在计划中安排每周训练，为每节课添加步骤、强度和备注。训练完成后，关联实际活动，查看完成情况与负荷差异，再决定怎样安排后续课程。
+Trainingload.ai 把训练规划收敛为一份持续运行在**日历**（`/calendar`）上的**单一主训练计划**。你不再需要维护或切换多份独立的草稿、进行中与历史计划；每一节排期课程都直接落在同一条时间轴上，承载结构化步段、教练备注、预期负荷、设备同步、执行状态以及已完成活动关联。
 
-## 计划模型
+## 单一主计划模型
 
 <Mermaid
   chart={`flowchart TD
-  Goal[目标与约束] --> Plan[训练计划]
-  Plan --> Workout[计划课程]
-  Workout --> Structure[耐力或力量结构]
-  Structure --> Expected[预期负荷]
-  Workout --> Activity[关联已完成活动]
-  Activity --> Actual[实际负荷与执行结果]
-  Expected --> Review[计划复盘]
+  Inputs["官方模板 · 日历手动加课 · 智能教练两周草稿"] --> Draft["工作草稿（智能教练或批量调整时）"]
+  Draft --> Confirm["显式 UI 确认"]
+  Confirm --> Primary["日历上的单一主计划"]
+  Inputs --> Primary
+  Primary --> Structure["耐力或力量结构 + 动作库"]
+  Structure --> Expected["预期负荷与未来 7 天设备推送"]
+  Primary --> Activity["关联已完成活动"]
+  Activity --> Actual["实际负荷与执行结果"]
+  Expected --> Review["主动复盘（首页 / 日历 / 智能教练）"]
   Actual --> Review
-  Review --> Adjustment[确认调整]
-  Adjustment --> Plan`}
+  Review --> Draft`}
 />
 
-## 计划状态
+## 单一主计划与工作草稿
 
-- **草稿**：仍在编排和审核，可以继续修改。
-- **进行中**：已经设置开始日期，课程会显示在对应的每日安排中。
-- **已暂停**：暂时停止执行，但保留计划、课程和历史记录。
-- **已完成**：训练周期有意结束。
-- **已取消**：计划不再执行，也没有按原意完成。
+- **单一主计划（常驻激活）**：发布在日历上的唯一正式课表，在网页端**首页**、**日历**与移动端**计划**页完全同步。休息、生病、受伤或出差通过**日历状态标记**（`REST`、`SICK`、`INJURED`、`VACATION`、`NOTE`）表达，无需停用整份计划。
+- **工作草稿（`PlanCalendarDraft`）**：当智能教练提出调课或你在日历中批量编辑时的共享暂存层。系统会自动校验状态（就绪 `READY` 或需要调整 `NEEDS_ATTENTION`），标出与日历标记或赛事的冲突，并只在你明确点击确认后写入主计划。
 
-已经关联真实活动的计划在切换状态前，先阅读[管理计划状态](/zh/docs/planning/plan-lifecycle)。
+工作草稿状态、并发冲突保护与导入边界详见[主计划生命周期与导入](/zh/docs/planning/plan-lifecycle)。
+
+## 三种排课方式
+
+1. **官方跑步模板库（`/plans/templates`）**：12 份经过审核的 5K、10K、半马与全马模板，免费预览、零 AI 额度轻量追加到主计划，不覆盖已有课表。
+2. **智能教练两周工作草稿**：在右侧伴随侧栏或 `/ai-coach` 发起，结合 `athlete.md` 记忆与日历标记，默认在未来 8–14 天空档采用仅追加策略排课（也可按需指定更长周期）。
+3. **日历原地手动加课**：在日历任意日期格点击**+ 添加训练**，直接编写耐力或力量课程，无需进入旧版独立建计划向导。
 
 ## 训练结构类型
 
-### 耐力训练
+### 耐力与恢复课程（跑步、骑行、游泳、拉伸）
 
-耐力课程由热身、训练、恢复、重复等步骤组成，可按时间或距离安排，并支持心率、功率、配速、速度、踏频等目标。
+耐力课程支持热身、主课、恢复、放松与重复步段，可按时间或距离编排，并设置区间、配速、速度、功率、踏频或心率目标：
 
-需要应用内可视化编排时，阅读[手动训练编辑指南](/zh/docs/planning/manual-workout-editor)；若要先在浏览器起草，使用[训练编辑器与结构化训练构建器](/zh/workout-editor)；熟悉紧凑文本规则后，可以使用[训练 DSL](/zh/docs/planning/workout-dsl)。
+- **游泳**遵循个人档案中的默认泳池长度（`25m`、`50m` 或 `25yd`），确保非休息泳段距离为泳池长度的整数倍。
+- **骑行**支持单步同时设置功率与踏频（`power + cadence`）双目标。
+- **轻恢复与拉伸**统一使用拉伸恢复（`STRETCHING`）类型。
+- 步段展开数量遵循设备兼容上限（建议 ≤ 60 步，硬上限 100 步），保障向手表与码表稳定推送。
 
-### 力量训练
+应用内日历可视化编排见[手动训练编辑指南](/zh/docs/planning/manual-workout-editor)，在线体验可使用[训练编辑器与结构化训练构建器](/zh/workout-editor)，偏好紧凑文本规则可查阅[训练 DSL](/zh/docs/planning/workout-dsl)。
 
-力量训练由动作和组方案组成。正式组可以按次数或时间安排，并可设置不指定负重、固定重量、1RM 百分比、自重、主观强度和组间休息。
+### 力量课程（`STRENGTH`）与动作库
 
-可视化流程见[力量训练课程](/zh/docs/planning/strength-workouts)；需要使用规则输入时，按照[力量训练 DSL](/zh/docs/planning/strength-workout-dsl)操作。
+力量课程由动作与热身组/正式组构成，支持按次数或时间编排，兼容不指定负重、固定重量（`kg`/`lb`）、1RM 百分比、自重加减载、RPE/RIR 提示与组间休息。
+
+- 在**日历 → 动作库**（`/exercise-library`，移动端在 `account/strength-exercises`）检索标准动作并管理自定义动作。
+- 内置标准动作可在未来 7 天课表自动同步时平滑映射到 Garmin 标准力量动作库，移动端也支持直接自由记录力量训练。
+
+可视化流程见[力量训练课程](/zh/docs/planning/strength-workouts)，规则编写见[力量训练 DSL](/zh/docs/planning/strength-workout-dsl)。
 
 ## 预期负荷与实际负荷
 
-只有当训练结构、阈值和目标提供了足够信息时，系统才会估算预期负荷。实际负荷来自完成后的活动，并遵循用户配置的负荷来源优先级。
+只有当训练结构、目标和个人阈值提供了足够信息时，系统才会估算预期负荷；实际负荷来自已完成活动并遵循个人负荷来源优先级：
 
-两者回答的问题不同：
+- **预期负荷**：“这节计划课原本打算施加多少训练压力？”
+- **实际负荷**：“完成后的真实活动实际产生了多少训练压力？”
 
-- 预期负荷：“这份计划原本想施加多少训练压力？”
-- 实际负荷：“运动员完成后实际产生了多少训练压力？”
-
-不要为了得到一个预期负荷而虚构阈值或训练目标。明确显示未知，比制造虚假的精确值更可靠。
+不要为了凑出预期负荷而虚构阈值——明确留空远比虚假的精确更可靠。
 
 ## 推荐学习顺序
 
-1. [创建训练计划](/zh/docs/guide/create-training-plan)
-2. [手动训练编辑指南](/zh/docs/planning/manual-workout-editor)
-3. [力量训练 DSL](/zh/docs/planning/strength-workout-dsl)（需要编写力量训练时）
-4. [管理计划状态](/zh/docs/planning/plan-lifecycle)
-5. [管理进行中的计划](/zh/docs/guide/manage-active-plan)
-6. [智能教练](/zh/docs/guide/ai-coach)
+1. [编排训练计划](/zh/docs/guide/create-training-plan)
+2. [日历](/zh/docs/guide/calendar)
+3. [手动训练编辑指南](/zh/docs/planning/manual-workout-editor)
+4. [力量训练课程](/zh/docs/planning/strength-workouts) 与 [力量训练 DSL](/zh/docs/planning/strength-workout-dsl)
+5. [主计划生命周期与导入](/zh/docs/planning/plan-lifecycle)
+6. [管理单一主计划](/zh/docs/guide/manage-active-plan)
+7. [智能教练](/zh/docs/guide/ai-coach)

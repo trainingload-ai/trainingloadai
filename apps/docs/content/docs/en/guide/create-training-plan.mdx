@@ -1,151 +1,101 @@
 ---
 title: Build Your Training Plan
-description: Add workouts to your single primary training plan in Trainingload.ai using official templates, AI Coach working drafts, or manual calendar scheduling.
+description: Populate your single primary training plan in Trainingload.ai through three paths—official running templates (zero AI credits), direct manual scheduling on Calendar, or AI Coach two-week working drafts.
+seoTitle: "Build Your Primary Training Plan: Templates, Manual & AI"
+seoDescription: Learn the three ways to add workouts to your single primary training plan in Trainingload.ai using official templates, Calendar manual scheduling, or AI Coach drafts.
 keywords:
   [
-    "training plan",
-    "AI training plan",
-    "manual training plan",
-    "Trainingload.ai primary plan",
+    "single primary training plan",
+    "official running templates",
+    "AI training plan draft",
+    "calendar workout scheduling",
+    "Trainingload.ai plan guide",
   ]
 ---
 
 # Build Your Training Plan
 
-Trainingload.ai uses a single continuous primary training plan rather than separate multi-plan drafts to activate or switch between. You can add and adjust workouts in three ways:
+Trainingload.ai gives every athlete one continuous **single primary training plan** directly on Calendar. Legacy multi-plan draft saving, separate activation steps, and static pre-plan questionnaires have been retired. Instead, you build and evolve your schedule through three straightforward paths:
 
-- **Official template**: preview a reviewed running plan, choose your start date and training days, and append all sessions directly to your primary plan without overwriting existing workouts or using AI credits.
-- **Manual calendar scheduling**: pick any date on the web or mobile calendar to add endurance or strength workouts directly.
-- **AI Coach working draft**: share your goals, races, and constraints with AI Coach; Coach stages proposed schedule changes in a reviewable working draft and writes to your primary plan only after you click confirm.
+- **Official running templates (zero AI credits)**: preview 12 reviewed plans, pick your start date and training days, and append the workouts straight into your primary plan without overwriting existing sessions.
+- **Direct manual scheduling on Calendar**: click any date on Calendar (web or mobile) to add structured endurance or strength workouts in place.
+- **AI Coach working drafts**: open the companion side panel or `/ai-coach` to stage a default two-week append-only block (or a custom horizon) in the **Pending changes** bar, then confirm explicitly.
 
-## Before you schedule
+## Before you begin
 
-Check these items first:
+Confirm these basics so load estimates and coaching context start on solid ground:
 
-- Your profile and thresholds are up to date.
-- Your recent activities have finished processing.
-- Your training goal is specific enough to guide scheduling.
-- Your available training days and session duration are realistic.
+- Units, time zone, sport thresholds, and default swim pool length are set in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones).
+- Recent synced or uploaded activities have reached **Ready**.
+- Recurring training days, session duration, equipment, and injury constraints are noted in **Settings → Athlete Memory** (`/account/athlete-memory`) if you plan to use AI Coach.
+- Known rest days, travel, or races are added on [Calendar](/docs/guide/calendar) or [Competitions](/docs/guide/competitions).
 
-Thresholds and recent activity history help Trainingload.ai estimate plan load and give AI Coach better context. If those inputs are missing, workouts can still be scheduled, but load estimates and recommendations may be less precise.
+## 1. Append an official running template (zero AI credits)
 
-## Choose an entry point
+Use an official template when a structured, pre-reviewed running progression already matches your target distance and weekly rhythm. The library covers **12 reviewed templates**: three 5K plans plus Finish, Improve, and Target tiers for [10K](/10k-training-plan), [half marathon](/half-marathon-training-plan), and [marathon](/marathon-training-plan).
 
-1. On web, open **Calendar** or the **Trainingload AI** side panel; on mobile, open the **Plan** or **Calendar** tab.
-2. Choose Official templates when a reviewed plan already matches your goal and current level.
-3. Choose Manual calendar scheduling when you already know the specific session to add.
-4. Ask AI Coach when you want an adaptive multi-week schedule reviewed in a pending confirmation draft before applying.
-5. Read [Manage Your Primary Plan and Imports](/docs/planning/plan-lifecycle) for workout status and import rules.
+1. Open **Calendar → Official templates** (`/plans/templates`) on web or open templates from the **Plan** tab on mobile.
+2. Select a distance and tier to inspect the full week-by-week schedule for free.
+3. Choose your start date and preferred training days. When reliable recent running or race data exists, pace targets calibrate automatically; Finish and Improve templates fall back to RPE and talk-test cues instead of inventing pace targets, while Target templates require a matching goal race and supported baseline.
+4. Click **Add to training plan**.
 
-## Official templates
+Template import is intentionally **pure lightweight append**: it writes the template workouts directly into your single primary plan, preserves any existing workouts on overlapping dates, consumes **zero AI credits**, and takes you straight to `/calendar`. If you want to adapt specific weeks around travel or fatigue afterward, open the right-side **Trainingload AI** panel right on Calendar.
 
-Use an official template when its entry criteria and weekly frequency already fit the outcome you want. The running library contains three 5K plans and Finish, Improve, and Target plans for [10K](/10k-training-plan), [half marathon](/half-marathon-training-plan), and [marathon](/marathon-training-plan), for a total of 12 reviewed templates.
+<DocsScreenshot
+  id="plan-templates-lightweight-import"
+  title="Preview and append an official running template"
+  description="Official templates let you inspect the full schedule, choose your start date and training days, and append all sessions to your primary plan with zero AI credits."
+  imageAlt="Official half-marathon training plan template preview with start date selector, training days, and Add to training plan button"
+  route="Calendar → Official templates"
+  demoLabel="Browse templates in Demo"
+/>
 
-The full template preview is free. Choose a valid start date and training days, then select **Add to training plan** to append the sessions to your active primary plan. Existing workouts on overlapping dates are preserved, and previewing or appending does not call a model or consume AI credits.
+## 2. Add workouts manually on Calendar
 
-When using an official template:
+When you already have a coach's prescription or want to build individual sessions yourself, schedule them directly on [Calendar](/docs/guide/calendar)—there is no separate manual plan-builder wizard:
 
-1. Official templates are prepared and reviewed before publication. You preview an existing template rather than asking AI to generate a new one.
-2. The preview schedules workouts around your start date and training days, using recent running, saved fitness metrics, and an optional race result to set pace targets when possible. Finish and Improve plans use RPE and the talk test when reliable pace data is missing. Target plans also need a saved goal race and a reliable record of your current ability.
-3. After creation, AI Coach can compare planned and completed work, explain load and recovery, and propose reviewable adjustments. Review those changes before applying them to your plan.
+1. Click **+ Add workout** on any date cell (or open the date menu on web, or add from the **Plan** / **Week** tab on mobile).
+2. Choose endurance (`RUN`, `CYCLING`, `SWIM`, or `STRETCHING`) or `STRENGTH`.
+3. Build structured intervals visually or switch to text DSL rules, add coaching notes, and save directly into your primary plan.
 
-## Manual plan
+See [Manual Workout Editor](/docs/planning/manual-workout-editor) and [Strength Workouts](/docs/planning/strength-workouts) for full editor and DSL rules.
 
-Use the manual flow when you already know the structure you want.
+## 3. Draft workouts with AI Coach
 
-The manual flow usually has three steps:
+When you want adaptive scheduling built around your recent load, recovery, Day Markers, and goals, work directly with [AI Coach](/docs/guide/ai-coach):
 
-- Enter the plan name, duration, and description.
-- Add workouts to the weekly calendar.
-- Review the plan preview and save it.
+1. Open the right-side **Trainingload AI** side panel from Calendar (or full-page `/ai-coach`).
+2. Share your immediate goal and any new constraints—AI Coach reads your `athlete.md` memory, thresholds, upcoming competitions, and Day Markers first, asking at most 1–2 quick follow-up questions if critical context is missing.
+3. By default, AI Coach drafts sessions across the **default 2-week planning window** (today through the end of the next full calendar week, 8–14 days) using an **append-only** strategy on open dates so your existing published workouts stay untouched. If you explicitly request a longer horizon (such as 4 weeks) or ask to rearrange existing sessions, Coach follows your explicit scope.
+4. Inspect every proposed workout in the unified **Pending changes** bar above the input box—clicking any row pulse-highlights the target date on Calendar. Withdraw individual items with `×` if needed, then click **Confirm changes** to publish them to your primary plan.
 
-Each workout can include:
+### What to check before confirming an AI draft
 
-- Sport type.
-- Week, day, and session order.
-- Workout text.
-- Workout name.
-- Notes.
+- Hard sessions are separated by adequate easy or recovery days.
+- Intensity targets reflect your current thresholds rather than an aspirational goal pace.
+- Rest, injury, illness, or vacation Day Markers are respected (any overlap triggers an explicit conflict alert).
+- Weekly duration and load progression look realistic alongside your real calendar.
 
-Manual plans are useful when a coach has already written the training, or when you are copying a plan from another source and want Trainingload.ai to track execution.
+## Expected load estimates
 
-## AI-assisted plan
+Trainingload.ai estimates **expected load** whenever a workout has supported step structure and you have the required sport threshold saved. Expected load is a planning estimate—not a guarantee of how a session will feel—and remains blank rather than invented when threshold data is missing. See [Training Load](/docs/metrics/training-load).
 
-Use the AI flow when you want Trainingload.ai to help draft the structure.
+## Verify your schedule
 
-The plan brief can include:
-
-- Main sport or sports.
-- Training intent, such as race preparation, fitness build, skill focus, return to training, or health and fat loss.
-- Plan duration.
-- Weekly training days.
-- Typical daily training time.
-- Race discipline and distance when relevant.
-
-After you submit the brief, AI Coach receives the plan request and can generate a draft. Review the draft before saving it as a plan.
-
-## Review the draft
-
-Before saving or activating a plan, check:
-
-- Does the weekly rhythm match your real schedule?
-- Are hard days separated well enough from other hard days?
-- Are easy or recovery days actually easy?
-- Does the plan start from your current fitness rather than your target fitness?
-- Are sport types and workout descriptions correct?
-- Is the total volume plausible for the next few weeks?
-
-If something is off, edit the plan before you activate it.
-
-## Save vs activate
-
-A saved plan may still be a draft. A draft is useful for review, editing, or comparison.
-
-Activate the plan when you are ready to execute it. Activation gives the plan a start date and lets Trainingload.ai treat its workouts as the current schedule.
-
-After activation, the plan can be connected to:
-
-- Calendar and current plan views.
-- Completed activities.
-- Expected vs actual load.
-- AI Coach follow-up.
-
-## Expected load
-
-Trainingload.ai can estimate the expected load of planned workouts when the workout structure and your thresholds provide enough signal.
-
-In general:
-
-- Draft plans may not have final expected-load snapshots.
-- Active or paused plans can use expected load during execution review.
-- Expected load is an estimate, not a promise of how the workout will feel.
-
-Read [Training Load](/docs/metrics/training-load) for the metric background.
-
-## Verify the plan
-
-Open the plan detail page and confirm:
-
-- Plan status.
-- Start date.
-- Week-by-week structure.
-- Workout count.
-- Completion and load summary.
-
-Then use [Manage an Active Plan](/docs/guide/manage-active-plan) to execute the plan day by day.
+- Newly added template, manual, or confirmed AI Coach workouts appear on the intended local dates in **Calendar**, **Home**, and the mobile **Plan** tab.
+- Existing workouts on overlapping dates were preserved unless you explicitly edited or deleted them.
+- If automatic 7-day device workout sync is enabled in **Settings** (`/account`), upcoming sessions within the next 7 days queue cleanly to your connected platform.
 
 ## Troubleshooting
 
-- **Expected load is missing:** confirm that the workout has supported structure and the athlete has the required threshold; do not invent one to force an estimate.
-- **A workout is on the wrong day:** check week, day, session order, plan duration, and eventual activation start date.
-- **The AI draft is too generic:** provide recent baseline, availability, equipment, competition facts, and constraints, then request a revised draft rather than saving it unchanged.
-- **An Improve preview has no pace target:** save a reliable recent race or supported running capability metric. Without an eligible anchor, the template intentionally uses RPE and the talk test rather than inventing pace.
-- **A Target preview cannot be created:** confirm that a matching running race with a target time is saved, the race day is one of the selected training days, the complete plan period fits before the race, and current capability supports the goal.
-- **The plan cannot save:** fix the first validation message, including empty workouts, invalid structure, or a workout outside the plan period.
-- **Activation maps to unexpected dates:** cancel the confirmation, correct the start date or time zone, and review the mapping again.
+- **Expected load is blank:** verify the workout has structured steps and the matching sport threshold is saved in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones); never invent thresholds just to force a number.
+- **An Improve template preview uses RPE instead of pace:** save a recent race result or reliable running capability metric; without a valid anchor, templates intentionally avoid fabricating pace targets.
+- **A Target template preview cannot be generated:** confirm a matching running race with a target time is saved in [Competitions](/docs/guide/competitions), the race date is selected as a training day, the full template fits before race day, and your baseline supports the target.
+- **AI Coach drafted only two weeks instead of a full race cycle:** two weeks (today through next weekend) is the default append-only window; explicitly state the length you want (for example, "draft the next 4 weeks") if you prefer a longer block.
+- **Appended workouts landed on the wrong dates:** verify your account time zone and chosen start date before adding another block, or drag/adjust the dates on [Calendar](/docs/guide/calendar).
 
 ## Next steps
 
-- [Manual workout editor guide](/docs/planning/manual-workout-editor)
-- [Manage Plan Status](/docs/planning/plan-lifecycle)
-- [Manage an Active Plan](/docs/guide/manage-active-plan)
+- Understand working drafts, Day Markers, and concurrent edit rules in [Primary Plan Lifecycle](/docs/planning/plan-lifecycle).
+- Follow daily execution and activity linking in [Manage Your Primary Plan](/docs/guide/manage-active-plan).
+- Master visual and DSL editing in [Manual Workout Editor](/docs/planning/manual-workout-editor).
