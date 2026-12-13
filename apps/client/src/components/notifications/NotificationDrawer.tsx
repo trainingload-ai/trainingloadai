@@ -129,11 +129,12 @@ function NotificationList(props: {
             ))}
           </div>
         ) : props.items.length ? (
-          <div className="space-y-2">
+          <div className="space-y-1">
             {props.items.map((it) => (
               <NotificationListRow
                 key={it.id}
                 item={it}
+                variant="popover"
                 unreadLabel={props.labels.unreadBadge}
                 onClick={() => props.onClickItem(it)}
               />
