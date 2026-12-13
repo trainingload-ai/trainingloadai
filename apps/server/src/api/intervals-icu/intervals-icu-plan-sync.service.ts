@@ -327,6 +327,17 @@ function remoteMatchesPayload(
   const expectedType = cleanString(payload.type) ?? '';
   const remoteDesc = String(remote.description ?? '').trim();
   const expectedDesc = String(payload.description ?? '').trim();
+  const expectedMovingTime =
+    typeof payload.moving_time === 'number' && Number.isFinite(payload.moving_time)
+      ? Math.round(payload.moving_time)
+      : null;
+  const remoteMovingTime =
+    typeof remote.moving_time === 'number' && Number.isFinite(remote.moving_time)
+      ? Math.round(remote.moving_time)
+      : null;
+  if (expectedMovingTime !== null && remoteMovingTime !== expectedMovingTime) {
+    return false;
+  }
   return (
     remoteDate === expectedDate &&
     remoteName === expectedName &&
@@ -714,15 +725,23 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
     const claimedMappingIds = new Set<string>();
     const activeWorkoutIds = new Set<string>();
 
-    // Lazy-loaded remote event index: only queried if we actually have a create or UNKNOWN self-heal!
+    // Lazy-loaded remote event index: only queried if we actually have a create, UNKNOWN self-heal, or pending-create withdrawal.
     let remoteIndex: Map<string, IntervalsIcuEvent> | null = null;
+    let remoteIndexBounds: { oldest: string; newest: string } | null = null;
     const ensureRemoteIndex = async (extraDates: string[] = []) => {
-      if (remoteIndex) return remoteIndex;
       const allDates = [args.window.oldest, args.window.newest, ...extraDates]
         .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
         .sort();
       const lookupOldest = allDates[0] ?? args.window.oldest;
       const lookupNewest = allDates[allDates.length - 1] ?? args.window.newest;
+      if (
+        remoteIndex &&
+        remoteIndexBounds &&
+        lookupOldest >= remoteIndexBounds.oldest &&
+        lookupNewest <= remoteIndexBounds.newest
+      ) {
+        return remoteIndex;
+      }
       const events = await this.intervalsIcuClient.listEvents(args.credential, {
         oldest: lookupOldest,
         newest: lookupNewest,
@@ -735,6 +754,7 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
         if (ext) index.set(ext, event);
       }
       remoteIndex = index;
+      remoteIndexBounds = { oldest: lookupOldest, newest: lookupNewest };
       return remoteIndex;
     };
 
@@ -742,15 +762,29 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
       activeWorkoutIds.add(workout.id);
       try {
         const lineageIds = await this.resolveLineageIds(args.userId, workout);
-        const mapping = await this.findActiveMappingByLineage(
+        let mapping = await this.findActiveMappingByLineage(
           args.userId,
           lineageIds,
         );
         if (mapping) {
           if (!this.mappingMatchesConnection(mapping, args.connection)) {
-            throw new Error('INTERVALS_PLAN_ACCOUNT_MISMATCH');
+            // Account rebind isolation (XS11): detach stale mapping belonging to another external
+            // athlete without touching the old account's remote event, then deliver fresh to the new account.
+            const detachedAt = new Date().toISOString();
+            await this.updateMapping(mapping.id, {
+              planWorkoutId: null,
+              externalSourceKey: null,
+              metadata: {
+                ...planSyncMetadata(mapping.metadata),
+                detachedAt,
+                relationClosedAt: detachedAt,
+                detachedReason: 'ACCOUNT_REBOUND',
+              },
+            });
+            mapping = null;
+          } else {
+            claimedMappingIds.add(mapping.id);
           }
-          claimedMappingIds.add(mapping.id);
         }
 
         const snapshot = await this.buildDeliverySnapshot(args.userId, workout);
@@ -893,6 +927,43 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
         }
 
         // Step B: Upsert on Intervals.icu (update existing event in place, or bulk upsert by external_id).
+        // XS08: persist a durable pending mapping with externalSourceKey, athlete ID, and scheduledDate
+        // BEFORE sending the initial create so that a lost receipt + local delete can still reconcile remotely.
+        if (!targetRemoteId) {
+          const pendingMapping = (await this.upsertMapping({
+            id: mapping?.id,
+            userId: args.userId,
+            connectionId: args.connection.id,
+            planWorkoutId: workout.id,
+            externalEventId: null,
+            externalSourceKey: externalIdForIntervalsWorkout(workout.id),
+            externalAthleteId:
+              cleanString(args.connection.externalAthleteId) ??
+              cleanString(mapping?.externalAthleteId) ??
+              null,
+            origin: 'LOCAL',
+            syncState: 'FAILED',
+            scheduledDate: parseYmd(snapshot.scheduledDate),
+            lastLocalChecksum: compiled.payloadHash,
+            deliveryQuality: compiled.status,
+            lastErrorCode: 'INTERVALS_RESULT_UNKNOWN',
+            lastError: 'PENDING_CREATE_RECEIPT',
+            lastSeenAt: new Date(),
+            metadata: {
+              ...planSyncMetadata(mapping?.metadata),
+              adapterVersion: INTERVALS_WORKOUT_ADAPTER_VERSION,
+              scheduledDate: snapshot.scheduledDate,
+              deliveryState: 'UNKNOWN',
+              pendingCreate: true,
+              trigger: args.trigger,
+            },
+          })) as SyncMapping | null;
+          if (pendingMapping) {
+            mapping = pendingMapping;
+            claimedMappingIds.add(pendingMapping.id);
+          }
+        }
+
         let saved: IntervalsIcuEvent | undefined;
         let wasUpdate = Boolean(targetRemoteId);
         try {
@@ -959,6 +1030,10 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
             planWorkoutId: workout.id,
             externalEventId: targetRemoteId,
             externalSourceKey: externalIdForIntervalsWorkout(workout.id),
+            externalAthleteId:
+              cleanString(args.connection.externalAthleteId) ??
+              cleanString(mapping?.externalAthleteId) ??
+              null,
             origin: 'LOCAL',
             syncState: 'FAILED',
             scheduledDate: parseYmd(snapshot.scheduledDate),
@@ -989,20 +1064,70 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
           throw new Error('INTERVALS_PLAN_REMOTE_ID_MISSING');
         }
 
-        await this.recordSyncedMapping({
-          userId: args.userId,
-          connection: args.connection,
-          workout,
-          snapshot,
-          mapping,
-          remoteEventId: savedId,
-          remote: saved ?? null,
-          compiledStatus: compiled.status,
-          payloadHash: compiled.payloadHash,
-          issues: compiled.issues,
-          trigger: args.trigger,
-          window: args.window,
-        });
+        try {
+          await this.recordSyncedMapping({
+            userId: args.userId,
+            connection: args.connection,
+            workout,
+            snapshot,
+            mapping,
+            remoteEventId: savedId,
+            remote: saved ?? null,
+            compiledStatus: compiled.status,
+            payloadHash: compiled.payloadHash,
+            issues: compiled.issues,
+            trigger: args.trigger,
+            window: args.window,
+          });
+        } catch (persistError) {
+          // XS08: if the local workout was deleted while the create/update was in flight (FK error),
+          // immediately withdraw the newly created remote event so no remote orphan remains.
+          const isFkError =
+            (persistError as { code?: string })?.code === 'P2003' ||
+            /foreign key|23503/i.test(
+              persistError instanceof Error ? persistError.message : String(persistError ?? ''),
+            );
+          const stillExists = await this.planSync
+            .findLocalWorkout(args.userId, workout.id)
+            .catch(() => null);
+          if (isFkError || !stillExists) {
+            const now = new Date();
+            try {
+              await this.intervalsIcuClient.deleteEvent(args.credential, savedId);
+              if (mapping?.id) {
+                await this.updateMapping(mapping.id, {
+                  planWorkoutId: null,
+                  externalEventId: savedId,
+                  syncState: 'LOCAL_DELETED',
+                  localDeletedAt: now,
+                  remoteDeletedAt: now,
+                  lastError: null,
+                  lastErrorCode: null,
+                  metadata: {
+                    ...planSyncMetadata(mapping.metadata),
+                    deliveryState: 'DELETED',
+                    relationClosedAt: now.toISOString(),
+                  },
+                });
+              }
+              counters.deleted += 1;
+              continue;
+            } catch (cleanupErr) {
+              if (mapping?.id) {
+                await this.updateMapping(mapping.id, {
+                  planWorkoutId: null,
+                  externalEventId: savedId,
+                  syncState: 'LOCAL_DELETED',
+                  localDeletedAt: now,
+                  lastErrorCode: 'INTERVALS_WITHDRAW_FAILED',
+                  lastError: redactErrorMessage(cleanupErr),
+                }).catch(() => undefined);
+              }
+              throw cleanupErr;
+            }
+          }
+          throw persistError;
+        }
 
         if (unknownState) {
           counters.reconciled += 1;
@@ -1032,7 +1157,7 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
 
     // Step C: Withdraw stale/deleted/MOVED/CANCELLED/SKIPPED/out-of-window events (history-safe).
     if (!args.onlyWorkoutId) {
-      counters.deleted += await this.withdrawStaleWindowMappings({
+      const withdrawSummary = await this.withdrawStaleWindowMappings({
         userId: args.userId,
         connection: args.connection,
         credential: args.credential,
@@ -1040,7 +1165,10 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
         claimedMappingIds,
         activeWorkoutIds,
         errors,
+        ensureRemoteIndex,
       });
+      counters.deleted += withdrawSummary.deleted;
+      counters.failed += withdrawSummary.failed;
     }
 
     return {
@@ -1057,7 +1185,10 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
     claimedMappingIds: Set<string>;
     activeWorkoutIds: Set<string>;
     errors: string[];
-  }): Promise<number> {
+    ensureRemoteIndex?: (
+      extraDates?: string[],
+    ) => Promise<Map<string, IntervalsIcuEvent>>;
+  }): Promise<{ deleted: number; failed: number }> {
     const startDate = parseYmd(args.window.oldest);
     const endDate = parseYmd(args.window.newest);
     const candidates = (await this.planSync.findMappings({
@@ -1065,14 +1196,23 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
         userId: args.userId,
         provider: PROVIDER,
         origin: 'LOCAL',
-        externalEventId: { not: null },
         remoteDeletedAt: null,
         syncState: { not: 'SKIPPED_UNSUPPORTED' },
-        OR: [
-          { scheduledDate: { gte: startDate, lte: endDate } },
-          { scheduledDate: null },
-          { planWorkoutId: null },
-          { localDeletedAt: { not: null } },
+        AND: [
+          {
+            OR: [
+              { externalEventId: { not: null } },
+              { externalSourceKey: { not: null } },
+            ],
+          },
+          {
+            OR: [
+              { scheduledDate: { gte: startDate, lte: endDate } },
+              { scheduledDate: null },
+              { planWorkoutId: null },
+              { localDeletedAt: { not: null } },
+            ],
+          },
         ],
       },
       include: {
@@ -1096,8 +1236,14 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
     >;
 
     let deleted = 0;
+    let failed = 0;
     for (const mapping of candidates) {
-      if (!mapping.externalEventId) continue;
+      const hasExternalId = Boolean(mapping.externalEventId);
+      const isPendingCreateUnknown =
+        !hasExternalId &&
+        Boolean(mapping.externalSourceKey) &&
+        isUnknownDelivery(mapping);
+      if (!hasExternalId && !isPendingCreateUnknown) continue;
       if (isClosedMapping(mapping)) continue;
       if (!this.mappingMatchesConnection(mapping, args.connection)) continue;
       if (args.claimedMappingIds.has(mapping.id)) continue;
@@ -1109,22 +1255,30 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
       }
 
       const mappedDate = mappingScheduledDateYmd(mapping);
-      // Only consider mappings within the active 7-day window (or whose local workout was deleted).
-      if (
-        mappedDate &&
-        mappedDate < args.window.oldest &&
-        mapping.planWorkoutId &&
-        !mapping.localDeletedAt
-      ) {
-        // History protection: never withdraw past workouts.
+      const hasExplicitLocalDelete =
+        Boolean(mapping.localDeletedAt) ||
+        mapping.syncState === 'LOCAL_DELETED';
+
+      // XS01 hard iron law #1: NEVER delete past dates or unknown-date mappings remotely,
+      // regardless of whether planWorkoutId is null or localDeletedAt is set.
+      if (!mappedDate || mappedDate < args.window.oldest) {
+        if (!mapping.planWorkoutId && !hasExplicitLocalDelete) {
+          await this.quarantineOrphanedMapping(mapping);
+        }
         continue;
       }
-      if (
-        mappedDate &&
-        mappedDate > args.window.newest &&
-        mapping.planWorkoutId &&
-        !mapping.localDeletedAt
-      ) {
+      // Only withdraw mappings scheduled inside the writable 7-day window.
+      if (mappedDate > args.window.newest) {
+        if (!mapping.planWorkoutId && !hasExplicitLocalDelete) {
+          await this.quarantineOrphanedMapping(mapping);
+        }
+        continue;
+      }
+
+      // XS01 hard iron law #2: a dangling mapping (planWorkoutId === null) without explicit
+      // local deletion intent (localDeletedAt == null) must NEVER trigger remote DELETE.
+      if (!mapping.planWorkoutId && !hasExplicitLocalDelete) {
+        await this.quarantineOrphanedMapping(mapping);
         continue;
       }
 
@@ -1137,6 +1291,11 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
                 mapping.planWorkoutId,
               )) as SyncWorkout | null)
             : null;
+
+      if (!local && !hasExplicitLocalDelete) {
+        await this.quarantineOrphanedMapping(mapping);
+        continue;
+      }
 
       // History protection iron law: NEVER withdraw DONE, activity-linked, or past workouts.
       if (local) {
@@ -1156,6 +1315,7 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
           local.plan?.status === 'CANCELLED';
         if (
           !planInactive &&
+          !hasExplicitLocalDelete &&
           local.status === 'PLANNED' &&
           localDate != null &&
           localDate >= args.window.oldest &&
@@ -1167,23 +1327,36 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
 
       try {
         this.syncLock.assertHeld();
-        try {
-          await this.intervalsIcuClient.deleteEvent(
-            args.credential,
-            mapping.externalEventId,
-          );
-        } catch (error) {
-          if (
-            error instanceof IntervalsIcuApiError &&
-            error.status === 404
-          ) {
-            // Already removed on Intervals.icu -> close mapping cleanly.
-          } else {
-            throw error;
+        let targetRemoteId = mapping.externalEventId ?? null;
+        if (!targetRemoteId && isPendingCreateUnknown && mapping.externalSourceKey) {
+          // XS08: reconcile pending initial create against remote list by external_id before closing.
+          const remoteIdx = args.ensureRemoteIndex
+            ? await args.ensureRemoteIndex([mappedDate])
+            : new Map<string, IntervalsIcuEvent>();
+          const found = remoteIdx.get(mapping.externalSourceKey) ?? null;
+          targetRemoteId = found ? eventId(found) : null;
+        }
+
+        if (targetRemoteId) {
+          try {
+            await this.intervalsIcuClient.deleteEvent(
+              args.credential,
+              targetRemoteId,
+            );
+          } catch (error) {
+            if (
+              error instanceof IntervalsIcuApiError &&
+              error.status === 404
+            ) {
+              // Already removed on Intervals.icu -> close mapping cleanly.
+            } else {
+              throw error;
+            }
           }
         }
         const now = new Date();
         await this.updateMapping(mapping.id, {
+          ...(targetRemoteId ? { externalEventId: targetRemoteId } : {}),
           syncState: 'LOCAL_DELETED',
           localDeletedAt: mapping.localDeletedAt ?? now,
           remoteDeletedAt: now,
@@ -1206,13 +1379,33 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
         }
         const redacted = redactErrorMessage(error);
         args.errors.push(`withdraw:${mapping.id}: ${redacted}`);
+        failed += 1;
         this.logger.warn(
           `[Intervals.icu][plan-sync] withdraw failed mapping=${mapping.id}: ${redacted}`,
         );
       }
     }
 
-    return deleted;
+    return { deleted, failed };
+  }
+
+  private async quarantineOrphanedMapping(mapping: SyncMapping) {
+    const meta = planSyncMetadata(mapping.metadata) as Record<string, unknown>;
+    if (
+      meta.orphanedReconcilePendingAt &&
+      mapping.lastErrorCode === 'ORPHANED_MAPPING_RECONCILE_REQUIRED'
+    ) {
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    await this.updateMapping(mapping.id, {
+      lastErrorCode: 'ORPHANED_MAPPING_RECONCILE_REQUIRED',
+      lastError: 'Dangling mapping without local delete intent; quarantined without remote deletion',
+      metadata: {
+        ...meta,
+        orphanedReconcilePendingAt: meta.orphanedReconcilePendingAt ?? nowIso,
+      },
+    }).catch(() => undefined);
   }
 
   private async resolveLineageIds(

@@ -141,6 +141,80 @@ function extractFirstWarning(
   return { code: null, message: null };
 }
 
+function normalizeExternalAthleteId(
+  provider: string,
+  value: string | null | undefined,
+): string | null {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  if (!trimmed) return null;
+  if (provider === 'intervals_icu') {
+    if (trimmed === '0') return null;
+    return trimmed.replace(/^i/, '');
+  }
+  return trimmed;
+}
+
+function extractAdapterFailure(
+  result: unknown,
+): { errorCode: string; errorMessage: string | null } | null {
+  if (!result || typeof result !== 'object') return null;
+  const rec = result as Record<string, unknown>;
+  const exportRec =
+    rec.export && typeof rec.export === 'object'
+      ? (rec.export as Record<string, unknown>)
+      : null;
+
+  const outcome =
+    typeof rec.outcome === 'string' ? rec.outcome.toUpperCase() : null;
+  const topFailed = typeof rec.failed === 'number' ? rec.failed : 0;
+  const exportFailed =
+    exportRec && typeof exportRec.failed === 'number' ? exportRec.failed : 0;
+  const failedCount = Math.max(topFailed, exportFailed);
+  const okFalse = rec.ok === false;
+
+  if (
+    failedCount <= 0 &&
+    outcome !== 'PARTIAL_FAILURE' &&
+    outcome !== 'FAILED' &&
+    !okFalse
+  ) {
+    return null;
+  }
+
+  const rawErrors = Array.isArray(exportRec?.errors)
+    ? exportRec.errors
+    : Array.isArray(rec.errors)
+      ? rec.errors
+      : [];
+  const firstError =
+    rawErrors.length > 0 && typeof rawErrors[0] === 'string'
+      ? rawErrors[0]
+      : typeof rec.errorMessage === 'string'
+        ? rec.errorMessage
+        : typeof rec.lastError === 'string'
+          ? rec.lastError
+          : null;
+
+  const explicitCode =
+    typeof rec.errorCode === 'string' && rec.errorCode.trim()
+      ? rec.errorCode.trim()
+      : null;
+  const inferredCode =
+    explicitCode ??
+    (firstError && /ACCOUNT_MISMATCH/i.test(firstError)
+      ? 'ACCOUNT_MISMATCH'
+      : firstError && /PAYLOAD_REJECTED/i.test(firstError)
+        ? 'PAYLOAD_REJECTED'
+        : firstError && /HTTP_5\d\d|503|502|504/i.test(firstError)
+          ? 'UPSTREAM_UNAVAILABLE'
+          : 'SYNC_FAILED');
+
+  return {
+    errorCode: inferredCode,
+    errorMessage: sanitizeErrorMessage(firstError),
+  };
+}
+
 function isUnknownDeliveryMapping(mapping: PlanWorkoutExternalMapping): boolean {
   const meta = asRecord(mapping.metadata);
   const deliveryState = typeof meta.deliveryState === 'string' ? meta.deliveryState : null;
@@ -391,13 +465,16 @@ export class PlanWorkoutExternalSyncService {
       });
     }
 
+    let adapterFailure: { errorCode: string; errorMessage: string | null } | null =
+      null;
     try {
-      await adapter.syncSingleWorkout({
+      const adapterResult = await adapter.syncSingleWorkout({
         userId,
         workoutId: workout.id,
         timezone,
         localToday,
       });
+      adapterFailure = extractAdapterFailure(adapterResult);
     } catch (error) {
       // Allow status reload so newly persisted FAILED/CONFLICT mapping is returned,
       // unless the provider threw an explicit HTTP exception (e.g. 400/401/409).
@@ -433,10 +510,32 @@ export class PlanWorkoutExternalSyncService {
     const refreshed = await this.getExternalSyncStatus(userId, workout.id, {
       now,
     });
-    const item =
+    let item =
       refreshed.providers.find(
         (entry) => entry.provider === normalizedProvider,
       ) ?? null;
+
+    if (
+      adapterFailure &&
+      (!item ||
+        (item.status !== 'FAILED' &&
+          item.status !== 'CONFLICT' &&
+          item.status !== 'UNSUPPORTED'))
+    ) {
+      const failedItem: PlanWorkoutExternalSyncItem = {
+        provider: normalizedProvider,
+        status: 'FAILED',
+        canSync: refreshed.windowEligibility === 'ELIGIBLE',
+        deliveryQuality: null,
+        lastSyncedAt: item?.lastSyncedAt ?? null,
+        errorCode: adapterFailure.errorCode,
+        errorMessage: adapterFailure.errorMessage,
+      };
+      item = failedItem;
+      refreshed.providers = refreshed.providers.map((entry) =>
+        entry.provider === normalizedProvider ? failedItem : entry,
+      );
+    }
 
     return {
       ...refreshed,
@@ -609,8 +708,8 @@ export class PlanWorkoutExternalSyncService {
     }>,
   ): Map<PlanWorkoutExternalSyncProvider, PlanWorkoutExternalMapping> {
     const lineageOrder = new Map(lineageIds.map((id, idx) => [id, idx]));
-    const connIdByProvider = new Map(
-      eligibleConnections.map((entry) => [entry.provider, entry.connection.id]),
+    const connByProvider = new Map(
+      eligibleConnections.map((entry) => [entry.provider, entry.connection]),
     );
     const result = new Map<
       PlanWorkoutExternalSyncProvider,
@@ -620,13 +719,26 @@ export class PlanWorkoutExternalSyncService {
     for (const mapping of mappings) {
       const provider = String(mapping.provider);
       if (!isPlanWorkoutExternalSyncProvider(provider)) continue;
-      const expectedConnId = connIdByProvider.get(provider);
-      if (
-        expectedConnId &&
-        mapping.connectionId &&
-        mapping.connectionId !== expectedConnId
-      ) {
-        continue;
+      const expectedConn = connByProvider.get(provider);
+      if (expectedConn) {
+        if (mapping.connectionId && mapping.connectionId !== expectedConn.id) {
+          continue;
+        }
+        const expectedAthlete = normalizeExternalAthleteId(
+          provider,
+          expectedConn.externalAthleteId,
+        );
+        const mappingAthlete = normalizeExternalAthleteId(
+          provider,
+          mapping.externalAthleteId,
+        );
+        if (
+          expectedAthlete &&
+          mappingAthlete &&
+          expectedAthlete !== mappingAthlete
+        ) {
+          continue;
+        }
       }
       const existing = result.get(provider);
       if (!existing) {

@@ -626,4 +626,105 @@ describe('PlanWorkoutExternalSyncService', () => {
       force: true,
     });
   });
+
+  it('XS11: ignores stale mapping from previous externalAthleteId on reused connection slot', async () => {
+    const { service, dispatcher } = makeHarness({
+      connections: [
+        {
+          id: 'conn-intervals',
+          userId: 'u-1',
+          provider: 'intervals_icu',
+          region: '',
+          status: 'ACTIVE',
+          externalAthleteId: 'i999',
+          lastError: null,
+          metadata: {},
+        },
+      ],
+      mappings: [
+        {
+          id: 'm-old-athlete',
+          userId: 'u-1',
+          provider: 'intervals_icu',
+          connectionId: 'conn-intervals',
+          externalAthleteId: 'i111',
+          planWorkoutId: 'w-1',
+          syncState: 'SYNCED',
+          deliveryQuality: 'LOSSLESS',
+          lastPushedAt: new Date('2026-11-04T01:00:00.000Z'),
+          remoteDeletedAt: null,
+          lastErrorCode: null,
+          lastError: null,
+          metadata: {},
+        },
+      ],
+    });
+    dispatcher.registerAdapter({
+      provider: 'intervals_icu',
+      syncSingleWorkout: jest.fn(async () => ({
+        outcome: 'PARTIAL_FAILURE',
+        export: { failed: 1, errors: ['w-1: INTERVALS_PLAN_ACCOUNT_MISMATCH'] },
+      })),
+    });
+
+    const status = await service.getExternalSyncStatus('u-1', 'w-1', {
+      now: NOW_SHANGHAI_NOV_4,
+    });
+    expect(status.providers[0]).toMatchObject({
+      provider: 'intervals_icu',
+      status: 'NOT_SYNCED',
+      canSync: true,
+    });
+
+    const push = await service.syncWorkoutToProvider('u-1', 'w-1', 'intervals_icu', {
+      now: NOW_SHANGHAI_NOV_4,
+    });
+    expect(push.item).toMatchObject({
+      provider: 'intervals_icu',
+      status: 'FAILED',
+      errorCode: 'ACCOUNT_MISMATCH',
+    });
+  });
+
+  it('XS13: returns FAILED instead of NOT_SYNCED when initial push fails on remote LIST 503 with no mapping persisted', async () => {
+    const { service, dispatcher } = makeHarness({
+      connections: [
+        {
+          id: 'conn-intervals',
+          userId: 'u-1',
+          provider: 'intervals_icu',
+          region: '',
+          status: 'ACTIVE',
+          externalAthleteId: 'i42',
+          lastError: null,
+          metadata: {},
+        },
+      ],
+      mappings: [],
+    });
+    dispatcher.registerAdapter({
+      provider: 'intervals_icu',
+      syncSingleWorkout: jest.fn(async () => ({
+        enabled: true,
+        outcome: 'PARTIAL_FAILURE',
+        export: {
+          discovered: 1,
+          created: 0,
+          failed: 1,
+          errors: ['w-1: Intervals.icu API HTTP 503 Service Unavailable'],
+        },
+      })),
+    });
+
+    const res = await service.syncWorkoutToProvider('u-1', 'w-1', 'intervals_icu', {
+      now: NOW_SHANGHAI_NOV_4,
+    });
+    expect(res.item).toMatchObject({
+      provider: 'intervals_icu',
+      status: 'FAILED',
+      canSync: true,
+      errorCode: 'UPSTREAM_UNAVAILABLE',
+    });
+    expect(res.providers[0]?.status).toBe('FAILED');
+  });
 });

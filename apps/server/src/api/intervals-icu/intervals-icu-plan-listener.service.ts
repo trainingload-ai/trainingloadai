@@ -197,6 +197,40 @@ export class IntervalsIcuPlanListener {
         trigger: 'near_term',
       });
 
+      const exportFailed = Number(result?.export?.failed ?? 0);
+      const exportErrors = Array.isArray(result?.export?.errors)
+        ? result.export.errors
+        : [];
+      const hasRetryableFailure =
+        exportFailed > 0 &&
+        (exportErrors.length === 0 ||
+          exportErrors.some(
+            (entry) => !String(entry).includes('PAYLOAD_REJECTED'),
+          ));
+
+      if (hasRetryableFailure) {
+        const attempt = claim.retryCount + 1;
+        const delay = computeBackoffMs(attempt);
+        const errorSummary =
+          exportErrors.slice(0, 3).join('; ').slice(0, 500) || 'PARTIAL_FAILURE';
+        await this.prisma.$executeRaw`
+          UPDATE t_external_plan_sync_state
+          SET next_retry_at = clock_timestamp() + ${delay}::integer * interval '1 millisecond',
+              lease_token = NULL,
+              lease_expires_at = NULL,
+              last_error_code = 'PARTIAL_FAILURE',
+              last_error = ${errorSummary},
+              last_summary = ${JSON.stringify(result ?? null)}::jsonb,
+              retry_count = ${attempt},
+              updated_at = clock_timestamp()
+          WHERE ${ownsLease}
+        `;
+        this.logger.warn(
+          `Intervals.icu near-term sync had retryable failures (failed=${exportFailed}), scheduling retry attempt=${attempt}`,
+        );
+        return;
+      }
+
       await this.prisma.$executeRaw`
         UPDATE t_external_plan_sync_state
         SET acknowledged_outbound_revision = GREATEST(acknowledged_outbound_revision, ${claim.outboundRevision}),

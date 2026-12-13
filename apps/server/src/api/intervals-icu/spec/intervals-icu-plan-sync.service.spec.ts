@@ -258,8 +258,16 @@ describe('IntervalsIcuPlanSyncService (upload-only dual-track)', () => {
     expect(f.client.updateEvent).not.toHaveBeenCalled();
     expect(f.client.deleteEvent).not.toHaveBeenCalled();
 
-    // Delete only the run workout; strength workout on the same day stays untouched!
+    // Delete only the run workout with explicit local deletion intent (as plan-write.support does);
+    // strength workout on the same day stays untouched!
     f.locals.delete('w-run');
+    for (const m of f.mappings.values()) {
+      if (m.planWorkoutId === 'w-run') {
+        m.planWorkoutId = null;
+        m.localDeletedAt = new Date('2026-12-16T08:00:00Z');
+        m.syncState = 'LOCAL_DELETED';
+      }
+    }
     const third = await f.service.syncConnectionWeek({
       userId: 'user-1',
       connection: f.connection as never,
@@ -405,5 +413,263 @@ describe('IntervalsIcuPlanSyncService (upload-only dual-track)', () => {
       trigger: 'scheduled',
     });
     expect(second.export).toMatchObject({ unchanged: 1, failed: 0 });
+  });
+
+  it('XS01: never issues remote DELETE for dangling mappings (planWorkoutId=null, localDeletedAt=null) on past or in-window dates', async () => {
+    const f = createFixture();
+    f.remotes.set('300', {
+      id: '300',
+      athlete_id: 'i42',
+      start_date_local: '2026-12-06T00:00:00',
+      name: 'Past Done Run',
+    });
+    f.remotes.set('301', {
+      id: '301',
+      athlete_id: 'i42',
+      start_date_local: '2026-12-17T00:00:00',
+      name: 'In-Window Dangling Run',
+    });
+    f.mappings.set('map-past-orphan', {
+      id: 'map-past-orphan',
+      userId: 'user-1',
+      provider: 'intervals_icu',
+      connectionId: 'conn-1',
+      externalAthleteId: 'i42',
+      planWorkoutId: null,
+      localDeletedAt: null,
+      remoteDeletedAt: null,
+      origin: 'LOCAL',
+      syncState: 'SYNCED',
+      externalEventId: '300',
+      scheduledDate: new Date('2026-12-06T00:00:00Z'),
+      metadata: { scheduledDate: '2026-12-06' },
+    });
+    f.mappings.set('map-window-orphan', {
+      id: 'map-window-orphan',
+      userId: 'user-1',
+      provider: 'intervals_icu',
+      connectionId: 'conn-1',
+      externalAthleteId: 'i42',
+      planWorkoutId: null,
+      localDeletedAt: null,
+      remoteDeletedAt: null,
+      origin: 'LOCAL',
+      syncState: 'SYNCED',
+      externalEventId: '301',
+      scheduledDate: new Date('2026-12-17T00:00:00Z'),
+      metadata: { scheduledDate: '2026-12-17' },
+    });
+
+    const res = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'scheduled',
+    });
+
+    expect(f.client.deleteEvent).not.toHaveBeenCalled();
+    expect(res.export).toMatchObject({ deleted: 0, failed: 0 });
+    expect(f.remotes.has('300')).toBe(true);
+    expect(f.remotes.has('301')).toBe(true);
+    expect(f.mappings.get('map-past-orphan')?.lastErrorCode).toBe(
+      'ORPHANED_MAPPING_RECONCILE_REQUIRED',
+    );
+    expect(f.mappings.get('map-window-orphan')?.lastErrorCode).toBe(
+      'ORPHANED_MAPPING_RECONCILE_REQUIRED',
+    );
+  });
+
+  it('XS07: does not mark UNKNOWN strength update as SYNCED when remote moving_time still holds stale duration', async () => {
+    const f = createFixture();
+    f.locals.set(
+      'w-str-dur',
+      f.makeLocal('w-str-dur', {
+        name: 'Strength Session',
+        sportType: 'STRENGTH',
+        structureKind: 'STRENGTH',
+        plannedDurationSeconds: 1200,
+        scheduledDate: new Date('2026-12-17T00:00:00Z'),
+        strengthExercises: [
+          {
+            name: 'Squat',
+            setGroups: [
+              {
+                setType: 'WORK',
+                setCount: 3,
+                prescriptionKind: 'REPS',
+                repsMin: 5,
+                repsMax: 5,
+                loadKind: 'ABSOLUTE',
+                loadValue: 100,
+                loadUnit: 'KG',
+              },
+            ],
+          },
+        ],
+      }),
+    );
+
+    await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'manual',
+    });
+    const remoteId = [...f.remotes.keys()][0];
+    expect(f.remotes.get(remoteId)?.moving_time).toBe(1200);
+
+    // Update duration from 1200s -> 2400s and simulate lost update request (timeout before reaching remote)
+    f.locals.get('w-str-dur')!.plannedDurationSeconds = 2400;
+    f.client.updateEvent.mockRejectedValueOnce(new Error('ETIMEDOUT'));
+    const failedRun = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'near_term',
+    });
+    expect(failedRun.export).toMatchObject({ failed: 1 });
+    expect(f.remotes.get(remoteId)?.moving_time).toBe(1200);
+
+    // Next scan must detect moving_time mismatch (1200 !== 2400) and replay updateEvent instead of healing stale remote!
+    f.client.updateEvent.mockClear();
+    const healedRun = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'scheduled',
+    });
+    expect(f.client.updateEvent).toHaveBeenCalledTimes(1);
+    expect(f.remotes.get(remoteId)?.moving_time).toBe(2400);
+    expect(healedRun.export).toMatchObject({ reconciled: 1, failed: 0 });
+  });
+
+  it('XS08: reconciles and deletes remote orphan when initial create receipt was lost and workout is deleted locally', async () => {
+    const f = createFixture();
+    f.locals.set(
+      'w-lost-create',
+      f.makeLocal('w-lost-create', {
+        scheduledDate: new Date('2026-12-17T00:00:00Z'),
+      }),
+    );
+
+    // Remote actually creates event id=888, but response times out before receipt is saved
+    f.client.createEventsBulk.mockImplementationOnce(
+      async (_cred, payloads: Row[]) => {
+        f.remotes.set('888', { id: '888', athlete_id: 'i42', ...payloads[0] });
+        throw new Error('AbortError: timeout');
+      },
+    );
+
+    const first = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'manual',
+    });
+    expect(first.export).toMatchObject({ failed: 1, created: 0 });
+    expect(f.remotes.has('888')).toBe(true);
+
+    // User deletes local workout before next scan -> pending mapping gets localDeletedAt and planWorkoutId=null
+    f.locals.delete('w-lost-create');
+    for (const m of f.mappings.values()) {
+      m.planWorkoutId = null;
+      m.localDeletedAt = new Date('2026-12-17T08:00:00Z');
+      m.syncState = 'LOCAL_DELETED';
+    }
+
+    const second = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'near_term',
+    });
+    expect(second.export).toMatchObject({ deleted: 1, failed: 0 });
+    expect(f.client.deleteEvent).toHaveBeenCalledWith(expect.anything(), '888');
+    expect(f.remotes.size).toBe(0);
+  });
+
+  it('XS09: counts withdrawal HTTP 503 failure in failed counter and returns PARTIAL_FAILURE', async () => {
+    const f = createFixture();
+    f.locals.set(
+      'w-del-503',
+      f.makeLocal('w-del-503', {
+        scheduledDate: new Date('2026-12-17T00:00:00Z'),
+      }),
+    );
+    await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'manual',
+    });
+
+    f.locals.delete('w-del-503');
+    for (const m of f.mappings.values()) {
+      m.planWorkoutId = null;
+      m.localDeletedAt = new Date('2026-12-17T09:00:00Z');
+      m.syncState = 'LOCAL_DELETED';
+    }
+    f.client.deleteEvent.mockRejectedValueOnce(
+      new IntervalsIcuApiError(503, 'Service Unavailable'),
+    );
+
+    const res = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'near_term',
+    });
+    expect(res.outcome).toBe('PARTIAL_FAILURE');
+    expect(res.export).toMatchObject({ deleted: 0, failed: 1 });
+  });
+
+  it('XS11: isolates old athlete mapping after account rebind without touching old remote event and delivers to new athlete', async () => {
+    const f = createFixture();
+    f.locals.set(
+      'w-rebind',
+      f.makeLocal('w-rebind', {
+        scheduledDate: new Date('2026-12-17T00:00:00Z'),
+      }),
+    );
+
+    await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'manual',
+    });
+    const oldRemoteId = [...f.remotes.keys()][0];
+    expect(f.remotes.get(oldRemoteId)?.athlete_id).toBe('i42');
+
+    // Rebind same connection slot to a new Intervals.icu athlete i99
+    f.connection.externalAthleteId = 'i99';
+    f.client.createEventsBulk.mockClear();
+    f.client.updateEvent.mockClear();
+    f.client.deleteEvent.mockClear();
+    f.client.listEvents.mockResolvedValueOnce([]);
+    f.client.createEventsBulk.mockImplementationOnce(
+      async (_cred, payloads: Row[]) => {
+        const created = { id: 'new-99', athlete_id: 'i99', ...payloads[0] };
+        f.remotes.set('new-99', created);
+        return [created];
+      },
+    );
+
+    const res = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'manual',
+    });
+
+    expect(res.export).toMatchObject({ created: 1, failed: 0 });
+    expect(f.client.updateEvent).not.toHaveBeenCalled();
+    expect(f.client.deleteEvent).not.toHaveBeenCalled();
+    const activeMappings = [...f.mappings.values()].filter(
+      (m) => m.planWorkoutId === 'w-rebind',
+    );
+    expect(activeMappings).toHaveLength(1);
+    expect(activeMappings[0].externalAthleteId).toBe('i99');
+    expect(activeMappings[0].externalEventId).toBe('new-99');
   });
 });
