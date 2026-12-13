@@ -244,14 +244,14 @@ describe("Calendar Web Batch 2B (Spec:S06, C02, C06A, C07, C08, C09, C10, CB03, 
   describe("C06A + C08 + WC02: retired manual adjustment dialog, shared mobile markers/projection, persistent selected ring", () => {
     const clientRoot = process.cwd();
 
-    it("C06A: Web calendar/page.tsx retired CalendarAdjustmentDialog and openAdjustment", () => {
-      const pageSrc = readFileSync(
-        path.join(clientRoot, "src/app/[locale]/(main)/calendar/page.tsx"),
+    it("C06A: Web calendar/CalendarPageClient.tsx retired CalendarAdjustmentDialog and openAdjustment", () => {
+      const clientSrc = readFileSync(
+        path.join(clientRoot, "src/app/[locale]/(main)/calendar/CalendarPageClient.tsx"),
         "utf8",
       );
-      expect(pageSrc).not.toContain("CalendarAdjustmentDialog");
-      expect(pageSrc).not.toContain("openAdjustment");
-      expect(pageSrc).not.toContain("onAdjustSchedule");
+      expect(clientSrc).not.toContain("CalendarAdjustmentDialog");
+      expect(clientSrc).not.toContain("openAdjustment");
+      expect(clientSrc).not.toContain("onAdjustSchedule");
     });
 
     it("C02: calendar-schedule-item-dialog.tsx replaces marker ranges atomically in one request", () => {
@@ -266,13 +266,20 @@ describe("Calendar Web Batch 2B (Spec:S06, C02, C06A, C07, C08, C09, C10, CB03, 
       expect(dialogSrc).toContain("replaceRangeMutation.mutateAsync");
     });
 
-    it("C08: Web calendar/page.tsx passes projected workoutsByDate + workoutChangeMarks to MobileCalendarMonthPanel and markersByDate to MobileCalendarTimeline", () => {
+    it("C08: Web calendar/CalendarPageClient.tsx passes projected workoutsByDate + workoutChangeMarks to MobileCalendarMonthPanel, markersByDate to MobileCalendarTimeline, and conditionally mounts PlanTemplateLibraryDialog", () => {
       const pageSrc = readFileSync(
         path.join(clientRoot, "src/app/[locale]/(main)/calendar/page.tsx"),
         "utf8",
       );
-      expect(pageSrc).toContain("workoutChangeMarks={projection?.marks}");
-      expect(pageSrc).toContain("markersByDate={mobileMarkersByDate}");
+      const clientSrc = readFileSync(
+        path.join(clientRoot, "src/app/[locale]/(main)/calendar/CalendarPageClient.tsx"),
+        "utf8",
+      );
+      expect(pageSrc).toContain("HydrationBoundary");
+      expect(pageSrc).toContain("prefetchCalendarServerState");
+      expect(clientSrc).toContain("workoutChangeMarks={projection?.marks}");
+      expect(clientSrc).toContain("markersByDate={mobileMarkersByDate}");
+      expect(clientSrc).toMatch(/\{templatesOpen\s*\?\s*\(\s*<PlanTemplateLibraryDialog/);
     });
 
     it("WC02: CalendarDayButton renders persistent selected state styling and data-calendar-selected attribute", () => {

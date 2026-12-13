@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import {
   BarbellIcon,
   MedalIcon,
@@ -16,8 +17,20 @@ import { useMobileNavigation } from "@/components/mobile-app/components/MobileNa
 import { MobileTopBarAction } from "@/components/mobile-app/components/MobileTopBar";
 import ThemeLogo from "@/components/ui/ThemeLogo";
 import type { useHomeWorkbenchConfig } from "@/hooks/useHomeWorkbenchConfig";
-import { MobileDashboardEditorSheet } from "./MobileDashboardEditorSheet";
-import { MobilePresetSheet } from "./MobilePresetSheet";
+
+const MobileDashboardEditorSheet = dynamic(
+  () =>
+    import("./MobileDashboardEditorSheet").then(
+      (module) => module.MobileDashboardEditorSheet,
+    ),
+  { ssr: false },
+);
+
+const MobilePresetSheet = dynamic(
+  () =>
+    import("./MobilePresetSheet").then((module) => module.MobilePresetSheet),
+  { ssr: false },
+);
 
 type WorkbenchHook = ReturnType<typeof useHomeWorkbenchConfig>;
 
@@ -195,17 +208,21 @@ export function MobileHomeHeaderControls({
 
   return (
     <>
-      <MobilePresetSheet
-        open={presetSheetOpen}
-        onOpenChange={setPresetSheetOpen}
-        workbench={workbench}
-      />
-      <MobileDashboardEditorSheet
-        open={editorOpen}
-        onCancel={handleCancelEditor}
-        onSave={handleSaveEditor}
-        workbench={workbench}
-      />
+      {presetSheetOpen ? (
+        <MobilePresetSheet
+          open={presetSheetOpen}
+          onOpenChange={setPresetSheetOpen}
+          workbench={workbench}
+        />
+      ) : null}
+      {editorOpen ? (
+        <MobileDashboardEditorSheet
+          open={editorOpen}
+          onCancel={handleCancelEditor}
+          onSave={handleSaveEditor}
+          workbench={workbench}
+        />
+      ) : null}
     </>
   );
 }

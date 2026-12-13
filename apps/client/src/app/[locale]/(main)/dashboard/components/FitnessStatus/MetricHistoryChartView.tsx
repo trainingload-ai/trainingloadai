@@ -3,7 +3,6 @@ import type { VdotForecastResult } from "@shared/vdot-forecast";
 import { metricForecastEnd } from "@/lib/metric-forecast-window";
 import React from "react";
 import uPlot from "uplot";
-import { renderToStaticMarkup } from "react-dom/server";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
@@ -114,6 +113,125 @@ function createAreaGradient(color: string, topAlpha = 0.18) {
     grad.addColorStop(1, hexToRgba(color, 0));
     return grad;
   };
+}
+
+function createTextElement<K extends keyof HTMLElementTagNameMap>(
+  doc: Document,
+  tag: K,
+  className: string,
+  text: string,
+): HTMLElementTagNameMap[K] {
+  const el = doc.createElement(tag);
+  if (className) el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+function createMetricTooltipRow(
+  doc: Document,
+  options: {
+    color: string;
+    valueText: string;
+    labelText: string;
+    wrapValue?: boolean;
+  },
+): HTMLDivElement {
+  const row = doc.createElement("div");
+  row.className = "flex w-full flex-wrap gap-2 items-center";
+
+  const swatch = doc.createElement("div");
+  swatch.className = "shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5";
+  swatch.style.setProperty("--color-bg", options.color);
+  row.appendChild(swatch);
+
+  const col = doc.createElement("div");
+  col.className = "flex flex-col";
+
+  const valueSpan = createTextElement(
+    doc,
+    "span",
+    "text-foreground font-mono font-medium tabular-nums",
+    options.valueText,
+  );
+  if (options.wrapValue) {
+    const valueRow = doc.createElement("div");
+    valueRow.className = "flex flex-1 justify-between leading-none items-center gap-4";
+    valueRow.appendChild(valueSpan);
+    col.appendChild(valueRow);
+  } else {
+    col.appendChild(valueSpan);
+  }
+
+  col.appendChild(
+    createTextElement(
+      doc,
+      "span",
+      "text-caption uppercase text-muted-foreground",
+      options.labelText,
+    ),
+  );
+  row.appendChild(col);
+  return row;
+}
+
+export function renderMetricHistoryTooltipDom(
+  contentEl: HTMLDivElement,
+  payload:
+    | {
+        kind: "prediction";
+        dateText: string;
+        estimateText: string;
+        intervalText?: string | null;
+      }
+    | {
+        kind: "metric";
+        dateText: string;
+        primary: { color: string; valueText: string; labelText: string };
+        comparison?: { color: string; valueText: string; labelText: string } | null;
+        activity?: { color: string; valueText: string; labelText: string } | null;
+      },
+): void {
+  const doc = contentEl.ownerDocument;
+  if (payload.kind === "prediction") {
+    const wrapper = doc.createElement("div");
+    wrapper.className = "flex flex-col gap-2";
+    wrapper.appendChild(
+      createTextElement(doc, "div", "font-medium", payload.dateText),
+    );
+    wrapper.appendChild(
+      createTextElement(doc, "div", "", payload.estimateText),
+    );
+    if (payload.intervalText) {
+      wrapper.appendChild(
+        createTextElement(
+          doc,
+          "div",
+          "text-muted-foreground",
+          payload.intervalText,
+        ),
+      );
+    }
+    contentEl.replaceChildren(wrapper);
+    return;
+  }
+
+  const dateEl = createTextElement(doc, "div", "font-medium", payload.dateText);
+  const gridEl = doc.createElement("div");
+  gridEl.className = "grid gap-2";
+  gridEl.appendChild(
+    createMetricTooltipRow(doc, { ...payload.primary, wrapValue: true }),
+  );
+  if (payload.comparison) {
+    gridEl.appendChild(
+      createMetricTooltipRow(doc, { ...payload.comparison, wrapValue: false }),
+    );
+  }
+  if (payload.activity) {
+    gridEl.appendChild(
+      createMetricTooltipRow(doc, { ...payload.activity, wrapValue: true }),
+    );
+  }
+  contentEl.replaceChildren(dateEl, gridEl);
 }
 
 export function MetricHistoryChartView({
@@ -494,20 +612,13 @@ export function MetricHistoryChartView({
         );
         const lower = uplotData[6]?.[idx];
         const upper = uplotData[5]?.[idx];
-        contentEl.innerHTML = renderToStaticMarkup(
-          <div className="flex flex-col gap-2">
-            <div className="font-medium">
-              {week ? `${week.startDate} – ${week.endDate}` : dateLabel}
-            </div>
-            <div>
-              {tForecast(isFuture ? "chartLabel" : "currentEstimate")}{" "}
-              {prediction.toFixed(1)}
-            </div>
-            {isFuture &&
-            typeof lower === "number" &&
-            typeof upper === "number" ? (
-              <div className="text-muted-foreground">
-                {tForecast(
+        renderMetricHistoryTooltipDom(contentEl, {
+          kind: "prediction",
+          dateText: week ? `${week.startDate} – ${week.endDate}` : dateLabel,
+          estimateText: `${tForecast(isFuture ? "chartLabel" : "currentEstimate")} ${prediction.toFixed(1)}`,
+          intervalText:
+            isFuture && typeof lower === "number" && typeof upper === "number"
+              ? tForecast(
                   forecast?.intervalKind === "REFERENCE"
                     ? "referenceInterval"
                     : "interval",
@@ -515,76 +626,37 @@ export function MetricHistoryChartView({
                     lower: lower.toFixed(1),
                     upper: upper.toFixed(1),
                   },
-                )}
-              </div>
-            ) : null}
-          </div>,
-        );
+                )
+              : null,
+        });
         return;
       }
-      const content = (
-        <>
-          <div className="font-medium">{dateLabel}</div>
-          <div className="grid gap-2">
-            <div className="flex w-full flex-wrap gap-2 items-center">
-              <div
-                className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
-                style={{ "--color-bg": color } as React.CSSProperties}
-              />
-              <div className="flex flex-col">
-                <div className="flex flex-1 justify-between leading-none items-center gap-4">
-                  <span className="text-foreground font-mono font-medium tabular-nums">
-                    {typeof yVal === "number"
-                      ? metricValueFormatter(yVal)
-                      : "--"}
-                  </span>
-                </div>
-                <span className="text-caption uppercase text-muted-foreground">
-                  {chartLabel}
-                </span>
-              </div>
-            </div>
-            {typeof comparisonVal === "number" ? (
-              <div className="flex w-full flex-wrap gap-2 items-center">
-                <div
-                  className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
-                  style={
-                    { "--color-bg": comparisonColor } as React.CSSProperties
-                  }
-                />
-                <div className="flex flex-col">
-                  <span className="text-foreground font-mono font-medium tabular-nums">
-                    {metricValueFormatter(comparisonVal)}
-                  </span>
-                  <span className="text-caption uppercase text-muted-foreground">
-                    {tDashboard("comparison")}
-                  </span>
-                </div>
-              </div>
-            ) : null}
-            {typeof activityVal === "number" ? (
-              <div className="flex w-full flex-wrap gap-2 items-center">
-                <div
-                  className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
-                  style={{ "--color-bg": tokenPalette["blue-500"] } as React.CSSProperties}
-                />
-                <div className="flex flex-col">
-                  <div className="flex flex-1 justify-between leading-none items-center gap-4">
-                    <span className="text-foreground font-mono font-medium tabular-nums">
-                      {metricValueFormatter(activityVal)}
-                    </span>
-                  </div>
-                  <span className="text-caption uppercase text-muted-foreground">
-                    {t("activityVo2MaxLabel")}
-                  </span>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </>
-      );
-
-      contentEl.innerHTML = renderToStaticMarkup(content);
+      renderMetricHistoryTooltipDom(contentEl, {
+        kind: "metric",
+        dateText: dateLabel,
+        primary: {
+          color,
+          valueText:
+            typeof yVal === "number" ? metricValueFormatter(yVal) : "--",
+          labelText: chartLabel,
+        },
+        comparison:
+          typeof comparisonVal === "number"
+            ? {
+                color: comparisonColor,
+                valueText: metricValueFormatter(comparisonVal),
+                labelText: tDashboard("comparison"),
+              }
+            : null,
+        activity:
+          typeof activityVal === "number"
+            ? {
+                color: tokenPalette["blue-500"],
+                valueText: metricValueFormatter(activityVal),
+                labelText: t("activityVo2MaxLabel"),
+              }
+            : null,
+      });
     },
     [
       chartLabel,

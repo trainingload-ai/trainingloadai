@@ -1,5 +1,7 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { HomeWorkbenchSection } from "@shared/home-workbench";
 import type { useHomeWorkbenchConfig } from "@/hooks/useHomeWorkbenchConfig";
@@ -7,6 +9,7 @@ import {
   HomeEditModeContentGuard,
   HomeWorkbenchSections,
 } from "./HomeWorkbenchLeftSections";
+import { HomeWorkbenchEditableSections as HomeWorkbenchEditableSectionsForTest } from "./HomeWorkbenchEditableSections";
 
 vi.mock("next-intl", () => ({
   useLocale: () => "zh",
@@ -38,11 +41,28 @@ vi.mock("next-intl", () => ({
 }));
 
 vi.mock("next/dynamic", () => ({
-  default: () => () => null,
+  default: (loader: () => Promise<unknown>) => {
+    const source = String(loader);
+    if (source.includes("HomeWorkbenchEditableSections")) {
+      return function DynamicEditableSections(props: Record<string, unknown>) {
+        // Resolve synchronously via eager import in test environment.
+        return React.createElement(
+          HomeWorkbenchEditableSectionsForTest as React.ComponentType<
+            Record<string, unknown>
+          >,
+          props,
+        );
+      };
+    }
+    return () => null;
+  },
 }));
 
+const useHealthOverviewMock = vi.fn(() => ({ data: null, isLoading: false }));
+
 vi.mock("@/api/health-data", () => ({
-  useHealthOverview: () => ({ data: null, isLoading: false }),
+  useHealthOverview: (...args: unknown[]) =>
+    (useHealthOverviewMock as (...callArgs: unknown[]) => unknown)(...args),
 }));
 
 vi.mock("@/components/health/HealthOverviewSection", () => ({
@@ -427,5 +447,75 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
     expect(allClassNames).toContain("@min-[580px]/home-col:col-span-2");
     expect(allClassNames).not.toContain("sm:grid-cols-2");
     expect(allClassNames).not.toContain("sm:col-span-2");
+  });
+
+  it("B2: keeps @dnd-kit out of initial HomeWorkbenchLeftSections and defers below-fold health-data/overview query behind IntersectionObserver", () => {
+    const leftSource = readFileSync(
+      resolve(__dirname, "HomeWorkbenchLeftSections.tsx"),
+      "utf8",
+    );
+    expect(leftSource).not.toContain("@dnd-kit/core");
+    expect(leftSource).not.toContain("@dnd-kit/sortable");
+
+    const miniCardsSource = readFileSync(
+      resolve(__dirname, "../FitnessStateMiniCards.tsx"),
+      "utf8",
+    );
+    expect(miniCardsSource).not.toContain("@dnd-kit/core");
+    expect(miniCardsSource).not.toContain(
+      'import { MetricHistoryDialog } from',
+    );
+
+    useHealthOverviewMock.mockClear();
+    let triggerIntersect: (() => void) | null = null;
+    const prevIO = globalThis.IntersectionObserver;
+    globalThis.IntersectionObserver = class {
+      private cb: IntersectionObserverCallback;
+      constructor(cb: IntersectionObserverCallback) {
+        this.cb = cb;
+      }
+      observe() {
+        triggerIntersect = () =>
+          this.cb(
+            [{ isIntersecting: true } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          );
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof IntersectionObserver;
+
+    try {
+      const workbench = createMockWorkbench(false);
+      render(
+        <HomeWorkbenchSections
+          column="left"
+          sections={[
+            sections[0],
+            {
+              id: "sec-recovery",
+              title: "恢复与健康",
+              span: 2,
+              widgets: [
+                { id: "w-sleep", type: "health_metric", metricKey: "sleep", span: 1 },
+              ],
+            },
+          ]}
+          workbench={workbench}
+          renderWeeklyLoad={() => <div>weekly-load</div>}
+        />,
+      );
+
+      // Below-fold recovery section has not entered viewport yet -> health query disabled
+      expect(useHealthOverviewMock).toHaveBeenLastCalledWith(35, undefined, false);
+      expect(triggerIntersect).toBeTypeOf("function");
+
+      act(() => {
+        triggerIntersect?.();
+      });
+      expect(useHealthOverviewMock).toHaveBeenLastCalledWith(35, undefined, true);
+    } finally {
+      globalThis.IntersectionObserver = prevIO;
+    }
   });
 });

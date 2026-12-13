@@ -6,7 +6,6 @@ import {
 } from "./workout-step-target-summary";
 
 import React, { memo, useCallback, useMemo, useRef } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { useTranslations } from "next-intl";
 import uPlot from "uplot";
 import UplotReact from "uplot-react";
@@ -242,6 +241,54 @@ function workoutBlocksPlugin(
   };
 }
 
+export type WorkoutPlanTooltipRow = {
+  color: string;
+  label: string;
+  text: string;
+};
+
+export function renderWorkoutPlanTooltipDom(
+  contentEl: HTMLDivElement,
+  titleText: string,
+  rows: readonly WorkoutPlanTooltipRow[],
+): void {
+  const doc = contentEl.ownerDocument;
+  const root = doc.createElement("div");
+  root.className = "grid min-w-36 items-start gap-2";
+
+  const titleEl = doc.createElement("div");
+  titleEl.className = "font-medium tabular-nums";
+  titleEl.textContent = titleText;
+  root.appendChild(titleEl);
+
+  const listEl = doc.createElement("div");
+  listEl.className = "grid gap-1";
+  for (const row of rows) {
+    const rowEl = doc.createElement("div");
+    rowEl.className = "flex w-full items-center gap-2";
+
+    const swatchEl = doc.createElement("div");
+    swatchEl.className = "h-2 w-2 shrink-0 rounded-micro";
+    swatchEl.style.backgroundColor = row.color;
+    rowEl.appendChild(swatchEl);
+
+    const labelEl = doc.createElement("span");
+    labelEl.className = "text-muted-foreground";
+    labelEl.textContent = row.label;
+    rowEl.appendChild(labelEl);
+
+    const valueEl = doc.createElement("span");
+    valueEl.className =
+      "ml-auto font-mono font-medium tabular-nums text-foreground";
+    valueEl.textContent = row.text;
+    rowEl.appendChild(valueEl);
+
+    listEl.appendChild(rowEl);
+  }
+  root.appendChild(listEl);
+  contentEl.replaceChildren(root);
+}
+
 const WorkoutPlanChartComponent: React.FC<{
   plan: ParsedPlan | null;
   /** 用于 Tooltip 配速/速度文案（跑：分秒/km；游：/100m；骑：km/h） */
@@ -392,28 +439,11 @@ const WorkoutPlanChartComponent: React.FC<{
           text: `${(seg.displayY / 100).toFixed(2)}`,
         });
 
-      const content = (
-        <div className="grid min-w-36 items-start gap-2">
-          <div className="font-medium tabular-nums">
-            {t("labels.time")} {formatter("elTimeS", Math.round(tSec))}
-          </div>
-          <div className="grid gap-1">
-            {rows.map((r, i) => (
-              <div key={i} className="flex w-full items-center gap-2">
-                <div
-                  className="h-2 w-2 shrink-0 rounded-micro"
-                  style={{ backgroundColor: r.color }}
-                />
-                <span className="text-muted-foreground">{r.label}</span>
-                <span className="ml-auto font-mono font-medium tabular-nums text-foreground">
-                  {r.text}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+      renderWorkoutPlanTooltipDom(
+        contentEl,
+        `${t("labels.time")} ${formatter("elTimeS", Math.round(tSec))}`,
+        rows,
       );
-      contentEl.innerHTML = renderToStaticMarkup(content);
     },
     [
       resolveColor,

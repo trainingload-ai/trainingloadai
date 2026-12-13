@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PUBLIC_DEMO_TOKEN_COOKIE } from "@shared/public-demo-policy";
 vi.mock("server-only", () => ({}));
 import { fetchV2HomeDirect } from "./v2-home-server";
 
@@ -139,5 +140,95 @@ describe("v2-home-server HP01 / HP02 / HP03", () => {
       timestamps.extremesAborted,
     );
     expect(res.pmcExtremes).toBeNull();
+  });
+
+  it("B2: fetches /ai/today-suggestion directly on Public Demo SSR without cachedOnly=1 so frame 1 paints real advice", async () => {
+    const requestedUrls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      requestedUrls.push(url);
+      if (url.includes("/ai/today-suggestion")) {
+        return jsonResponse({
+          version: 2,
+          suggestionId: "demo-advice-1",
+          headline: "Demo easy run",
+          summary: "Keep effort aerobic today.",
+          tags: ["Easy"],
+          source: "cache",
+          shouldRefresh: false,
+          generatedAt: "2026-12-14T00:00:00.000Z",
+        });
+      }
+      if (url.includes("/plans/scheduled-workouts")) {
+        return jsonResponse({ inPlan: [], independent: [] });
+      }
+      if (url.includes("/users/profile")) {
+        return jsonResponse({ id: "demo", timezone: "Asia/Shanghai", preferredSports: ["RUN"] });
+      }
+      return jsonResponse(null);
+    });
+
+    const headers = new Headers({
+      cookie: `${PUBLIC_DEMO_TOKEN_COOKIE}=demo-session-token`,
+    });
+    const res = await fetchV2HomeDirect(headers, "zh");
+
+    expect(
+      requestedUrls.some(
+        (url) =>
+          url.includes("/ai/today-suggestion?locale=zh") &&
+          !url.includes("cachedOnly=1"),
+      ),
+    ).toBe(true);
+    expect(res.aiTodaySuggestion?.summary).toBe("Keep effort aerobic today.");
+  });
+
+  it("B2: falls back to bounded live /ai/today-suggestion read with athlete timezone when cachedOnly misses for consented user", async () => {
+    const requestedUrls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      requestedUrls.push(url);
+      if (url.includes("/ai/today-suggestion") && url.includes("cachedOnly=1")) {
+        return jsonResponse(null);
+      }
+      if (url.includes("/ai/today-suggestion")) {
+        return jsonResponse({
+          version: 2,
+          suggestionId: "live-advice-1",
+          headline: "Recovery focus",
+          summary: "Prioritize sleep and light mobility.",
+          tags: ["Recovery"],
+          source: "fallback",
+          shouldRefresh: false,
+          generatedAt: "2026-12-14T00:00:00.000Z",
+        });
+      }
+      if (url.includes("/ai/data-consent")) {
+        return jsonResponse({ granted: true, state: "GRANTED" });
+      }
+      if (url.includes("/plans/scheduled-workouts")) {
+        return jsonResponse({ inPlan: [], independent: [] });
+      }
+      if (url.includes("/users/profile")) {
+        return jsonResponse({ id: "u1", timezone: "Asia/Shanghai", preferredSports: ["RUN"] });
+      }
+      return jsonResponse(null);
+    });
+
+    const headers = new Headers({
+      cookie: "better-auth.session_token=test-token",
+    });
+    const res = await fetchV2HomeDirect(headers, "zh");
+
+    expect(
+      requestedUrls.some(
+        (url) =>
+          url.includes("/ai/today-suggestion?locale=zh&timezone=Asia%2FShanghai") &&
+          !url.includes("cachedOnly=1"),
+      ),
+    ).toBe(true);
+    expect(res.aiTodaySuggestion?.summary).toBe(
+      "Prioritize sleep and light mobility.",
+    );
   });
 });

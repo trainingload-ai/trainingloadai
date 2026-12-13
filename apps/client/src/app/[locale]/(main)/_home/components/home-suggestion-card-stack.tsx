@@ -400,7 +400,7 @@ export function HomeSuggestionCardStack({
           {isLoading ? (
             <div className="w-full" role="status" data-testid="today-advice-skeleton">
               <span className="sr-only">{tShared("loadingEllipsis")}</span>
-              <TodayAdviceCardSkeleton />
+              <TodayAdviceCardSkeleton className="min-h-[132px] pc:min-h-[124px]" />
             </div>
           ) : (
           <article
@@ -426,7 +426,7 @@ export function HomeSuggestionCardStack({
                 setDetailOpen(true);
               }
             }}
-            className="@container/today-advice relative isolate flex min-h-0 min-w-0 flex-1 cursor-pointer flex-col rounded-card bg-card p-3 shadow-card transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-4 pc:px-5 pc:py-4"
+            className="@container/today-advice relative isolate flex min-h-[132px] min-w-0 flex-1 cursor-pointer flex-col rounded-card bg-card p-3 shadow-card transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-4 pc:min-h-[124px] pc:px-5 pc:py-4"
           >
             <div className="flex min-w-0 flex-col items-start gap-2 @min-[420px]/today-advice:flex-row @min-[420px]/today-advice:items-start @min-[420px]/today-advice:justify-between @min-[420px]/today-advice:gap-3">
               <h3

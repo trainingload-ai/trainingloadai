@@ -23,9 +23,9 @@ import {
 } from "@/api/calendar-working-draft";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
 import { ApiFetchError } from "@/lib/api";
+import { calendarWorkingDraftKey } from "./calendar-query-keys";
 
-export const calendarWorkingDraftKey = (planId: string) =>
-  ["calendar-working-draft", planId] as const;
+export { calendarWorkingDraftKey };
 export function calendarWorkingDraftListQueryOptions(enabled = true) {
   return queryOptions({
     queryKey: ["calendar-working-drafts"],

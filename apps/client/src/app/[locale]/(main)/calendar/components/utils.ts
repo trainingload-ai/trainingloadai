@@ -1,5 +1,62 @@
-import type { Dayjs } from "dayjs";
+import dayjs, { type Dayjs } from "dayjs";
 import "dayjs/locale/zh-cn";
+
+export const CALENDAR_INITIAL_LOOKBACK_DAYS = 14;
+export const CALENDAR_INITIAL_LOOKAHEAD_DAYS = 28;
+const MONTH_GRID_EDGE_PADDING_DAYS = 6;
+
+export type CalendarDateWindowYmd = {
+  start: string;
+  end: string;
+};
+
+/**
+ * Computes a compact initial fetch window (~48-64 days instead of 7 months)
+ * that simultaneously covers:
+ * - Mobile timeline visible area around the anchor date (`[-14d, +28d]`), and
+ * - Desktop full month grid for both Monday-start and Sunday-start locales
+ *   (`[monthStart - 6d, monthEnd + 6d]`).
+ *
+ * Independent of viewport width and week-start preference so SSR prefetch
+ * always produces an exact TanStack Query cache hit on both PC and Mobile.
+ */
+export function calendarInitialFetchRange(anchor: Dayjs): {
+  start: Dayjs;
+  end: Dayjs;
+} {
+  const normalized = anchor.startOf("day");
+  const lookbackStart = normalized.subtract(
+    CALENDAR_INITIAL_LOOKBACK_DAYS,
+    "day",
+  );
+  const monthGridStart = normalized
+    .startOf("month")
+    .subtract(MONTH_GRID_EDGE_PADDING_DAYS, "day");
+  const start = lookbackStart.isBefore(monthGridStart, "day")
+    ? lookbackStart
+    : monthGridStart;
+
+  const lookaheadEnd = normalized.add(CALENDAR_INITIAL_LOOKAHEAD_DAYS, "day");
+  const monthGridEnd = normalized
+    .endOf("month")
+    .startOf("day")
+    .add(MONTH_GRID_EDGE_PADDING_DAYS, "day");
+  const end = lookaheadEnd.isAfter(monthGridEnd, "day")
+    ? lookaheadEnd
+    : monthGridEnd;
+
+  return { start, end };
+}
+
+export function calendarInitialFetchRangeYmd(
+  anchorYmd: string,
+): CalendarDateWindowYmd {
+  const { start, end } = calendarInitialFetchRange(dayjs(anchorYmd));
+  return {
+    start: start.format("YYYY-MM-DD"),
+    end: end.format("YYYY-MM-DD"),
+  };
+}
 
 export function calendarScrollFetchRange(month: Dayjs) {
   return {

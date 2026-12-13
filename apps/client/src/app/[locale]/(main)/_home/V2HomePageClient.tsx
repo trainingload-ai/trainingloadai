@@ -140,6 +140,7 @@ const HomeWeeklyLoadChart = dynamic(
       (module) => module.HomeWeeklyLoadChart,
     ),
   {
+    ssr: false,
     loading: () => (
       <div className="h-[130px] px-2 pt-2 pb-1 md:h-44">
         <ChartSkeleton variant="bar" barCount={7} />
@@ -935,7 +936,24 @@ function CurrentStatePanel() {
     <SoftPanel className="space-y-3">
       <FitnessStateMiniCards />
       {isMobileLayout ? (
-        <MobileHealthOverviewSection appearance="soft" />
+        <div
+          style={{
+            contentVisibility: "auto",
+            containIntrinsicSize: "auto none auto 420px",
+          }}
+        >
+          <DeferredMount
+            rootMargin="180px 0px"
+            fallback={
+              <div className="space-y-3" aria-hidden="true">
+                <Skeleton className="h-4 w-24" />
+                <ChartCardSkeleton variant="area" heightClassName="h-[220px]" />
+              </div>
+            }
+          >
+            <MobileHealthOverviewSection appearance="soft" />
+          </DeferredMount>
+        </div>
       ) : null}
     </SoftPanel>
   );

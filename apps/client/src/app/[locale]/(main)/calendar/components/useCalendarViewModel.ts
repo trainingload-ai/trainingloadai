@@ -2,13 +2,19 @@
 
 import React from "react";
 import dayjs, { type Dayjs } from "dayjs";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
-import { getScheduledWorkouts, type PlanWorkout } from "@/api/plans";
-import { useActivePlan } from "@/api/usePlans";
+import {
+  getScheduledWorkouts,
+  type ActivePlanResponse,
+  type PlanWorkout,
+  type TrainingPlanDetail,
+} from "@/api/plans";
 import { usePMCData } from "@/api/usePMC";
 import { useMonthlyActivities } from "@/hooks/useActivities";
+import { apiFetch } from "@/lib/api";
+import { isRollingPlan } from "@/lib/rolling-plan";
 import { queryKeys } from "@/lib/query-keys";
 import { useCalendarWeekStartsOn } from "@/lib/calendar-week-start";
 import { generateCalendarWeeks, startOfCalendarWeek } from "./utils";
@@ -18,6 +24,32 @@ import {
   getCompetitionEvents,
   type CompetitionEvent,
 } from "@/api/competition-events";
+import {
+  CALENDAR_ACTIVE_PLAN_META_KEY,
+  CALENDAR_ACTIVE_PLAN_META_PATH,
+} from "./calendar-query-keys";
+
+export { CALENDAR_ACTIVE_PLAN_META_KEY };
+
+const PLANS_META_STALE_TIME_MS = 5 * 60_000;
+const PLANS_META_GC_TIME_MS = 15 * 60_000;
+
+export async function getCalendarActivePlanMeta(): Promise<ActivePlanResponse> {
+  const data = (await apiFetch(CALENDAR_ACTIVE_PLAN_META_PATH, {
+    method: "GET",
+  })) as { plan: TrainingPlanDetail | null } | undefined;
+
+  if (!data?.plan) return null;
+
+  return {
+    plan: data.plan,
+    currentWeekIndex: data.plan.currentWeekIndex,
+    currentDayIndex: data.plan.currentDayIndex,
+    status: data.plan.status,
+    startDate: data.plan.startDate,
+    endDate: data.plan.endDate,
+  };
+}
 
 type CalendarWorkout = PlanWorkout & { scope: "inPlan" | "independent" };
 
@@ -108,26 +140,41 @@ export function useCalendarSchedule(
     [currentMonth, locale, weekStartsOn],
   );
 
-  const visibleFetchStart = weeks[0]?.[0]?.subtract(7, "day");
-  const visibleFetchEnd = weeks[weeks.length - 1]?.[6]?.add(7, "day");
-  const fetchStartDate =
-    requestedRange?.start &&
-    (!visibleFetchStart || requestedRange.start.isBefore(visibleFetchStart))
-      ? requestedRange.start
-      : visibleFetchStart;
-  const fetchEndDate =
-    requestedRange?.end &&
-    (!visibleFetchEnd || requestedRange.end.isAfter(visibleFetchEnd))
-      ? requestedRange.end
-      : visibleFetchEnd;
+  const queryClient = useQueryClient();
+  const visibleFetchStart = weeks[0]?.[0];
+  const visibleFetchEnd = weeks[weeks.length - 1]?.[6];
+  const fetchStartDate = requestedRange?.start
+    ? visibleFetchStart && visibleFetchStart.isBefore(requestedRange.start, "day")
+      ? visibleFetchStart
+      : requestedRange.start
+    : visibleFetchStart?.subtract(7, "day");
+  const fetchEndDate = requestedRange?.end
+    ? visibleFetchEnd && visibleFetchEnd.isAfter(requestedRange.end, "day")
+      ? visibleFetchEnd
+      : requestedRange.end
+    : visibleFetchEnd?.add(7, "day");
   const fetchStart = fetchStartDate?.format("YYYY-MM-DD");
   const fetchEnd = fetchEndDate?.format("YYYY-MM-DD");
 
-  const {
-    workoutsByDate: activePlanWorkoutsByDate,
-    range,
-    active,
-  } = useActivePlan(enabled);
+  const cachedFullActivePlan = queryClient.getQueryData<ActivePlanResponse>(
+    queryKeys.plans.active(),
+  );
+  const activePlanMetaQuery = useQuery<ActivePlanResponse>({
+    queryKey: CALENDAR_ACTIVE_PLAN_META_KEY,
+    queryFn: getCalendarActivePlanMeta,
+    enabled,
+    staleTime: PLANS_META_STALE_TIME_MS,
+    gcTime: PLANS_META_GC_TIME_MS,
+    initialData:
+      queryClient.getQueryData(CALENDAR_ACTIVE_PLAN_META_KEY) !== undefined
+        ? undefined
+        : cachedFullActivePlan,
+    initialDataUpdatedAt:
+      queryClient.getQueryData(CALENDAR_ACTIVE_PLAN_META_KEY) !== undefined
+        ? undefined
+        : queryClient.getQueryState(queryKeys.plans.active())?.dataUpdatedAt,
+  });
+  const active = activePlanMetaQuery.data;
   const activePlanId = active?.plan?.id ?? null;
   const scheduleQuery = useQuery({
     queryKey: queryKeys.plans.scheduled(fetchStart, fetchEnd),
@@ -139,6 +186,37 @@ export function useCalendarSchedule(
     meta,
   });
   const scheduledWorkouts = scheduleQuery.data;
+  const range = React.useMemo(() => {
+    const startDate = active?.startDate
+      ? dayjs(active.startDate).startOf("day")
+      : null;
+    if (!startDate) return null;
+    const periodWeeks = active?.plan?.periodWeeks ?? null;
+    const rolling = isRollingPlan(active?.plan);
+    if (!rolling && periodWeeks) {
+      return {
+        startOfWeek: startDate.startOf("day"),
+        end: startDate.add(periodWeeks * 7 - 1, "day").endOf("day"),
+      };
+    }
+    if (rolling) {
+      const candidates: string[] = [startDate.format("YYYY-MM-DD")];
+      const generatedThrough = active?.plan?.generatedThrough ?? null;
+      if (generatedThrough) candidates.push(generatedThrough.slice(0, 10));
+      for (const workout of scheduledWorkouts?.inPlan ?? []) {
+        if (workout.scheduledDate) {
+          candidates.push(workout.scheduledDate.slice(0, 10));
+        }
+      }
+      const maxDate = candidates.sort().at(-1)!;
+      return {
+        startOfWeek: startDate.startOf("day"),
+        end: dayjs(maxDate).endOf("day"),
+      };
+    }
+    return null;
+  }, [active, scheduledWorkouts?.inPlan]);
+
   const { workoutsByDate, independentWorkoutsByDate } = React.useMemo(() => {
     const all: Record<string, CalendarWorkout[]> = {};
     const independent: Record<string, PlanWorkout[]> = {};
@@ -165,16 +243,6 @@ export function useCalendarSchedule(
       push(workout.scheduledDate, workout, "independent");
     }
 
-    if (!scheduledWorkouts) {
-      for (const [dateKey, workouts] of Object.entries(
-        activePlanWorkoutsByDate,
-      )) {
-        for (const workout of workouts) {
-          push(dateKey, workout as PlanWorkout, "inPlan");
-        }
-      }
-    }
-
     const compareWorkouts = (a: PlanWorkout, b: PlanWorkout) =>
       compareCalendarWorkoutStatus(a, b) ||
       (a.sessionIndex ?? 1) - (b.sessionIndex ?? 1);
@@ -189,7 +257,7 @@ export function useCalendarSchedule(
       workoutsByDate: all,
       independentWorkoutsByDate: independent,
     };
-  }, [activePlanWorkoutsByDate, scheduledWorkouts]);
+  }, [scheduledWorkouts]);
 
   return {
     weeks,

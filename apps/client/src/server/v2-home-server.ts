@@ -30,6 +30,18 @@ export class UpstreamUnauthorizedError extends Error {
   }
 }
 
+export function hasPublicDemoCookie(
+  requestHeaders: Pick<Headers, "get"> | null,
+) {
+  const cookieHeader = requestHeaders?.get("cookie");
+  if (!cookieHeader) return false;
+
+  return cookieHeader.split(";").some((cookie) => {
+    const name = cookie.trim().split("=", 1)[0];
+    return name === PUBLIC_DEMO_TOKEN_COOKIE;
+  });
+}
+
 export function hasSupportedSessionCookie(
   requestHeaders: Pick<Headers, "get"> | null,
 ) {
@@ -256,10 +268,13 @@ export async function fetchV2HomeDirect(
     "/pmc/extremes",
     { timeoutMs: nonCriticalTimeoutMs },
   );
+  const isPublicDemo = hasPublicDemoCookie(sourceHeaders);
   const cachedTodaySuggestionPromise =
     fetchServerResult<AiTodaySuggestionResponse>(
       sourceHeaders,
-      `/ai/today-suggestion?locale=${encodeURIComponent(locale)}&cachedOnly=1`,
+      isPublicDemo
+        ? `/ai/today-suggestion?locale=${encodeURIComponent(locale)}`
+        : `/ai/today-suggestion?locale=${encodeURIComponent(locale)}&cachedOnly=1`,
       { timeoutMs: nonCriticalTimeoutMs },
     );
   const aiDataConsentPromise = fetchServerResult<AiDataConsentStatus>(
@@ -306,18 +321,37 @@ export async function fetchV2HomeDirect(
   const runProfile = runProfileRes.ok ? runProfileRes.data : null;
   const swimProfile = swimProfileRes.ok ? swimProfileRes.data : null;
   const aiDataConsent = aiDataConsentRes.ok ? aiDataConsentRes.data : null;
+  const profileForDate = cyclingProfile ?? runProfile ?? swimProfile ?? null;
   // Never surface cached advice if the user explicitly declined AI consent.
-  const cachedTodaySuggestion =
-    aiDataConsent?.granted === false
+  let cachedTodaySuggestion =
+    !isPublicDemo && aiDataConsent?.granted === false
       ? null
       : cachedTodaySuggestionRes.ok
         ? cachedTodaySuggestionRes.data
         : null;
+  // If cachedOnly missed on SSR (e.g. timezone mismatch or cold cache) while the
+  // athlete has granted AI consent, attempt a tightly bounded read so LCP paints
+  // the real today-suggestion on frame 1 without risking slow TTFB.
+  if (
+    !isPublicDemo &&
+    aiDataConsent?.granted === true &&
+    !cachedTodaySuggestion?.summary?.trim()
+  ) {
+    const tzParam = profileForDate?.timezone
+      ? `&timezone=${encodeURIComponent(profileForDate.timezone)}`
+      : "";
+    const liveSuggestionRes = await fetchServerResult<AiTodaySuggestionResponse>(
+      sourceHeaders,
+      `/ai/today-suggestion?locale=${encodeURIComponent(locale)}${tzParam}`,
+      { timeoutMs: Math.min(nonCriticalTimeoutMs, 800) },
+    );
+    if (liveSuggestionRes.ok && liveSuggestionRes.data?.summary?.trim()) {
+      cachedTodaySuggestion = liveSuggestionRes.data;
+    }
+  }
   const userSettings = userSettingsRes.ok ? userSettingsRes.data : null;
   const { date, result: scheduledRes } = scheduledWithDate;
   const scheduled = scheduledRes.ok ? scheduledRes.data : null;
-
-  const profileForDate = cyclingProfile ?? runProfile ?? swimProfile ?? null;
   const ftpPicked = pickPositiveWithSource([
     { sport: "CYCLING", value: cyclingProfile?.ftp },
     { sport: "RUN", value: runProfile?.ftp },

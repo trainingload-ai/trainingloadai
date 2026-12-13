@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   Activity01Icon,
   ArrowRight01Icon,
@@ -25,9 +26,16 @@ import { MetricProgressBar } from "@/components/charts/MetricProgressBar";
 import type { HomeWidgetSportFilter } from "@shared/home-workbench";
 import type { MetricKey } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/metric-history-chart-types";
 import { getFitnessMetricType } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/metric-history-chart-model";
-import { MetricHistoryDialog } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/MetricHistoryDialog";
 import { buildMetricDocsLinks } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-status-model";
 import { MetricMiniCardSkeleton } from "@/components/charts/ChartSkeleton";
+
+const MetricHistoryDialog = dynamic(
+  () =>
+    import(
+      "@/app/[locale]/(main)/dashboard/components/FitnessStatus/MetricHistoryDialog"
+    ).then((module) => module.MetricHistoryDialog),
+  { ssr: false },
+);
 
 const HISTORY_KEY_MAP: Partial<Record<string, MetricKey>> = {
   ftp: "ftp",
@@ -436,22 +444,24 @@ export function ThresholdMetricWidget({
         </div>
       </button>
 
-      <MetricHistoryDialog
-        open={chartOpen}
-        onOpenChange={setChartOpen}
-        metricKey={resolvedHistoryKey}
-        title={title}
-        currentValue={value}
-        unit={unit}
-        valueAccessory={valueAccessory}
-        fallbackCurrentValue={currentNumeric}
-        sportTypeOverride={sportType}
-        defaultRangeDays="90"
-        allowedRangeDays={["30", "90", "180", "365"]}
-        description={description}
-        links={docsLinks}
-        mobileSheet
-      />
+      {chartOpen ? (
+        <MetricHistoryDialog
+          open={chartOpen}
+          onOpenChange={setChartOpen}
+          metricKey={resolvedHistoryKey}
+          title={title}
+          currentValue={value}
+          unit={unit}
+          valueAccessory={valueAccessory}
+          fallbackCurrentValue={currentNumeric}
+          sportTypeOverride={sportType}
+          defaultRangeDays="90"
+          allowedRangeDays={["30", "90", "180", "365"]}
+          description={description}
+          links={docsLinks}
+          mobileSheet
+        />
+      ) : null}
     </>
   );
 }
