@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { i18n } from "@/lib/i18n";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { getCloudReleaseNotes } from "@/lib/cloud-release-notes";
@@ -20,6 +21,12 @@ const releaseListClass =
   "mt-5 divide-y divide-border rounded-feature border border-border bg-card";
 const notesClass = "mt-3 break-words text-sm leading-6 text-muted-foreground";
 
+export const revalidate = 300;
+
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
+
 export async function generateMetadata({ params }: PageProps) {
   const { lang } = await params;
   return productReleaseMetadata(lang, "/releases");
@@ -27,6 +34,7 @@ export async function generateMetadata({ params }: PageProps) {
 
 export default async function ReleasesPage({ params }: PageProps) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const [t, cloud, desktop] = await Promise.all([
     getTranslations({ locale: lang, namespace: "productReleases" }),
     getCloudReleaseNotes(lang),

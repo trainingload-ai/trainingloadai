@@ -3616,15 +3616,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/10k-training-plan/page.tsx",
-          "line": 8
-        },
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/5k-training-plan/intermediate/page.tsx",
           "line": 10
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/5k-training-plan/intermediate/page.tsx",
+          "line": 11
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/5k-training-plan/page.tsx",
-          "line": 8
+          "line": 9
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/[coach]/page.tsx",
@@ -3632,19 +3632,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/page.tsx",
-          "line": 33
+          "line": 34
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-half-marathon-training-plan/page.tsx",
-          "line": 25
+          "line": 26
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-marathon-training-plan/page.tsx",
-          "line": 25
+          "line": 26
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-training-plan/page.tsx",
-          "line": 31
+          "line": 32
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/alternatives/page.tsx",
@@ -3652,19 +3652,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/best-efforts/page.tsx",
-          "line": 11
+          "line": 12
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/brick-workout/page.tsx",
-          "line": 37
+          "line": 38
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 29
+          "line": 34
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 69
+          "line": 75
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/converter-direction-page.tsx",
@@ -3672,39 +3672,39 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/converter/page.tsx",
-          "line": 28
+          "line": 33
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/converter/page.tsx",
-          "line": 86
+          "line": 92
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/couch-to-5k-training-plan/page.tsx",
-          "line": 9
+          "line": 11
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/cp-ftp-lthr-estimator/page.tsx",
-          "line": 11
+          "line": 12
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/critical-power-calculator/page.tsx",
-          "line": 135
+          "line": 140
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/critical-power-calculator/page.tsx",
-          "line": 187
+          "line": 193
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/css-calculator/page.tsx",
-          "line": 145
+          "line": 150
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/css-calculator/page.tsx",
-          "line": 194
+          "line": 200
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/custom-zones/page.tsx",
-          "line": 11
+          "line": 12
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/cycling-training-plan/page.tsx",
@@ -3712,51 +3712,51 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/daniels-running-formula/page.tsx",
-          "line": 37
+          "line": 38
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/effective-vo2max-trend/page.tsx",
-          "line": 11
+          "line": 12
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
-          "line": 17
+          "line": 18
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
-          "line": 55
+          "line": 56
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-course-converter/page.tsx",
-          "line": 29
+          "line": 34
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-course-converter/page.tsx",
-          "line": 78
+          "line": 84
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
-          "line": 24
+          "line": 25
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fitness-fatigue-form/page.tsx",
-          "line": 11
+          "line": 12
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/free-ai-workout-review/page.tsx",
-          "line": 26
+          "line": 27
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ftp-calculator/page.tsx",
-          "line": 171
+          "line": 176
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ftp-calculator/page.tsx",
-          "line": 220
+          "line": 226
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/half-marathon-training-plan/page.tsx",
-          "line": 8
+          "line": 10
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
@@ -3772,19 +3772,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-curve-calculator/page.tsx",
-          "line": 56
+          "line": 58
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 126
+          "line": 131
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 178
+          "line": 184
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/marathon-training-plan/page.tsx",
-          "line": 8
+          "line": 10
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
@@ -3816,11 +3816,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 150
+          "line": 156
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 187
+          "line": 194
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
@@ -3832,19 +3832,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
-          "line": 126
+          "line": 127
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pmc-fitness-chart/page.tsx",
-          "line": 18
+          "line": 19
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-curve/page.tsx",
-          "line": 12
+          "line": 13
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-rankings/page.tsx",
-          "line": 11
+          "line": 12
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
@@ -3856,23 +3856,23 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pricing/page.tsx",
-          "line": 37
+          "line": 42
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pricing/page.tsx",
-          "line": 82
+          "line": 88
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 56
+          "line": 61
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 97
+          "line": 103
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
-          "line": 39
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
@@ -3884,7 +3884,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 48
+          "line": 49
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
@@ -3896,11 +3896,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 99
+          "line": 105
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 153
+          "line": 160
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
@@ -3908,23 +3908,23 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
-          "line": 16
+          "line": 21
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
-          "line": 57
+          "line": 63
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 73
+          "line": 78
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 127
+          "line": 133
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",
-          "line": 17
+          "line": 18
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load-calculator/page.tsx",
@@ -3936,15 +3936,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 31
+          "line": 32
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
-          "line": 172
+          "line": 178
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
-          "line": 226
+          "line": 233
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",

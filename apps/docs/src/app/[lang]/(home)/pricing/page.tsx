@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { i18n } from "@/lib/i18n";
 import { HOME_OPEN_GRAPH_IMAGE_PATH } from "@/lib/social-metadata";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 import { JsonLd } from "@/components/JsonLd";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
@@ -17,6 +18,10 @@ import {
   schemaId,
   schemaLanguage,
 } from "@/lib/seo-schema";
+
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
 
 export async function generateMetadata({
   params,
@@ -73,6 +78,7 @@ export default async function PricingPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const t = await getTranslations({ locale: lang, namespace: "pricingPage" });
   const tCommon = await getTranslations({
     locale: lang,

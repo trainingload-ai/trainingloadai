@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { i18n } from "@/lib/i18n";
+import { setRequestLocale } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
@@ -139,6 +141,10 @@ const HUB_COPY = {
   },
 } as const;
 
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -181,6 +187,7 @@ export default async function PaceChartsIndexPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const copy = HUB_COPY.en;
   const prefix = "";
   const siteUrl = (

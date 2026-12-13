@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { setRequestLocale } from "next-intl/server";
 import Link from "next/link";
 import { ArrowRight, TriangleAlert } from "lucide-react";
 import {
@@ -7,7 +8,7 @@ import {
   ToolPageMain,
   ToolSection,
 } from "@/components/ToolPageLayout";
-import { isSeoIndexedLanguage } from "@/lib/i18n";
+import { isSeoIndexedLanguage, i18n } from "@/lib/i18n";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
 import {
   getRpeScaleContent,
@@ -47,6 +48,10 @@ function getSiteUrl() {
   return (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
+}
+
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
 }
 
 export async function generateMetadata({
@@ -92,6 +97,7 @@ export default async function RpeScalePage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const copy = await getRpeScaleContent(lang);
   const prefix = localePrefix(lang);
   const siteUrl = getSiteUrl();

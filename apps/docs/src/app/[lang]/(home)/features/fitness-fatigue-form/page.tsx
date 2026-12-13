@@ -1,1 +1,1 @@
-export { default, generateMetadata } from "../../fitness-fatigue-form/page";
+export { default, generateMetadata, generateStaticParams } from "../../fitness-fatigue-form/page";

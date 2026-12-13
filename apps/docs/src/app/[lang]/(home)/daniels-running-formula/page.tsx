@@ -1,4 +1,5 @@
 import { ScrollableRegion } from "@/components/ScrollableRegion";
+import { i18n } from "@/lib/i18n";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -21,7 +22,7 @@ import {
   localePrefix,
   robotsForPublicPath,
 } from "@/lib/locale-url";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import type messages from "@trainingloadai/messages/docs/en.json";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 
@@ -36,6 +37,10 @@ function siteUrl() {
   return (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
+}
+
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
 }
 
 export async function generateMetadata({
@@ -81,6 +86,7 @@ export default async function DanielsRunningFormulaPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const copy = await getDanielsGuideCopy(lang);
   const prefix = localePrefix(lang);
   const base = siteUrl();

@@ -1,4 +1,5 @@
 import { cn } from "fumadocs-ui/utils/cn";
+import { i18n } from "@/lib/i18n";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -9,7 +10,7 @@ import {
   PlugZap,
 } from "lucide-react";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { EmailOff } from "@/components/EmailOff";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
@@ -17,6 +18,10 @@ import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
 const contactEmail = "support@trainingload.ai";
 
 const channelIcons = [LifeBuoy, PlugZap, CreditCard, MessageCircle];
+
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
 
 export async function generateMetadata({
   params,
@@ -60,6 +65,7 @@ export default async function ContactPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const tMeta = await getTranslations({
     locale: lang,
     namespace: "contact.metadata",

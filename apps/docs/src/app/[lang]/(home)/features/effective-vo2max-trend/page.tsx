@@ -1,1 +1,1 @@
-export { default, generateMetadata } from "../../effective-vo2max-trend/page";
+export { default, generateMetadata, generateStaticParams } from "../../effective-vo2max-trend/page";

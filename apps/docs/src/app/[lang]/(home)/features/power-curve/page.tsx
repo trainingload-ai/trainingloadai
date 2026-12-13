@@ -1,1 +1,1 @@
-export { default, generateMetadata } from "../../power-curve/page";
+export { default, generateMetadata, generateStaticParams } from "../../power-curve/page";

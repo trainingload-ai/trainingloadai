@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { CustomHeader } from "@/components/CustomHeader";
 import { Footer } from "@/components/Footer";
@@ -15,13 +15,7 @@ export async function DocsMarketingShell({
 
   return (
     <>
-      <Suspense
-        fallback={
-          <div className="sticky top-0 z-50 h-16 w-full border-b border-border bg-background/80 backdrop-blur-md" />
-        }
-      >
-        <CustomHeader newUserGift={newUserGift} />
-      </Suspense>
+      <CustomHeader newUserGift={newUserGift} />
       <main id="main-content" tabIndex={-1} className="flex-1">{children}</main>
       <Footer lang={lang} />
     </>
