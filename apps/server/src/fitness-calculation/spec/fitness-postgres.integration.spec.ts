@@ -30,6 +30,7 @@ const suite = url ? describe : describe.skip;
 suite('fitness PostgreSQL transactions (isolated database only)', () => {
   let db: PrismaClient,
     calculations: FitnessCalculationService,
+    actions: CoachActionService,
     apply: FitnessAssessmentApplyService,
     users: UserService;
   let uid: string, hashId: string, start: Date;
@@ -88,10 +89,9 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
       new HealthFileQueryService(new HealthDataRepository(db as never)),
     );
     calculations = new FitnessCalculationService(db as never, reader);
-    const actions = new CoachActionService(
+    actions = new CoachActionService(
       db as never,
-      {} as never,
-      {} as never,
+      queries,
       eventEmitter as never,
     );
     notifications = new NotificationDomainService(
@@ -295,7 +295,7 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
             { type: 'P_MAX', value: 800 },
             { type: 'W_PRIME', value: 84_655 },
           ],
-          new Date('2026-10-13T00:00:00.000Z'),
+          new Date('2026-10-13T12:00:00.000Z'),
           {
             originPayload: {
               method: 'CP_MODEL',
@@ -319,6 +319,41 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
       await db.$executeRawUnsafe(`DROP FUNCTION IF EXISTS ${functionName}()`);
     }
   }, 30000);
+  it('excludes only system-calculated manual mirrors before selecting a reference', async () => {
+    const first = new Date('2026-01-15T12:00:00Z');
+    const at = new Date('2026-02-01T12:00:00Z');
+    const metric = {
+      userId: uid,
+      sport: 'CYCLING',
+      type: 'MAX_HR',
+      changeSource: 'SYSTEM_CALCULATED',
+      recordedAt: at,
+    } as const;
+    await db.userFitnessMetric.createMany({
+      data: [
+        { ...metric, source: 'MANUAL', value: 205 },
+        { ...metric, source: 'AUTO', value: 199 },
+        {
+          ...metric,
+          source: 'MANUAL',
+          changeSource: 'USER_MANUAL',
+          recordedAt: new Date('2026-01-20T12:00:00Z'),
+          value: 201,
+        },
+      ],
+    });
+
+    const references = await Promise.all([
+      users.getUserFitnessMetric(uid, 'MAX_HR', first, 'CYCLING', 'MANUAL'),
+      users.getUserFitnessMetric(uid, 'MAX_HR', at, 'CYCLING', 'MANUAL'),
+      users.getEffectiveUserFitnessMetric(uid, 'MAX_HR', at, 'CYCLING'),
+    ]);
+    expect(references).toMatchObject([
+      { value: 200, changeSource: null },
+      { value: 201, changeSource: 'USER_MANUAL' },
+      { value: 199, source: 'AUTO' },
+    ]);
+  });
   it('previews without metric writes, preserves history and deduplicates concurrent adoption', async () => {
     const r = await proposal(),
       option = r.applyOptions[0];
@@ -395,12 +430,6 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
     ).toBe(1);
   }, 30000);
   it('locks legacy publications and rolls back metric plus audit on finalize failure', async () => {
-    const actions = new CoachActionService(
-      db as never,
-      {} as never,
-      {} as never,
-      eventEmitter as never,
-    );
     await expect(
       actions.run({
         userId: uid,
@@ -500,7 +529,7 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
       data: {
         userId: uid,
         title: 'Synthetic test plan',
-        periodWeeks: 1,
+        planningMode: 'ROLLING',
         startDate: new Date(),
       },
     });

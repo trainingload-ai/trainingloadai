@@ -119,12 +119,19 @@ export class UserAnalysisConfigService {
 
   resolveFromVersions(
     versions: readonly UserAnalysisConfigVersion[],
-    at: Date,
+    at: Date | null,
   ): ResolvedAnalysisConfig | null {
-    const row = [...versions]
-      .reverse()
-      .find((candidate) => candidate.effectiveAt <= at);
-    return row ? this.toResolved(row) : null;
+    // listVersions orders by (effectiveAt, version), both ascending.
+    // An upper bound picks the latest version even when timestamps tie.
+    const cutoff = (at ?? BASELINE_AT).getTime();
+    let low = 0;
+    let high = versions.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (versions[mid].effectiveAt.getTime() <= cutoff) low = mid + 1;
+      else high = mid;
+    }
+    return low ? this.toResolved(versions[low - 1]) : null;
   }
 
   /**
@@ -134,7 +141,7 @@ export class UserAnalysisConfigService {
    */
   resolveFromVersionsOrDefault(
     versions: readonly UserAnalysisConfigVersion[],
-    at: Date,
+    at: Date | null,
   ): ResolvedAnalysisConfig {
     const resolved = this.resolveFromVersions(versions, at);
     if (resolved) return resolved;

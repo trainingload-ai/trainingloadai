@@ -18,6 +18,11 @@ import { isTodaySuggestionWorkout } from '@shared/ai-today-suggestion-contract';
 import { stableJson } from '../core/ai-common.util';
 import { isCoachModelTimeoutError } from '../core/tool-loop-agent.runtime';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import {
+  calendarDateInTimezone,
+  normalizeIanaTimezone,
+} from '@/timezone/athlete-timezone';
+import { todaySuggestionTimeContext } from './today-suggestion-time';
 import { PrismaService } from '@/prisma/prisma.service';
 import { TodaySuggestionAgentService } from './today-suggestion-agent.service';
 import { TodaySuggestionConstraintProjector } from './today-suggestion-constraint.projector';
@@ -79,6 +84,8 @@ function storedV2(value: unknown): TodaySuggestionV2 | null {
     typeof row.headline !== 'string' ||
     typeof row.summary !== 'string' ||
     typeof row.validUntil !== 'string' ||
+    !row.recommendation ||
+    typeof (row.recommendation as { kind?: unknown }).kind !== 'string' ||
     !row.delivery ||
     typeof row.delivery !== 'object'
   ) {
@@ -105,11 +112,31 @@ function storedV2(value: unknown): TodaySuggestionV2 | null {
   return row as unknown as TodaySuggestionV2;
 }
 
+function freshSnapshot(
+  row: {
+    generationToken: string;
+    validUntil: Date | null;
+    structuredResult: unknown;
+  } | null,
+  locale: string,
+  now = Date.now(),
+) {
+  if (!row?.validUntil || row.validUntil.getTime() <= now) return null;
+  const result = storedV2(row.structuredResult);
+  return result &&
+    result.suggestionId === row.generationToken &&
+    Date.parse(result.validUntil) > now &&
+    todaySuggestionHasExpectedScript(result, locale)
+    ? result
+    : null;
+}
+
 function keyContext(
   projection: TodaySuggestionConstraintProjection,
 ): Prisma.InputJsonValue {
   return jsonValue({
     factHash: projection.factHash,
+    memoryRevision: projection.memoryRevision,
     constraintHash: projection.constraintHash,
     continuityHash: projection.continuityHash,
     edition: projection.edition,
@@ -132,35 +159,28 @@ function cachedWeatherMatches(
   );
 }
 
-function keyContextTimezone(value: unknown): string | null {
+function keyContextText(value: unknown, key: 'timezone' | 'memoryRevision') {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const timezone = (value as Record<string, unknown>).timezone;
-  return typeof timezone === 'string' && timezone.trim()
-    ? timezone.trim()
-    : null;
+  const text = (value as Record<string, unknown>)[key];
+  return typeof text === 'string' && text.trim() ? text.trim() : null;
 }
 
-function validIanaTimezone(value?: string | null): string | null {
-  const candidate = value?.trim();
-  if (!candidate) return null;
-  try {
-    new Intl.DateTimeFormat('en-CA', { timeZone: candidate }).format(
-      new Date(0),
-    );
-    return candidate;
-  } catch {
-    return null;
-  }
-}
+const snapshotSelect = {
+  date: true,
+  keyContext: true,
+  structuredResult: true,
+  generationToken: true,
+  validUntil: true,
+  generatedAt: true,
+  tags: true,
+} satisfies Prisma.AiTodaySuggestionSelect;
 
-function calendarDateInTimezone(at: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(at);
-}
+const cacheSelect = {
+  ...snapshotSelect,
+  id: true,
+  constraintHash: true,
+  signatureHash: true,
+} satisfies Prisma.AiTodaySuggestionSelect;
 
 @Injectable()
 export class TodaySuggestionOrchestratorService {
@@ -186,12 +206,13 @@ export class TodaySuggestionOrchestratorService {
   }): Promise<TodaySuggestionResponseV2 | null> {
     if (!args.allowAi) return null;
     const now = new Date();
-    const resolvedTimezone = validIanaTimezone(args.timezone);
+    const resolvedTimezone = normalizeIanaTimezone(args.timezone);
     const date = resolvedTimezone
       ? calendarDateInTimezone(now, resolvedTimezone)
       : null;
     const cached = date
       ? await this.prisma.aiTodaySuggestion.findUnique({
+          select: snapshotSelect,
           where: {
             ai_today_suggestion_user_locale_date_unique: {
               userId: args.userId,
@@ -202,6 +223,7 @@ export class TodaySuggestionOrchestratorService {
         })
       : typeof this.prisma.aiTodaySuggestion.findFirst === 'function'
         ? await this.prisma.aiTodaySuggestion.findFirst({
+            select: snapshotSelect,
             where: {
               userId: args.userId,
               locale: args.locale,
@@ -210,30 +232,42 @@ export class TodaySuggestionOrchestratorService {
             orderBy: { updatedAt: 'desc' },
           })
         : null;
-    if (
-      !cached ||
-      !cached.validUntil ||
-      cached.validUntil.getTime() <= now.getTime()
-    ) {
-      return null;
-    }
-    const cachedResult = storedV2(cached.structuredResult);
-    if (
-      !cachedResult ||
-      !todaySuggestionHasExpectedScript(cachedResult, args.locale)
-    ) {
-      return null;
-    }
+    const cachedResult = freshSnapshot(cached, args.locale, now.getTime());
+    if (!cached || !cachedResult) return null;
     const cachedIsGenerated =
       cachedResult.delivery.state === 'GENERATED' ||
       cachedResult.delivery.state === 'CACHED';
     if (!cachedIsGenerated) return null;
-    const effectiveTimezone =
-      resolvedTimezone ?? keyContextTimezone(cached.keyContext);
-    if (cachedResult.recommendation.kind === 'TRAIN' && effectiveTimezone) {
-      const minutesUntilDayEnd = Math.max(
-        0,
-        Math.floor((cached.validUntil.getTime() - now.getTime()) / 60_000),
+    const memoryRevision = keyContextText(cached.keyContext, 'memoryRevision');
+    if (!memoryRevision) return null;
+    const cachedZone = normalizeIanaTimezone(
+      keyContextText(cached.keyContext, 'timezone') ?? 'UTC',
+    );
+    if (!cachedZone) return null;
+    const requestZone = resolvedTimezone ?? cachedZone;
+    if (cached.date !== (date ?? calendarDateInTimezone(now, requestZone))) {
+      return null;
+    }
+    const context = await this.projector.readCacheContext(
+      args.userId,
+      requestZone,
+    );
+    const effectiveTimezone = context.timezone ?? requestZone;
+    if (
+      !context.allowed ||
+      cachedZone !== effectiveTimezone ||
+      context.memoryRevision !== memoryRevision ||
+      (effectiveTimezone !== requestZone &&
+        cached.date !== calendarDateInTimezone(now, effectiveTimezone))
+    ) {
+      return null;
+    }
+    if (cachedResult.recommendation.kind === 'TRAIN') {
+      // A state refresh can expire the snapshot well before local midnight.
+      const { minutesUntilDayEnd } = todaySuggestionTimeContext(
+        cached.date,
+        effectiveTimezone,
+        now,
       );
       if (
         (cachedResult.recommendation.durationMinutes ?? 0) > minutesUntilDayEnd
@@ -306,6 +340,7 @@ export class TodaySuggestionOrchestratorService {
     let projection = await this.projector.project(args);
     const findCachedForDate = (date: string) =>
       this.prisma.aiTodaySuggestion.findUnique({
+        select: cacheSelect,
         where: {
           ai_today_suggestion_user_locale_date_unique: {
             userId: args.userId,
@@ -326,7 +361,7 @@ export class TodaySuggestionOrchestratorService {
         cached = await findCachedForDate(projection.date);
       }
     }
-    const cachedResult = storedV2(cached?.structuredResult);
+    const cachedResult = freshSnapshot(cached, args.locale);
     const cachedIsGenerated =
       cachedResult?.delivery.state === 'GENERATED' ||
       cachedResult?.delivery.state === 'CACHED';
@@ -336,7 +371,6 @@ export class TodaySuggestionOrchestratorService {
     if (
       cached &&
       cachedResult &&
-      todaySuggestionHasExpectedScript(cachedResult, args.locale) &&
       (cachedIsGenerated ||
         (cachedResult.delivery.state === 'AI_UNAVAILABLE' &&
           ['AI_DISABLED', 'ACCESS_DENIED'].includes(
@@ -346,14 +380,14 @@ export class TodaySuggestionOrchestratorService {
       cached.constraintHash === projection.constraintHash &&
       cached.signatureHash === projection.factHash &&
       cachedWeatherMatches(cached.keyContext, projection) &&
-      cached.validUntil &&
-      cached.validUntil.getTime() > Date.now() &&
       (cachedResult.recommendation.kind !== 'TRAIN' ||
         (cachedResult.recommendation.durationMinutes ?? 0) <=
           (projection.minutesUntilDayEnd ?? 1_440))
     ) {
       if (trace.attempts.length > 0) trace.date = projection.date;
-      if (keyContextTimezone(cached.keyContext) !== projection.timezone) {
+      if (
+        keyContextText(cached.keyContext, 'timezone') !== projection.timezone
+      ) {
         const updateTimezone = async (
           db: Pick<PrismaService, 'aiTodaySuggestion'> & {
             $executeRawUnsafe?: (...args: unknown[]) => Promise<unknown>;
@@ -663,24 +697,22 @@ export class TodaySuggestionOrchestratorService {
         `today-advice:${args.userId}:${args.locale}:${projection.date}`,
       );
       const current = await tx.aiTodaySuggestion.findUnique({
+        select: cacheSelect,
         where: write.where,
       });
-      const currentResult = storedV2(current?.structuredResult);
+      const currentResult = freshSnapshot(current, args.locale);
       if (
         state !== 'GENERATED' &&
         current &&
         currentResult &&
-        todaySuggestionHasExpectedScript(currentResult, args.locale) &&
         ['GENERATED', 'CACHED'].includes(currentResult.delivery.state) &&
         current.signatureHash === projection.factHash &&
         current.constraintHash === projection.constraintHash &&
-        current.validUntil &&
-        current.validUntil.getTime() > Date.now() &&
         cachedWeatherMatches(current.keyContext, projection)
       ) {
         return current;
       }
-      return tx.aiTodaySuggestion.upsert(write);
+      return tx.aiTodaySuggestion.upsert({ ...write, select: cacheSelect });
     });
     const persistedResult = storedV2(persisted.structuredResult) ?? result;
     await this.engagement.rollover({

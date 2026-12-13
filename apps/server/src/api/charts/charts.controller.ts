@@ -7,6 +7,7 @@ import {
   HttpException,
 } from '@nestjs/common';
 import { ChartsService } from './charts.service';
+import type { SummaryAggregation, SummaryKey } from './activity-summary';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { I18n, I18nContext } from 'nestjs-i18n';
 import { BusinessException } from '@/filters/business-exception/business.exception';
@@ -109,45 +110,17 @@ export class ChartsController {
     );
   }
 
-  /**
-   * 单一指标的汇总（按时间范围/运动类型等过滤）
-   *
-   * 示例：
-   * - GET `/charts/summary/metric?key=speed&start=...&end=...&sportType=Run&agg=avg`
-   *
-   * 入参：
-   * - key: 指标 key（固定枚举）
-   * - start/end: 可选时间范围
-   * - sportType: all/Cycling/Run
-   * - agg: avg/max/min
-   *
-   * 返回：
-   * - 汇总结果（具体结构由 ChartsService.getActivityMetricSummary 定义）
-   */
+  /** Only aggVersion=2 opts into selectable per-activity aggregation. */
   @Get('summary/metric')
   @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.TRAINING_READ)
   async getActivityMetricSummary(
     @CurrentUserId() userId: string,
-    @Query('key')
-    key:
-      | 'count'
-      | 'distance'
-      | 'speed'
-      | 'duration'
-      | 'power'
-      | 'heartRate'
-      | 'cadence'
-      | 'time'
-      | 'climb'
-      | 'elevation'
-      | 'energy'
-      | 'calories'
-      | 'hr',
+    @Query('key') key: SummaryKey,
     @Query('start') start?: string,
     @Query('end') end?: string,
     @Query('sportType') sportType?: 'all' | 'Cycling' | 'Run',
-    @Query('agg') agg: 'avg' | 'max' | 'min' = 'avg',
-    @Query('mode') mode?: 'day' | 'week' | 'month' | 'year',
+    @Query('agg') agg?: SummaryAggregation,
+    @Query('aggVersion') aggVersion?: '1' | '2',
     @I18n() i18n?: I18nContext,
   ) {
     if (!key) {
@@ -162,13 +135,19 @@ export class ChartsController {
         message: i18n?.t('common.error.current_user_not_logged_in'),
       });
     }
+    if ((start !== undefined || end !== undefined) && (!start || !end)) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.COMMON,
+        message: i18n?.t('common.error.query_condition_error'),
+      });
+    }
     const timeRange = start && end ? { start, end } : undefined;
-    const data = await this.chartsService.getActivityMetricSummary(
-      userId,
-      key,
-      { timeRange, sportType, agg },
-    );
-    return data;
+    return this.chartsService.getActivityMetricSummary(userId, key, {
+      timeRange,
+      sportType,
+      agg,
+      aggVersion,
+    });
   }
 
   @Get('summary/rows')

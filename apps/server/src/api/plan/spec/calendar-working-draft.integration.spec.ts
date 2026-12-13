@@ -5,15 +5,11 @@ import { resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { planStartFixture } from './plan-start.fixture';
 import { PlanCalendarDraftService } from '../application/plan-calendar-draft.service';
-import { PlanStartRepository } from '../persistence/plan-start.repository';
-import { CompetitionQueryService } from '@/api/competition/application/competition-query.service';
-import { CompetitionRepository } from '@/api/competition/persistence/competition.repository';
 import { WorkoutDefinitionService } from '@/api/workout/workout-definition.service';
-import { WorkoutService } from '@/api/workout/workout.service';
 import { PlanWorkoutRepository } from '../persistence/plan-workout.repository';
-import { WorkoutPersistenceService } from '../persistence/workout-persistence.service';
 import { CoachBranchingService } from '@/api/ai/coach-branching.service';
 import { PlanCalendarDraftController } from '../controllers/plan-calendar-draft.controller';
+import { CalendarMarkersController } from '../controllers/calendar-markers.controller';
 import { PlanController } from '../controllers/plan.controller';
 jest.mock('@/oauth/oauth-hybrid-auth.guard', () => ({
   OAuthHybridAuthGuard: class {},
@@ -42,18 +38,7 @@ describe('durable calendar workspace / PostgreSQL', () => {
     });
     await prisma.$connect();
     f = planStartFixture(prisma);
-    const codec = f.codecs;
-    // The fixture exposes its actual registry; use the same production codecs for draft snapshots.
-    drafts = new PlanCalendarDraftService(
-      prisma as never,
-      new PlanStartRepository(
-        new CompetitionQueryService(new CompetitionRepository(prisma as never)),
-      ),
-      f.starts,
-      new WorkoutService({} as never),
-      new WorkoutDefinitionService(codec),
-      new WorkoutPersistenceService(new PlanWorkoutRepository(prisma as never)),
-    );
+    drafts = f.drafts;
   }, 30000);
   afterAll(async () => {
     await prisma?.$disconnect();
@@ -69,6 +54,91 @@ describe('durable calendar workspace / PostgreSQL', () => {
       "INSERT INTO t_user(id) VALUES ('user'),('other')",
     );
   });
+  it('writes a mixed calendar marker batch in a bounded number of statements and preserves marker identity', async () => {
+    let statements = 0;
+    const measured = prisma.$extends({
+      query: {
+        calendarDayMarker: {
+          $allOperations({ args, query }) {
+            statements += 1;
+            return query(args);
+          },
+        },
+      },
+    });
+    const markers = new CalendarMarkersController(
+      measured as never,
+      new PlanWorkoutRepository(prisma as never),
+    );
+    const dates = Array.from({ length: 62 }, (_, i) =>
+      new Date(Date.UTC(2099, 10, i + 1)).toISOString().slice(0, 10),
+    );
+    const first = await markers.upsertDayMarkersBatch('user', {
+      dates: [dates[0]],
+      type: 'NOTE',
+      note: 'Old note',
+    });
+    await markers.upsertDayMarkersBatch('other', {
+      dates: [dates[0]],
+      type: 'REST',
+    });
+
+    statements = 0;
+    const saved = await markers.upsertDayMarkersBatch('user', {
+      dates: [...dates].reverse().concat(dates[0]),
+      type: 'VACATION',
+      note: ' Away ',
+    });
+    expect(statements).toBeLessThanOrEqual(2);
+    expect(saved.markers.map((row) => row.date)).toEqual(dates);
+    expect(saved.markers[0]).toEqual({
+      id: first.markers[0].id,
+      date: dates[0],
+      type: 'VACATION',
+      note: 'Away',
+      source: 'MANUAL',
+    });
+    expect((await markers.listDayMarkers('user')).markers).toEqual(
+      saved.markers,
+    );
+    expect((await markers.listDayMarkers('other')).markers).toMatchObject([
+      { date: dates[0], type: 'REST' },
+    ]);
+    expect(
+      await markers.upsertDayMarkersBatch('user', { dates, type: null }),
+    ).toEqual({ markers: [], cleared: 62 });
+  });
+
+  it('rejects invalid marker batches before clearing or moving a marker to a different day', async () => {
+    const markers = new CalendarMarkersController(
+      prisma as never,
+      new PlanWorkoutRepository(prisma as never),
+    );
+    const days = ['2028-02-29', '2028-03-01'];
+    const original = await markers.upsertDayMarkersBatch('user', {
+      dates: days,
+      type: 'SICK',
+    });
+    for (const batch of [
+      { dates: ['2028-02-30'], type: null },
+      { dates: ['2028-02-29', 'invalid'], type: null },
+      { dates: ['2028-02-29'] },
+    ]) {
+      await expect(
+        markers.upsertDayMarkersBatch('user', batch),
+      ).rejects.toMatchObject({ status: 400 });
+    }
+    await expect(
+      markers.listDayMarkers('user', '2028-02-30', '2028-03-02'),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      markers.listDayMarkers('user', days[1], days[0]),
+    ).rejects.toMatchObject({ status: 400 });
+    expect((await markers.listDayMarkers('user')).markers).toEqual(
+      original.markers,
+    );
+  });
+
   async function plan() {
     const result = await f.service.createPlan('user', {
       title: '44-week plan',
@@ -321,7 +391,7 @@ describe('durable calendar workspace / PostgreSQL', () => {
     await prisma.aiCoachSession.create({
       data: { id: 'old-chat', userId: 'user' },
     });
-    const message = await prisma.aiCoachMessage.create({
+    await prisma.aiCoachMessage.create({
       data: {
         userId: 'user',
         sessionId: 'old-chat',

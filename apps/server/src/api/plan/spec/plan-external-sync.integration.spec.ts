@@ -1,10 +1,9 @@
+import { seedLegacyWorkout } from './legacy-calendar.fixture';
+import { PlanWorkoutMutabilityPolicy } from '../application/plan-workout-mutability.policy';
 import { PlanCalendarValidationService } from '../application/plan-calendar-validation.service';
 import { PlanCalendarRepository } from '../persistence/plan-calendar.repository';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import {
-  PLAN_COMPLETED_EVENT,
-  PLAN_WORKOUTS_CHANGED_EVENT,
-} from '../events/plan.events';
+import { PLAN_WORKOUTS_CHANGED_EVENT } from '../events/plan.events';
 import { CoachBranchingService } from '../../ai/coach-branching.service';
 import { PlanWorkoutsChangedEvent } from '../events/plan.events';
 import { fork, type ChildProcess } from 'node:child_process';
@@ -13,13 +12,6 @@ import { PrismaClient, type Prisma } from '@prisma/client';
 import { PlanExternalSyncService } from '../application/plan-external-sync.service';
 import { readPlanWorkoutChange } from '../application/plan-workout-change';
 import { PlanRepository } from '../persistence/plan.repository';
-import { CoachContextRepository } from '../persistence/coach-context.repository';
-import { CoachContextService } from '../application/coach-context.service';
-import { PlanQueryService } from '../application/plan-query.service';
-import { PlanSummaryService } from '../application/plan-summary.service';
-import { PlanScheduledActivationWorker } from '../application/plan-scheduled-activation.worker';
-import { CoachCycleReviewRuntimeService } from '@/review/coach-cycle-review-runtime.service';
-import { featureAccessSnapshot } from '@/access/feature-access.types';
 import { PlanWorkoutRepository } from '../persistence/plan-workout.repository';
 import { PlanActivityLinkRepository } from '../persistence/plan-activity-link.repository';
 import { PlanLinkMatcherService } from '../application/plan-link-matcher.service';
@@ -39,6 +31,23 @@ import {
   raceWithPlanWriteCheckpoint,
   raceWithUncommittedPlanWrite,
 } from './plan-start.fixture';
+
+function signal() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+function spyOnWorkoutRead(workouts: PlanWorkoutRepository) {
+  // A checkpoint wraps the lazy database query in a native promise.
+  type Read = PlanWorkoutRepository['findMany'];
+  const reader: {
+    findMany(...args: Parameters<Read>): Promise<Awaited<ReturnType<Read>>>;
+  } = workouts;
+  return jest.spyOn(reader, 'findMany');
+}
 
 /** Disposable PostgreSQL engine only; never reads .env or an application database. */
 describe('Planned workout synchronization / PostgreSQL invariants', () => {
@@ -76,7 +85,14 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
       datasourceUrl: `postgresql://postgres:postgres@${server.address}/postgres?connection_limit=${server.connectionLimit ?? 1}&sslmode=disable`,
     });
     await prisma.$connect();
-    service = new PlanExternalSyncService(
+    service = buildSync({ assertMutable: () => undefined } as never);
+  }, 30_000);
+
+  function buildSync(
+    mutability: PlanWorkoutMutabilityPolicy,
+    getPreferredTimezone = async () => 'UTC',
+  ) {
+    return new PlanExternalSyncService(
       prisma as never,
       { buildWorkoutPlanSteps: () => [] } as never,
       {
@@ -98,11 +114,11 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
       new PlanRepository(prisma as never),
       new PlanWorkoutRepository(prisma as never),
       new PlanActivityLinkRepository(prisma as never),
-      { assertMutable: () => undefined } as never,
-      { getPreferredTimezone: async () => 'UTC' } as never,
+      mutability,
+      { getPreferredTimezone } as never,
       new PlanCalendarValidationService(new PlanCalendarRepository()),
     );
-  }, 30_000);
+  }
 
   afterAll(async () => {
     await prisma?.$disconnect();
@@ -149,13 +165,53 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
     });
   });
 
-  it('rejects an imported course on the target plan rest day and rolls back the independent course', async () => {
+  it('checks the destination on implicit primary-plan updates and uses the stored plan anchor', async () => {
+    const timezone = jest.fn(async () => 'UTC');
+    const sync = buildSync(new PlanWorkoutMutabilityPolicy(), timezone);
+    const row = await sync.createIndependentWorkout({
+      userId: 'user',
+      scheduledDate: new Date('2099-02-01'),
+      sportType: 'RUN',
+      text: 'Run',
+      blocks: [],
+    });
+    const input = {
+      userId: 'user',
+      workoutId: row.id,
+      targetPlanId: null,
+      targetPlanStartDate: null,
+      preferredSessionIndex: row.sessionIndex,
+      sportType: 'RUN' as const,
+      status: 'PLANNED',
+      dayOffset: 0,
+      scheduledDate: new Date('2000-01-01'),
+      expectedUpdatedAt: row.updatedAt,
+      blocks: [],
+    };
+    await expect(sync.updateImportedWorkout(input)).rejects.toThrow(
+      'Historical workouts cannot be changed',
+    );
+    expect(await sync.findLocalWorkout('user', row.id)).toMatchObject({
+      revision: row.revision,
+      scheduledDate: row.scheduledDate,
+    });
+    timezone.mockClear();
+    const moved = await sync.updateImportedWorkout({
+      ...input,
+      targetPlanId: row.planId,
+      targetPlanStartDate: new Date('2001-01-01'),
+      scheduledDate: new Date('2099-02-03'),
+    });
+    expect(moved.dayOffset).toBe(row.dayOffset + 2);
+    expect(timezone).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects an imported course on the primary plan rest day and rolls back the change', async () => {
     const before = await create();
-    const plan = await prisma.plan.create({
+    const plan = await prisma.plan.update({
+      where: { id: before.planId! },
       data: {
-        userId: 'user',
         title: 'Rest day plan',
-        periodWeeks: 1,
         status: 'ACTIVE',
         startDate: new Date('2026-11-22'),
         generationMetadata: {
@@ -200,7 +256,7 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
       },
     });
     expect(await service.findLocalWorkout('user', before.id)).toMatchObject({
-      planId: null,
+      planId: plan.id,
       scheduledDate: new Date('2026-07-06'),
       text: 'Run',
     });
@@ -279,7 +335,9 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
 
     const first = await service.createIndependentWorkout(create);
     const committed = await readPlanWorkoutChange(prisma, 'user');
-    expect(committed?.outboundRevision).toBeGreaterThan(initial?.outboundRevision ?? 0n);
+    expect(committed?.outboundRevision).toBeGreaterThan(
+      initial?.outboundRevision ?? BigInt(0),
+    );
     await service.createIndependentWorkout({ ...create, changeSource: 'garmin_schedule_import' });
     const pulled = await readPlanWorkoutChange(prisma, 'user');
     expect(pulled).toMatchObject({
@@ -287,7 +345,7 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
       outboundRevision: committed?.outboundRevision,
       outboundSource: committed?.outboundSource,
     });
-    expect(pulled?.revision).toBeGreaterThan(committed?.revision ?? 0n);
+    expect(pulled?.revision).toBeGreaterThan(committed?.revision ?? BigInt(0));
 
     await service.deleteSyncedWorkout({ userId: 'user', workoutId: first.id });
     expect(await readPlanWorkoutChange(prisma, 'user')).toMatchObject({
@@ -325,386 +383,6 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
     });
     return write;
   }
-
-  function cycleReview() {
-    const plans = new PlanRepository(prisma as never);
-    const contexts = new CoachContextRepository(prisma as never);
-    const query = new PlanQueryService(
-      prisma as never,
-      plans,
-      {} as never,
-      {} as never,
-      contexts,
-      {} as never,
-    );
-    const events = new EventEmitter2();
-    const coachContext = new CoachContextService(
-      prisma as never,
-      new PlanSummaryService(
-        prisma as never,
-        {} as never,
-        plans,
-        new PlanWorkoutRepository(prisma as never),
-      ),
-      contexts,
-      plans,
-      {} as never,
-      events,
-    );
-    const write = manualLinks();
-    Object.assign(write, { coachContext });
-    const branching = new CoachBranchingService(
-      prisma as never,
-      {} as never,
-      coachContext,
-      query,
-      {} as never,
-      {} as never,
-    );
-    const worker = (getPreferredLocale = async () => 'en') =>
-      new CoachCycleReviewRuntimeService(
-        prisma as never,
-        branching,
-        { getPreferredLocale } as never,
-        {
-          evaluate: async () =>
-            featureAccessSnapshot({ allowed: true, reason: 'GRANTED' }),
-        } as never,
-        { t: (key: string) => key } as never,
-        query,
-      );
-    const complete = (planId: string, tx: Prisma.TransactionClient) =>
-      write.completePlan('user', planId, undefined, undefined, undefined, {
-        tx,
-      });
-    return { complete, worker, branching, events, write, coachContext };
-  }
-
-  const activePlan = () =>
-    prisma.plan.create({
-      data: {
-        userId: 'user',
-        title: 'Cycle plan',
-        periodWeeks: 2,
-        status: 'ACTIVE',
-        startDate: new Date('2026-01-02'),
-        endDate: new Date('2026-01-15'),
-      },
-    });
-
-  it('commits the cycle job with plan completion and recovers it without a process event', async () => {
-    const historical = await prisma.plan.create({
-      data: {
-        userId: 'user', title: 'Historical plan', periodWeeks: 1, status: 'COMPLETED',
-        completedAt: new Date('2025-10-01'),
-        coachContext: { create: { userId: 'user', status: 'FINALIZED' } },
-      },
-    });
-    const cancelled = await prisma.plan.create({
-      data: { userId: 'user', title: 'Old cancelled plan', periodWeeks: 1, status: 'CANCELLED' },
-    });
-    await prisma.plan.create({
-      data: {
-        userId: 'user', title: 'Orphaned replacement', periodWeeks: 1,
-        status: 'SCHEDULED', scheduledActivationAt: new Date('2026-01-15'),
-        supersedesPlanId: cancelled.id,
-      },
-    });
-    const plan = await activePlan();
-    const { complete, worker, events } = cycleReview();
-    const notice = jest.fn();
-    events.on(PLAN_COMPLETED_EVENT, notice);
-    await worker().drain();
-    expect(await prisma.coachCycleReviewJob.count({
-      where: { context: { planId: historical.id } },
-    })).toBe(0);
-    await expect(
-      prisma.$transaction(async (tx) => {
-        await complete(plan.id, tx);
-        expect(await tx.coachCycleReviewJob.count()).toBe(1);
-        throw new Error('completion interrupted before commit');
-      }),
-    ).rejects.toThrow('completion interrupted before commit');
-    expect(await prisma.coachCycleReviewJob.count()).toBe(0);
-    expect(
-      await prisma.plan.findUnique({ where: { id: plan.id } }),
-    ).toMatchObject({ status: 'ACTIVE' });
-
-    const committed = await prisma.$transaction((tx) => complete(plan.id, tx));
-    expect(notice).not.toHaveBeenCalled();
-    const first = worker();
-    const second = worker();
-    await Promise.all([first.drain(), second.drain()]);
-    await first.drain();
-    expect(await prisma.coachCycleReviewJob.findMany()).toMatchObject([
-      { completedAt: expect.any(Date), attempts: 1, claimToken: null },
-    ]);
-    expect(await prisma.coachDecision.findMany()).toMatchObject([
-      {
-        decisionType: 'PLAN_LIFECYCLE',
-        payload: { planId: plan.id, action: 'open_next' },
-      },
-    ]);
-    expect(await prisma.coachBranch.count()).toBe(1);
-    await committed.afterCommit?.();
-    expect(notice).toHaveBeenCalledTimes(1);
-  });
-
-  it('rolls back a partial proposal and ignores a worker whose claim expired', async () => {
-    const plan = await activePlan();
-    const { complete, worker, branching } = cycleReview();
-    await prisma.$transaction((tx) => complete(plan.id, tx));
-    const interrupted = jest
-      .spyOn(branching, 'squashBranch')
-      .mockRejectedValueOnce(
-        new Error('interrupted while publishing proposal'),
-      );
-    try {
-      await worker().drain();
-    } finally {
-      interrupted.mockRestore();
-    }
-    expect(await prisma.coachBranch.count()).toBe(0);
-    expect(await prisma.coachCycleReviewJob.findFirst()).toMatchObject({
-      completedAt: null,
-      attempts: 1,
-      claimToken: null,
-    });
-    await prisma.coachCycleReviewJob.updateMany({
-      data: { availableAt: new Date(0) },
-    });
-
-    const entered = Promise.withResolvers<void>();
-    const resume = Promise.withResolvers<void>();
-    const stale = worker(async () => {
-      entered.resolve();
-      await resume.promise;
-      return 'en';
-    }).drain();
-    try {
-      await Promise.race([entered.promise, stale]);
-      await prisma.coachCycleReviewJob.updateMany({
-        data: { leaseExpiresAt: new Date(0) },
-      });
-      await worker().drain();
-    } finally {
-      resume.resolve();
-      await stale;
-    }
-    expect(await prisma.coachCycleReviewJob.findFirst()).toMatchObject({
-      completedAt: expect.any(Date),
-      attempts: 3,
-      claimToken: null,
-    });
-    expect(await prisma.coachBranch.count()).toBe(1);
-    expect(await prisma.coachDecision.count()).toBe(1);
-  });
-
-  function fixedPlanWorker(fixture = cycleReview()) {
-    return new PlanScheduledActivationWorker(
-      prisma as never,
-      new PlanRepository(prisma as never),
-      fixture.coachContext,
-      {} as never,
-      fixture.events,
-      undefined,
-      fixture.write,
-    );
-  }
-
-  it.each([
-    ['Asia/Shanghai', '2026-02-16', '2026-02-16T16:00:00Z'],
-    ['America/Los_Angeles', '2026-03-08', '2026-03-09T07:00:00Z'],
-    ['America/New_York', '2026-11-01', '2026-11-02T05:00:00Z'],
-    [null, '2026-02-16', '2026-02-17T00:00:00Z'],
-  ])(
-    'settles a due fixed plan after the last local day in %s',
-    async (zone, lastDay, midnight) => {
-      const fixture = cycleReview();
-      const plan = await activePlan();
-      const endDate = new Date(lastDay);
-      const expiration = new Date(midnight);
-      await prisma.plan.update({
-        where: { id: plan.id },
-        data: { endDate, activationTimezone: zone },
-      });
-      await prisma.planFixedCompletionPolicy.update({
-        where: { id: 1 },
-        data: { enabledFrom: expiration },
-      });
-      const worker = fixedPlanWorker(fixture);
-      const notice = jest.fn();
-      fixture.events.on(PLAN_COMPLETED_EVENT, notice);
-      await worker.tick(new Date(expiration.getTime() - 1));
-      expect(
-        await prisma.plan.findUnique({ where: { id: plan.id } }),
-      ).toMatchObject({ status: 'ACTIVE', endDate, completedAt: null });
-      expect(notice).not.toHaveBeenCalled();
-
-      await Promise.all([
-        worker.tick(expiration),
-        fixedPlanWorker(fixture).tick(expiration),
-      ]);
-      expect(
-        await prisma.plan.findUnique({ where: { id: plan.id } }),
-      ).toMatchObject({
-        status: 'COMPLETED',
-        endDate,
-        completedAt: expect.any(Date),
-      });
-      expect(notice).toHaveBeenCalledTimes(1);
-      expect(notice.mock.calls[0][0]).toMatchObject({
-        planId: plan.id,
-        periodEnd: endDate,
-      });
-      expect(await prisma.coachContext.findFirst()).toMatchObject({
-        planId: plan.id,
-        status: 'FINALIZED',
-      });
-      expect(await prisma.coachCycleReviewJob.count()).toBe(1);
-    },
-  );
-
-  it.each([
-    [-60_000, 'SUPERSEDED', 0],
-    [0, 'COMPLETED', 1],
-    [60_000, 'COMPLETED', 1],
-  ])(
-    'orders downtime recovery when the successor starts %d ms from expiry',
-    async (activationOffset, status, reviews) => {
-      const endDate = new Date('2026-11-20');
-      const expiration = new Date('2026-11-21T00:00:00Z');
-      const fixture = cycleReview();
-      const source = await activePlan();
-      await prisma.plan.update({
-        where: { id: source.id },
-        data: { endDate, activationTimezone: 'UTC' },
-      });
-      await prisma.planFixedCompletionPolicy.update({
-        where: { id: 1 },
-        data: { enabledFrom: new Date('2026-11-01T00:00:00Z') },
-      });
-      const successor = await prisma.plan.create({
-        data: {
-          userId: 'user',
-          title: 'Next cycle',
-          periodWeeks: 2,
-          status: 'SCHEDULED',
-          supersedesPlanId: source.id,
-          activationTimezone: 'UTC',
-          scheduledActivationAt: new Date(
-            expiration.getTime() + activationOffset,
-          ),
-          startDate: new Date('2026-11-21'),
-          endDate: new Date('2026-12-04'),
-        },
-      });
-      const notice = jest.fn();
-      const workoutsChanged = jest.fn();
-      fixture.events.on(PLAN_COMPLETED_EVENT, notice);
-      fixture.events.on(PLAN_WORKOUTS_CHANGED_EVENT, workoutsChanged);
-      const restarted = new Date('2026-11-25T00:00:00Z');
-      await Promise.all([
-        fixedPlanWorker(fixture).tick(restarted),
-        fixedPlanWorker(fixture).tick(restarted),
-      ]);
-      const finished = await prisma.plan.findUniqueOrThrow({ where: { id: source.id } });
-      const activated = await prisma.plan.findUniqueOrThrow({ where: { id: successor.id } });
-      expect(finished).toMatchObject({ status, endDate });
-      expect(activated).toMatchObject({ status: 'ACTIVE' });
-      if (reviews) {
-        expect(finished.completedAt!.getTime()).toBeLessThanOrEqual(activated.activatedAt!.getTime());
-        expect(workoutsChanged).toHaveBeenNthCalledWith(
-          1, expect.objectContaining({ planId: source.id, reason: 'plan_complete' }),
-        );
-      }
-      expect(workoutsChanged).toHaveBeenLastCalledWith(
-        expect.objectContaining({ planId: successor.id, reason: 'scheduled_plan_activated' }),
-      );
-      expect(workoutsChanged).toHaveBeenCalledTimes(reviews + 1);
-      expect(await prisma.coachCycleReviewJob.count()).toBe(reviews);
-      expect(notice).toHaveBeenCalledTimes(reviews);
-    },
-  );
-
-  it('reports historical expiry in preflight without closing plans outside the enabled scope', async () => {
-    const fixture = cycleReview();
-    const old = await activePlan();
-    await prisma.planFixedCompletionPolicy.update({
-      where: { id: 1 },
-      data: { enabledFrom: new Date('2026-02-01T00:00:00Z') },
-    });
-    const paused = await prisma.plan.create({
-      data: {
-        userId: 'other',
-        title: 'Paused cycle',
-        periodWeeks: 1,
-        status: 'PAUSED',
-        startDate: new Date('2026-02-02'),
-        endDate: new Date('2026-02-08'),
-      },
-    });
-    const repository = new PlanRepository(prisma as never);
-    const checkAt = new Date('2026-02-16T00:00:00Z');
-    expect(
-      await repository.previewFixedPlanCompletion(checkAt),
-    ).toEqual({ due: 0, historical: 1 });
-    await fixedPlanWorker(fixture).tick(checkAt);
-    expect(
-      await prisma.plan.findUnique({ where: { id: old.id } }),
-    ).toMatchObject({ status: 'ACTIVE' });
-    expect(
-      await prisma.plan.findUnique({ where: { id: paused.id } }),
-    ).toMatchObject({ status: 'PAUSED' });
-    expect(await prisma.coachCycleReviewJob.count()).toBe(0);
-  });
-
-  it.each(['complete', 'cancel'])(
-    'serializes auto-completion against a manual %s',
-    async (action) => {
-      const fixture = cycleReview();
-      const plan = await activePlan();
-      await prisma.planFixedCompletionPolicy.update({
-        where: { id: 1 },
-        data: { enabledFrom: new Date('2026-01-01T00:00:00Z') },
-      });
-      const referenceTime = new Date('2026-01-16T05:00:00Z');
-      const notice = jest.fn();
-      fixture.events.on(PLAN_COMPLETED_EVENT, notice);
-      const manual = prisma.$transaction(async (tx) => {
-        const result =
-          action === 'complete'
-            ? await fixture.complete(plan.id, tx)
-            : await fixture.write.cancelPlan(
-                'user',
-                plan.id,
-                undefined,
-                undefined,
-                { tx },
-              );
-        return result.afterCommit;
-      });
-      const [manualResult] = await Promise.allSettled([
-        manual,
-        fixedPlanWorker(fixture).tick(referenceTime),
-      ]);
-      if (manualResult.status === 'fulfilled') await manualResult.value?.();
-
-      const current = await prisma.plan.findUniqueOrThrow({
-        where: { id: plan.id },
-      });
-      const manualWon = manualResult.status === 'fulfilled';
-      expect(current.status).toBe(
-        action === 'cancel' && manualWon ? 'CANCELLED' : 'COMPLETED',
-      );
-      const completed = current.status === 'COMPLETED';
-      expect(await prisma.coachCycleReviewJob.count()).toBe(completed ? 1 : 0);
-      expect(notice).toHaveBeenCalledTimes(completed ? 1 : 0);
-      expect(
-        await prisma.coachEvent.count({ where: { type: 'CONTEXT_FINALIZED' } }),
-      ).toBe(1);
-    },
-  );
 
   async function independentScenario() {
     const f = await matchingScenario();
@@ -1014,21 +692,17 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
   });
 
   async function matchingScenario() {
-    const independent = await service.createIndependentWorkout({
-      userId: 'user',
-      scheduledDate: new Date('2026-07-06'),
-      sportType: 'RUN',
+    const independent = await seedLegacyWorkout(prisma, {
+      scheduledDate: '2026-07-06',
       name: 'Ordinary run',
       text: 'Ordinary run',
-      structureKind: 'FREEFORM',
-      plannedDurationSeconds: 1800,
-      blocks: [],
     });
     const plan = await prisma.plan.create({
       data: {
         userId: 'user',
         title: 'Active plan',
-        periodWeeks: 1,
+        planningMode: 'ROLLING',
+        periodWeeks: null,
         status: 'ACTIVE',
         startDate: new Date('2026-07-06'),
       },
@@ -1130,31 +804,23 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
     expect(await matcher().listMatchingReviews('user')).toHaveLength(2);
   });
 
-  it('compares courses in all active plans without privileging the first plan', async () => {
+  it('compares the primary plan with legacy unassigned courses and excludes a second athlete', async () => {
     const f = await matchingScenario();
     await prisma.planWorkout.update({
       where: { id: f.independent.id },
       data: { plannedDurationSeconds: 7200 },
     });
-    const second = await prisma.plan.create({
-      data: {
-        userId: 'user',
-        periodWeeks: 1,
-        title: 'Second',
-        status: 'ACTIVE',
-        startDate: new Date('2026-07-06'),
-      },
-    });
-    await prisma.planWorkout.update({
-      where: { id: f.workout.id },
-      data: { planId: second.id },
+    await seedLegacyWorkout(prisma, {
+      userId: 'other',
+      scheduledDate: '2026-07-06',
+      name: 'Other athlete run',
     });
     await matcher().tryAutoLinkForActivity(f.activity.id);
     expect(
       await prisma.planWorkoutActivityLink.findFirst({
         where: { unlinkedAt: null },
       }),
-    ).toMatchObject({ planId: second.id, planWorkoutId: f.workout.id });
+    ).toMatchObject({ planId: f.plan.id, planWorkoutId: f.workout.id });
     expect(
       (
         await manualLinks().listActivityPlanCandidatesByHash(
@@ -1215,9 +881,10 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
     const f = await independentScenario();
     const matching = matcher();
     await matching.tryAutoLinkForActivity(f.activity.id);
-    const activityService = Object.assign(
-      Object.create(ActivityService.prototype) as ActivityService,
-      {
+    const activityService = Object.create(
+      ActivityService.prototype,
+    ) as ActivityService;
+    Object.assign(activityService, {
         prisma,
         planLinkMatcher: matching,
         metricsPipeline: {
@@ -1764,8 +1431,8 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
     : it.skip;
 
   nativeIt('serializes a legacy athlete writer with an updated plan writer and releases both keys at rollback', async () => {
-    const held = Promise.withResolvers<void>();
-    const rollback = Promise.withResolvers<void>();
+      const held = signal();
+      const rollback = signal();
     const legacy = prisma.$transaction(async (tx) => {
       await tx.$executeRawUnsafe(HASHTEXT_ADVISORY_XACT_LOCK_SQL, 'user');
       held.resolve();
@@ -1795,8 +1462,8 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
     }
     expect((await sameAthlete).userId).toBe('user');
 
-    const bothHeld = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<void>();
+      const bothHeld = signal();
+      const release = signal();
     const compatible = prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, 'user');
       bothHeld.resolve();
@@ -1836,8 +1503,8 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
 
   nativeIt('waits on the fitness lock before grabbing the activity row while matching', async () => {
     const { activity, independent } = await independentScenario();
-    const locked = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<void>();
+      const locked = signal();
+      const release = signal();
     const importWrite = prisma.$transaction(async (tx) => {
       await lockFitnessUser(tx, 'user');
       locked.resolve();
@@ -1882,7 +1549,7 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
     let resumeMatch!: () => void;
     const matchingRead = new Promise<void>((resolve) => { notifyRead = resolve; });
     const editWritten = new Promise<void>((resolve) => { resumeMatch = resolve; });
-    jest.spyOn(workouts, 'findMany').mockImplementationOnce(async (args, tx) => {
+      spyOnWorkoutRead(workouts).mockImplementationOnce(async (args, tx) => {
       // Force the table-level predicate reads seen in small PostgreSQL datasets.
       await tx!.$executeRaw`SET LOCAL enable_indexscan = off`;
       await tx!.$executeRaw`SET LOCAL enable_bitmapscan = off`;
@@ -2031,7 +1698,8 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
       const result = await raceWithUncommittedPlanWrite(
         prisma,
         (tx) => write.updateWorkoutStatus('user', f.plan.id, f.workout.id, 'DONE', undefined, { tx }),
-        () => mode === 'replace'
+        async () =>
+          mode === 'replace'
           ? plans.replaceActivityPlanLinkByHash('user', f.activity.hashId, { workoutId: f.independent.id })
           : plans.removeActivityPlanLinkByHash('user', f.activity.hashId),
       );
@@ -2090,7 +1758,7 @@ describe('Planned workout synchronization / PostgreSQL invariants', () => {
       const workouts = new PlanWorkoutRepository(prisma as never);
       const find = workouts.findMany.bind(workouts);
       let importedId: string | undefined;
-      jest.spyOn(workouts, 'findMany').mockImplementationOnce(async (args, tx) => {
+      spyOnWorkoutRead(workouts).mockImplementationOnce(async (args, tx) => {
         const rows = await find(args, tx);
         if (!tx) throw new Error('Missing matching transaction');
         // The fitness lock now blocks independent same-athlete writes. Insert in

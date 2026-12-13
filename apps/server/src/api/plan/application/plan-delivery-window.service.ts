@@ -1,5 +1,5 @@
+import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
-import { BodyMetricType } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { UserQueryService } from '../../user/user-query.service';
 import {
@@ -189,11 +189,7 @@ export class PlanDeliveryWindowService {
     const [timezoneRow, unitSetting] = await Promise.all([
       this.userQuery
         .bodyMetrics()
-        .findFirst({
-          where: { userId, type: BodyMetricType.TIMEZONE },
-          orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-          select: { value: true },
-        })
+        .findFirst(effectiveTimezoneQuery(userId))
         .catch(() => null),
       this.userQuery
         .settings()

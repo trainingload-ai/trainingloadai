@@ -53,7 +53,15 @@ export function excludeSystemCalculatedManualMirror<T extends object>(
   where: T,
 ): T {
   const current = (where as { NOT?: unknown }).NOT;
-  const exclusion = { ...SYSTEM_CALCULATED_MANUAL_MIRROR };
+  // Without IS NOT NULL the negated comparison also drops legacy MANUAL
+  // rows because SQL treats NULL = 'SYSTEM_CALCULATED' as unknown.
+  const exclusion = {
+    source: SYSTEM_CALCULATED_MANUAL_MIRROR.source,
+    changeSource: {
+      equals: SYSTEM_CALCULATED_MANUAL_MIRROR.changeSource,
+      not: null,
+    },
+  };
   const NOT =
     current == null
       ? exclusion

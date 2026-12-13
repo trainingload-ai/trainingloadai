@@ -119,7 +119,6 @@ import { ActivityAnalyzeMode } from './metrics/activity-analyze-mode';
 import { ActivityMetricsPipelineService } from './metrics/activity-metrics-pipeline.service';
 import { ActivityMapDerivationService } from './activity-map-derivation.service';
 import { ActivityQueryService } from './activity-query.service';
-import { ActivityAiReviewService } from './activity-ai-review.service';
 import { ActivityMapThumbJobService } from './activity-map-thumb-job.service';
 import { PlanLinkMatcherService } from '@/api/plan/plan-link-matcher.service';
 import { PlanActivityLinkService } from '@/api/plan/application/plan-activity-link.service';
@@ -156,7 +155,6 @@ export class ActivityService {
     private readonly metricsPipeline: ActivityMetricsPipelineService,
     private readonly activityQuery: ActivityQueryService,
     private readonly mapDerivation: ActivityMapDerivationService,
-    private readonly activityAiReviewService: ActivityAiReviewService,
     private readonly activityMapThumbJobService: ActivityMapThumbJobService,
     private readonly loadReadout: LoadReadoutService,
     private readonly planLinkMatcher: PlanLinkMatcherService,
@@ -1295,83 +1293,43 @@ export class ActivityService {
     return Math.max(1, Math.min(percentage, 100));
   }
 
-  /**
-   * 获取活动的每分钟心率功率比数据
-   * @param hashId 活动hashId
-   * @param userId 用户ID
-   * @returns 每分钟心率功率比数据
-   */
-  async getHeartRatePowerRatio(
-    hashId: string,
-    userId?: string,
-  ): Promise<
-    {
-      time: string;
-      heartRate: number;
-      power: number;
-      ratio: number;
-      distance: number;
-    }[]
-  > {
+  async getHeartRatePowerRatio(hashId: string, userId?: string) {
     try {
-      if (!hashId) {
-        throw new BusinessException({
-          code: BUSINESS_ERROR_CODE.COMMON,
-          message: this.i18n.t('common.error.activity_hash_id_cannot_be_empty'),
-        });
-      }
-      const where: Prisma.ActivityWhereInput = readyActivityWhere({ hashId });
-      if (userId) where.userId = userId;
-      const activity = await this.prisma.activity.findFirst({ where });
-      if (!activity) {
-        throw new BusinessException({
-          code: BUSINESS_ERROR_CODE.COMMON,
-          message: this.i18n.t(
-            'common.error.activity_not_found_or_no_permission',
-          ),
-        });
-      }
-
-      // 直接使用 SQL 层面的分钟级聚合
+      const activity = await this.activityQuery.getActivityMetricContext(
+        hashId,
+        userId,
+      );
       const aggregatedData = await this.sensorDataService.aggregateByTimeMulti(
         [activity.id],
         ['heartRate', 'power', 'distance'],
         'second',
       );
 
-      const normalizedData = aggregatedData.filter((data) => {
-        const hr = data.heartRate;
-        const power = data.power;
-        return (
-          hr != null &&
-          !isNaN(hr) &&
-          hr >= 0 &&
-          power != null &&
-          !isNaN(power) &&
-          power >= 0
-        );
-      });
-
-      if (!normalizedData || normalizedData.length === 0) {
-        return [];
-      }
-
-      // 计算功率效率因子并过滤无效数据
-      const result = normalizedData.map((data) => {
+      const result: Array<{
+        time: string;
+        heartRate: number;
+        power: number;
+        ratio: number;
+        distance: number;
+      }> = [];
+      for (const data of aggregatedData) {
+        if (
+          !Number.isFinite(data.heartRate) ||
+          !Number.isFinite(data.power) ||
+          data.power < 0
+        )
+          continue;
         const heartRate = Math.round(data.heartRate);
+        if (heartRate <= 0) continue;
         const power = Math.round(data.power);
-        const ratio = Number((power / heartRate).toFixed(2));
-        const distance = data.distance || 0;
-
-        return {
+        result.push({
           time: data.time_period,
           heartRate,
           power,
-          ratio,
-          distance,
-        };
-      });
-
+          ratio: Number((power / heartRate).toFixed(2)),
+          distance: Number.isFinite(data.distance) ? data.distance : 0,
+        });
+      }
       return result;
     } catch (e) {
       this.logger.error(
@@ -1399,17 +1357,10 @@ export class ActivityService {
     activityHashId: string,
     userId?: string,
   ): Promise<HeartRateBaseResultDto> {
-    if (!activityHashId) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.COMMON,
-        message: this.i18n.t('common.error.activity_hash_id_cannot_be_empty'),
-      });
-    }
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityHeartRateContext(
       activityHashId,
       userId,
     );
-
     const hrThreshold = await this.userService.getUserHeartRateThreshold(
       userId,
       activity.sportType,
@@ -1418,12 +1369,7 @@ export class ActivityService {
     );
     const maxHr = hrThreshold?.maxHeartRate ?? undefined;
     const restHr = hrThreshold?.restingHeartRate ?? undefined;
-    const trainingEffect = await this.prisma.activityTrainingEffect.findFirst({
-      where: { activityId: activity.id },
-    });
-    const activityTrimp = await this.prisma.activityTrimp.findFirst({
-      where: { activityId: activity.id },
-    });
+    const { epoc: trainingEffect, trimp: activityTrimp } = activity;
     const reserve = maxHr && restHr ? round(maxHr - restHr, 0) : undefined;
     // 心率强度百分比 储备心率算法
     const intensity =
@@ -1475,35 +1421,17 @@ export class ActivityService {
     hashId: string,
     userId?: string,
   ): Promise<PowerBasicResponse | undefined> {
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityPowerContext(
       hashId,
       userId,
     );
-    if (!activity) {
-      return undefined;
-    }
-
-    // Fetch related power analysis data
-    const activityWithPowerStats = await this.prisma.activity.findUnique({
-      where: { id: activity.id },
-      include: {
-        coggan: true,
-        bikeScore: true,
-        fitnessMetricsSnapshot: true,
-      },
-    });
-
-    if (!activityWithPowerStats) {
-      return undefined;
-    }
-
     const profile = await this.userService.getComposedUserProfile(
       userId,
       activity.sportType,
       activity.startTime ?? undefined,
     );
 
-    const { coggan, bikeScore, avgPower, maxPower } = activityWithPowerStats;
+    const { coggan, bikeScore, avgPower, maxPower } = activity;
     // WKG
     const WKG =
       avgPower && profile?.weight
@@ -1511,24 +1439,20 @@ export class ActivityService {
         : undefined;
 
     const aePower =
-      activityWithPowerStats.aePower ??
-      (avgPower &&
-      activityWithPowerStats.avgHeartRate &&
-      activityWithPowerStats.avgHeartRate > 0
-        ? round(avgPower / activityWithPowerStats.avgHeartRate, 2)
+      activity.aePower ??
+      (avgPower && activity.avgHeartRate && activity.avgHeartRate > 0
+        ? round(avgPower / activity.avgHeartRate, 2)
         : undefined);
-    const re = activityWithPowerStats.re ?? undefined;
-    const ei = activityWithPowerStats.ei ?? undefined;
+    const re = activity.re ?? undefined;
+    const ei = activity.ei ?? undefined;
 
-    const ftpValue =
-      activityWithPowerStats.fitnessMetricsSnapshot?.ftpValue ?? profile?.ftp;
-    const cpValue =
-      activityWithPowerStats.fitnessMetricsSnapshot?.cpValue ?? profile?.cp;
+    const ftpValue = activity.fitnessMetricsSnapshot?.ftpValue ?? profile?.ftp;
+    const cpValue = activity.fitnessMetricsSnapshot?.cpValue ?? profile?.cp;
     const ftp = ftpValue ? round(ftpValue, 0) : undefined;
     const cp = cpValue ? round(cpValue, 0) : undefined;
 
-    const eftp = round(activityWithPowerStats.eftp, 0) || undefined;
-    const ecp = round(activityWithPowerStats.ecp, 0) || undefined;
+    const eftp = round(activity.eftp, 0) || undefined;
+    const ecp = round(activity.ecp, 0) || undefined;
 
     const result: PowerBasicResponse = {
       avg: avgPower ?? undefined,
@@ -1572,37 +1496,10 @@ export class ActivityService {
     avgAerobicEfficiency?: number;
     vo2max?: number;
   }> {
-    if (!hashId) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.COMMON,
-        message: this.i18n.t('common.error.activity_hash_id_cannot_be_empty'),
-      });
-    }
-
-    const where: Prisma.ActivityWhereInput = readyActivityWhere({ hashId });
-    if (userId) where.userId = userId;
-
-    const activity = await this.prisma.activity.findFirst({
-      where,
-      include: {
-        vo2max: true,
-        fitnessMetricsSnapshot: {
-          select: {
-            resolutionVersion: true,
-            resolvedVo2maxValue: true,
-          },
-        },
-      },
-    });
-
-    if (!activity) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.ACTIVITY_NOT_FOUND,
-        message: this.i18n.t(
-          'common.error.activity_not_found_or_no_permission',
-        ),
-      });
-    }
+    const activity = await this.activityQuery.getActivityPaceContext(
+      hashId,
+      userId,
+    );
 
     // Calculations
     const avgSpeed =
@@ -1653,7 +1550,7 @@ export class ActivityService {
       });
     }
 
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityMetricContext(
       hashId,
       userId,
     );
@@ -1696,7 +1593,7 @@ export class ActivityService {
     activityHashId: string,
     userId?: string,
   ): Promise<DurationCurve | null> {
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityMetricContext(
       activityHashId,
       userId,
     );
@@ -1790,7 +1687,7 @@ export class ActivityService {
    * @returns
    */
   async isActivityAnalyzed(hashId: string, userId: string) {
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityMetricContext(
       hashId,
       userId,
     );
@@ -1943,7 +1840,7 @@ export class ActivityService {
     activityHashId: string,
     userId: string,
   ): Promise<SwimReviewResult> {
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityMetricContext(
       activityHashId,
       userId,
     );
@@ -2315,21 +2212,6 @@ export class ActivityService {
     });
     if (!activity || !userId) return [];
     return this.metricsPipeline.runHeavy(activity, userId);
-  }
-
-  async enqueueActivityAiReviewForImport(
-    activityId: number,
-    userId: string,
-    source: string = 'import-post-process-heavy',
-  ): Promise<void> {
-    const language = await this.userService.getPreferredLocale(userId);
-    await this.activityAiReviewService.enqueueForActivity({
-      activityId,
-      userId,
-      trigger: $Enums.ActivityAiReviewTrigger.IMPORT,
-      language,
-      metadata: { source },
-    });
   }
 
   /**  分析 activity 分析步骤 */
@@ -3727,7 +3609,7 @@ export class ActivityService {
     hashId: string,
     userId?: string,
   ): Promise<HeartRateDurationCurvePoint[]> {
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityMetricContext(
       hashId,
       userId,
     );

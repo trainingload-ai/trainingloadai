@@ -35,7 +35,6 @@ import { ApiThrottlerGuard } from './guard/api-throttler.guard';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ReviewModule } from './review/review.module';
 import { NotificationModule } from './api/notification/notification.module';
-import { ReviewApiModule } from './api/review/review.module';
 import { ImportingModule } from './importing';
 import { IntervalsIcuModule } from './api/intervals-icu/intervals-icu.module';
 import { SportCatalogModule } from './sports/sport-catalog.module';
@@ -179,7 +178,6 @@ const envFilePath = [
     CompetitionModule,
     ReviewModule,
     NotificationModule,
-    ReviewApiModule,
     ImportingModule,
     OAuthModule,
     UserDataExportModule,

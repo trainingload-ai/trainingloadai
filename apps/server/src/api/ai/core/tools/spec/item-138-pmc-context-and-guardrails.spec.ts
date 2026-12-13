@@ -16,10 +16,7 @@ import {
   activityPlanLinkMutationBundle,
   activityPlanLinkMutationTool,
 } from '../mutationActivityPlanLink.tool';
-import {
-  activityPlanUnlinkMutationBundle,
-  activityPlanUnlinkMutationTool,
-} from '../mutationActivityPlanUnlink.tool';
+import { activityPlanUnlinkMutationTool } from '../mutationActivityPlanUnlink.tool';
 import { PlanExecutionContextService } from '@/api/plan/application/plan-execution-context.service';
 import { PlanRepository } from '@/api/plan/persistence/plan.repository';
 import { PlanWorkoutRepository } from '@/api/plan/persistence/plan-workout.repository';
@@ -800,10 +797,15 @@ describe('Item 138: PMC closed loop, month/week panorama & write-confirmation ha
       );
 
       // Tool summary exposes loadPreview to the model
-      const summary = planCalendarEditTool.summarizeForModel!({
+      const summary = (await planCalendarEditTool.summarizeForModel!({
+        ctx: {
+          session: { user: { id: savedDraftRow.userId } },
+          calendarDrafts: draftService,
+        } as AiToolContext,
         input: { action: 'REVIEW' },
         output: { ...reviewed, requestedAction: 'REVIEW' },
-      }) as Record<string, unknown>;
+        maxChars: 10_000,
+      })) as Record<string, unknown>;
       expect(summary.loadPreview).toEqual(reviewed.loadPreview);
       expect(String(summary.instruction)).toContain('loadGuardrailWarnings');
     });
@@ -944,7 +946,8 @@ describe('Item 138: PMC closed loop, month/week panorama & write-confirmation ha
             id: 501,
             activityName: 'Threshold Run',
             sportType: 'RUN',
-            startTime: new Date('2026-12-11T07:00:00Z'),
+            startTime: new Date('2026-12-10T22:00:00Z'),
+            timezone: 'Asia/Tokyo',
           })),
         },
         planWorkoutActivityLink: {
@@ -1091,13 +1094,64 @@ describe('Item 138: PMC closed loop, month/week panorama & write-confirmation ha
       const ctx = {
         session: { user: { id: 'athlete-1' } },
         i18n: { t: () => '' },
-        prisma: tx,
+        planQuery: {
+          findActivityForLinkProposal: jest.fn(
+            async (userId: string, hashId: string) =>
+              userId === 'athlete-1' && hashId === 'act-501'
+                ? {
+                    ...(await tx.activity.findFirst()),
+                    planWorkoutLinks: await tx.planWorkoutActivityLink.findMany(
+                      {
+                        where: { activityId: 501, unlinkedAt: null },
+                      },
+                    ),
+                  }
+                : null,
+          ),
+          findWorkoutForLinkProposal: jest.fn(
+            async (userId: string, id: string) =>
+              workouts.get(id)?.userId === userId ? workouts.get(id) : null,
+          ),
+        },
         planService: {
           replaceActivityPlanLinkByHash,
           removeActivityPlanLinkByHash,
         },
         pendingProposals: { createProposal },
       } as unknown as AiToolContext;
+
+      await expect(
+        activityPlanLinkMutationTool.execute(ctx, {
+          hashId: 'other-activity',
+          workoutId: 'w-new',
+        }),
+      ).rejects.toThrow('Activity not found');
+      await expect(
+        activityPlanLinkMutationTool.execute(ctx, {
+          hashId: 'act-501',
+          workoutId: 'other-workout',
+        }),
+      ).rejects.toThrow('Workout not found');
+      await expect(
+        activityPlanLinkMutationTool.execute(ctx, {
+          hashId: 'act-501',
+          workoutId: 'w-old',
+        }),
+      ).rejects.toThrow('already linked');
+      links[0].source = 'AUTO';
+      await expect(
+        activityPlanUnlinkMutationTool.execute(ctx, {
+          hashId: 'act-501',
+        }),
+      ).rejects.toThrow('locked');
+      await expect(
+        activityPlanLinkMutationTool.execute(ctx, {
+          hashId: 'act-501',
+          workoutId: 'w-new',
+        }),
+      ).rejects.toThrow('locked');
+      links[0].source = 'MANUAL';
+      expect(createProposal).not.toHaveBeenCalled();
 
       // 1) Propose link: validates ownership & stages proposal without mutating DB
       const linkResult = await activityPlanLinkMutationTool.execute(ctx, {
@@ -1112,6 +1166,7 @@ describe('Item 138: PMC closed loop, month/week panorama & write-confirmation ha
           decisionType: 'ENTITY_ACTIVITY_PLAN_LINK',
           payload: {
             kind: 'activity_plan_link',
+            activityDate: '2026-12-11',
             hashId: 'act-501',
             workoutId: 'w-new',
             previousWorkoutId: 'w-old',
@@ -1132,6 +1187,7 @@ describe('Item 138: PMC closed loop, month/week panorama & write-confirmation ha
           decisionType: 'ENTITY_ACTIVITY_PLAN_UNLINK',
           payload: {
             kind: 'activity_plan_unlink',
+            activityDate: '2026-12-11',
             hashId: 'act-501',
           },
         },

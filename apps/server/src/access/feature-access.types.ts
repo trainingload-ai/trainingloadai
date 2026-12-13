@@ -29,7 +29,13 @@ export function featureAccessSnapshot(
   return {
     schemaVersion: 1,
     features: Object.fromEntries(
-      PRODUCT_FEATURES.map((feature) => [feature, { ...decision }]),
+      PRODUCT_FEATURES.map((feature) => [
+        feature,
+        // Keep the v1 response shape for older clients.
+        feature === 'ai.periodReview'
+          ? { allowed: false, reason: 'FEATURE_DISABLED' }
+          : { ...decision },
+      ]),
     ) as FeatureAccessSnapshot['features'],
   };
 }

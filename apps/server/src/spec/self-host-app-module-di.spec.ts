@@ -1,5 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { Test } from '@nestjs/testing';
+import { ModulesContainer } from '@nestjs/core';
+import { featureAccessSnapshot } from '../access/feature-access.types';
 import * as path from 'node:path';
 import * as os from 'node:os';
 
@@ -101,6 +103,33 @@ describe('self-host AppModule dependency injection', () => {
       expect(
         moduleRef.get(MonthlyHealthBaselineSchedulerService, { strict: false }),
       ).toBeInstanceOf(MonthlyHealthBaselineSchedulerService);
+      const modules = moduleRef.get(ModulesContainer, { strict: false });
+      const liveProviders = [...modules.values()].flatMap((module) =>
+        [...module.providers.values()].map((provider) => provider.name),
+      );
+      expect(liveProviders).toEqual(
+        expect.arrayContaining([
+          'AthleteStateDecisionService',
+          'ActivityAiReviewService',
+          'ReviewDigestQueryService',
+        ]),
+      );
+      const retired = [
+        'ReviewCronService',
+        'ReviewWorkerService',
+        'ActivityAiReviewWorkerService',
+        'ReviewScheduleService',
+        'CoachPeriodReviewRuntimeService',
+        'ReviewDigestService',
+      ];
+      expect(
+        liveProviders.filter((name) => retired.includes(String(name))),
+      ).toEqual([]);
+      expect(
+        [...modules.values()].flatMap((module) =>
+          [...module.controllers.values()].map((controller) => controller.name),
+        ),
+      ).not.toContain('ReviewScheduleController');
       await moduleRef.close();
     } finally {
       for (const [key, value] of Object.entries(previous)) {
@@ -109,4 +138,13 @@ describe('self-host AppModule dependency injection', () => {
       }
     }
   }, 30_000);
+});
+
+it('keeps the v1 entitlement key disabled for retired period reports', () => {
+  const granted = featureAccessSnapshot({ allowed: true, reason: 'GRANTED' });
+  expect(granted.features['ai.periodReview']).toEqual({
+    allowed: false,
+    reason: 'FEATURE_DISABLED',
+  });
+  expect(granted.features['ai.activityReview'].allowed).toBe(true);
 });

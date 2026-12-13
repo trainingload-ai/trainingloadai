@@ -21,13 +21,11 @@ export async function readCurrentCourseChanges(ctx: AiToolContext) {
     return null;
   const userId = ctx.session.user.id;
   const calendarRead = (async () => {
-    if (!ctx.planService?.getActivePlan || !ctx.calendarDrafts?.current)
+    if (!ctx.planService?.getPrimaryPlanId || !ctx.calendarDrafts?.current)
       throw new Error('Calendar owner unavailable');
-    const { plan } = await ctx.planService.getActivePlan(userId);
-    const draft = plan
-      ? await ctx.calendarDrafts!.current(userId, plan.id)
-      : null;
-    return { planId: plan?.id ?? null, draft };
+    const planId = await ctx.planService.getPrimaryPlanId(userId);
+    const draft = await ctx.calendarDrafts.current(userId, planId);
+    return { planId, draft };
   })();
   // Independent workout drafts and legacy multi-plan branching decisions are
   // retired under single primary plan mode; read only the active draft and
@@ -41,6 +39,9 @@ export async function readCurrentCourseChanges(ctx: AiToolContext) {
   ]);
   const unavailable = [
     ...(calendar.status === 'rejected' ? ['calendar'] : []),
+    ...(entityProposals.status === 'rejected'
+      ? ['pendingEntityProposals']
+      : []),
   ];
   const draft = calendar.status === 'fulfilled' ? calendar.value.draft : null;
   const pendingDraft =

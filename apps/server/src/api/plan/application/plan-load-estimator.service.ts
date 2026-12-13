@@ -1,5 +1,6 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import {
+  type Prisma,
   PlanLoadSource,
   PlanWorkoutStatus,
   SportType,
@@ -57,6 +58,10 @@ const INTENSITY_FALLBACK_IF: Record<WorkoutPlanStepIntensity, number> = {
 
 /** 不指定 intensity 时的总兜底 IF（视为 ACTIVE 一档） */
 const DEFAULT_IF = 0.65;
+
+function usesSessionRpeOnly(kind: string) {
+  return kind === 'STRENGTH' || kind === 'FREEFORM';
+}
 
 /** 无法从用户阈值配速反推地面速度时的经验默认（km/h） */
 const FALLBACK_KMH: Record<string, number> = {
@@ -138,6 +143,34 @@ interface PlanWorkoutStepRow {
   targetValueHigh: number | null;
   targetUnit: WorkoutPlanValueUnit | null;
   notes?: string | null;
+}
+
+const ESTIMATE_PAGE_SIZE = 100;
+const ESTIMATE_WORKOUT_SELECT = {
+  id: true,
+  userId: true,
+  revision: true,
+  updatedAt: true,
+  status: true,
+  sportType: true,
+  text: true,
+  structureKind: true,
+  plannedDurationSeconds: true,
+  plannedSessionRpe: true,
+  steps: { orderBy: [{ parentId: 'asc' }, { orderIndex: 'asc' }] },
+} satisfies Prisma.PlanWorkoutSelect;
+
+type WorkoutForEstimate = Prisma.PlanWorkoutGetPayload<{
+  select: typeof ESTIMATE_WORKOUT_SELECT;
+}>;
+
+function estimateSnapshot(result: EstimateResult) {
+  return {
+    estimatedLoad: result.estimatedLoad,
+    estimatedLoadSource: result.estimatedLoadSource,
+    estimatedLoadInputs: result.estimatedLoadInputs as unknown as object,
+    estimatedLoadComputedAt: new Date(),
+  };
 }
 
 @Injectable()
@@ -770,20 +803,26 @@ export class PlanLoadEstimatorService {
       estimatedLoadInputs?: EstimateResult['estimatedLoadInputs'];
     }>
   > {
-    const drafts = workouts.map((workout) => ({
-      ...workout,
-      sportType: asViewerSport(workout.sportType),
-      steps: ['STRENGTH', 'FREEFORM'].includes(String(workout.structureKind).toUpperCase())
-        ? [] : this.parseStepsForEstimate(workout.text),
-    }));
-    const sports = [
-      ...new Set(drafts.map((workout) => workout.sportType)),
-    ];
+    const sports = new Set<SportType>();
+    const drafts = workouts.map((workout) => {
+      const sportType = asViewerSport(workout.sportType);
+      const structureKind = String(
+        workout.structureKind ?? 'ENDURANCE',
+      ).toUpperCase();
+      const sessionOnly = usesSessionRpeOnly(structureKind);
+      if (!sessionOnly) sports.add(sportType);
+      return {
+        ...workout,
+        sportType,
+        structureKind,
+        steps: sessionOnly ? [] : this.parseStepsForEstimate(workout.text),
+      };
+    });
     const thresholdsBySport = new Map<SportType, ThresholdSnapshot>();
     const [resolved] = await Promise.all([
       this.workoutTargetResolver?.resolveWorkouts(userId, drafts, options?.tx) ?? drafts,
       Promise.all(
-        sports.map(async (sport) => {
+        [...sports].map(async (sport) => {
           thresholdsBySport.set(
             sport,
             await this.loadThresholdsForUser(userId, sport, options?.tx),
@@ -793,8 +832,7 @@ export class PlanLoadEstimatorService {
     ]);
 
     return resolved.map((workout) => {
-      const kind = String(workout.structureKind ?? 'ENDURANCE').toUpperCase();
-      if (kind === 'STRENGTH' || kind === 'FREEFORM') {
+      if (usesSessionRpeOnly(workout.structureKind)) {
         const result = this.estimateStrength({
           plannedDurationSeconds: workout.durationSeconds,
           plannedSessionRpe: workout.plannedSessionRpe,
@@ -894,6 +932,32 @@ export class PlanLoadEstimatorService {
     return { ...report, workoutLoadEstimates };
   }
 
+  /** Keep successful lookups local to one athlete and one calculation. */
+  private createEstimator(userId: string, tx?: PlanDb) {
+    const thresholdsBySport = new Map<SportType, ThresholdSnapshot>();
+    const resolve = this.workoutTargetResolver?.createWorkoutResolver(
+      userId,
+      tx,
+    );
+    return async (workout: WorkoutForEstimate) => {
+      if (usesSessionRpeOnly(workout.structureKind))
+        return this.estimateStrength(workout);
+      const current = resolve ? await resolve(workout) : workout;
+      const sport = workout.sportType;
+      let thresholds = thresholdsBySport.get(sport);
+      if (!thresholds) {
+        thresholds = await this.loadThresholdsForUser(userId, sport, tx);
+        thresholdsBySport.set(sport, thresholds);
+      }
+      return this.estimate({
+        sport,
+        steps: this.resolvePlanStepsForEstimate(current),
+        thresholds,
+        plannedSessionRpe: workout.plannedSessionRpe,
+      });
+    };
+  }
+
   /** 计算单节课并写回快照（含阈值读取）。Tx 可选；缺省走全局 prisma。 */
   async applyForWorkout(
     workoutId: string,
@@ -903,11 +967,9 @@ export class PlanLoadEstimatorService {
     const workout = await this.workouts.findUnique(
       {
         where: { id: workoutId },
-        include: {
+        select: {
+          ...ESTIMATE_WORKOUT_SELECT,
           plan: { select: { userId: true, status: true } },
-          steps: {
-            orderBy: [{ parentId: 'asc' }, { orderIndex: 'asc' }],
-          },
         },
       },
       tx,
@@ -916,7 +978,8 @@ export class PlanLoadEstimatorService {
     if (!workout || !userId) return null;
     if (
       workout.plan?.status === 'COMPLETED' ||
-      workout.plan?.status === 'CANCELLED'
+      workout.plan?.status === 'CANCELLED' ||
+      workout.plan?.status === 'SUPERSEDED'
     ) {
       // 历史课不再重算
       return null;
@@ -938,52 +1001,22 @@ export class PlanLoadEstimatorService {
       return null;
     }
 
-    const result =
-      workout.structureKind === 'STRENGTH' || workout.structureKind === 'FREEFORM'
-        ? this.estimateStrength(workout)
-        : await (async () => {
-              const currentWorkout = this.workoutTargetResolver
-                ? await this.workoutTargetResolver.resolveWorkout(
-                    userId,
-                    workout,
-                    tx,
-                  )
-                : workout;
-              const thresholds = await this.loadThresholdsForUser(
-                userId,
-                workout.sportType,
-                tx,
-              );
-              return this.estimate({
-                sport: workout.sportType,
-                steps: this.resolvePlanStepsForEstimate(currentWorkout),
-                thresholds,
-                plannedSessionRpe: workout.plannedSessionRpe,
-              });
-          })();
-
+    const result = await this.createEstimator(userId, tx)(workout);
     await this.workouts.update(
-      {
-        where: { id: workoutId },
-        data: {
-          estimatedLoad: result.estimatedLoad,
-          estimatedLoadSource: result.estimatedLoadSource,
-          estimatedLoadInputs: result.estimatedLoadInputs as unknown as object,
-          estimatedLoadComputedAt: new Date(),
-        },
-      },
+      { where: { id: workoutId }, data: estimateSnapshot(result) },
       tx,
     );
-
     return result;
   }
 
-  /** 按 plan 全量重算（激活 / 回填 / 手动重算） */
+  /** Recalculate all eligible workouts or only a specified set of changed rows. */
   async applyForPlan(
     planId: string,
-    options?: { tx?: PlanDb },
+    options?: { tx?: PlanDb; workoutIds?: string[] },
   ): Promise<number> {
     const tx = options?.tx;
+    const ids = options?.workoutIds;
+    if (ids?.length === 0) return 0;
     const plan = await this.plans.findUnique(
       {
         where: { id: planId },
@@ -991,44 +1024,65 @@ export class PlanLoadEstimatorService {
       },
       tx,
     );
-    if (!plan) return 0;
-    if (plan.status === 'DRAFT') return 0; // 不会落库
-    if (plan.status === 'COMPLETED' || plan.status === 'CANCELLED') return 0;
+    if (!plan || !['ACTIVE', 'PAUSED', 'SCHEDULED'].includes(plan.status))
+      return 0;
 
-    const workouts = await this.workouts.findMany(
-      {
-        where: {
-          planId,
-          status: {
-            in: [
-              PlanWorkoutStatus.PLANNED,
-              PlanWorkoutStatus.IN_PROGRESS,
-              PlanWorkoutStatus.MOVED,
-            ],
-          },
-        },
-        select: { id: true },
-      },
-      tx,
-    );
-
+    const estimate = this.createEstimator(plan.userId, tx);
     let count = 0;
-    for (const workout of workouts) {
-      try {
-        const res = await this.applyForWorkout(workout.id, {
-          tx: tx ?? this.prisma,
-        });
-        if (res) count += 1;
-      } catch (err) {
-        if (tx && isPrismaSerializableConflict(err)) throw err;
-        this.logger.warn(
-          `[PlanLoadEstimator] applyForWorkout(${workout.id}) failed: ${
-            err instanceof Error ? err.message : String(err)
-          }`,
-        );
+    let after: string | undefined;
+    for (;;) {
+      const workouts = await this.workouts.findMany(
+        {
+          where: {
+            planId,
+            userId: plan.userId,
+            id: { in: ids, gt: after },
+            status: {
+              in: [
+                PlanWorkoutStatus.PLANNED,
+                PlanWorkoutStatus.IN_PROGRESS,
+                PlanWorkoutStatus.MOVED,
+              ],
+            },
+          },
+          select: ESTIMATE_WORKOUT_SELECT,
+          orderBy: { id: 'asc' },
+          take: ESTIMATE_PAGE_SIZE,
+        },
+        tx,
+      );
+      for (const workout of workouts) {
+        try {
+          const result = await estimate(workout);
+          // A concurrent edit, move, or plan closure invalidates this snapshot.
+          const updated = await this.workouts.updateMany(
+            {
+              where: {
+                id: workout.id,
+                planId,
+                userId: plan.userId,
+                revision: workout.revision,
+                updatedAt: workout.updatedAt,
+                status: workout.status,
+                plan: { userId: plan.userId, status: plan.status },
+              },
+              data: estimateSnapshot(result),
+            },
+            tx,
+          );
+          count += updated.count;
+        } catch (err) {
+          if (tx && isPrismaSerializableConflict(err)) throw err;
+          this.logger.warn(
+            `[PlanLoadEstimator] applyForWorkout(${workout.id}) failed: ${
+              err instanceof Error ? err.message : String(err)
+            }`,
+          );
+        }
       }
+      if (workouts.length < ESTIMATE_PAGE_SIZE) return count;
+      after = workouts[workouts.length - 1].id;
     }
-    return count;
   }
 }
 

@@ -1,6 +1,6 @@
+import { activityPlanLinkPreview } from './activity-plan-link-preview';
 import { CoachActionType, PlanWorkoutActivityLinkSource } from '@prisma/client';
 import type { CoachPendingEntityProposal } from '@shared/coach-pending-proposal';
-import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { restoreActivityPlanLinkSnapshot } from '@/api/plan/persistence/activity-plan-link-undo.store';
 import type { CoachActionUndoHandler } from '../coach-action.service';
 import {
@@ -83,70 +83,26 @@ export const activityPlanUnlinkMutationTool: AiToolDef<
     const userId = ctx.session.user.id;
     const hashId = String(input.hashId).trim();
 
-    let activityName: string | null = null;
-    let activityDate: string | null = null;
-    let sportType: string | null = null;
-    let linkedWorkouts: Array<{
-      planId?: string | null;
-      workoutId: string;
-      workoutName?: string | null;
-      workoutDate?: string | null;
-    }> = [];
-
-    if (ctx.prisma?.activity?.findFirst) {
-      const activity = await ctx.prisma.activity.findFirst({
-        where: readyActivityWhere({ hashId, userId }),
-        select: {
-          id: true,
-          activityName: true,
-          sportType: true,
-          startTime: true,
-        },
-      });
-      if (!activity) {
-        throw new Error(
-          ctx.i18n.t('common.error.activity_not_found_or_no_permission') ||
-            'Activity not found',
-        );
-      }
-      activityName = activity.activityName ?? null;
-      sportType = activity.sportType ? String(activity.sportType) : null;
-      activityDate = activity.startTime
-        ? new Date(activity.startTime).toISOString().slice(0, 10)
-        : null;
-
-      if (ctx.prisma.planWorkoutActivityLink?.findMany) {
-        const activeLinks = await ctx.prisma.planWorkoutActivityLink.findMany({
-          where: { activityId: activity.id, unlinkedAt: null },
-          select: {
-            planId: true,
-            planWorkoutId: true,
-            source: true,
-            planWorkout: { select: { name: true, scheduledDate: true } },
-          },
-        });
-        if (
-          activeLinks.some(
-            (link) => link.source === PlanWorkoutActivityLinkSource.AUTO,
-          )
-        ) {
-          throw new Error('Activity is locked to its recorded workout');
-        }
-        if (activeLinks.length === 0) {
-          throw new Error('Activity is not linked to any planned workout');
-        }
-        linkedWorkouts = activeLinks.map((link) => ({
-          planId: link.planId ?? null,
-          workoutId: link.planWorkoutId,
-          workoutName: link.planWorkout?.name ?? null,
-          workoutDate: link.planWorkout?.scheduledDate
-            ? new Date(link.planWorkout.scheduledDate)
-                .toISOString()
-                .slice(0, 10)
-            : null,
-        }));
-      }
+    const activity = await activityPlanLinkPreview(ctx, hashId);
+    const { activityName, activityDate, activeLinks } = activity;
+    const sportType = activity.sportType ?? null;
+    if (
+      activeLinks.some(
+        (item) => item.source === PlanWorkoutActivityLinkSource.AUTO,
+      )
+    ) {
+      throw new Error('Activity is locked to its recorded workout');
     }
+    if (!activeLinks.length) {
+      throw new Error('Activity is not linked to any planned workout');
+    }
+    const linkedWorkouts = activeLinks.map((item) => ({
+      planId: item.planId ?? null,
+      workoutId: item.planWorkoutId,
+      workoutName: item.planWorkout?.name ?? null,
+      workoutDate:
+        item.planWorkout?.scheduledDate?.toISOString().slice(0, 10) ?? null,
+    }));
 
     const actLabel = activityName?.trim() || hashId.slice(0, 8);
     const firstWk = linkedWorkouts[0];

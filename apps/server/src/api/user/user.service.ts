@@ -1,3 +1,4 @@
+import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { AthleteStateFitnessFacts } from '@/athlete-state/updates/athlete-state-fitness-facts.service';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { isCausalTimelineFitnessMetric } from '@/algorithm/causal-fitness-metric';
@@ -176,6 +177,16 @@ function cleanOriginExternalId(value: unknown) {
   const text = String(value ?? '').trim();
   return text ? text : null;
 }
+
+const PROFILE_METRIC_SELECT = {
+  type: true,
+  sport: true,
+  source: true,
+  changeSource: true,
+  value: true,
+  value2: true,
+  recordedAt: true,
+} as const;
 
 @Injectable()
 export class UserService {
@@ -387,11 +398,9 @@ export class UserService {
     userId: string,
     tx?: PrismaTx,
   ): Promise<string | null> {
-    const timezoneMetric = await this.users.bodyMetrics(tx).findFirst({
-      where: { userId, type: BodyMetricType.TIMEZONE },
-      orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-      select: { value: true },
-    });
+    const timezoneMetric = await this.users
+      .bodyMetrics(tx)
+      .findFirst(effectiveTimezoneQuery(userId));
     return normalizeIanaTimezone(timezoneMetric?.value);
   }
 
@@ -3490,24 +3499,35 @@ export class UserService {
     strictAsOf: boolean,
     tx?: PrismaTx,
   ) {
-    // 身体指标类型
-    const types = [...COMPOSED_BODY_METRIC_TYPES];
-    const recent = await this.users.bodyMetrics(tx).findMany({
-      where: {
-        userId,
-        type: { in: types },
-        effectiveDate: { lte: cutoff },
-      },
-      orderBy: { effectiveDate: 'desc' },
-    });
-    if (recent.length > 0 || strictAsOf) return recent;
-    return this.users.bodyMetrics(tx).findMany({
-      where: {
-        userId,
-        type: { in: types },
-      },
-      orderBy: { effectiveDate: 'desc' },
-    });
+    return this.latestBodyValues(
+      userId,
+      [...COMPOSED_BODY_METRIC_TYPES],
+      cutoff,
+      strictAsOf,
+      tx,
+    );
+  }
+
+  private async latestBodyValues(
+    userId: string,
+    types: BodyMetricType[],
+    cutoff: Date,
+    strictAsOf: boolean,
+    tx?: PrismaTx,
+  ) {
+    const read = (until?: Date) =>
+      this.users.bodyMetrics(tx).findMany({
+        where: {
+          userId,
+          type: { in: types },
+          ...(until ? { effectiveDate: { lte: until } } : {}),
+        },
+        orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
+        distinct: ['type'],
+        select: { type: true, value: true },
+      });
+    const recent = await read(cutoff);
+    return recent.length || strictAsOf ? recent : read();
   }
 
   /**
@@ -3527,8 +3547,9 @@ export class UserService {
         where: excludeSystemCalculatedManualMirror(
           composedFitnessMetricWhere(userId, sport, cutoff),
         ),
-        orderBy: { recordedAt: 'desc' },
+        orderBy: [{ recordedAt: 'desc' }, { createdAt: 'desc' }],
         distinct: ['type', 'sport', 'source'],
+        select: PROFILE_METRIC_SELECT,
       }),
     );
   }
@@ -3561,7 +3582,7 @@ export class UserService {
     } | null = null;
     if (activityId) {
       snapshot = await this.prisma.activityFitnessMetricsSnapshot.findUnique({
-        where: { activityId },
+        where: { activityId, userId },
         select: {
           maxHrValue: true,
           restHrValue: true,
@@ -3584,26 +3605,46 @@ export class UserService {
 
     // 回退：按 sportType + at 查询用户真正生效的 MANUAL/AUTO 指标。
     const sport = sportType ?? SportType.UNKNOWN;
-    const [maxHrMetric, restingHrMetric, lthrMetric] = await Promise.all([
-      this.getEffectiveUserFitnessMetric(
-        userId,
-        UserFitnessMetricType.MAX_HR,
-        at,
-        sport,
-      ),
-      this.getEffectiveUserFitnessMetric(
-        userId,
-        UserFitnessMetricType.RESTING_HR,
-        at,
-        sport,
-      ),
-      this.getEffectiveUserFitnessMetric(
-        userId,
-        UserFitnessMetricType.LTHR,
-        at,
-        sport,
-      ),
-    ]);
+    const missing: UserFitnessMetricType[] = [];
+    if (snapshot?.maxHrValue == null)
+      missing.push(UserFitnessMetricType.MAX_HR);
+    if (snapshot?.restHrValue == null)
+      missing.push(UserFitnessMetricType.RESTING_HR);
+    if (snapshot?.lthrValue == null) missing.push(UserFitnessMetricType.LTHR);
+    const candidates = withoutSystemCalculatedManualMirrors(
+      await this.users.fitnessMetrics().findMany({
+        where: excludeSystemCalculatedManualMirror({
+          userId,
+          type: { in: missing },
+          sport: {
+            in:
+              sport === SportType.UNKNOWN
+                ? [sport]
+                : [sport, SportType.UNKNOWN],
+          },
+          source: { in: [MetricSource.MANUAL, MetricSource.AUTO] },
+          ...(at ? { recordedAt: { lte: at } } : {}),
+        }),
+        select: PROFILE_METRIC_SELECT,
+        orderBy: [{ recordedAt: 'desc' }, { createdAt: 'desc' }],
+        distinct: ['type', 'sport', 'source'],
+      }),
+    );
+    const maxHrMetric = selectEffectiveFitnessMetric(
+      candidates,
+      UserFitnessMetricType.MAX_HR,
+      sport,
+    );
+    const restingHrMetric = selectEffectiveFitnessMetric(
+      candidates,
+      UserFitnessMetricType.RESTING_HR,
+      sport,
+    );
+    const lthrMetric = selectEffectiveFitnessMetric(
+      candidates,
+      UserFitnessMetricType.LTHR,
+      sport,
+    );
 
     return {
       maxHeartRate: snapshot?.maxHrValue ?? maxHrMetric?.value ?? null,
@@ -3761,6 +3802,23 @@ export class UserService {
     return await this.getComposedUserProfile(userId, body.type);
   }
 
+  async getBodyWeightAt(
+    userId: string,
+    at = new Date(),
+  ): Promise<number | null> {
+    const row = await this.users.bodyMetrics().findFirst({
+      where: {
+        userId,
+        type: BodyMetricType.WEIGHT,
+        effectiveDate: { lte: at },
+      },
+      orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
+      select: { value: true },
+    });
+    const kg = Number(row?.value);
+    return Number.isFinite(kg) && kg > 0 ? kg : null;
+  }
+
   /**
    * 获取用户的 bodyMetric 信息列表
    */
@@ -3787,23 +3845,12 @@ export class UserService {
     at?: Date,
   ): Promise<{ age?: number; gender?: Gender }> {
     const cutoff = at ?? dayjs().toDate();
-    let bodyMetrics = await this.users.bodyMetrics().findMany({
-      where: {
-        userId,
-        type: { in: [BodyMetricType.BIRTHDAY, BodyMetricType.GENDER] },
-        effectiveDate: { lte: cutoff },
-      },
-      orderBy: { effectiveDate: 'desc' },
-    });
-    if ((!bodyMetrics || bodyMetrics.length === 0) && at == null) {
-      bodyMetrics = await this.users.bodyMetrics().findMany({
-        where: {
-          userId,
-          type: { in: [BodyMetricType.BIRTHDAY, BodyMetricType.GENDER] },
-        },
-        orderBy: { effectiveDate: 'desc' },
-      });
-    }
+    const bodyMetrics = await this.latestBodyValues(
+      userId,
+      [BodyMetricType.BIRTHDAY, BodyMetricType.GENDER],
+      cutoff,
+      at != null,
+    );
 
     const map = new Map<BodyMetricType, (typeof bodyMetrics)[number]>();
     for (const row of bodyMetrics) {
@@ -3815,7 +3862,7 @@ export class UserService {
       : undefined;
     const age =
       birthDateRaw && dayjs(birthDateRaw).isValid()
-        ? dayjs().diff(dayjs(birthDateRaw), 'year')
+        ? dayjs(cutoff).diff(dayjs(birthDateRaw), 'year')
         : undefined;
 
     const genderRaw = map.get(BodyMetricType.GENDER)?.value

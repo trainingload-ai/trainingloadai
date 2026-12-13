@@ -59,7 +59,9 @@ flowchart TB
 | `integration-support` | 解释设备与第三方同步状态及支持的下一步。 | — | 本地提交与设备同步分别陈述。 |
 
 ### 3.2 服务编排内部技能（`catalogVisible: false`）
-- `athlete-state`、`activity-review`、`period-review`、`plan-review-adjustment`、`workout-generator` 仅由服务端后台任务按固定工具白名单调用，普通聊天不可激活，换技能不可扩大后台只读权限。
+- `athlete-state`、`activity-review`、`plan-review-adjustment`、`workout-generator` 仅由服务端按固定工具白名单调用，普通聊天不可激活，换技能不可扩大后台只读权限。
+- 活动 AI 解读由用户主动发起。导入、重算和读取详情都不启动生成。普通用户的新请求仍需数据授权和功能权限。平台仅承担同一条已交付结果、训练证据未变化的语言修复。
+- 日、周、月报告已停用。`period-review` 保留旧任务定义，不再调度或执行。历史复盘可按用户读取，`/review/schedules` 不再注册，新建 `kind=review` 会话返回 HTTP 410。用户在对话中主动询问本周训练仍可使用 `plan-week-review`，运动员状态变化仍可触发计划判断。
 
 ### 3.3 已废弃并退场的旧技能与合同
 - 彻底退场技能：`plan-week-planner`、`plan-start`、`plan-day-review`、`plan-cycle-review`、`rolling-plan`（`RollingPlanRuntimeModule` 已移除）；

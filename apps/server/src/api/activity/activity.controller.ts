@@ -214,7 +214,7 @@ export class ActivityController {
     this.logger.debug(
       `[活动] 获取第三方映射：用户ID=${userId}, 哈希ID=${hashId}`,
     );
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityMetricContext(
       hashId,
       userId,
     );

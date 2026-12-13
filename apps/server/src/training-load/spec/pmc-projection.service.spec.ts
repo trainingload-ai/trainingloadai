@@ -86,6 +86,37 @@ describe('PMC projection evidence service', () => {
     );
     expect(result.scope).toBe('RUN');
   });
+  it('keeps frozen zero and unscored loads, fetching only non-frozen readouts', async () => {
+    const f = fixture();
+    const [base] = await f.activities.findMany();
+    const frozen = (id: number, actualLoad: number | null) => ({
+      ...base,
+      id,
+      fitnessMetricsSnapshot: {
+        pmcLocalDate: '2026-11-11',
+        resolutionVersion: 4,
+        actualLoad,
+        actualLoadSource: actualLoad == null ? null : 'SESSION_RPE',
+      },
+    });
+    f.activities.findMany.mockResolvedValue([
+      frozen(2, 0),
+      frozen(3, null),
+      frozen(4, 12),
+    ]);
+    const result = await f.service.get('athlete-a', {}, now);
+    expect(result.current?.load).toBe(12);
+    expect(result.loadSources.actual).toEqual(['SESSIONRPE']);
+    expect(f.loads.batchGetActualLoad).not.toHaveBeenCalled();
+    f.activities.findMany.mockResolvedValue([
+      frozen(2, 0),
+      base,
+      frozen(4, 12),
+    ]);
+    const mixed = await f.service.get('athlete-a', {}, now);
+    expect(mixed.current?.load).toBe(42);
+    expect(f.loads.batchGetActualLoad).toHaveBeenCalledWith([1]);
+  });
   it('counts each actual activity once and subtracts linked completed load from the remaining plan', async () => {
     const f = fixture();
     const result = await f.service.get('athlete-a', {}, now);
@@ -107,7 +138,7 @@ describe('PMC projection evidence service', () => {
     ]);
     const result = await f.service.get('athlete-a', {}, now);
     expect(result.current?.load).toBe(0);
-    expect(f.loads.batchGetActualLoad).toHaveBeenCalledWith([]);
+    expect(f.loads.batchGetActualLoad).not.toHaveBeenCalled();
     expect(result.todayProjection?.plannedLoad).toBe(50);
   });
   it('treats unscored activities (actualLoad: null) as zero load like PMCService instead of nulling out CTL/ATL/TSB', async () => {

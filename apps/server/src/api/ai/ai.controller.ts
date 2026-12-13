@@ -972,6 +972,7 @@ export class AiController {
               purpose,
               operationId,
               Boolean(publicDemo),
+              route,
             );
             // eslint-disable-next-line @typescript-eslint/ban-ts-comment
             // @ts-ignore
@@ -1047,6 +1048,7 @@ export class AiController {
             purpose,
             operationId,
             Boolean(publicDemo),
+            route,
           );
           let clientDisconnected = false;
           // eslint-disable-next-line @typescript-eslint/ban-ts-comment

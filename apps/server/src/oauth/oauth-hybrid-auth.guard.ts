@@ -85,11 +85,6 @@ const RESOURCE_SCOPE_RULES: ResourceScopeRule[] = [
     writeScope: 'review:write',
   },
   {
-    prefix: '/review/schedules',
-    readScope: 'profile:read',
-    writeScope: 'review:write',
-  },
-  {
     prefix: '/notifications',
     readScope: 'profile:read',
     writeScope: 'profile:read',

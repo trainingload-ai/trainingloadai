@@ -49,6 +49,13 @@ export class PlanWorkoutRepository {
     return this.db(tx).planWorkout.create(args);
   }
 
+  createScheduledBatch(data: Prisma.PlanWorkoutCreateManyInput[], tx: PlanDb) {
+    return this.db(tx).planWorkout.createManyAndReturn({
+      data,
+      select: { id: true, dayOffset: true, sessionIndex: true },
+    });
+  }
+
   update<T extends Prisma.PlanWorkoutUpdateArgs>(
     args: Prisma.SelectSubset<T, Prisma.PlanWorkoutUpdateArgs>,
     tx?: PlanDb,

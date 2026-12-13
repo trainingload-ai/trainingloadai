@@ -83,6 +83,22 @@ describe('calendar workout creation receipts', () => {
     expect(validateSync(dto)).toHaveLength(0);
   });
 
+  it('rejects a nonexistent calendar date without consuming the creation key', async () => {
+    const { service, tx, rows, emit } = fixture();
+    await expect(
+      service.createPlanWorkout('a', 'p', {
+        ...input,
+        scheduledDate: '2099-02-29',
+      }),
+    ).rejects.toThrow('Invalid workout date');
+    expect(tx.$executeRawUnsafe).not.toHaveBeenCalled();
+    expect(tx.independentWorkoutCreation.create).not.toHaveBeenCalled();
+    expect(rows.size).toBe(0);
+    await service.createPlanWorkout('a', 'p', input);
+    expect(rows.size).toBe(1);
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+
   it('returns the same workout after a lost reply without repeating side effects', async () => {
     const { service, tx, rows, emit, appendEvent, estimate } = fixture();
     const result = await service.createPlanWorkout('a', 'p', input);

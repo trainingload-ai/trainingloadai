@@ -9,8 +9,28 @@ export type WorkerQueueSnapshot = {
   running?: number;
 };
 
+/** Use the same error boundary on startup and on subsequent polls. */
+export function startWorkerPolling(
+  logger: { error(message: string): unknown },
+  pollMs: number,
+  drain: () => Promise<void>,
+): NodeJS.Timeout {
+  const poll = () => {
+    void drain().catch((error) => {
+      logger.error(
+        `Queue drain failed: ${error instanceof Error ? error.name : 'UnknownError'}`,
+      );
+    });
+  };
+  const timer = setInterval(poll, pollMs);
+  poll();
+  return timer;
+}
+
 export class WorkerDrainProgress {
   private sequence = 0;
+  private completed = 0;
+  private opening?: Promise<WorkerQueueSnapshot | null>;
 
   constructor(
     private readonly logger: WorkerLogger,
@@ -23,7 +43,7 @@ export class WorkerDrainProgress {
       return await this.readSnapshot();
     } catch (error) {
       this.logger.warn(
-        `[${this.queueName}][编排] 读取进度失败：${
+        `[${this.queueName}][drain] Snapshot failed: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
@@ -32,12 +52,32 @@ export class WorkerDrainProgress {
   }
 
   private formatSnapshot(snapshot: WorkerQueueSnapshot | null) {
-    if (!snapshot) return '队列剩余=未知';
+    if (!snapshot) return 'remaining=unknown';
     const breakdown =
       snapshot.waiting != null && snapshot.running != null
-        ? `（等待=${snapshot.waiting}，处理中=${snapshot.running}）`
+        ? ` waiting=${snapshot.waiting} running=${snapshot.running}`
         : '';
-    return `队列剩余=${snapshot.remaining}${breakdown}`;
+    return `remaining=${snapshot.remaining}${breakdown}`;
+  }
+
+  /** Only pass jobs leased for currently available execution slots. */
+  async runBatch<T>(
+    jobs: readonly T[],
+    describe: (job: T) => string,
+    processJob: (job: T) => Promise<unknown>,
+  ) {
+    const results = await Promise.allSettled(
+      jobs.map((job, index) =>
+        this.run({
+          batchPosition: index + 1,
+          batchTotal: jobs.length,
+          details: describe(job),
+          task: () => processJob(job),
+        }),
+      ),
+    );
+    const failure = results.find((result) => result.status === 'rejected');
+    if (failure?.status === 'rejected') throw failure.reason;
   }
 
   async run<T>(args: {
@@ -48,11 +88,21 @@ export class WorkerDrainProgress {
   }): Promise<T> {
     this.sequence += 1;
     const sequence = this.sequence;
-    const progress = `本轮第=${sequence} 当前批次=${args.batchPosition}/${args.batchTotal}`;
-    const before = await this.snapshot();
+    const progress = `sequence=${sequence} batch=${args.batchPosition}/${args.batchTotal}`;
+    // A drain processes one batch at a time. Share its opening snapshot and
+    // count completions (not positions) because jobs may finish out of order.
+    if (args.batchPosition === 1) {
+      this.completed = 0;
+      this.opening = this.snapshot();
+    }
+    const opening = await this.opening;
+    const before =
+      args.batchPosition === 1
+        ? ` ${this.formatSnapshot(opening ?? null)} (includes current job)`
+        : '';
     const startedAt = Date.now();
     this.logger.log(
-      `[${this.queueName}][编排] 开始 ${progress} ${this.formatSnapshot(before)}（含当前任务） ${args.details}`,
+      `[${this.queueName}][drain] Start ${progress}${before} ${args.details}`,
     );
 
     let returned = false;
@@ -62,9 +112,13 @@ export class WorkerDrainProgress {
       return result;
     } finally {
       const elapsedMs = Date.now() - startedAt;
-      const after = await this.snapshot();
+      this.completed += 1;
+      const after =
+        this.completed === args.batchTotal
+          ? ` ${this.formatSnapshot(await this.snapshot())}`
+          : '';
       this.logger.log(
-        `[${this.queueName}][编排] 结束 ${progress} ${this.formatSnapshot(after)} 执行结果=${returned ? 'RETURNED' : 'THREW'} 耗时=${elapsedMs}ms ${args.details}`,
+        `[${this.queueName}][drain] End ${progress}${after} result=${returned ? 'RETURNED' : 'THREW'} elapsed=${elapsedMs}ms ${args.details}`,
       );
     }
   }

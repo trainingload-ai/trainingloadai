@@ -1,3 +1,5 @@
+import { normalizeIanaTimezone } from '@/timezone/athlete-timezone';
+import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Interval } from '@nestjs/schedule';
@@ -73,11 +75,10 @@ const WORKOUT_INCLUDE = {
   },
 } satisfies Prisma.PlanWorkoutInclude;
 const MATCH_REGISTRATION_LOOKBACK_MS = 24 * 60 * 60 * 1000;
-type Workout = Prisma.PlanWorkoutGetPayload<{
-  include: typeof WORKOUT_INCLUDE;
-}>;
-
-function expected(workout: Pick<Workout, 'plannedDurationSeconds' | 'steps'>) {
+function expected(workout: {
+  plannedDurationSeconds: number | null;
+  steps: Parameters<typeof plannedStepTotal>[0];
+}) {
   const steps = workout.steps.map((step) => ({
     ...step,
     durationUnit:
@@ -118,11 +119,9 @@ export class PlanLinkMatcherService {
     return this.userService
       ? this.userService.getPreferredTimezone(userId)
       : ((
-          await this.users.bodyMetrics().findFirst({
-            where: { userId, type: 'TIMEZONE' },
-            orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-            select: { value: true },
-          })
+          await this.users
+            .bodyMetrics()
+            .findFirst(effectiveTimezoneQuery(userId))
         )?.value ?? null);
   }
 
@@ -691,7 +690,10 @@ export class PlanLinkMatcherService {
           processingStatus: 'READY',
         },
       },
-      include: {
+      select: {
+        activityId: true,
+        candidateWorkoutIds: true,
+        reason: true,
         activity: {
           select: {
             hashId: true,
@@ -704,26 +706,52 @@ export class PlanLinkMatcherService {
       orderBy: { activity: { startTime: 'desc' } },
       take: 50,
     });
+    const pending = states.filter(
+      (state) => state.activity.startTime && state.candidateWorkoutIds.length,
+    );
+    if (!pending.length) return [];
+    const workoutIds = [
+      ...new Set(pending.flatMap((state) => state.candidateWorkoutIds)),
+    ];
     const workouts = await this.workouts.findMany({
       where: {
-        id: {
-          in: [
-            ...new Set(states.flatMap((state) => state.candidateWorkoutIds)),
-          ],
-        },
+        id: { in: workoutIds },
         userId,
         status: { in: ['PLANNED', 'IN_PROGRESS'] },
         OR: [{ planId: null }, { plan: { status: 'ACTIVE' } }],
+        links: { none: { unlinkedAt: null } },
       },
-      include: WORKOUT_INCLUDE,
+      select: {
+        id: true,
+        planId: true,
+        name: true,
+        scheduledDate: true,
+        plannedDurationSeconds: true,
+        plan: { select: { title: true } },
+        steps: {
+          select: {
+            id: true,
+            parentId: true,
+            stepType: true,
+            durationType: true,
+            durationValue: true,
+            durationUnit: true,
+          },
+        },
+      },
     });
-    const timezone = await this.timezone(userId);
+    if (!workouts.length) return [];
+    const timezone = pending.some(
+      (state) => !normalizeIanaTimezone(state.activity.timezone),
+    )
+      ? await this.timezone(userId)
+      : null;
     const reasons = new Set([
       'AMBIGUOUS',
       'INSUFFICIENT_EVIDENCE',
       'COMPLEX_CANDIDATES',
     ]);
-    return states
+    return pending
       .flatMap((state) => {
         if (!state.activity.startTime) return [];
         const date = resolveActivityCalendarDayStr(
@@ -736,8 +764,7 @@ export class PlanLinkMatcherService {
           .filter(
             (workout) =>
               state.candidateWorkoutIds.includes(workout.id) &&
-              workout.scheduledDate?.toISOString().slice(0, 10) === date &&
-              !workout.links.length,
+              workout.scheduledDate?.toISOString().slice(0, 10) === date,
           )
           .map((workout) => ({
             workoutId: workout.id,

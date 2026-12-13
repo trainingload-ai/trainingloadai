@@ -66,7 +66,7 @@ export class ExternalProviderWebhookInboxService {
         SELECT id FROM t_external_provider_webhook_event
         WHERE id=${args.id} AND provider=${args.provider}::text::enum_third_party_provider
         AND external_user_id=${args.externalUserId} AND status='PROCESSING'
-        AND attempts=${args.attempts} AND locked_at=${args.lockedAt} FOR UPDATE`);
+        AND attempts=${args.attempts} AND locked_at=(${args.lockedAt}::timestamptz AT TIME ZONE 'UTC') FOR UPDATE`);
       return rows.length === 1;
     }
     return Boolean(
@@ -103,6 +103,8 @@ export class ExternalProviderWebhookInboxService {
     const rawChecksum =
       args.rawChecksum ?? this.checksum(JSON.stringify(args.payload));
     const eventId = randomUUID();
+    // Use the same UTC millisecond for ordering and the dispatcher's immediate wake-up.
+    const receivedAt = new Date();
     const created = await events.createMany({
       data: [
         {
@@ -114,6 +116,8 @@ export class ExternalProviderWebhookInboxService {
           rawChecksum,
           payload: args.payload,
           status: args.initialStatus ?? 'PENDING',
+          receivedAt,
+          availableAt: receivedAt,
         },
       ],
       skipDuplicates: true,
@@ -174,15 +178,30 @@ export class ExternalProviderWebhookInboxService {
     return this.prisma.$queryRawUnsafe<
       Array<ExternalProviderWebhookInboxEvent<Payload>>
     >(
-      `WITH picked AS (
+      `WITH expired AS (
+         SELECT id
+         FROM t_external_provider_webhook_event
+         WHERE provider = $1::text::enum_third_party_provider
+           AND status = 'PROCESSING' AND attempts >= $2
+           AND locked_at <= (NOW() AT TIME ZONE 'UTC') - ($4 * INTERVAL '1 second')
+         ORDER BY locked_at ASC
+         LIMIT $3
+         FOR UPDATE SKIP LOCKED
+       ), retire AS (
+         UPDATE t_external_provider_webhook_event e
+         SET status = 'DEAD', locked_at = NULL, last_error = 'PROCESSING_LEASE_EXHAUSTED',
+             updated_at = (NOW() AT TIME ZONE 'UTC')
+         FROM expired
+         WHERE e.id = expired.id
+       ), picked AS (
          SELECT id
          FROM t_external_provider_webhook_event
          WHERE provider = $1::text::enum_third_party_provider
            AND (
-             (status IN ('PENDING', 'FAILED') AND available_at <= NOW())
+             (status IN ('PENDING', 'FAILED') AND available_at <= (NOW() AT TIME ZONE 'UTC'))
              OR (
                status = 'PROCESSING'
-               AND locked_at <= NOW() - ($4 * INTERVAL '1 second')
+               AND locked_at <= (NOW() AT TIME ZONE 'UTC') - ($4 * INTERVAL '1 second')
              )
            )
            AND attempts < $2
@@ -192,9 +211,9 @@ export class ExternalProviderWebhookInboxService {
        )
        UPDATE t_external_provider_webhook_event e
        SET status = 'PROCESSING',
-           locked_at = NOW(),
+           locked_at = date_trunc('milliseconds', NOW() AT TIME ZONE 'UTC'),
            attempts = e.attempts + 1,
-           updated_at = NOW()
+           updated_at = (NOW() AT TIME ZONE 'UTC')
        FROM picked
        WHERE e.id = picked.id
        RETURNING e.*`,
@@ -203,6 +222,28 @@ export class ExternalProviderWebhookInboxService {
       batchSize,
       staleAfterSeconds,
     );
+  }
+
+  /** Restore the attempt budget only for claims that never reached the handler. */
+  async releaseUnstarted(
+    events: readonly ExternalProviderWebhookInboxEvent<unknown>[],
+  ) {
+    const claims = events.flatMap((event) =>
+      event.locked_at && event.attempts > 0
+        ? [
+            {
+              id: event.id,
+              attempts: event.attempts,
+              lockedAt: event.locked_at,
+            },
+          ]
+        : [],
+    );
+    if (!claims.length) return;
+    await this.prisma.externalProviderWebhookEvent.updateMany({
+      where: { status: 'PROCESSING', OR: claims },
+      data: { status: 'PENDING', attempts: { decrement: 1 }, lockedAt: null },
+    });
   }
 
   countOutstanding(provider: ThirdPartyProvider) {
@@ -325,12 +366,23 @@ export class ExternalProviderWebhookInboxService {
           (id,provider,event_type,external_user_id,dedupe_key,raw_checksum,payload,status,attempts,available_at,last_error,received_at,updated_at)
         VALUES (${randomUUID()},${args.provider}::text::enum_third_party_provider,'provider_cooldown',NULL,
           ${`cooldown:${args.scopeKey}`},${this.checksum(marker)},jsonb_build_object('__rateLimit',${marker}::jsonb),
-          'DONE',0,${args.until},'PROVIDER_RATE_LIMITED',NOW(),NOW())
+          'DONE',0,(${args.until}::timestamptz AT TIME ZONE 'UTC'),'PROVIDER_RATE_LIMITED',
+          (NOW() AT TIME ZONE 'UTC'),(NOW() AT TIME ZONE 'UTC'))
         ON CONFLICT (provider,dedupe_key) DO UPDATE SET
           available_at=GREATEST(t_external_provider_webhook_event.available_at,EXCLUDED.available_at),
-          payload=EXCLUDED.payload,last_error='PROVIDER_RATE_LIMITED',updated_at=NOW()
+          payload=EXCLUDED.payload,last_error='PROVIDER_RATE_LIMITED',updated_at=(NOW() AT TIME ZONE 'UTC')
         RETURNING id
-      ) UPDATE t_external_provider_webhook_event SET status='PENDING',available_at=GREATEST(available_at,${args.until}),last_error='PROVIDER_RATE_LIMITED',payload=jsonb_set(payload,'{__rateLimit}',COALESCE(payload->'__rateLimit','{}'::jsonb)||${marker}::jsonb),updated_at=NOW() WHERE provider=${args.provider}::text::enum_third_party_provider AND status IN ('PENDING','FAILED') AND event_type IN (${Prisma.join(args.eventTypes)}) ${args.externalUserId ? Prisma.sql`AND external_user_id=${args.externalUserId}` : Prisma.empty}`,
+      )
+      UPDATE t_external_provider_webhook_event
+      SET status='PENDING',
+          available_at=GREATEST(available_at,(${args.until}::timestamptz AT TIME ZONE 'UTC')),
+          last_error='PROVIDER_RATE_LIMITED',
+          payload=jsonb_set(payload,'{__rateLimit}',COALESCE(payload->'__rateLimit','{}'::jsonb)||${marker}::jsonb),
+          updated_at=(NOW() AT TIME ZONE 'UTC')
+      WHERE provider=${args.provider}::text::enum_third_party_provider
+        AND status IN ('PENDING','FAILED')
+        AND event_type IN (${Prisma.join(args.eventTypes)})
+        ${args.externalUserId ? Prisma.sql`AND external_user_id=${args.externalUserId}` : Prisma.empty}`,
     );
   }
 
@@ -355,7 +407,19 @@ export class ExternalProviderWebhookInboxService {
       until: args.until.toISOString(),
     });
     return this.prisma.$executeRaw(
-      Prisma.sql`UPDATE t_external_provider_webhook_event SET status='PENDING',available_at=GREATEST(available_at,${args.until}),attempts=GREATEST(attempts-1,0),locked_at=NULL,processed_at=NULL,last_error='PROVIDER_RATE_LIMITED',payload=jsonb_set(payload,'{__rateLimit}',${marker}::jsonb || jsonb_build_object('count',LEAST(1000,COALESCE((payload->'__rateLimit'->>'count')::int,0)+1))),updated_at=NOW() WHERE id=${args.id} AND status='PROCESSING' AND attempts=${args.attempts} AND locked_at=${args.lockedAt}`,
+      Prisma.sql`UPDATE t_external_provider_webhook_event
+        SET status='PENDING',
+            available_at=GREATEST(available_at,(${args.until}::timestamptz AT TIME ZONE 'UTC')),
+            attempts=GREATEST(attempts-1,0),
+            locked_at=NULL,
+            processed_at=NULL,
+            last_error='PROVIDER_RATE_LIMITED',
+            payload=jsonb_set(payload,'{__rateLimit}',${marker}::jsonb || jsonb_build_object(
+              'count',LEAST(1000,COALESCE((payload->'__rateLimit'->>'count')::int,0)+1)
+            )),
+            updated_at=(NOW() AT TIME ZONE 'UTC')
+        WHERE id=${args.id} AND status='PROCESSING' AND attempts=${args.attempts}
+          AND locked_at=(${args.lockedAt}::timestamptz AT TIME ZONE 'UTC')`,
     );
   }
 

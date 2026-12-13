@@ -22,15 +22,20 @@ import { EnduranceWorkoutCodec } from '@/api/workout/codecs/endurance-workout.co
 import { StrengthWorkoutCodec } from '@/api/workout/codecs/strength-workout.codec';
 import { FreeformWorkoutCodec } from '@/api/workout/codecs/freeform-workout.codec';
 import { WorkoutService } from '@/api/workout/workout.service';
-import { calendarWeekContext } from '@shared/calendar-week';
+import {
+  calendarWeekContext,
+  type CalendarWeekStart,
+} from '@shared/calendar-week';
 import { planCalendarEditTool } from '../tools/planCalendarEdit.tool';
 import { pendingCourseAdditionUndoTool } from '../tools/pendingCourseAdditionUndo.tool';
 
 let model: MockLanguageModelV3;
-it.each([
+it.each<[CalendarWeekStart, string, string]>([
   ['sunday', '2026-11-29', '2026-12-06'],
   ['monday', '2026-11-30', '2026-12-07'],
-] as const)('passes saved %s weeks through the real Coach runtime to the model and its tools', async (calendarWeekStart, currentStart, nextStart) => {
+])(
+  'passes saved %s weeks through the real Coach runtime to the model and its tools',
+  async (calendarWeekStart, currentStart, nextStart) => {
   setupModel('text', 1, 'calendar_week_evidence');
   const context = ctx();
   context.currentTurnStartedAt = new Date('2026-12-01T10:00:00Z');
@@ -219,11 +224,22 @@ describe('real AI SDK delivery loop', () => {
     const pending = { id: 'addition-draft', revision: 3, state: 'READY', workoutId: null,
       workout: { name: 'Easy mobility 15 minutes', sportType: 'OTHER', scheduledDate: '2026-12-09' } };
     let retained = true;
-    const list = jest.fn(async () => retained ? [pending] : []);
-    const current = jest.fn(async () => ({ id: 'shared-draft', revision: 1, stage: 'EDITING', edits: [], workouts: {} }));
-    const context = { ...ctx(),
-      planService: { getActivePlan: async () => ({ plan: { id: 'primary-plan' } }), listIndependentWorkoutDrafts: list },
-      calendarDrafts: { current }, coachBranching: { listPendingDecisions: async () => ({ decisions: [] }) },
+    const list = jest.fn(async () => (retained ? [pending] : []));
+    const current = jest.fn(async () => ({
+      id: 'shared-draft',
+      revision: 1,
+      stage: 'EDITING',
+      edits: [],
+      workouts: {},
+    }));
+    const context = {
+      ...ctx(),
+      planService: {
+        getPrimaryPlanId: async () => 'primary-plan',
+        listIndependentWorkoutDrafts: list,
+      },
+      calendarDrafts: { current },
+      coachBranching: { listPendingDecisions: async () => ({ decisions: [] }) },
     } as unknown as AiToolContext;
     model = new MockLanguageModelV3({ doStream: async () => ({ stream: convertArrayToReadableStream<StreamChunk>([
       { type: 'stream-start', warnings: [] }, { type: 'text-start', id: 'reply' },
@@ -251,39 +267,82 @@ describe('real AI SDK delivery loop', () => {
     expect(second).not.toContain('Easy mobility 15 minutes');
   });
 
-  it.each(['text', 'empty'] as const)('explains an actual EDITING result at the budget boundary with %s delivery', async (mode) => {
-    const edit = {
-      kind: 'ADD', candidateKey: '782ec820-d2af-409d-a871-7878b1b3fd25', targetDate: '2026-12-10',
-      workout: { sportType: 'RUN', name: 'Easy run', definition: { kind: 'ENDURANCE', version: 1, source: 'TEXT', text: 'work 15m' } },
-    };
-    const input = { action: 'EDIT', planId: 'plan', draftId: 'draft', revision: 1, edits: [edit] };
-    const explanation = '新增训练已保留在草稿，核对尚未完成，正式课表未修改。';
-    setupModel(mode, 1, 'plan_calendar_edit', undefined, explanation, input);
-    const patch = jest.fn(async () => ({
-      id: 'draft', planId: 'plan', revision: 2, stage: 'EDITING', edits: [edit],
-      progress: { completed: 1, total: 1 }, workouts: {},
-    }));
-    const context = { ...ctx(),
-      planService: { getActivePlan: async () => ({ plan: { id: 'plan' } }) },
-      calendarDrafts: { patch },
-    } as unknown as AiToolContext;
-    const events: CoachQueryYield[] = [];
-    for await (const event of streamCoachAnswer({
-      ctx: context, maxSteps: 1, tools: [planCalendarEditTool],
-      messages: [{ role: 'user', content: '新增明天15分钟轻松跑。' }],
-    })) events.push(event);
-    expect(patch).toHaveBeenCalledTimes(1);
-    expect(model.doStreamCalls).toHaveLength(2);
-    expect(model.doStreamCalls[1].tools ?? []).toHaveLength(0);
-    expect(events.at(-1)).toMatchObject({ type: 'result', is_error: false, result: mode === 'empty' ? 'common.coachRuntime.calendarEditInProgressFallback' : explanation });
-  });
+  it.each(['text', 'empty'] as const)(
+    'explains an actual EDITING result at the budget boundary with %s delivery',
+    async (mode) => {
+      const edit = {
+        kind: 'ADD',
+        candidateKey: '782ec820-d2af-409d-a871-7878b1b3fd25',
+        targetDate: '2026-12-10',
+        workout: {
+          sportType: 'RUN',
+          name: 'Easy run',
+          definition: {
+            kind: 'ENDURANCE',
+            version: 1,
+            source: 'TEXT',
+            text: 'work 15m',
+          },
+        },
+      };
+      const input = {
+        action: 'EDIT',
+        planId: 'plan',
+        draftId: 'draft',
+        revision: 1,
+        edits: [edit],
+      };
+      const explanation =
+        '新增训练已保留在草稿，核对尚未完成，正式课表未修改。';
+      setupModel(mode, 1, 'plan_calendar_edit', undefined, explanation, input);
+      const patch = jest.fn(async () => ({
+        id: 'draft',
+        planId: 'plan',
+        revision: 2,
+        stage: 'EDITING',
+        edits: [edit],
+        progress: { completed: 1, total: 1 },
+        workouts: {},
+      }));
+      const context = {
+        ...ctx(),
+        planService: { getPrimaryPlanId: async () => 'plan' },
+        calendarDrafts: { patch },
+      } as unknown as AiToolContext;
+      const events: CoachQueryYield[] = [];
+      for await (const event of streamCoachAnswer({
+        ctx: context,
+        maxSteps: 1,
+        tools: [planCalendarEditTool],
+        messages: [{ role: 'user', content: '新增明天15分钟轻松跑。' }],
+      }))
+        events.push(event);
+      expect(patch).toHaveBeenCalledTimes(1);
+      expect(model.doStreamCalls).toHaveLength(2);
+      expect(model.doStreamCalls[1].tools ?? []).toHaveLength(0);
+      expect(events.at(-1)).toMatchObject({
+        type: 'result',
+        is_error: false,
+        result:
+          mode === 'empty'
+            ? 'common.coachRuntime.calendarEditInProgressFallback'
+            : explanation,
+      });
+    },
+  );
 
   it('auto-reviews an EDIT result into READY before delivering its explanation', async () => {
     const edit = { kind: 'DELETE', workoutId: 'course', expectedRevision: 1 };
     const editing = { id: 'draft', planId: 'plan', revision: 2, stage: 'EDITING', edits: [edit], progress: { completed: 1, total: 1 }, workouts: {} };
     const patch = jest.fn(async () => editing);
-    const review = jest.fn(async () => ({ ...editing, revision: 3, stage: 'READY' }));
-    const context = { ...ctx(), planService: { getActivePlan: async () => ({ plan: { id: 'plan' } }) },
+    const review = jest.fn(async () => ({
+      ...editing,
+      revision: 3,
+      stage: 'READY',
+    }));
+    const context = {
+      ...ctx(),
+      planService: { getPrimaryPlanId: async () => 'plan' },
       calendarDrafts: { patch, current: async () => editing, review },
     } as unknown as AiToolContext;
     let step = 0;
@@ -407,7 +466,10 @@ describe('real AI SDK delivery loop', () => {
     model = new MockLanguageModelV3({
       doStream: async ({ prompt, tools }) => {
         const result = prompt.filter((message) => message.role === 'tool').at(-1)?.content.at(-1);
-        const output = result?.output.type === 'text' ? JSON.parse(result.output.value) : undefined;
+        const output =
+          result?.type === 'tool-result' && result.output.type === 'text'
+            ? JSON.parse(result.output.value)
+            : undefined;
         const parts: StreamChunk[] = [{ type: 'stream-start', warnings: [] }];
         const call = (toolName: string, input: object) => parts.push({
           type: 'tool-call', toolCallId: `call-${model.doStreamCalls.length}`, toolName, input: JSON.stringify(input),
@@ -485,8 +547,14 @@ describe('real AI SDK delivery loop', () => {
         additionalProperties: false, required: ['assessmentId', 'title'],
       },
     }]);
-    const finalSchema = model.doStreamCalls[0].tools?.[0].inputSchema as { properties: Record<string, unknown> };
-    expect(Object.keys(finalSchema.properties).sort()).toEqual(['assessmentId', 'description', 'title']);
+    const finalTool = model.doStreamCalls[0].tools?.[0];
+    if (finalTool?.type !== 'function')
+      throw new Error('Expected a function tool');
+    expect(Object.keys(finalTool.inputSchema.properties).sort()).toEqual([
+      'assessmentId',
+      'description',
+      'title',
+    ]);
   });
 
   it('withholds a final answer if the model stops before delivering the assembled plan', async () => {

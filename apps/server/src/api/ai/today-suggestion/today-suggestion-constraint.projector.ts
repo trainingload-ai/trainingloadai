@@ -24,6 +24,7 @@ import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capabil
 import { TodaySuggestionEngagementService } from './today-suggestion-engagement.service';
 import {
   isRelevantTodaySuggestionDecision,
+  todaySuggestionCoachAvailable,
   TODAY_SUGGESTION_POLICY_VERSION,
 } from './today-suggestion.types';
 import type {
@@ -209,6 +210,29 @@ export class TodaySuggestionConstraintProjector {
     @Optional() private readonly calendarDrafts?: PlanCalendarDraftService,
   ) {}
 
+  private async hasFeature(userId: string) {
+    const access = await this.featureAccess.evaluate(userId, [
+      'ai.todaySuggestion',
+    ]);
+    return featureAllowed(access, 'ai.todaySuggestion');
+  }
+
+  async readCacheContext(userId: string, fallbackTimezone = 'UTC') {
+    const [featureAllowed, timezone] = await Promise.all([
+      this.hasFeature(userId),
+      this.planExecution.preferredTimezone(userId),
+    ]);
+    const allowed = todaySuggestionCoachAvailable({
+      featureAllowed,
+      aiState: this.runtimeCapabilities.snapshot().capabilities.ai.state,
+    });
+    if (!allowed || !this.facts) return { timezone, allowed };
+    const memoryRevision = await this.facts
+      .memoryRevision(userId, timezone ?? fallbackTimezone)
+      .catch(() => null);
+    return { timezone, allowed, memoryRevision };
+  }
+
   async project(args: {
     userId: string;
     locale: string;
@@ -218,22 +242,22 @@ export class TodaySuggestionConstraintProjector {
     allowWithoutConsent?: boolean;
     excludeMemorySourceMessageId?: string;
   }): Promise<TodaySuggestionConstraintProjection> {
-    const [execution, pendingInquiry, coverage, access] = await Promise.all([
-      this.planExecution.buildContext({
-        userId: args.userId,
-        surface: 'HOME_TODAY',
-        timezone: args.timezone,
-      }),
-      this.assessmentCases.pendingInquiry(args.userId),
-      this.trainingDataCoverage.activityEvidence({
-        userId: args.userId,
-        windowDays: 35,
-      }),
-      this.featureAccess.evaluate(args.userId, ['ai.todaySuggestion']),
-    ]);
+    const [execution, pendingInquiry, coverage, featureAllowedForUser] =
+      await Promise.all([
+        this.planExecution.buildContext({
+          userId: args.userId,
+          surface: 'HOME_TODAY',
+          timezone: args.timezone,
+        }),
+        this.assessmentCases.pendingInquiry(args.userId),
+        this.trainingDataCoverage.activityEvidence({
+          userId: args.userId,
+          windowDays: 35,
+        }),
+        this.hasFeature(args.userId),
+      ]);
     const date = execution.anchor.anchorDate;
     const tomorrowDate = nextDate(date);
-    const featureAllowedForUser = featureAllowed(access, 'ai.todaySuggestion');
     const runtime = this.runtimeCapabilities.snapshot();
     const aiCapability = runtime.capabilities.ai;
     const timezone = execution.anchor.timezone;
@@ -456,9 +480,13 @@ export class TodaySuggestionConstraintProjector {
     const activeDecision = relevantDecisions.find(
       (decision) => decision.stateRole === 'ACTIVE_PROPOSAL',
     );
+    // The agent sees the current document. Keep its cache dependency separate
+    // from the shared fact scopes that protect in-flight Coach conversations.
+    const memoryRevision = sharedFacts?.memory?.semanticRevision;
     const factProjection = {
       policyVersion: TODAY_SUGGESTION_POLICY_VERSION,
       sharedFactRevision: sharedFacts?.revision ?? null,
+      memoryRevision,
       date,
       timezone,
       execution: coachingSemanticValue({
@@ -605,6 +633,7 @@ export class TodaySuggestionConstraintProjector {
       allowAi,
       featureAllowed: featureAllowedForUser,
       factHash: sha256Hex(stableJson(coachingSemanticValue(factProjection))),
+      memoryRevision,
       aiState: aiCapability.state,
       constraintHash: sha256Hex(stableJson(constraintProjection)),
       continuityHash: sha256Hex(stableJson(continuityProjection)),

@@ -3,8 +3,6 @@ import {
   projectStartDecisionCards,
   startDecisionCardIds,
 } from './core/coach-start-card-state';
-import { buildUnifiedActivityAnalysisInput } from './activity-coach-unified-input';
-import { hashActivityCoachDedupe } from './activity-coach-evidence-hash';
 import { CoachFactContextService } from './core/coach-fact-context.service';
 import { HealthDataQueryService } from '@/health-data/health-data-query.service';
 import { powerService } from '@/power/power.service';
@@ -38,6 +36,7 @@ import type { AiToolContext } from './core/tool.types';
 import {
   Injectable,
   ConflictException,
+  GoneException,
   Inject,
   Logger,
   NotFoundException,
@@ -62,8 +61,6 @@ import timezone = require('dayjs/plugin/timezone');
 import { AthleteStateAgentService } from './athlete-state/athlete-state-agent.service';
 import {
   ATHLETE_STATE_SKILL,
-  ATHLETE_STATE_TASK,
-  ATHLETE_STATE_ANSWER_TOOL,
   ATHLETE_STATE_TOOLS,
 } from './core/skills/athleteState.skill';
 import { streamCoachAnswer } from './core/tool-loop-agent.runtime';
@@ -103,12 +100,17 @@ import { PlanExecutionContextService } from '../plan/plan-execution-context.serv
 import { ActivityService } from '../activity/activity.service';
 import { ActivityReadService } from '../activity/activity-read.service';
 import { UserQueryService } from '../user/user-query.service';
+import { aiOperationError } from './ai-operation.error';
 import { ActivityAiReviewService } from '../activity/activity-ai-review.service';
 import { PMCService } from '@/training-load/pmc.service';
 import { ReviewDigestQueryService } from '@/review/review-digest-query.service';
 import { CoachBranchingService } from './coach-branching.service';
 import { CoachPendingProposalService } from './coach-pending-proposal.service';
 import { buildActivityReviewGenerationContext } from './activity-coach-unified-input';
+import {
+  ACTIVITY_AI_REVIEW_PROMPT_VERSION,
+  ACTIVITY_COACH_EVIDENCE_VERSION,
+} from './activity-coach.constants';
 import {
   ACTIVITY_REVIEW_TASK_INSTRUCTIONS_REVISION,
   buildActivityReviewTaskInstructions,
@@ -136,7 +138,6 @@ import { ExternalProviderStatusQueryService } from '@/integrations/external-prov
 import { ActivitySeriesQueryService } from '@/api/activity/activity-series-query.service';
 import { TrainingDataCoverageQueryService } from './core/training-data-coverage-query.service';
 import { CoachRunStore } from './coach-run-store.service';
-import type { CoachActivityEvent } from '@shared/ai-coach-run-contract';
 import { isPlanScheduleRetryPrompt } from './core/plan-schedule-state';
 import {
   AI_OPERATION_LEDGER,
@@ -187,6 +188,23 @@ type ActivityAnalysisStreamChunk = {
   choices: Array<{ delta?: { content?: string } }>;
   usage?: unknown;
   __activityReviewId?: string;
+};
+
+type LanguageRepair = { reviewId: string; evidenceHash: string };
+type ActivityGenerationRoute =
+  | { kind: 'USER_GENERATE' }
+  | { kind: 'PLATFORM_LANGUAGE_REPAIR'; languageRepair: LanguageRepair };
+
+type ActivityReviewOptions = {
+  lockedAt: Date;
+  joinOnly?: boolean;
+  callerManagedOperationId?: string;
+  useCache?: boolean;
+  allowWithoutConsent?: boolean;
+  languageRepair?: LanguageRepair;
+  priorSucceeded?: Awaited<
+    ReturnType<ActivityAiReviewService['beginManualReview']>
+  >['priorSucceeded'];
 };
 
 type ActivityAnalysisResult = { content: string; reviewId: string };
@@ -348,13 +366,6 @@ export { AnonymousCoachTaskExecutionError } from './core/coach-task-runtime';
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
-  private readonly running = new Map<
-    string,
-    {
-      createdAt: number;
-      done: Promise<ActivityAnalysisResult>;
-    }
-  >();
 
   constructor(
     private prisma: PrismaService,
@@ -901,64 +912,6 @@ export class AiService {
       branchId: params.branchId,
       providerReplay: false,
       turnError: { code: params.code },
-    });
-  }
-
-  /**
-   * 用 digest markdown 覆盖 `review-digest-*` Coach 会话。
-   * Review worker 只调这个门面，不直写 AiCoachSession / AiCoachMessage。
-   */
-  async replaceReviewDigestSession(args: {
-    userId: string;
-    digestId: string;
-    type: 'DAILY' | 'WEEKLY' | 'MONTHLY';
-    lang: string;
-    title: string;
-    markdown: string;
-  }): Promise<void> {
-    const sid = `review-digest-${args.digestId}`;
-    const reviewScope =
-      args.type === 'DAILY'
-        ? AiCoachReviewScope.DAILY
-        : args.type === 'WEEKLY'
-          ? AiCoachReviewScope.WEEKLY
-          : AiCoachReviewScope.MONTHLY;
-
-    await this.prisma.$transaction(async (tx) => {
-      await tx.aiCoachSession.upsert({
-        where: { userId_id: { userId: args.userId, id: sid } },
-        create: {
-          userId: args.userId,
-          id: sid,
-          lang: args.lang,
-          type: AiCoachSessionType.REVIEW,
-          reviewScope,
-          title: args.title,
-          nextSequence: 2,
-        },
-        update: {
-          lang: args.lang,
-          type: AiCoachSessionType.REVIEW,
-          reviewScope,
-          title: args.title,
-          nextSequence: 2,
-          summary: null,
-        },
-      });
-
-      await tx.aiCoachMessage.deleteMany({
-        where: { userId: args.userId, sessionId: sid },
-      });
-      await tx.aiCoachMessage.create({
-        data: {
-          userId: args.userId,
-          sessionId: sid,
-          role: AiCoachMessageRole.ASSISTANT,
-          content: args.markdown,
-          message: null,
-          sequence: 1,
-        },
-      });
     });
   }
 
@@ -1849,7 +1802,7 @@ export class AiService {
   }
 
   /**
-   * Execute an imported/recomputed activity review through the durable Coach
+   * Execute a manually requested activity review through the durable Coach
    * Agent runtime. Activity owns evidence and result persistence; AI owns the
    * model, skill/tool execution, run timeline, operation and replay behavior.
    */
@@ -1858,41 +1811,44 @@ export class AiService {
     ReturnType<AiService['generateActivityAiReview']>
   >();
 
-  processQueuedActivityAiReview(
-    reviewId: string,
-    options?: {
-      callerManagedOperationId?: string;
-      allowWithoutConsent?: boolean;
-      platformLanguageRepair?: boolean;
-    },
-  ) {
+  runManualActivityReview(reviewId: string, options: ActivityReviewOptions) {
     const tasks = (this.activityReviewTasks ??= new Map());
-    const running = tasks.get(reviewId);
+    const funding = options.languageRepair ? 'PLATFORM' : 'USER';
+    const key = `${reviewId}:${options.lockedAt.getTime()}:${funding}`;
+    const running = tasks.get(key);
     if (running) return running;
+    // An inline caller can join a local request, but cannot start or recover
+    // another process's generation using the lease it observed.
+    if (options.joinOnly) throw aiOperationError('AI_OPERATION_IN_PROGRESS');
     const task = this.generateActivityAiReview(reviewId, options);
-    tasks.set(reviewId, task);
-    const release = () => {
-      if (tasks.get(reviewId) === task) tasks.delete(reviewId);
-    };
+    tasks.set(key, task);
+    const release = () => tasks.delete(key);
     void task.then(release, release);
     return task;
   }
 
   private async generateActivityAiReview(
     reviewId: string,
-    options?: {
-      callerManagedOperationId?: string;
-      allowWithoutConsent?: boolean;
-      platformLanguageRepair?: boolean;
-    },
+    options: ActivityReviewOptions,
   ) {
     const prepared = await this.activityAiReviewService.prepareGeneration(
       reviewId,
-      {
-        allowWithoutConsent: options?.allowWithoutConsent,
-      },
+      options,
     );
     if (prepared.outcome === 'SKIPPED') return prepared;
+
+    // During a paid cache miss, a matching result may become available right
+    // before the claim, or evidence may revert to that of the previous result.
+    const previous = options.priorSucceeded;
+    if (
+      options.useCache &&
+      options.callerManagedOperationId &&
+      previous?.promptVersion === ACTIVITY_AI_REVIEW_PROMPT_VERSION &&
+      previous.evidenceVersion === ACTIVITY_COACH_EVIDENCE_VERSION &&
+      previous.evidenceHash === prepared.evidenceHash
+    ) {
+      throw new ConflictException('ACTIVITY_REVIEW_CHANGED');
+    }
 
     const reviewContext = buildActivityReviewGenerationContext(
       prepared.unifiedInput,
@@ -1926,12 +1882,7 @@ export class AiService {
       userId: prepared.review.userId,
       lang: prepared.lang,
       taskType: 'ACTIVITY_REVIEW',
-      funding:
-        !options?.platformLanguageRepair &&
-        (options?.callerManagedOperationId ||
-          prepared.review.trigger === 'MANUAL')
-          ? 'USER'
-          : 'PLATFORM',
+      funding: options.languageRepair ? 'PLATFORM' : 'USER',
       activeSkillName: 'activity-review',
       usageKind: AiUsageKind.ACTIVITY_ANALYSIS,
       model,
@@ -1945,7 +1896,7 @@ export class AiService {
           ...(options?.callerManagedOperationId
             ? { operationId: options.callerManagedOperationId }
             : {}),
-          ...(options?.platformLanguageRepair && {
+          ...(options.languageRepair && {
             platformLanguageRepair: true,
           }),
         }),
@@ -1986,9 +1937,7 @@ export class AiService {
   /**
    * 用户主动触发的活动单次 AI 分析入口。
    *
-   * API 仍保留 SSE 形状，但模型执行与导入后自动复盘共用同一个
-   * ActivityReview Agent task。服务端完成持久化后一次性返回 Markdown，
-   * 避免 API 层再维护一条直连模型的平行实现。
+   * Only an explicit request can start an analysis. Serve valid historical results first.
    */
   async probeActivityAiAnalysisRoute(
     activityHashId: string,
@@ -1998,68 +1947,27 @@ export class AiService {
     allowWithoutConsent = false,
   ): Promise<
     | { kind: 'CACHED'; content: string; reviewId: string }
-    | { kind: 'PLATFORM_LANGUAGE_REPAIR' }
-    | { kind: 'USER_GENERATE' }
+    | ActivityGenerationRoute
   > {
-    const enabled =
-      await this.activityAiReviewService.isActivityReviewEnabled(userId);
-    if (!enabled) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.COMMON,
-        message: 'ACTIVITY_REVIEW_DISABLED',
-      });
-    }
     if (!useCache) return { kind: 'USER_GENERATE' };
     if (!allowWithoutConsent) {
       await this.aiDataConsent.assertGranted(userId);
     }
-    const requestedLang = resolveSupportedLocale(lang);
-    const activityIdentity = await this.prisma.activity.findFirst({
-      where: readyActivityWhere({ hashId: activityHashId, userId }),
-      select: { id: true },
-    });
-    if (!activityIdentity) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.ACTIVITY_NOT_FOUND,
-        message: this.i18n.t(
-          'common.error.activity_not_found_or_no_permission',
-        ),
-      });
-    }
-    const activity =
-      await this.activityAiReviewService.loadActivityForCoachAnalysis(
-        activityIdentity.id,
+    const { cached, languageRepair } =
+      await this.resolveSucceededReviewMarkdown(
         userId,
+        activityHashId,
+        resolveSupportedLocale(lang),
       );
-    const profile = await this.userService.getComposedUserProfile(
-      userId,
-      activity.sportType,
-    );
-    const unifiedInput = await buildUnifiedActivityAnalysisInput(
-      activity,
-      userId,
-      profile,
-      this.pmcService,
-    );
-    const evidenceHash = await hashActivityCoachDedupe({
-      unifiedInput,
-      lang: requestedLang,
-    });
-    const cached = await this.resolveSucceededReviewMarkdown(
-      userId,
-      activityHashId,
-      evidenceHash,
-      requestedLang,
-    );
-    if (cached && 'content' in cached) {
+    if (cached) {
       return {
         kind: 'CACHED',
         content: cached.content,
         reviewId: cached.reviewId,
       };
     }
-    if (cached && 'needsLanguageRepair' in cached) {
-      return { kind: 'PLATFORM_LANGUAGE_REPAIR' };
+    if (languageRepair) {
+      return { kind: 'PLATFORM_LANGUAGE_REPAIR', languageRepair };
     }
     return { kind: 'USER_GENERATE' };
   }
@@ -2072,6 +1980,7 @@ export class AiService {
     purpose: AiModelPurpose = 'DEFAULT',
     operationId?: string,
     allowWithoutConsent = false,
+    route: ActivityGenerationRoute = { kind: 'USER_GENERATE' },
   ) {
     if (!allowWithoutConsent) {
       await this.aiDataConsent.assertGranted(userId);
@@ -2082,54 +1991,17 @@ export class AiService {
       `[ai][analysis] 请求 activityHashId=${activityHashId} 用户ID=${userId} useCache=${useCache} 语言=${requestedLang}`,
     );
 
-    const activityIdentity = await this.prisma.activity.findFirst({
-      where: readyActivityWhere({ hashId: activityHashId, userId }),
-      select: { id: true },
-    });
-    if (!activityIdentity) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.ACTIVITY_NOT_FOUND,
-        message: this.i18n.t(
-          'common.error.activity_not_found_or_no_permission',
-        ),
-      });
-    }
-
-    const { id: activityId } = activityIdentity;
-
-    const runningKey = this.getAnalysisRunningKey(
+    const {
       activityId,
+      cached,
+      languageRepair: currentRepair,
+    } = await this.resolveSucceededReviewMarkdown(
       userId,
+      activityHashId,
       requestedLang,
-      purpose,
+      useCache,
     );
-    const existing = this.running.get(runningKey);
-    if (existing) {
-      this.logger.log(
-        `[ai][analysis] 等待进行中任务 活动ID=${activityId} 用户ID=${userId} 运行键=${runningKey}`,
-      );
-      return this.waitForRunningAnalysis(existing.done, {
-        activityId,
-        userId,
-        runningKey,
-      });
-    }
-    let cached: Awaited<ReturnType<AiService['resolveSucceededReviewMarkdown']>>;
-    if (useCache) {
-      const { evidenceHash } =
-        await this.activityAiReviewService.buildCoachEvidenceBundle({
-          activityId,
-          userId,
-          lang: requestedLang,
-        });
-      cached = await this.resolveSucceededReviewMarkdown(
-        userId,
-        activityHashId,
-        evidenceHash,
-        requestedLang,
-      );
-    }
-    if (cached && 'content' in cached) {
+    if (cached) {
       this.logger.log(
         `Activity review cache hit activityId=${activityId} length=${cached.content.length}`,
       );
@@ -2142,91 +2014,127 @@ export class AiService {
     const startedAt = Date.now();
     if (!operationId)
       throw new Error('Activity analysis is missing operationId');
-    const done = (async (): Promise<ActivityAnalysisResult> => {
-      const queued = await this.activityAiReviewService.enqueueForActivity({
-        activityId,
-        userId,
-        trigger: $Enums.ActivityAiReviewTrigger.MANUAL,
-        language: requestedLang,
-        metadata: { source: 'activity-review-sse', purpose },
-        runInline: true,
+    // SSE subscription can happen after a different review or evidence has
+    // replaced the one admitted by the controller. Never switch payers here.
+    const languageRepair =
+      route.kind === 'PLATFORM_LANGUAGE_REPAIR'
+        ? route.languageRepair
+        : undefined;
+    if (
+      currentRepair?.reviewId !== languageRepair?.reviewId ||
+      currentRepair?.evidenceHash !== languageRepair?.evidenceHash
+    ) {
+      throw new ConflictException('ACTIVITY_REVIEW_CHANGED');
+    }
+    const claim = await this.activityAiReviewService.beginManualReview({
+      activityId,
+      userId,
+      language: requestedLang,
+      languageRepair,
+      metadata: { source: 'activity-review-sse', purpose },
+    });
+    if (!claim.lockedAt) throw aiOperationError('AI_OPERATION_IN_PROGRESS');
+    let generated: Awaited<ReturnType<AiService['runManualActivityReview']>>;
+    try {
+      generated = await this.runManualActivityReview(claim.id, {
+        lockedAt: claim.lockedAt,
+        joinOnly: claim.joinOnly,
+        priorSucceeded: claim.priorSucceeded,
+        ...(languageRepair
+          ? { languageRepair }
+          : { callerManagedOperationId: operationId, useCache }),
+        allowWithoutConsent,
       });
-      const platformLanguageRepair = cached && 'needsLanguageRepair' in cached;
-      let generated: Awaited<
-        ReturnType<AiService['processQueuedActivityAiReview']>
-      >;
-      try {
-        generated = await this.processQueuedActivityAiReview(queued.id, {
-          ...(platformLanguageRepair
-            ? { platformLanguageRepair: true }
-            : { callerManagedOperationId: operationId }),
-          allowWithoutConsent,
-        });
-      } catch (error) {
+    } catch (error) {
+      if (!claim.joinOnly) {
         await this.activityAiReviewService
           .recoverInlineRunFailure({
-            reviewId: queued.id,
-            priorSucceeded: queued.priorSucceeded,
+            reviewId: claim.id,
+            lockedAt: claim.lockedAt,
+            priorSucceeded: claim.priorSucceeded,
             error,
           })
           .catch(() => undefined);
-        throw error;
       }
-      if (generated.outcome !== 'SUCCEEDED') {
-        throw new BusinessException({
-          code: BUSINESS_ERROR_CODE.COMMON,
-          message: generated.code || 'ACTIVITY_ANALYSIS_SKIPPED',
-        });
-      }
-      return {
-        content: generated.markdown,
-        reviewId: generated.reviewId,
-      };
-    })();
-    this.running.set(runningKey, { createdAt: startedAt, done });
-    void done.catch(() => undefined);
-    this.logger.log(
-      `[ai][analysis] 开始 Agent 复盘 活动ID=${activityId} 用户ID=${userId} 运行键=${runningKey}`,
-    );
-    try {
-      const result = await done;
-      this.logger.log(
-        `[ai][analysis] Agent 复盘完成 活动ID=${activityId} 用户ID=${userId} 运行键=${runningKey} 持续毫秒=${Date.now() - startedAt} 内容长度=${result.content.length}`,
-      );
-      return AiService.staticContentStream(
-        result.content,
-        false,
-        result.reviewId,
-      );
-    } finally {
-      this.running.delete(runningKey);
+      throw error;
     }
+    if (generated.outcome !== 'SUCCEEDED') {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.COMMON,
+        message: generated.code || 'ACTIVITY_ANALYSIS_SKIPPED',
+      });
+    }
+    this.logger.log(
+      `Activity review completed activityId=${activityId} durationMs=${Date.now() - startedAt}`,
+    );
+    return AiService.staticContentStream(
+      generated.markdown,
+      false,
+      generated.reviewId,
+    );
   }
 
   private async resolveSucceededReviewMarkdown(
     userId: string,
     activityHashId: string,
-    expectedEvidenceHash: string,
-    language: string,
-  ): Promise<
-    ActivityAnalysisResult | { needsLanguageRepair: true } | undefined
-  > {
-    const snap = await this.activityAiReviewService.getAiReviewForActivityHash({
-      userId,
-      activityHashId,
-      language,
-    });
-    if (!snap.found || snap.evidenceHash !== expectedEvidenceHash)
-      return undefined;
-    if (snap.needsLanguageRepair) return { needsLanguageRepair: true };
-    if (
-      snap.markdown &&
-      snap.status === $Enums.ActivityAiReviewStatus.SUCCEEDED
-    ) {
-      if (!snap.reviewId) return undefined;
-      return { content: snap.markdown, reviewId: snap.reviewId };
+    language: ReturnType<typeof resolveSupportedLocale>,
+    useCache = true,
+  ): Promise<{
+    activityId: number;
+    cached?: ActivityAnalysisResult;
+    languageRepair?: LanguageRepair;
+  }> {
+    // The review lookup already checks activity ownership and readiness.
+    const snap = useCache
+      ? await this.activityAiReviewService.getAiReviewForActivityHash({
+          userId,
+          activityHashId,
+          language,
+        })
+      : null;
+    const activity = useCache
+      ? null
+      : await this.prisma.activity.findFirst({
+          where: readyActivityWhere({ hashId: activityHashId, userId }),
+          select: { id: true },
+        });
+    const activityId = snap?.found ? snap.activityId : activity?.id;
+    if (activityId == null) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.ACTIVITY_NOT_FOUND,
+        message: this.i18n.t(
+          'common.error.activity_not_found_or_no_permission',
+        ),
+      });
     }
-    return undefined;
+
+    // Only a completed review can justify reading the activity and its sensors.
+    if (
+      !snap?.found ||
+      !snap.reviewId ||
+      !snap.evidenceHash ||
+      (!snap.needsLanguageRepair &&
+        (!snap.markdown ||
+          snap.status !== $Enums.ActivityAiReviewStatus.SUCCEEDED))
+    )
+      return { activityId };
+    const { evidenceHash } =
+      await this.activityAiReviewService.buildCoachEvidenceBundle({
+        activityId,
+        userId,
+        lang: language,
+      });
+    if (snap.evidenceHash !== evidenceHash) return { activityId };
+    if (snap.needsLanguageRepair) {
+      return {
+        activityId,
+        languageRepair: { reviewId: snap.reviewId, evidenceHash },
+      };
+    }
+    return {
+      activityId,
+      cached: { content: snap.markdown, reviewId: snap.reviewId },
+    };
   }
 
   private static async *staticContentStream(
@@ -2238,29 +2146,6 @@ export class AiService {
       choices: [{ delta: { content } }],
       __activityReviewId: reviewId,
     };
-  }
-
-  private async *waitForRunningAnalysis(
-    done: Promise<ActivityAnalysisResult>,
-    ctx: { activityId: number; userId: string; runningKey: string },
-  ): AsyncGenerator<ActivityAnalysisStreamChunk> {
-    const result = await done;
-    this.logger.log(
-      `[ai][analysis] 进行中任务完成 活动ID=${ctx.activityId} 用户ID=${ctx.userId} 运行键=${ctx.runningKey} 内容长度=${result.content.length}`,
-    );
-    yield {
-      choices: [{ delta: { content: result.content } }],
-      __activityReviewId: result.reviewId,
-    };
-  }
-
-  private getAnalysisRunningKey(
-    activityId: number,
-    userId: string,
-    language: string,
-    purpose: AiModelPurpose,
-  ) {
-    return `${activityId}:${userId}:${language}:${purpose}`;
   }
 
   /**
@@ -2462,18 +2347,9 @@ export class AiService {
       });
     }
     const safeLang = String(params.lang ?? 'en').trim() || 'en';
-    const sessionType =
-      params.kind === 'review'
-        ? AiCoachSessionType.REVIEW
-        : AiCoachSessionType.CHAT;
-    const reviewScope =
-      params.reviewScope === 'daily'
-        ? AiCoachReviewScope.DAILY
-        : params.reviewScope === 'weekly'
-          ? AiCoachReviewScope.WEEKLY
-          : params.reviewScope === 'monthly'
-            ? AiCoachReviewScope.MONTHLY
-            : null;
+    if (params.kind === 'review') {
+      throw new GoneException('PERIOD_REVIEWS_RETIRED');
+    }
     const id = crypto.randomUUID();
     const maxSidChars = Number(process.env.AI_COACH_MAX_SID_CHARS || 64);
     if (id.length > maxSidChars) {
@@ -2488,9 +2364,8 @@ export class AiService {
         userId,
         id,
         lang: safeLang,
-        type: sessionType,
-        reviewScope:
-          sessionType === AiCoachSessionType.REVIEW ? reviewScope : null,
+        type: AiCoachSessionType.CHAT,
+        reviewScope: null,
       },
     });
 

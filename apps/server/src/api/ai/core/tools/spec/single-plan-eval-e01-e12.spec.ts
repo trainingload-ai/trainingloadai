@@ -106,19 +106,26 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
       },
     };
     let currentDraft = makeDraft([wedAdd]);
-    currentDraft.afterWorkouts = {
-      [WED_ADD_ID]: {
-        id: WED_ADD_ID,
-        name: '足底恢复活动',
-        sportType: 'STRETCHING',
-        scheduledDate: '2026-12-09',
-        summary: { durationSeconds: 900 },
-        text: 'work 15m',
-      },
+    const pendingWorkout = {
+      id: WED_ADD_ID,
+      name: wedAdd.workout.name,
+      sportType: wedAdd.workout.sportType,
+      scheduledDate: wedAdd.targetDate,
+      summary: { durationSeconds: 900 },
+      text: ENDURANCE_15M.text,
     };
+    currentDraft.afterWorkouts = { [WED_ADD_ID]: pendingWorkout };
 
     const restContext = {
-      markers: [{ date: '2026-12-12', type: 'REST' as const, note: '休息日' }],
+      markers: [
+        {
+          id: 'rest-saturday',
+          date: '2026-12-12',
+          type: 'REST',
+          note: '休息日',
+          updatedAt: '2026-12-09T08:00:00.000Z',
+        },
+      ],
       competitions: [],
       conflicts: [{ date: '2026-12-12', kind: 'REST' as const, title: '休息日' }],
     };
@@ -137,8 +144,10 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
         })),
       },
       planService: {
-        getActivePlan: jest.fn(async () => ({ plan: { id: 'plan-1' } })),
-        getPlanDetail: jest.fn(async () => ({ plan: { id: 'plan-1', workouts: [] } })),
+        getPrimaryPlanId: jest.fn(async () => 'plan-1'),
+        getPlanDetail: jest.fn(async () => ({
+          plan: { id: 'plan-1', workouts: [] },
+        })),
       },
       calendarDrafts: {
         current: jest.fn(async () => currentDraft),
@@ -158,7 +167,7 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
             edits: [{ ...wedAdd, targetDate: '2026-12-12' }],
             afterWorkouts: {
               [WED_ADD_ID]: {
-                ...currentDraft.afterWorkouts![WED_ADD_ID],
+                  ...pendingWorkout,
                 scheduledDate: '2026-12-12',
               },
             },
@@ -170,7 +179,12 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
             ...currentDraft,
             stage: 'READY',
             calendarContext: restContext,
-            review: { coachAssessmentComplete: true },
+            review: {
+              adjustmentId: currentDraft.id,
+              versionId: 'review-version-1',
+              revision: currentDraft.revision,
+              coachAssessmentComplete: true,
+            },
           };
           return currentDraft;
         }),
@@ -254,7 +268,7 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     }));
     const ctx = {
       session: { user: { id: 'athlete-1' } },
-      planService: { getActivePlan: jest.fn(async () => ({ plan: { id: 'plan-1' } })) },
+      planService: { getPrimaryPlanId: jest.fn(async () => 'plan-1') },
       calendarDrafts: { undo, review },
     } as unknown as AiToolContext;
 
@@ -646,7 +660,7 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
 
     const ctx = {
       session: { user: { id: 'athlete-1' } },
-      planService: { getActivePlan: jest.fn(async () => ({ plan: { id: 'plan-1' } })) },
+      planService: { getPrimaryPlanId: jest.fn(async () => 'plan-1') },
       calendarDrafts: { current: jest.fn(async () => rolledDraft) },
     } as unknown as AiToolContext;
 
@@ -677,7 +691,7 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     const ctx = {
       session: { user: { id: 'athlete-1' } },
       currentUserPrompt: '好的没问题，帮我确认应用吧',
-      planService: { getActivePlan: jest.fn(async () => ({ plan: { id: 'plan-1' } })) },
+      planService: { getPrimaryPlanId: jest.fn(async () => 'plan-1') },
       calendarDrafts: { confirm: jest.fn() },
     } as unknown as AiToolContext;
 
@@ -724,7 +738,7 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     const ctx = {
       session: { user: { id: 'athlete-1' } },
       pendingProposals: pending.service,
-      planService: { getActivePlan: jest.fn(async () => ({ plan: { id: 'plan-1' } })) },
+      planService: { getPrimaryPlanId: jest.fn(async () => 'plan-1') },
       calendarDrafts: {
         current: jest.fn(async () => currentDraft),
         begin,
@@ -790,7 +804,7 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
       athleteMemoryDocuments: {
         read: jest.fn(async () => ({ markdown: '# Athlete memory', timing: [], version: 2 })),
       },
-      planService: { getActivePlan: jest.fn(async () => ({ plan: { id: 'plan-1' } })) },
+      planService: { getPrimaryPlanId: jest.fn(async () => 'plan-1') },
       calendarDrafts: {
         current: jest.fn(async () => makeDraft([])),
         patch,
@@ -831,7 +845,7 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     }));
     const ctx = {
       session: { user: { id: 'athlete-1' } },
-      planService: { getActivePlan: jest.fn(async () => ({ plan: { id: 'plan-1' } })) },
+      planService: { getPrimaryPlanId: jest.fn(async () => 'plan-1') },
       calendarDrafts: {
         current: jest.fn(async () => makeDraft([])),
         patch,

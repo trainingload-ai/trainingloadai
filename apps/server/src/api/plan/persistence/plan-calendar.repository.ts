@@ -2,19 +2,28 @@ import { Injectable } from '@nestjs/common';
 import type { PlanDb } from './plan-db';
 import { scheduledReplacementReservationWhere } from './plan.repository';
 
-const calendarInclude = {
+const successor = {
+  select: {
+    userId: true,
+    status: true,
+    startDate: true,
+    scheduledActivationAt: true,
+    activationBlockedAt: true,
+  },
+} as const;
+
+const calendarSelect = {
+  id: true,
+  name: true,
+  planId: true,
+  status: true,
+  scheduledDate: true,
+  plannedDurationSeconds: true,
   plan: {
-    include: {
+    select: {
+      ...successor.select,
       supersedes: { select: { userId: true, status: true } },
-      supersededBy: {
-        select: {
-          userId: true,
-          status: true,
-          startDate: true,
-          scheduledActivationAt: true,
-          activationBlockedAt: true,
-        },
-      },
+      supersededBy: successor,
     },
   },
 } as const;
@@ -54,7 +63,7 @@ export class PlanCalendarRepository {
           },
         ],
       },
-      include: calendarInclude,
+      select: calendarSelect,
     });
   }
   changedDates(userId: string, ids: string[], tx: PlanDb) {
@@ -69,7 +78,7 @@ export class PlanCalendarRepository {
         userId,
         scheduledDate: { in: dates.map((d) => new Date(`${d}T00:00:00Z`)) },
       },
-      include: calendarInclude,
+      select: calendarSelect,
     });
   }
   activePlans(userId: string, excludePlanId: string | undefined, tx: PlanDb) {
@@ -82,7 +91,16 @@ export class PlanCalendarRepository {
         ],
         ...(excludePlanId ? { id: { not: excludePlanId } } : {}),
       },
-      include: calendarInclude.plan.include,
+      select: {
+        id: true,
+        userId: true,
+        startDate: true,
+        endDate: true,
+        planningMode: true,
+        periodWeeks: true,
+        generationMetadata: true,
+        supersededBy: successor,
+      },
     });
   }
 }

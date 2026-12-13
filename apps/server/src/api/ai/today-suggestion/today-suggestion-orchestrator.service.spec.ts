@@ -454,99 +454,268 @@ describe('TodaySuggestionOrchestratorService', () => {
     expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
   });
 
-  it('peekCached returns cached generated V2 snapshot without running projector or agent', async () => {
-    const generatedAt = new Date('2026-12-11T05:00:00.000Z');
-    const validUntil = new Date(Date.now() + 4 * 60 * 60_000);
-    const cachedResult = {
-      version: 2,
-      suggestionId: 'suggestion-cached-1',
-      headline: '今天轻松恢复骑行',
-      summary: '疲劳偏高，建议 30 分钟轻松有氧。',
-      recommendation: { kind: 'RECOVER' },
-      confidence: 'HIGH',
-      evidence: [],
-      primaryIntent: {
-        type: 'ASK_COACH',
-        label: '问 Trainingload AI',
-        starterCode: 'today-suggestion',
+  describe('read-only prefetch', () => {
+    beforeEach(() => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-11T06:00:00.000Z'));
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    function setup() {
+      const generatedAt = new Date('2026-12-11T05:00:00.000Z');
+      const validUntil = new Date(Date.now() + 4 * 60 * 60_000);
+      const cachedResult = {
+        version: 2,
+        suggestionId: 'suggestion-cached-1',
+        headline: '今天轻松恢复骑行',
+        summary: '疲劳偏高，建议 30 分钟轻松有氧。',
+        recommendation: { kind: 'RECOVER' },
+        confidence: 'HIGH',
+        evidence: [],
+        primaryIntent: {
+          type: 'ASK_COACH',
+          label: '问 Trainingload AI',
+          starterCode: 'today-suggestion',
+        },
+        secondaryIntents: [],
+        validUntil: validUntil.toISOString(),
+        delivery: {
+          state: 'GENERATED',
+          reasonCode: 'GENERATED',
+          generatedAt: generatedAt.toISOString(),
+        },
+      };
+      const prisma = {
+        aiTodaySuggestion: {
+          findFirst: jest.fn(async () => ({
+            date: '2026-12-11',
+            id: 'row-cached-1',
+            generationToken: 'suggestion-cached-1',
+            generatedAt,
+            validUntil,
+            keyContext: { timezone: 'Asia/Shanghai', memoryRevision: 'mem-1' },
+            structuredResult: cachedResult,
+            tags: ['恢复'],
+          })),
+          findUnique: jest.fn(),
+        },
+      };
+      const projector = {
+        project: jest.fn(),
+        readCacheContext: jest.fn().mockResolvedValue({
+          allowed: true,
+          timezone: null,
+          memoryRevision: 'mem-1',
+        }),
+      };
+      const service = new TodaySuggestionOrchestratorService(
+        prisma as never,
+        projector as never,
+        {} as never,
+        new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
+        {} as never,
+        {} as never,
+      );
+
+      const args = { userId: 'user-1', locale: 'zh', allowAi: true };
+      return {
+        args,
+        service,
+        prisma,
+        projector,
+        cachedResult,
+        generatedAt,
+        validUntil,
+      };
+    }
+
+    it('rechecks the current profile when a valid cache belongs to yesterday or tomorrow there', async () => {
+      const { args, service, projector } = setup();
+      projector.readCacheContext.mockResolvedValue({
+        allowed: true,
+        timezone: 'America/Los_Angeles',
+        memoryRevision: 'mem-1',
+      });
+      expect(await service.peekCached(args)).toBeNull();
+      expect(projector.project).not.toHaveBeenCalled();
+    });
+
+    it('uses local time from the current profile before the requested timezone', async () => {
+      const { args, service, prisma, projector } = setup();
+      jest.setSystemTime(new Date('2026-12-11T09:30:00.000Z'));
+      const row = await prisma.aiTodaySuggestion.findFirst();
+      prisma.aiTodaySuggestion.findUnique.mockResolvedValue({
+        ...row,
+        structuredResult: {
+          ...row.structuredResult,
+          recommendation: { kind: 'TRAIN', durationMinutes: 60 },
+        },
+      });
+      projector.readCacheContext.mockResolvedValue({
+        allowed: true,
+        timezone: 'Pacific/Kiritimati',
+        memoryRevision: 'mem-1',
+      });
+      expect(
+        await service.peekCached({ ...args, timezone: 'Asia/Shanghai' }),
+      ).toBeNull();
+    });
+
+    it('misses after a profile timezone change even on the same calendar date', async () => {
+      const { args, service, projector } = setup();
+      projector.readCacheContext.mockResolvedValue({
+        allowed: true,
+        timezone: 'Europe/London',
+        memoryRevision: 'mem-1',
+      });
+      expect(await service.peekCached(args)).toBeNull();
+      expect(projector.project).not.toHaveBeenCalled();
+    });
+
+    it('uses the requested timezone for memory when the profile has none', async () => {
+      const { args, service, prisma, projector } = setup();
+      const row = await prisma.aiTodaySuggestion.findFirst();
+      prisma.aiTodaySuggestion.findUnique.mockResolvedValue(row);
+      await expect(
+        service.peekCached({ ...args, timezone: 'Asia/Shanghai' }),
+      ).resolves.toMatchObject({ source: 'cache' });
+      expect(projector.readCacheContext).toHaveBeenCalledWith(
+        args.userId,
+        'Asia/Shanghai',
+      );
+    });
+
+    it('does not serve advice after access was revoked', async () => {
+      const { args, service, projector } = setup();
+      projector.readCacheContext.mockResolvedValue({
+        allowed: false,
+        timezone: null,
+        memoryRevision: 'mem-1',
+      });
+      expect(await service.peekCached(args)).toBeNull();
+      expect(projector.readCacheContext).toHaveBeenCalledWith(
+        args.userId,
+        'Asia/Shanghai',
+      );
+      expect(projector.project).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { date: '2026-12-10' },
+      { generationToken: 'other-generation' },
+      { keyContext: { timezone: 'invalid/timezone', memoryRevision: 'mem-1' } },
+      { keyContext: { timezone: 'Asia/Shanghai' } },
+      { structuredResult: { validUntil: '2026-12-11T05:00:00.000Z' } },
+      { structuredResult: { recommendation: null } },
+    ])(
+      'treats stale or inconsistent data as a cache miss before reading access %#',
+      async (overrides) => {
+        const { args, service, prisma, projector } = setup();
+        const row = await prisma.aiTodaySuggestion.findFirst();
+        prisma.aiTodaySuggestion.findFirst.mockResolvedValueOnce({
+          ...row,
+          ...overrides,
+          structuredResult: {
+            ...row.structuredResult,
+            ...overrides.structuredResult,
+          },
+        } as typeof row);
+        expect(await service.peekCached(args)).toBeNull();
+        expect(projector.readCacheContext).not.toHaveBeenCalled();
       },
-      secondaryIntents: [],
-      validUntil: validUntil.toISOString(),
-      delivery: {
-        state: 'GENERATED',
-        reasonCode: 'GENERATED',
-        generatedAt: generatedAt.toISOString(),
-      },
-    };
-    const prisma = {
-      aiTodaySuggestion: {
-        findFirst: jest.fn(async () => ({
-          id: 'row-cached-1',
-          generationToken: 'suggestion-cached-1',
-          generatedAt,
-          validUntil,
-          keyContext: { timezone: 'Asia/Shanghai' },
-          structuredResult: cachedResult,
-          tags: ['恢复'],
-        })),
-        findUnique: jest.fn(),
-      },
-    };
-    const projector = { project: jest.fn() };
-    const service = new TodaySuggestionOrchestratorService(
-      prisma as never,
-      projector as never,
-      {} as never,
-      new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
-      {} as never,
-      {} as never,
     );
 
-    const hit = await service.peekCached({
-      userId: 'user-1',
-      locale: 'zh',
-      allowAi: true,
-    });
-    expect(hit).toMatchObject({
-      suggestionId: 'suggestion-cached-1',
-      headline: '今天轻松恢复骑行',
-      source: 'cache',
-      delivery: { state: 'CACHED', reasonCode: 'CACHE_HIT', cached: true },
-    });
-    expect(projector.project).not.toHaveBeenCalled();
-
-    // Never leaks AI content when consent is not granted.
-    prisma.aiTodaySuggestion.findFirst.mockClear();
-    const denied = await service.peekCached({
-      userId: 'user-1',
-      locale: 'zh',
-      allowAi: false,
-    });
-    expect(denied).toBeNull();
-    expect(prisma.aiTodaySuggestion.findFirst).not.toHaveBeenCalled();
-
-    // Skips non-generated fallback rows so full endpoint regenerates.
-    prisma.aiTodaySuggestion.findFirst.mockResolvedValueOnce({
-      id: 'row-fallback',
-      generationToken: 'suggestion-fallback',
-      generatedAt,
-      validUntil,
-      keyContext: { timezone: 'Asia/Shanghai' },
-      structuredResult: {
-        ...cachedResult,
-        delivery: {
-          state: 'FACT_FALLBACK',
-          reasonCode: 'UPSTREAM_TIMEOUT',
-          generatedAt: null,
+    it('measures training time against local midnight even when the athlete state expires sooner', async () => {
+      const { args, service, prisma } = setup();
+      const row = await prisma.aiTodaySuggestion.findFirst();
+      const validUntil = new Date(Date.now() + 10 * 60_000);
+      prisma.aiTodaySuggestion.findUnique.mockResolvedValue({
+        ...row,
+        validUntil,
+        structuredResult: {
+          ...row.structuredResult,
+          validUntil: validUntil.toISOString(),
+          recommendation: { kind: 'TRAIN', durationMinutes: 60 },
         },
-      },
-      tags: [],
+      });
+      const request = { ...args, timezone: 'Asia/Shanghai' };
+      expect(await service.peekCached(request)).toMatchObject({
+        source: 'cache',
+      });
+      jest.setSystemTime(new Date('2026-12-11T15:30:00.000Z'));
+      const midnight = new Date('2026-12-11T16:00:00.000Z');
+      prisma.aiTodaySuggestion.findUnique.mockResolvedValue({
+        ...row,
+        validUntil: midnight,
+        structuredResult: {
+          ...row.structuredResult,
+          validUntil: midnight.toISOString(),
+          recommendation: { kind: 'TRAIN', durationMinutes: 60 },
+        },
+      });
+      expect(await service.peekCached(request)).toBeNull();
     });
-    const fallbackSkipped = await service.peekCached({
-      userId: 'user-1',
-      locale: 'zh',
-      allowAi: true,
+
+    it('returns cached generated V2 without running the full projection or agent', async () => {
+      const {
+        service,
+        prisma,
+        projector,
+        cachedResult,
+        generatedAt,
+        validUntil,
+      } = setup();
+      const hit = await service.peekCached({
+        userId: 'user-1',
+        locale: 'zh',
+        allowAi: true,
+      });
+      expect(hit).toMatchObject({
+        suggestionId: 'suggestion-cached-1',
+        headline: '今天轻松恢复骑行',
+        source: 'cache',
+        delivery: { state: 'CACHED', reasonCode: 'CACHE_HIT', cached: true },
+      });
+      expect(projector.project).not.toHaveBeenCalled();
+
+      // Never leaks AI content when consent is not granted.
+      prisma.aiTodaySuggestion.findFirst.mockClear();
+      const denied = await service.peekCached({
+        userId: 'user-1',
+        locale: 'zh',
+        allowAi: false,
+      });
+      expect(denied).toBeNull();
+      expect(prisma.aiTodaySuggestion.findFirst).not.toHaveBeenCalled();
+
+      // Skips non-generated fallback rows so full endpoint regenerates.
+      prisma.aiTodaySuggestion.findFirst.mockResolvedValueOnce({
+        date: '2026-12-11',
+        id: 'row-fallback',
+        generationToken: 'suggestion-fallback',
+        generatedAt,
+        validUntil,
+        keyContext: { timezone: 'Asia/Shanghai', memoryRevision: 'mem-1' },
+        structuredResult: {
+          ...cachedResult,
+          suggestionId: 'suggestion-fallback',
+          delivery: {
+            state: 'FACT_FALLBACK',
+            reasonCode: 'UPSTREAM_TIMEOUT',
+            generatedAt: null,
+          },
+        },
+        tags: [],
+      });
+      const fallbackSkipped = await service.peekCached({
+        userId: 'user-1',
+        locale: 'zh',
+        allowAi: true,
+      });
+      expect(fallbackSkipped).toBeNull();
+      expect(projector.readCacheContext).toHaveBeenCalledTimes(1);
     });
-    expect(fallbackSkipped).toBeNull();
   });
 });

@@ -125,125 +125,126 @@ export class AccountDeletionService {
     const result = await withSerializableRetry(() =>
       this.prisma.$transaction(
         async (tx) => {
-        await tx.$queryRaw`
+          await tx.$queryRaw`
           SELECT "id"
           FROM "t_user"
           WHERE "id" = ${args.userId}
           FOR UPDATE
         `;
 
-        const existing = await tx.accountDeletionJob.findFirst({
-          where: { userId: args.userId },
-          select: {
-            id: true,
-            status: true,
-            requestedAt: true,
-          },
-        });
-        if (existing) return existing;
-        const reusedKey = await tx.accountDeletionJob.findUnique({
-          where: { idempotencyKey },
-          select: {
-            id: true,
-            subjectHash: true,
-            status: true,
-            requestedAt: true,
-          },
-        });
-        if (reusedKey && reusedKey.subjectHash !== subjectHash) {
-          throw new ConflictException({
-            code: 'IDEMPOTENCY_KEY_ALREADY_USED',
-            message: 'IDEMPOTENCY_KEY_ALREADY_USED',
+          const existing = await tx.accountDeletionJob.findFirst({
+            where: { userId: args.userId },
+            select: {
+              id: true,
+              status: true,
+              requestedAt: true,
+            },
           });
-        }
-        if (reusedKey) return reusedKey;
-
-        const user = await this.users.users(tx).findUnique({
-          where: { id: args.userId },
-          select: {
-            id: true,
-            email: true,
-            preferredLocale: true,
-            accountDeletionRequestedAt: true,
-          },
-        });
-        if (!user) {
-          throw new NotFoundException({
-            code: 'ACCOUNT_NOT_FOUND',
-            message: 'ACCOUNT_NOT_FOUND',
+          if (existing) return existing;
+          const reusedKey = await tx.accountDeletionJob.findUnique({
+            where: { idempotencyKey },
+            select: {
+              id: true,
+              subjectHash: true,
+              status: true,
+              requestedAt: true,
+            },
           });
-        }
-        if (user.accountDeletionRequestedAt) {
-          throw new ConflictException({
-            code: 'ACCOUNT_DELETION_IN_PROGRESS',
-            message: 'ACCOUNT_DELETION_IN_PROGRESS',
+          if (reusedKey && reusedKey.subjectHash !== subjectHash) {
+            throw new ConflictException({
+              code: 'IDEMPOTENCY_KEY_ALREADY_USED',
+              message: 'IDEMPOTENCY_KEY_ALREADY_USED',
+            });
+          }
+          if (reusedKey) return reusedKey;
+
+          const user = await this.users.users(tx).findUnique({
+            where: { id: args.userId },
+            select: {
+              id: true,
+              email: true,
+              preferredLocale: true,
+              accountDeletionRequestedAt: true,
+            },
           });
-        }
+          if (!user) {
+            throw new NotFoundException({
+              code: 'ACCOUNT_NOT_FOUND',
+              message: 'ACCOUNT_NOT_FOUND',
+            });
+          }
+          if (user.accountDeletionRequestedAt) {
+            throw new ConflictException({
+              code: 'ACCOUNT_DELETION_IN_PROGRESS',
+              message: 'ACCOUNT_DELETION_IN_PROGRESS',
+            });
+          }
 
-        const [storageManifest, providerManifest] = await Promise.all([
-          this.collectStorageManifest(tx, args.userId),
-          this.collectProviderManifest(tx, args.userId),
-        ]);
+          const [storageManifest, providerManifest] = await Promise.all([
+            this.collectStorageManifest(tx, args.userId),
+            this.collectProviderManifest(tx, args.userId),
+          ]);
 
-        const requestedAt = new Date();
-        const job = await tx.accountDeletionJob.create({
-          data: {
+          const requestedAt = new Date();
+          const job = await tx.accountDeletionJob.create({
+            data: {
+              userId: args.userId,
+              subjectHash,
+              idempotencyKey,
+              status: 'QUEUED',
+              resumeStage: 'REVOKING_PROVIDERS',
+              storageManifest,
+              providerManifest,
+              extensionSnapshot,
+              notificationEmailCiphertext: encryptAccountDeletionValue(
+                user.email,
+              ),
+              notificationLocale: user.preferredLocale ?? 'en',
+              requestedAt,
+              availableAt: requestedAt,
+            },
+            select: {
+              id: true,
+              status: true,
+              requestedAt: true,
+            },
+          });
+
+          await this.users.users(tx).update({
+            where: { id: args.userId },
+            data: { accountDeletionRequestedAt: requestedAt },
+          });
+          await this.deploymentLocalData.revokeLocalCredentials({
+            tx,
             userId: args.userId,
-            subjectHash,
-            idempotencyKey,
-            status: 'QUEUED',
-            resumeStage: 'REVOKING_PROVIDERS',
-            storageManifest,
-            providerManifest,
-            extensionSnapshot,
-            notificationEmailCiphertext: encryptAccountDeletionValue(
-              user.email,
-            ),
-            notificationLocale: user.preferredLocale ?? 'en',
             requestedAt,
-          },
-          select: {
-            id: true,
-            status: true,
-            requestedAt: true,
-          },
-        });
+          });
+          await tx.t_user_sessions.deleteMany({
+            where: { userId: args.userId },
+          });
+          await tx.oauthAccessToken.deleteMany({
+            where: { userId: args.userId },
+          });
+          await tx.oauthRefreshToken.deleteMany({
+            where: { userId: args.userId },
+          });
+          await tx.oauthConsent.deleteMany({
+            where: { userId: args.userId },
+          });
+          await tx.t_user_verifications.deleteMany({
+            where: {
+              OR: [
+                { identifier: user.email },
+                { identifier: { endsWith: `-${user.email}` } },
+              ],
+            },
+          });
+          await this.calendar.deleteAllForUser(args.userId, tx);
 
-        await this.users.users(tx).update({
-          where: { id: args.userId },
-          data: { accountDeletionRequestedAt: requestedAt },
-        });
-        await this.deploymentLocalData.revokeLocalCredentials({
-          tx,
-          userId: args.userId,
-          requestedAt,
-        });
-        await tx.t_user_sessions.deleteMany({
-          where: { userId: args.userId },
-        });
-        await tx.oauthAccessToken.deleteMany({
-          where: { userId: args.userId },
-        });
-        await tx.oauthRefreshToken.deleteMany({
-          where: { userId: args.userId },
-        });
-        await tx.oauthConsent.deleteMany({
-          where: { userId: args.userId },
-        });
-        await tx.t_user_verifications.deleteMany({
-          where: {
-            OR: [
-              { identifier: user.email },
-              { identifier: { endsWith: `-${user.email}` } },
-            ],
-          },
-        });
-        await this.calendar.deleteAllForUser(args.userId, tx);
-
-        return job;
-      },
-      { isolationLevel: 'Serializable', timeout: 30_000 },
-    ),
+          return job;
+        },
+        { isolationLevel: 'Serializable', timeout: 30_000 },
+      ),
     );
 
     if (this.events) {

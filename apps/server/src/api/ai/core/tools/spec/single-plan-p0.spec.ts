@@ -327,7 +327,7 @@ describe('Single Primary Plan P0 End-to-End Scenarios (G1-G3, G6)', () => {
       session: { user: { id: 'athlete' } },
       currentTurnCalendar: { date: '2026-12-09', timezone: 'Asia/Shanghai' },
       planService: {
-        getActivePlan: jest.fn(async () => ({ plan: { id: 'plan-1' } })),
+        getPrimaryPlanId: jest.fn(async () => 'plan-1'),
       },
       calendarDrafts: draftService,
     } as unknown as AiToolContext;
@@ -569,7 +569,7 @@ describe('Single Primary Plan P0 End-to-End Scenarios (G1-G3, G6)', () => {
     const ctx = {
       session: { user: { id: 'athlete' } },
       planService: {
-        getActivePlan: async () => ({ plan: { id: 'plan-1' } }),
+        getPrimaryPlanId: async () => 'plan-1',
         listIndependentWorkoutDrafts: async () => [],
       },
       calendarDrafts: { current: async () => draft },

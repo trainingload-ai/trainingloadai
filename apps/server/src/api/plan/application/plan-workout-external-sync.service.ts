@@ -1,3 +1,4 @@
+import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import {
   BadRequestException,
   Inject,
@@ -7,7 +8,6 @@ import {
   Optional,
 } from '@nestjs/common';
 import {
-  BodyMetricType,
   type ExternalProviderConnection,
   type PlanWorkoutExternalMapping,
   type ThirdPartyProvider,
@@ -476,11 +476,7 @@ export class PlanWorkoutExternalSyncService {
     if (!this.userQuery) return 'UTC';
     const row = await this.userQuery
       .bodyMetrics()
-      .findFirst({
-        where: { userId, type: BodyMetricType.TIMEZONE },
-        orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-        select: { value: true },
-      })
+      .findFirst(effectiveTimezoneQuery(userId))
       .catch(() => null);
     return normalizePlanLinkTimeZone(row?.value);
   }

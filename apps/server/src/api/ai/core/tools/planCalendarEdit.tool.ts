@@ -389,15 +389,9 @@ export const planCalendarEditTool: AiToolDef<
     }
     const userId = ctx.session.user.id;
     const drafts = ctx.calendarDrafts!;
-    const primary = await ctx.planService.getActivePlan(userId);
+    const planId = await ctx.planService.getPrimaryPlanId(userId);
     const requestedPlanId = input.planId?.trim();
-    if (requestedPlanId && primary.plan?.id !== requestedPlanId) {
-      throw new BadRequestException(
-        'Use plan.active to read the athlete’s single current plan before editing courses',
-      );
-    }
-    const planId = requestedPlanId || primary.plan?.id;
-    if (!planId) {
+    if (!planId || (requestedPlanId && planId !== requestedPlanId)) {
       throw new BadRequestException(
         'Use plan.active to read the athlete’s single current plan before editing courses',
       );

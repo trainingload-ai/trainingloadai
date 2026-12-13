@@ -2718,6 +2718,10 @@ export class CoachToolsService {
       userId,
       limit: 3,
       sportType,
+      to: dayjs
+        .tz(asOf.format('YYYY-MM-DD'), athleteTimezone)
+        .endOf('day')
+        .toDate(),
     });
 
     return {
@@ -2796,12 +2800,7 @@ export class CoachToolsService {
             : undefined,
         avgPower:
           typeof a.avgPower === 'number' ? round(a.avgPower) : undefined,
-        load:
-          typeof a.coggan?.bikeStress === 'number'
-            ? round(a.coggan.bikeStress)
-            : typeof a.trimp?.trimp100 === 'number'
-              ? round(a.trimp.trimp100)
-              : undefined,
+        load: typeof a.aiLoad === 'number' ? round(a.aiLoad, 1) : undefined,
       })),
     };
   }
@@ -3968,8 +3967,8 @@ export class CoachToolsService {
 
     const prevStart = from.subtract(days, 'day');
 
-    const rows = await ctx.prisma.activity.findMany({
-      where: {
+    const rows = await this.activities(ctx).findMany({
+      where: readyActivityWhere({
         userId,
         mergedIntoActivityId: null,
         startTime: { gte: prevStart.toDate(), lte: to.toDate() },
@@ -3977,7 +3976,7 @@ export class CoachToolsService {
           { sportDefinitionCode: 'STRENGTH_TRAINING' },
           { strengthExercises: { some: {} } },
         ],
-      },
+      }),
       select: {
         id: true,
         startTime: true,

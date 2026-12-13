@@ -1,9 +1,11 @@
 /**
  * 对齐 Activity.startTime（UTC 瞬间）与 PlanWorkout.scheduledDate（DATE）时的「日历日」。
  * 与 activity.service planLinkUiVisible：activity TZ → client TZ → user TZ → UTC。
- *
- * 使用 dayjs.utc + timezone（与 server 内 analyze/ai 等模块一致），避免各处 Intl 行为差异。
  */
+import {
+  calendarDateInTimezone,
+  normalizeIanaTimezone,
+} from '@/timezone/athlete-timezone';
 import dayjs = require('dayjs');
 import utc = require('dayjs/plugin/utc');
 import timezone = require('dayjs/plugin/timezone');
@@ -12,29 +14,15 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 
 export function normalizePlanLinkTimeZone(raw?: string | null): string {
-  const fallback = 'UTC';
-  const candidate = typeof raw === 'string' ? raw.trim() : '';
-  if (!candidate) return fallback;
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: candidate }).format();
-    return candidate;
-  } catch {
-    return fallback;
-  }
+  return normalizeIanaTimezone(raw) ?? 'UTC';
 }
 
 function firstValidPlanLinkTimeZone(
   ...values: Array<string | null | undefined>
 ): string {
   for (const raw of values) {
-    const candidate = typeof raw === 'string' ? raw.trim() : '';
-    if (!candidate) continue;
-    try {
-      new Intl.DateTimeFormat('en-US', { timeZone: candidate }).format();
-      return candidate;
-    } catch {
-      continue;
-    }
+    const valid = normalizeIanaTimezone(raw);
+    if (valid) return valid;
   }
   return 'UTC';
 }
@@ -46,9 +34,7 @@ export function activityCalendarYmdInZone(
 ): string | null {
   try {
     const tz = normalizePlanLinkTimeZone(timeZone);
-    const d = dayjs.utc(startTime).tz(tz);
-    if (!d.isValid()) return null;
-    return d.format('YYYY-MM-DD');
+    return calendarDateInTimezone(startTime, tz);
   } catch {
     return null;
   }

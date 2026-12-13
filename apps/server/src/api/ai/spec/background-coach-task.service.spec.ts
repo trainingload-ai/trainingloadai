@@ -53,12 +53,13 @@ function installBackgroundPersistence(service: AiService) {
 
 function installActivityReview(
   service: AiService,
-  trigger: 'IMPORT' | 'MANUAL' = 'IMPORT',
+  trigger: 'MANUAL' = 'MANUAL',
 ) {
   const prepared = {
     outcome: 'READY' as const,
     review: {
       id: 'review-1',
+      lockedAt: new Date(),
       activityId: 42,
       userId: 'user-1',
       trigger,
@@ -131,6 +132,7 @@ describe('AiService background coach tasks', () => {
       service['runCoachTurn']({
         session: { user: { id: 'athlete' } } as never,
         sid: 'state-session',
+        lang: 'en',
         prompt: 'Refresh state.',
         activeSkillName: 'athlete-state',
         executionMode: 'background',
@@ -331,7 +333,9 @@ describe('AiService background coach tasks', () => {
     Object.defineProperty(service, 'runCoachTurn', { value: coachStream });
 
     await expect(
-      service.processQueuedActivityAiReview(prepared.review.id),
+      service.runManualActivityReview(prepared.review.id, {
+        lockedAt: prepared.review.lockedAt,
+      }),
     ).rejects.toThrow('operation not found');
     expect(persistGeneratedReview).not.toHaveBeenCalled();
 
@@ -358,7 +362,9 @@ describe('AiService background coach tasks', () => {
     Object.assign(persistence.coachRuns, { beginBackground: replay });
 
     await expect(
-      service.processQueuedActivityAiReview(prepared.review.id),
+      service.runManualActivityReview(prepared.review.id, {
+        lockedAt: prepared.review.lockedAt,
+      }),
     ).resolves.toMatchObject({ outcome: 'SUCCEEDED', activityId: 42 });
     expect(replay).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -716,11 +722,65 @@ describe('AiService background coach tasks', () => {
     );
   });
 
-  it('runs a queued activity review through the durable activity-review skill', async () => {
+  it('never joins a prior lease for the same review, but shares the current lease', async () => {
+    const service = Object.create(AiService.prototype) as AiService;
+    const generate = jest.fn(
+      async (_id: string, options: { lockedAt: Date }) => ({
+        outcome: 'SKIPPED',
+        code: String(options.lockedAt.getTime()),
+      }),
+    );
+    Object.defineProperty(service, 'generateActivityAiReview', {
+      value: generate,
+    });
+    const run = (ms: number) =>
+      service.runManualActivityReview('review-1', {
+        lockedAt: new Date(ms),
+      });
+    const [old, current, joined] = await Promise.all([run(1), run(2), run(2)]);
+    expect(old).toMatchObject({ code: '1' });
+    expect(current).toMatchObject({ code: '2' });
+    expect(joined).toBe(current);
+    expect(generate).toHaveBeenCalledTimes(2);
+  });
+
+  it('cannot start or recover an inline review owned by another process', async () => {
+    const service = Object.create(AiService.prototype) as AiService;
+    const recoverInlineRunFailure = jest.fn();
+    const generateActivityAiReview = jest.fn();
+    Object.assign(service, {
+      logger: { log: jest.fn() },
+      prisma: { activity: { findFirst: async () => ({ id: 42 }) } },
+      aiDataConsent: { assertGranted: async () => undefined },
+      activityAiReviewService: {
+        beginManualReview: async () => ({
+          id: 'review-1',
+          lockedAt: new Date(),
+          joinOnly: true,
+        }),
+        recoverInlineRunFailure,
+      },
+      generateActivityAiReview,
+    });
+    await expect(
+      service.streamActivityAiAnalysis(
+        'activity',
+        'user-1',
+        false,
+        'en',
+        'DEFAULT',
+        'operation-1',
+      ),
+    ).rejects.toMatchObject({ response: { code: 'AI_OPERATION_IN_PROGRESS' } });
+    expect(generateActivityAiReview).not.toHaveBeenCalled();
+    expect(recoverInlineRunFailure).not.toHaveBeenCalled();
+  });
+
+  it('runs an explicitly requested activity review through the durable activity-review skill', async () => {
     const service = Object.create(AiService.prototype) as AiService;
     const { prepared, persistGeneratedReview } = installActivityReview(service);
     const runBackgroundCoachTask = jest.fn(
-      async (input: { validateResult: (value: unknown) => unknown }) => {
+      async (input: Parameters<AiService['runBackgroundCoachTask']>[0]) => {
         expect(() => input.validateResult({
           markdown: 'The recorded activity was completed at a consistent pace.',
         })).toThrow(expect.objectContaining({
@@ -748,8 +808,12 @@ describe('AiService background coach tasks', () => {
     });
 
     const results = await Promise.all([
-      service.processQueuedActivityAiReview('review-1'),
-      service.processQueuedActivityAiReview('review-1', {
+      service.runManualActivityReview('review-1', {
+        lockedAt: prepared.review.lockedAt,
+      }),
+      service.runManualActivityReview('review-1', {
+        lockedAt: prepared.review.lockedAt,
+        joinOnly: true,
         callerManagedOperationId: 'caller-operation',
       }),
     ]);
@@ -765,13 +829,11 @@ describe('AiService background coach tasks', () => {
         activeSkillName: 'activity-review',
         usageKind: AiUsageKind.ACTIVITY_ANALYSIS,
         allowedToolNames: [],
-        triggerType: 'ACTIVITY_REVIEW_IMPORT',
+        triggerType: 'ACTIVITY_REVIEW_MANUAL',
         triggerRef: 'review-1',
       }),
     );
-    const activityReviewTask = runBackgroundCoachTask.mock.calls[0][0] as {
-      instructions: string;
-    };
+    const activityReviewTask = runBackgroundCoachTask.mock.calls[0][0];
     expect(activityReviewTask.instructions).toContain(
       '\"historical_load_as_of\":\"2026-07-29\"',
     );
@@ -796,8 +858,12 @@ describe('AiService background coach tasks', () => {
     }));
     Object.defineProperty(service, 'runBackgroundCoachTask', { value: runBackgroundCoachTask });
 
-    await service.processQueuedActivityAiReview(prepared.review.id, {
-      platformLanguageRepair: true,
+    await service.runManualActivityReview(prepared.review.id, {
+      lockedAt: prepared.review.lockedAt,
+      languageRepair: {
+        reviewId: prepared.review.id,
+        evidenceHash: prepared.evidenceHash,
+      },
     });
     expect(runBackgroundCoachTask).toHaveBeenCalledWith(expect.objectContaining({
       funding: 'PLATFORM',
@@ -808,7 +874,7 @@ describe('AiService background coach tasks', () => {
   it('keeps coverage tools in the readiness Agent loop', async () => {
     const service = Object.create(AiService.prototype) as AiService;
     const runBackgroundCoachTask = jest.fn(
-      async (input: { validateResult: (value: unknown) => unknown }) => ({
+      async (input: Parameters<AiService['runBackgroundCoachTask']>[0]) => ({
         result: input.validateResult({
           summary: '可导入 FIT 文件，或连接 Intervals.icu。',
           tags: ['数据接入'],
@@ -844,12 +910,7 @@ describe('AiService background coach tasks', () => {
       },
     });
 
-    const task = runBackgroundCoachTask.mock.calls[0][0] as {
-      activeSkillName: string;
-      allowedToolNames?: string[];
-      requiredToolNames?: string[];
-      instructions: string;
-    };
+    const task = runBackgroundCoachTask.mock.calls[0][0];
     expect(task.activeSkillName).toBe('readiness-check');
     expect(task.allowedToolNames).toBeUndefined();
     expect(task.requiredToolNames).toEqual(['training.data_coverage']);

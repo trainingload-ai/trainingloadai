@@ -12,7 +12,11 @@ import type {
 } from '@shared/pmc-projection';
 import { UserService } from '@/api/user/user.service';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
-import { LoadReadoutService } from '@/api/activity/load-readout.service';
+import {
+  FROZEN_LOAD_SELECT,
+  LoadReadoutService,
+  resolveActivityLoads,
+} from '@/api/activity/load-readout.service';
 import { PlanProjectionReadService } from '@/api/plan/application/plan-projection-read.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { PmcRepository } from './persistence/pmc.repository';
@@ -86,6 +90,15 @@ export class PmcProjectionService {
         where: { userId, date: { lt: localDateKeyToUtcDate(loadStart) } },
         orderBy: { date: 'desc' },
         take: scope === 'ALL' ? 1 : 8001,
+        select: {
+          date: true,
+          CTL: scope === 'ALL',
+          ATL: scope === 'ALL',
+          version: scope === 'ALL',
+          runningValue: scope === 'RUN',
+          cyclingValue: scope === 'CYCLING',
+          swimmingValue: scope === 'SWIM',
+        },
       }),
       this.pmc.findFirst({
         where: { userId, date: { lte: localDateKeyToUtcDate(today) } },
@@ -107,7 +120,9 @@ export class PmcProjectionService {
           elapsedTime: true,
           timerTime: true,
           timezone: true,
-          fitnessMetricsSnapshot: { select: { pmcLocalDate: true } },
+          fitnessMetricsSnapshot: {
+            select: { ...FROZEN_LOAD_SELECT, pmcLocalDate: true },
+          },
         },
         orderBy: { startTime: 'asc' },
         take: 10001,
@@ -128,9 +143,7 @@ export class PmcProjectionService {
           Math.max(0, row.elapsedTime ?? row.timerTime ?? 0) * 1000 <=
         now.getTime(),
     );
-    const readouts = await this.loads.batchGetActualLoad(
-      completed.map((row) => row.id),
-    );
+    const readouts = await resolveActivityLoads(completed, this.loads);
     const daily = new Map<string, number | null>();
     let firstRecorded = oldestPmc?.date.toISOString().slice(0, 10) ?? null;
     const activityDays = new Map<number, string>();
@@ -181,10 +194,10 @@ export class PmcProjectionService {
           : scope === 'CYCLING'
             ? 'cyclingValue'
             : 'swimmingValue';
-      for (const row of [...prior].reverse()) {
+      for (let index = prior.length - 1; index >= 0; index -= 1) {
+        const row = prior[index];
         const date = row.date.toISOString().slice(0, 10);
-        if (date <= seedDate && seedDate !== shiftPmcDay(loadStart, -1))
-          continue;
+        if (index !== prior.length - 1 && date <= seedDate) continue;
         if (seedDate < date) {
           const gap = dayDistance(seedDate, date) - 1;
           seed = {

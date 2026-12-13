@@ -1,6 +1,8 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { $Enums } from '@prisma/client';
 import { ChartsService } from '../charts.service';
+import { ActivityReadService } from '../../activity/activity-read.service';
+import { readyActivityWhere } from '@/utils/activity-ready-where';
 
 function createService(
   rows: Array<Record<string, unknown>>,
@@ -11,16 +13,44 @@ function createService(
 ) {
   const sensorDataService = {
     getRecordSeriesMulti: jest.fn(async () => rows),
+    getRecordMetricPresence: jest.fn(
+      async (): Promise<
+        Record<
+          string,
+          {
+            nonNullCount: number;
+            positiveCount: number;
+            positiveWith?: Record<string, number>;
+          }
+        >
+      > => ({
+        power: { nonNullCount: 1, positiveCount: 1 },
+      }),
+    ),
   };
   const activityService = {
-    getActivityByHashId: jest.fn(async () => ({
+    getActivityMetricContext: jest.fn(async () => ({
       id: 42,
       userId: 'user-1',
+      startTime: new Date('2026-08-01T00:00:00Z'),
       sportType: $Enums.SportType.RUN,
       timezone: 'UTC',
     })),
   };
+  const users = {
+    getBodyWeightAt: jest.fn(async (): Promise<number | null> => null),
+    getComposedUserProfile: jest.fn(
+      async (): Promise<{ cp?: number; wPrime?: number } | undefined> =>
+        undefined,
+    ),
+  };
   const prisma = {
+    activityFitnessMetricsSnapshot: {
+      findUnique: jest.fn(
+        async (): Promise<{ cpValue?: number; cpValue2?: number } | null> =>
+          null,
+      ),
+    },
     activityCalculatedPower: {
       findUnique: jest.fn(async () => calculatedSummary),
     },
@@ -38,15 +68,88 @@ function createService(
     {} as never,
     activityService as never,
     prisma as never,
-    {} as never,
+    users as never,
     { t: jest.fn(() => 'not found') } as never,
     pmc as never,
     {} as never,
   );
-  return { service, sensorDataService };
+  return { service, sensorDataService, users, prisma };
 }
 
+describe('ChartsService analysis parameters', () => {
+  const rows = [{ time: '2026-08-01T00:00:00.000Z', power: 125 }];
+
+  it('uses the snapshot alone when CP and W-prime are both frozen', async () => {
+    const { service, users, prisma } = createService(rows);
+    prisma.activityFitnessMetricsSnapshot.findUnique.mockResolvedValue({
+      cpValue: 270,
+      cpValue2: 20100,
+    });
+    await expect(
+      service.getActivityMetricAvailability(
+        'ride',
+        ['w_prime_balance'],
+        'user-1',
+      ),
+    ).resolves.toEqual({ availableMetrics: ['w_prime_balance'] });
+    const result = await service.executeChartForActivity(
+      'ride',
+      'w_prime_balance',
+      'user-1',
+    );
+    expect(result.metadata).toMatchObject({ cp: 270, w_prime: 20100 });
+    expect(users.getComposedUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('fills only missing snapshot parameters from a profile', async () => {
+    const { service, users, prisma } = createService(rows);
+    prisma.activityFitnessMetricsSnapshot.findUnique.mockResolvedValue({
+      cpValue: 270,
+    });
+    users.getComposedUserProfile.mockResolvedValue({ cp: 280, wPrime: 21000 });
+    const result = await service.executeChartForActivity(
+      'ride',
+      'w_prime_balance',
+      'user-1',
+    );
+    expect(result.metadata).toMatchObject({ cp: 270, w_prime: 21000 });
+    expect(users.getComposedUserProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not download a power series without effective parameters', async () => {
+    const { service, sensorDataService } = createService(rows);
+    const result = await service.executeChartForActivity(
+      'ride',
+      'w_prime_balance',
+      'user-1',
+    );
+    expect(result.rows).toEqual([]);
+    expect(result.metadata.error).toBeDefined();
+    expect(sensorDataService.getRecordSeriesMulti).not.toHaveBeenCalled();
+  });
+});
+
 describe('ChartsService power source selection', () => {
+  it('summarizes multi-day one-second recordings without spreading samples onto the stack', async () => {
+    const rows = Array(180_000).fill({ power: 125 });
+    rows[0] = { power: 0 };
+    rows[rows.length - 1] = { power: 250 };
+
+    const result = await createService(rows).service.executeChartForActivity(
+      'long-ride',
+      'power',
+    );
+
+    expect(result.metadata).toMatchObject({
+      avg: 125,
+      min: 0,
+      max: 250,
+      sum: 22_500_000,
+      count: '180000',
+      measuredCoverage: 1,
+    });
+  });
+
   it('uses calculatedPower when measured coverage is below 50%', async () => {
     const { service, sensorDataService } = createService([
       { time: '1', power: 250, calculatedPower: 120 },
@@ -293,6 +396,16 @@ describe('ChartsService weekPressure', () => {
 
     expect(aggregate).toHaveBeenCalledTimes(2);
     expect(sumLoadBySport).toHaveBeenCalledTimes(2);
+    const monday = new Date('2026-08-10T00:00:00.000Z');
+    const sunday = new Date('2026-08-16T23:59:59.999Z');
+    expect(aggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          startTime: { gte: monday, lte: sunday },
+        }),
+      }),
+    );
+    expect(sumLoadBySport).toHaveBeenCalledWith('user-1', monday, sunday);
     expect(result.weekCount).toEqual({ current: 3, previous: 3 });
     expect(result.weekPower).toEqual({ current: 210, previous: 210 });
     expect(result.weekPressure.current).toBe(42);
@@ -301,24 +414,76 @@ describe('ChartsService weekPressure', () => {
 });
 
 describe('ChartsService getActivityMetricAvailability', () => {
+  it('requires weight at the activity time for running effectiveness but not efficiency index', async () => {
+    const { service, users, sensorDataService } = createService([
+      { speed: 4, power: 200 },
+    ]);
+    sensorDataService.getRecordMetricPresence.mockResolvedValue({
+      speed: { nonNullCount: 1, positiveCount: 1, positiveWith: { power: 1 } },
+      power: { nonNullCount: 1, positiveCount: 1 },
+    });
+    await expect(
+      service.getActivityMetricAvailability('run', ['ei'], 'user-1'),
+    ).resolves.toEqual({ availableMetrics: ['ei'] });
+    expect(users.getBodyWeightAt).not.toHaveBeenCalled();
+    await expect(
+      service.getActivityMetricAvailability('run', ['ei', 're'], 'user-1'),
+    ).resolves.toEqual({ availableMetrics: ['ei'] });
+    expect(users.getBodyWeightAt).toHaveBeenCalledWith(
+      'user-1',
+      new Date('2026-08-01T00:00:00Z'),
+    );
+    users.getBodyWeightAt.mockResolvedValue(75);
+    await expect(
+      service.getActivityMetricAvailability('run', ['re', 'ei'], 'user-1'),
+    ).resolves.toEqual({ availableMetrics: ['re', 'ei'] });
+    const data = await service.executeChartForActivity('run', 're', 'user-1');
+    expect(data.rows[0]).toMatchObject({ re: 1.5 });
+    expect(users.getComposedUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('does not advertise ratios if either sensor has only zero or missing samples', async () => {
+    const { service, sensorDataService } = createService([]);
+    sensorDataService.getRecordMetricPresence.mockResolvedValue({
+      power: { nonNullCount: 4, positiveCount: 0 },
+      speed: { nonNullCount: 4, positiveCount: 4 },
+      heartRate: { nonNullCount: 4, positiveCount: 4 },
+    });
+    await expect(
+      service.getActivityMetricAvailability(
+        'ride',
+        ['power', 'aePower', 're', 'ei'],
+        'user-1',
+      ),
+    ).resolves.toEqual({ availableMetrics: ['power'] });
+  });
+
   it('checks all candidate metrics in a single sensor scan including derived running dynamics and calculated power', async () => {
     const getRecordMetricPresence = jest.fn(async () => ({
       enhancedAltitude: { nonNullCount: 120, positiveCount: 120 },
-      speed: { nonNullCount: 120, positiveCount: 120 },
+      speed: {
+        nonNullCount: 120,
+        positiveCount: 120,
+        positiveWith: { cadence: 120 },
+      },
       cadence: { nonNullCount: 120, positiveCount: 120 },
       heartRate: { nonNullCount: 120, positiveCount: 120 },
       power: { nonNullCount: 0, positiveCount: 0 },
       calculatedPower: { nonNullCount: 120, positiveCount: 120 },
       stanceTime: { nonNullCount: 0, positiveCount: 0 },
       stanceTimePercent: { nonNullCount: 0, positiveCount: 0 },
-      verticalOscillation: { nonNullCount: 120, positiveCount: 120 },
+      verticalOscillation: {
+        nonNullCount: 120,
+        positiveCount: 120,
+        positiveWith: { 'speed,cadence': 120 },
+      },
       verticalRatio: { nonNullCount: 0, positiveCount: 0 },
       stepLength: { nonNullCount: 0, positiveCount: 0 },
       totalCycles: { nonNullCount: 0, positiveCount: 0 },
       temperature: { nonNullCount: 0, positiveCount: 0 },
     }));
     const activityQuery = {
-      getActivityByHashId: jest.fn(async () => ({
+      getActivityMetricContext: jest.fn(async () => ({
         id: 42,
         userId: 'user-1',
         sportType: $Enums.SportType.RUN,
@@ -391,5 +556,55 @@ describe('ChartsService getActivityMetricAvailability', () => {
 
     expect(result).toEqual({ availableMetrics: [] });
     expect(getRecordMetricPresence).not.toHaveBeenCalled();
+  });
+});
+
+describe('ChartsService strength summary', () => {
+  it('includes only owned ready activities that have not been merged', async () => {
+    const findMany = jest.fn(async () => [
+      {
+        startTime: new Date('2026-12-01T00:00:00.000Z'),
+        elapsedTime: 600,
+        strengthExercises: [],
+      },
+    ]);
+    const prisma = { activity: { findMany } };
+    const service = new ChartsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      new ActivityReadService(prisma as never),
+    );
+
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-07T16:10:00Z'));
+    const summary = await service
+      .getStrengthSummary('owner')
+      .finally(() => jest.useRealTimers());
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: readyActivityWhere({
+          userId: 'owner',
+          mergedIntoActivityId: null,
+          startTime: {
+            gte: new Date('2026-11-24T00:00:00.000Z'),
+            lte: new Date('2026-12-07T23:59:59.999Z'),
+          },
+          OR: [
+            { sportDefinitionCode: 'STRENGTH_TRAINING' },
+            { strengthExercises: { some: {} } },
+          ],
+        }),
+      }),
+    );
+    expect(summary.current).toMatchObject({
+      sessions: 1,
+      durationSeconds: 600,
+    });
+    expect(summary.previous.sessions).toBe(0);
   });
 });

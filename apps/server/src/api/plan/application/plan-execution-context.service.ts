@@ -1,13 +1,10 @@
+import { normalizeIanaTimezone } from '@/timezone/athlete-timezone';
+import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { Optional } from '@nestjs/common';
 import { PlanLinkMatcherService } from './plan-link-matcher.service';
 import type { WorkoutMatchingReview } from '@shared/workout-matching';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import {
-  $Enums,
-  BodyMetricType,
-  PlanWorkoutActivityLinkRole,
-  Prisma,
-} from '@prisma/client';
+import { $Enums, PlanWorkoutActivityLinkRole, Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { PrismaService } from '@/prisma/prisma.service';
 import { PlanRepository } from '../persistence/plan.repository';
@@ -590,8 +587,8 @@ export class PlanExecutionContextService {
     args: BuildPlanExecutionContextArgs,
   ): Promise<PlanExecutionContext> {
     const timezone =
-      (await this.loadUserTimezone(args.userId)) ??
-      this.normalizeOptionalTimezone(args.timezone);
+      (await this.preferredTimezone(args.userId)) ??
+      normalizeIanaTimezone(args.timezone);
     const resolved = await this.resolveAnchor(args, timezone);
     const calendarWeekStart = await this.users.getPreferredCalendarWeekStart(args.userId);
     const anchorDate =
@@ -696,7 +693,7 @@ export class PlanExecutionContextService {
 
     const dayActivities = windowActivities.filter((row) => {
       const activityTimezone =
-        this.normalizeOptionalTimezone(row.timezone) ?? args.timezone;
+        normalizeIanaTimezone(row.timezone) ?? args.timezone;
       return (
         this.localDateYmd(row.startTime, activityTimezone) === args.anchorDate
       );
@@ -1153,34 +1150,16 @@ export class PlanExecutionContextService {
   }
 
   /** 用户档案里最新的时区。无效 IANA 名当没有。 */
-  private async loadUserTimezone(userId: string): Promise<string | null> {
+  async preferredTimezone(userId: string): Promise<string | null> {
     if (this.userService) {
-      return this.normalizeOptionalTimezone(
+      return normalizeIanaTimezone(
         await this.userService.getPreferredTimezone(userId),
       );
     }
-    const timezoneMetric = await this.users.bodyMetrics().findFirst({
-      where: { userId, type: BodyMetricType.TIMEZONE },
-      orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-      select: { value: true },
-    });
-    const value =
-      typeof timezoneMetric?.value === 'string'
-        ? timezoneMetric.value.trim()
-        : '';
-    return this.normalizeOptionalTimezone(value);
-  }
-
-  /** 校验 IANA 时区名。空串或非法值返回 null，让调用方继续往下找。 */
-  private normalizeOptionalTimezone(value?: string | null): string | null {
-    const candidate = typeof value === 'string' ? value.trim() : '';
-    if (!candidate) return null;
-    try {
-      new Intl.DateTimeFormat('en-US', { timeZone: candidate }).format();
-      return candidate;
-    } catch {
-      return null;
-    }
+    const metric = await this.users
+      .bodyMetrics()
+      .findFirst(effectiveTimezoneQuery(userId));
+    return normalizeIanaTimezone(metric?.value);
   }
 
   /**
@@ -1336,8 +1315,7 @@ export class PlanExecutionContextService {
       include: EXECUTION_ACTIVITY_INCLUDE,
     });
     return rows.filter((row) => {
-      const activityTimezone =
-        this.normalizeOptionalTimezone(row.timezone) ?? timezone;
+      const activityTimezone = normalizeIanaTimezone(row.timezone) ?? timezone;
       const ymd = this.localDateYmd(row.startTime, activityTimezone);
       return Boolean(ymd && ymd >= fromLocalDate && ymd <= toLocalDate);
     });
@@ -1407,8 +1385,7 @@ export class PlanExecutionContextService {
       (link) =>
         link.role === PlanWorkoutActivityLinkRole.PRIMARY && !link.unlinkedAt,
     );
-    const activityTimezone =
-      this.normalizeOptionalTimezone(row.timezone) ?? timezone;
+    const activityTimezone = normalizeIanaTimezone(row.timezone) ?? timezone;
     const localTiming = row.startTime
       ? activityLocalTimingInZone(row.startTime, activityTimezone || 'UTC')
       : null;

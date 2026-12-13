@@ -10,6 +10,86 @@ describe('HealthSeriesStorageService', () => {
     service = undefined;
   });
 
+  function withPartitions(
+    getFileWithKey: (key: string) => Promise<Buffer | undefined>,
+  ) {
+    const findMany = jest.fn(async () =>
+      Array.from({ length: 10 }, (_, i) => ({
+        parquetPath: String(i),
+        valueType: 'POINT',
+        pointCount: 1,
+        validPointCount: 1,
+      })),
+    );
+    const prisma = { healthSeriesFile: { findMany } };
+    const storage = { getFileWithKey: jest.fn(getFileWithKey) };
+    service = new HealthSeriesStorageService(
+      prisma as never,
+      storage as never,
+      {} as never,
+      {} as never,
+      new HealthDataRepository(prisma as never),
+    );
+    const duckDB = jest.fn(async () => {
+      throw new Error('unexpected connection');
+    });
+    Object.assign(service, { duckDB, logger: { warn: jest.fn() } });
+    return { findMany, storage, duckDB };
+  }
+
+  const query = {
+    userId: 'owner',
+    metricCode: 'heart_rate',
+    localDates: [new Date('2026-07-18T00:00:00Z')],
+  };
+
+  it('skips empty windows and partitions with no valid points', async () => {
+    const { findMany, duckDB } = withPartitions(async () => undefined);
+    await expect(
+      service!.readMetricRows({ ...query, localDates: [] }),
+    ).resolves.toEqual([]);
+    expect(findMany).not.toHaveBeenCalled();
+    await expect(service!.readMetricRows(query)).resolves.toEqual([]);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ validPointCount: { gt: 0 } }),
+      }),
+    );
+    expect(duckDB).not.toHaveBeenCalled();
+  });
+
+  it('bounds concurrent downloads and avoids opening DuckDB for missing files', async () => {
+    let pending = 0;
+    let peak = 0;
+    const { duckDB, storage } = withPartitions(async () => {
+      peak = Math.max(peak, ++pending);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      pending--;
+      return undefined;
+    });
+    await expect(service!.readMetricRows(query)).resolves.toEqual([]);
+    expect(storage.getFileWithKey).toHaveBeenCalledTimes(10);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(4);
+    expect(duckDB).not.toHaveBeenCalled();
+  });
+
+  it('drains in-flight writes on error before cleaning the read directory', async () => {
+    let pending = 0;
+    const { duckDB, storage } = withPartitions(async (key) => {
+      if (key === '0') throw new Error('read failed');
+      pending++;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      pending--;
+      return Buffer.from('data');
+    });
+    await expect(service!.readMetricRows(query)).rejects.toThrow('read failed');
+    expect(pending).toBe(0);
+    expect(storage.getFileWithKey.mock.calls.length).toBeGreaterThan(1);
+    expect(storage.getFileWithKey.mock.calls.length).toBeLessThanOrEqual(4);
+    expect(duckDB).not.toHaveBeenCalled();
+  });
+
   it('writes parquet and applies point/interval-specific deduplication', async () => {
     let uploadedBuffer: Buffer | undefined;
     let uploadIndex = 0;

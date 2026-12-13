@@ -22,7 +22,7 @@ describe('Agent task architecture boundary', () => {
       'async streamActivityAiAnalysis(',
       'private async resolveSucceededReviewMarkdown(',
     );
-    expect(body).toContain('processQueuedActivityAiReview');
+    expect(body).toContain('runManualActivityReview');
     expect(body).toContain('callerManagedOperationId');
     expect(body).not.toContain('chat.completions.create');
   });

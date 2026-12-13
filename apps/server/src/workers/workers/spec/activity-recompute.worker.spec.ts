@@ -33,7 +33,9 @@ describe('ActivityRecomputeWorkerService claim fencing', () => {
     await (worker as unknown as { claimBatch(size: number): Promise<unknown> }).claimBatch(1);
     const [parts, ...parameters] = $queryRaw.mock.calls[0];
     const sql = (parts as TemplateStringsArray).join('?');
-    expect(sql).toContain('started_at=COALESCE(j.started_at, ?)');
+    expect(sql).toContain(
+      "started_at=COALESCE(j.started_at, ?::timestamptz AT TIME ZONE 'UTC')",
+    );
     expect(sql).toContain('updated_at=?');
     expect(sql).not.toContain('NOW()');
     const claimTime = parameters[0] as Date;

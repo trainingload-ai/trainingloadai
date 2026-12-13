@@ -76,8 +76,6 @@ export class PlanCalendarValidationService {
           constraints: input.constraints,
           qualityContract: input.qualityContract,
         });
-    const report = assessPlanSchedule(input);
-    this.reject(report.issues);
     const touched = new Set(input.changedWorkoutIds);
     const candidate = input.workouts.map((w) => ({
       ...w,
@@ -87,43 +85,47 @@ export class PlanCalendarValidationService {
           ? addCalendarDays(input.startDate, w.dayOffset)
           : w.scheduledDate,
     }));
-    const dates = [
-      ...new Set(
-        candidate.filter((w) => touched.has(w.id)).map((w) => w.scheduledDate),
-      ),
-    ];
-    if (!dates.length && !input.validationRange)
+    // Materialize each projected date once. Both local rules and the athlete-wide
+    // budget must evaluate the same final dates after swaps and activation.
+    const report = assessPlanSchedule({
+      ...input,
+      workouts: candidate,
+      projectDates: false,
+    });
+    this.reject(report.issues);
+    const changedDates = new Set(
+      candidate.filter((w) => touched.has(w.id)).map((w) => w.scheduledDate),
+    );
+    if (!changedDates.size && !input.validationRange)
       return { relatedConflicts: [] as RelatedCalendarConflict[] };
     const existing = await this.calendar.otherWorkouts(
       input.userId,
       input.planId,
-      dates,
+      [...changedDates],
       input.validationRange,
       tx,
     );
-    const others = input.replacesPlanId
-      ? existing.filter((workout) => workout.planId !== input.replacesPlanId)
-      : existing;
+    const others = existing.filter(
+      (row) =>
+        (!input.replacesPlanId || row.planId !== input.replacesPlanId) &&
+        this.inCalendar(row),
+    );
     if (input.validationRange) {
-      for (const row of others.filter((w) => this.inCalendar(w))) {
-        const date = ymd(row.scheduledDate)!;
-        if (!dates.includes(date)) dates.push(date);
-      }
+      for (const row of others) changedDates.add(ymd(row.scheduledDate)!);
     }
+    const dates = [...changedDates];
     const rows = [
       ...candidate,
-      ...others
-        .filter((w) => this.inCalendar(w))
-        .map((w) => ({
-          id: w.id,
-          planId: w.planId,
-          status: w.status,
-          scheduledDate: ymd(w.scheduledDate)!,
-          durationSeconds: w.plannedDurationSeconds,
-        })),
+      ...others.map((w) => ({
+        id: w.id,
+        planId: w.planId,
+        status: w.status,
+        scheduledDate: ymd(w.scheduledDate)!,
+        durationSeconds: w.plannedDurationSeconds,
+      })),
     ];
     const relatedConflicts: RelatedCalendarConflict[] = others
-      .filter((w) => this.inCalendar(w) && visible(w.status))
+      .filter((w) => visible(w.status))
       .flatMap((w) => {
         const date = ymd(w.scheduledDate)!;
         const code = scheduleDateConflict(date, rulesAt(date).constraints);
@@ -141,17 +143,19 @@ export class PlanCalendarValidationService {
           : [];
       });
     if (input.replacesPlanId) this.reject(relatedConflicts);
+    const secondsByDate = this.sumDurations(rows);
     this.reject(
       dates.flatMap((date) =>
         this.dailyIssues(
-          [date],
-          rows,
+          date,
+          secondsByDate,
           this.dailyLimit(rulesAt(date).qualityContract, input.startDate, date),
         ),
       ),
     );
     // Other effective plans can impose a stricter athlete time budget too.
     await this.assertDates(input.userId, dates, rows, tx, {
+      secondsByDate,
       excludePlanId: input.planId,
       replacesPlanId: input.replacesPlanId,
     });
@@ -241,26 +245,26 @@ export class PlanCalendarValidationService {
       : planDailyMinuteLimit(contract, calendarIsoWeekday(date));
   }
 
+  private sumDurations(rows: CalendarRow[]) {
+    const totals = new Map<string, number>();
+    for (const row of rows) {
+      if (!visible(row.status)) continue;
+      // Distance prescriptions may not have an exact duration.
+      const date = row.scheduledDate;
+      totals.set(date, (totals.get(date) ?? 0) + (row.durationSeconds ?? 0));
+    }
+    return totals;
+  }
+
   private dailyIssues(
-    dates: string[],
-    rows: Array<{
-      status: string;
-      scheduledDate: string;
-      durationSeconds?: number | null;
-    }>,
+    date: string,
+    secondsByDate: ReadonlyMap<string, number>,
     minutes?: number,
   ): Issue[] {
-    if (!minutes) return [];
-    return dates.flatMap((date) => {
-      const daily = rows.filter(
-        (w) => visible(w.status) && w.scheduledDate === date,
-      );
-      // A course prescribed by distance has no exact duration; only known time counts against the limit.
-      return daily.reduce((sum, w) => sum + (w.durationSeconds ?? 0), 0) >
-        planDailyMinuteHardLimit(minutes) * 60
-        ? [{ code: 'DAILY_TIME_BUDGET', date }]
-        : [];
-    });
+    return minutes &&
+      (secondsByDate.get(date) ?? 0) > planDailyMinuteHardLimit(minutes) * 60
+      ? [{ code: 'DAILY_TIME_BUDGET', date }]
+      : [];
   }
 
   private async assertDates(
@@ -269,6 +273,7 @@ export class PlanCalendarValidationService {
     rows: CalendarRow[],
     tx: PlanDb,
     options: {
+      secondsByDate?: ReadonlyMap<string, number>;
       excludePlanId?: string;
       replacesPlanId?: string;
       changedWorkoutIds?: string[];
@@ -280,6 +285,8 @@ export class PlanCalendarValidationService {
       options.excludePlanId,
       tx,
     );
+    if (!plans.length) return;
+    const secondsByDate = options.secondsByDate ?? this.sumDurations(rows);
     const issues: Issue[] = [];
     for (const plan of plans) {
       if (plan.id === options.replacesPlanId) continue;
@@ -295,16 +302,21 @@ export class PlanCalendarValidationService {
           ? addCalendarDays(start, plan.periodWeeks * 7 - 1)
           : null);
       const cutoff = scheduledReplacementCutoff(plan.userId, plan.supersededBy);
-      const activeDates = dates.filter(
-        (d) =>
-          start && d >= start && (!end || d <= end) && (!cutoff || d < cutoff),
+      const activeDates = new Set(
+        dates.filter(
+          (d) =>
+            start &&
+            d >= start &&
+            (!end || d <= end) &&
+            (!cutoff || d < cutoff),
+        ),
       );
       for (const row of rows) {
         if (
           row.planId !== plan.id ||
           !changed.has(row.id) ||
           !visible(row.status) ||
-          !activeDates.includes(row.scheduledDate)
+          !activeDates.has(row.scheduledDate)
         )
           continue;
         const code = scheduleDateConflict(
@@ -315,10 +327,10 @@ export class PlanCalendarValidationService {
           issues.push({ code, date: row.scheduledDate, workoutId: row.id });
       }
       issues.push(
-        ...activeDates.flatMap((date) =>
+        ...[...activeDates].flatMap((date) =>
           this.dailyIssues(
-            [date],
-            rows,
+            date,
+            secondsByDate,
             this.dailyLimit(rulesAt(date).qualityContract, start, date),
           ),
         ),

@@ -28,7 +28,7 @@ function createPrisma() {
     planWorkout: {
       findFirst: jest.fn(async () => ({ id: 'current-workout' })),
       findUnique: jest.fn(async () => ({
-        status: PlanWorkoutStatus.PLANNED,
+        status: PlanWorkoutStatus.PLANNED as PlanWorkoutStatus,
         plan: { status: 'ACTIVE' },
       })),
       update: jest.fn(async () => ({})),
@@ -50,7 +50,10 @@ function createPrisma() {
         >(),
     },
     planWorkoutActivityLink: {
-      findFirst: jest.fn<(args: { where: LinkWhere }) => Promise<unknown>>(),
+      findFirst:
+        jest.fn<
+          (args: { where: LinkWhere }) => Promise<{ id: string } | null>
+        >(),
     },
     plan: {
       findFirst:
@@ -58,6 +61,7 @@ function createPrisma() {
           (args: { where: Record<string, unknown> }) => Promise<unknown>
         >(),
     },
+    planActivityMatchState: { upsert: jest.fn(async () => ({})) },
     userBodyMetric: {
       findFirst:
         jest.fn<
@@ -115,9 +119,6 @@ function createPrisma() {
     ];
   };
   Object.assign(prisma.activity, { findFirst: prisma.activity.findUnique });
-  Object.assign(prisma, {
-    planActivityMatchState: { upsert: jest.fn(async () => ({})) },
-  });
   Object.assign(tx, {
     activity: { findMany: jest.fn(activityRows) },
     plan: {
@@ -172,6 +173,83 @@ function createService(prisma: ReturnType<typeof createPrisma>['prisma']) {
     new UserQueryService(new UserIdentityRepository(prisma as never)),
   );
 }
+
+describe('PlanLinkMatcherService.listMatchingReviews', () => {
+  const state = {
+    activityId: 42,
+    reason: 'AMBIGUOUS',
+    candidateWorkoutIds: ['workout'],
+    activity: {
+      startTime: new Date('2026-12-11T16:30:00Z'),
+      timezone: 'Asia/Tokyo',
+      hashId: 'local-activity',
+      activityName: 'Morning run',
+    },
+  };
+  function setup(states: unknown[]) {
+    const { prisma } = createPrisma();
+    Object.assign(prisma.planActivityMatchState, {
+      findMany: jest.fn(async () => states),
+    });
+    return { prisma, service: createService(prisma) };
+  }
+
+  it.each(
+    [
+      [],
+      [{ ...state, candidateWorkoutIds: [] }],
+      [{ ...state, activity: { ...state.activity, startTime: null } }],
+    ].map((rows) => ({ rows })),
+  )(
+    'does not query workouts or profile for an empty candidate set %#',
+    async ({ rows }) => {
+      const { prisma, service } = setup(rows);
+      expect(await service.listMatchingReviews('user')).toEqual([]);
+      expect(prisma.planWorkout.findMany).not.toHaveBeenCalled();
+      expect(prisma.userBodyMetric.findFirst).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each<[string, number]>([
+    ['Asia/Tokyo', 0],
+    ['Invalid/City', 1],
+  ])('only reads the profile as a fallback for %s', async (timezone, reads) => {
+    const { prisma, service } = setup([
+      { ...state, activity: { ...state.activity, timezone } },
+    ]);
+    prisma.userBodyMetric.findFirst.mockResolvedValue({
+      value: 'Asia/Shanghai',
+    });
+    prisma.planWorkout.findMany.mockResolvedValue([
+      {
+        id: 'workout',
+        planId: null,
+        name: 'Workout',
+        scheduledDate: new Date('2026-12-12T00:00:00Z'),
+        links: [],
+        steps: [
+          {
+            id: '1',
+            parentId: null,
+            stepType: 'WORK',
+            durationValue: 600,
+            durationType: 'TIME',
+            durationUnit: null,
+          },
+        ],
+      },
+    ]);
+    expect(await service.listMatchingReviews('user')).toMatchObject([
+      {
+        date: '2026-12-12',
+        candidates: [
+          { workoutId: 'workout', durationSeconds: 600, distanceMeters: null },
+        ],
+      },
+    ]);
+    expect(prisma.userBodyMetric.findFirst).toHaveBeenCalledTimes(reads);
+  });
+});
 
 describe('PlanLinkMatcherService.sumExpectedDurationSeconds', () => {
   it('does not treat a mixed prescription as a complete timed duration', async () => {
@@ -591,7 +669,11 @@ describe('PlanLinkMatcherService.tryAutoLinkForActivity', () => {
     await service.tryAutoLinkForActivity(101);
 
     expect(prisma.userBodyMetric.findFirst).toHaveBeenCalledWith({
-      where: { userId: 'user-1', type: BodyMetricType.TIMEZONE },
+      where: {
+        userId: 'user-1',
+        type: BodyMetricType.TIMEZONE,
+        effectiveDate: { lte: expect.any(Date) },
+      },
       orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
       select: { value: true },
     });

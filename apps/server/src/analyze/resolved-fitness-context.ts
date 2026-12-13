@@ -12,6 +12,13 @@ import type { ActivityInputFingerprints } from './activity-input-fingerprint.ser
 
 export const FITNESS_CONTEXT_RESOLUTION_VERSION = 6;
 
+/** v4 froze both resolved VO2 max and load, including intentionally empty values. */
+export function hasFrozenFitnessMetrics(
+  snapshot?: { resolutionVersion: number } | null,
+): boolean {
+  return (snapshot?.resolutionVersion ?? 0) >= 4;
+}
+
 export type ResolvedFitnessMetricValue = {
   value: number | null;
   value2: number | null;

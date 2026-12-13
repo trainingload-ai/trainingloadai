@@ -1,11 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { STORAGE_PORT, type StoragePort } from '../storage/storage.port';
 import { PrismaService } from 'src/prisma/prisma.service';
-import type {
-  DuckDBConnection,
-  DuckDBInstance,
-  DuckDBPreparedStatement,
-} from '@duckdb/node-api';
+import type { DuckDBConnection, DuckDBInstance } from '@duckdb/node-api';
 import * as os from 'os';
 import * as path from 'path';
 import { promises as fsp } from 'fs';
@@ -16,7 +12,9 @@ import { $Enums, Activity } from '@prisma/client';
 import { round } from 'lodash';
 import { ConfigService } from '@nestjs/config';
 import { SensorFileQueryService } from './sensor-file-query.service';
+import { SeriesStatistics } from './series-statistics';
 import { loadDuckDBModule } from '@/runtime/duckdb-runtime';
+import { mapParquetReads } from './parquet-reads';
 import type {
   TimelineTrackPoint,
   TimelineTrackResponse,
@@ -117,6 +115,23 @@ export interface SensorDataQuery {
   groupBy?: string;
   limit?: number;
 }
+
+type MetricPresence = {
+  nonNullCount: number;
+  positiveCount: number;
+  positiveWith?: Record<string, number>;
+};
+
+export type PositiveSampleGroup = readonly [string, string, ...string[]];
+
+export function hasPositiveSample(
+  presence: Record<string, MetricPresence>,
+  [metric, ...others]: PositiveSampleGroup,
+): boolean {
+  return (presence[metric]?.positiveWith?.[others.join(',')] ?? 0) > 0;
+}
+
+const PARQUET_READ_CONCURRENCY = 8;
 
 @Injectable()
 export class SensorDataService implements OnModuleDestroy {
@@ -429,15 +444,9 @@ export class SensorDataService implements OnModuleDestroy {
     }
 
     try {
-      this.logger.log('[传感器数据] 开始按时间聚合');
-      this.logger.debug({
-        activityIds,
-        metric,
-        timeGranularity,
-      });
       const timeFormat = this.getTimeFormat(timeGranularity);
       const tsExpr = `try_cast(timestamp AS TIMESTAMP)`;
-      const column = this.mapMetricToColumn(metric);
+      const column = this.quoteIdentifier(this.mapMetricToColumn(metric));
 
       // 从数据库获取存储键，并确保本地可读路径
       const infos = await this.getActivitiesParquetInfo(activityIds, 'record');
@@ -446,54 +455,6 @@ export class SensorDataService implements OnModuleDestroy {
         infos.map((i) => i.parquetPath),
       );
       const parquetFiles = localPaths.map((p) => `'${p.replace(/'/g, "''")}'`);
-      this.logger.debug({ parquetFiles });
-
-      // 读取基础行数与时间范围做诊断
-      try {
-        const _diag = await this.executeQuery(
-          `SELECT COUNT(*) AS cnt, MIN(${tsExpr}) AS min_ts, MAX(${tsExpr}) AS max_ts FROM read_parquet([${parquetFiles.join(
-            ', ',
-          )}], union_by_name=true)`,
-        );
-        // this.logger.debug({
-        //   msg: '[SensorDataService] diag total/min/max',
-        //   ...diag?.[0],
-        // });
-        const _diagMetric = await this.executeQuery(
-          `SELECT COUNT(${column}) AS non_null_metric, COUNT(${tsExpr}) AS non_null_ts FROM read_parquet([${parquetFiles.join(
-            ', ',
-          )}], union_by_name=true) WHERE ${column} IS NOT NULL`,
-        );
-        // this.logger.debug({
-        //   msg: '[SensorDataService] diag non_null_metric',
-        //   ...diagMetric?.[0],
-        // });
-
-        // 预览原始行（等价于 Select *），查看时间与指标原始值
-        const _preview = await this.executeQuery(
-          `SELECT *, ${tsExpr} AS ts FROM read_parquet([${parquetFiles.join(
-            ', ',
-          )}], union_by_name=true) ORDER BY timestamp LIMIT 5`,
-        );
-        // this.logger.debug({
-        //   msg: '[SensorDataService] preview * top5',
-        //   rows: preview,
-        // });
-        const _previewMetric = await this.executeQuery(
-          `SELECT timestamp, ${tsExpr} AS ts, ${column} AS m FROM read_parquet([${parquetFiles.join(
-            ', ',
-          )}], union_by_name=true) WHERE ${column} IS NOT NULL ORDER BY timestamp LIMIT 5`,
-        );
-        // this.logger.debug({
-        //   msg: '[SensorDataService] preview metric top5',
-        //   rows: previewMetric,
-        // });
-      } catch (e) {
-        this.logger.error(
-          `[传感器数据] 诊断查询失败：${e instanceof Error ? e.message : String(e)}`,
-        );
-      }
-
       const sql = `
         SELECT 
           strftime(${tsExpr}, '${timeFormat}') as time_period,
@@ -537,7 +498,10 @@ export class SensorDataService implements OnModuleDestroy {
     metric: string,
     distanceBins: number[],
   ): Promise<any[]> {
-    if (activityIds.length === 0) {
+    if (
+      activityIds.length === 0 ||
+      distanceBins?.some((bin) => !Number.isFinite(bin))
+    ) {
       return [];
     }
 
@@ -550,7 +514,7 @@ export class SensorDataService implements OnModuleDestroy {
       );
       const parquetFiles = localPaths.map((p) => `'${p.replace(/'/g, "''")}'`);
 
-      const column = this.mapMetricToColumn(metric);
+      const column = this.quoteIdentifier(this.mapMetricToColumn(metric));
       let sql: string;
       if (distanceBins && distanceBins.length > 0) {
         const binConditions = distanceBins
@@ -647,6 +611,7 @@ export class SensorDataService implements OnModuleDestroy {
     // 直接读取数据库记录
     const parquetInfo = (await this.sensorFiles.parquetFiles().findFirst({
       where: { activityId, type },
+      select: { parquetPath: true, pointCount: true },
     })) as { parquetPath: string; pointCount: number } | null;
     if (!parquetInfo) return null;
 
@@ -1193,18 +1158,42 @@ export class SensorDataService implements OnModuleDestroy {
     );
   }
 
-  async getRecordSeriesMulti(
+  getRecordSeriesMulti(
     activityId: number,
     metrics: string[],
     timezone?: string | null,
     maxRows?: number,
+  ) {
+    return this.readRecordSeries(activityId, metrics, timezone, { maxRows });
+  }
+
+  /** The summary and display values must come from the same immutable file. */
+  async getRecordSeriesWithStats(
+    activityId: number,
+    metric: string,
+    timezone?: string | null,
+  ) {
+    const stats = new SeriesStatistics();
+    const rows = await this.readRecordSeries(activityId, [metric], timezone, {
+      stats,
+    });
+    return { rows, stats };
+  }
+
+  private async readRecordSeries(
+    activityId: number,
+    metrics: string[],
+    timezone: string | null | undefined,
+    { maxRows, stats }: { maxRows?: number; stats?: SeriesStatistics },
   ): Promise<
     Array<{ time: string; distance: string } & Record<string, number>>
   > {
-    this.logger.log(
-      `[getRecordSeriesMulti] 开始查询活动 ${activityId} 的指标: ${metrics.join(', ')}`,
-    );
-
+    if (
+      maxRows !== undefined &&
+      (!Number.isSafeInteger(maxRows) || maxRows < 1 || maxRows > 120001)
+    ) {
+      throw new Error('Invalid sensor series row limit');
+    }
     const info = await this.getActivityParquetInfo(activityId, 'record');
     if (!info) {
       this.logger.warn(
@@ -1213,13 +1202,7 @@ export class SensorDataService implements OnModuleDestroy {
       return [];
     }
 
-    // this.logger.debug(
-    //   `[getRecordSeriesMulti] 活动 ${activityId} Parquet 路径: ${info.parquetPath}`,
-    // );
-
     const [localPath] = await this.ensureLocalParquetFiles([info.parquetPath]);
-    // this.logger.debug(`[getRecordSeriesMulti] 本地文件路径: ${localPath}`);
-
     const availableColumns = await this.getParquetColumns(localPath);
 
     // Filter out 'time' and 'distance' as they are always included in the query
@@ -1227,7 +1210,16 @@ export class SensorDataService implements OnModuleDestroy {
       (m) => m !== 'time' && m !== 'distance',
     );
 
-    // 构建 SQL 查询
+    // An absent column would otherwise yield one all-null row per sample.
+    if (
+      queryMetrics.length > 0 &&
+      queryMetrics.length === metrics.length &&
+      !queryMetrics.some((metric) =>
+        availableColumns.has(this.mapMetricToColumn(metric)),
+      )
+    )
+      return [];
+
     let sql = this.buildRecordSeriesSQL(
       localPath,
       queryMetrics,
@@ -1235,55 +1227,29 @@ export class SensorDataService implements OnModuleDestroy {
       availableColumns,
     );
     if (maxRows !== undefined) {
-      if (!Number.isSafeInteger(maxRows) || maxRows < 1 || maxRows > 120001) {
-        throw new Error('Invalid sensor series row limit');
-      }
       sql = `${sql.trim().replace(/;$/, '')} LIMIT ${maxRows}`;
     }
-    // this.logger.debug(`[getRecordSeriesMulti] 执行 SQL: ${sql}`);
 
-    try {
-      const rows = await this.executeQuery(sql, []);
-
-      const columns = ['time', 'distance', ...queryMetrics];
-      const normalized = this.normalizeRows(rows, columns) as Array<
-        { time: string; distance: string } & Record<string, number>
-      >;
-
-      // 保留两位小数
-      const rounded = normalized.map((r) => {
-        const out = {
-          time: r.time,
-          distance: r.distance,
-        } as { time: string; distance: string } & Record<
-          string,
-          number | undefined
-        >;
-        for (const m of metrics) {
-          const v = r[m];
-          out[m] =
-            v == null || Number.isNaN(Number(v))
-              ? undefined
-              : Number(Number(v).toFixed(2));
-        }
-        return out as { time: string; distance: string } & Record<
-          string,
-          number
-        >;
-      });
-
-      this.logger.log(
-        `[getRecordSeriesMulti] 数据处理完成，返回 ${rounded.length} 行结果`,
-      );
-      return rounded;
-    } catch (error) {
-      this.logger.error(
-        `[getRecordSeriesMulti] 获取多指标序列失败：${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-      throw error;
-    }
+    const rows = await this.executeQuery(sql, []);
+    const columns = ['time', 'distance', ...queryMetrics];
+    return rows.map((row) => {
+      const record = this.normalizeRow(row, columns);
+      const out = {
+        time: record.time,
+        distance: record.distance,
+      } as { time: string; distance: string } & Record<string, number>;
+      for (const metric of metrics) {
+        const raw = record[metric];
+        const value = raw == null ? undefined : Number(raw);
+        // Accumulate unrounded source values before formatting the chart rows.
+        if (stats && raw !== '') stats.add(value);
+        out[metric] =
+          value == null || Number.isNaN(value)
+            ? undefined
+            : Number(value.toFixed(2));
+      }
+      return out;
+    });
   }
 
   /**
@@ -1293,14 +1259,12 @@ export class SensorDataService implements OnModuleDestroy {
   async getRecordMetricPresence(
     activityId: number,
     metrics: string[],
-  ): Promise<Record<string, { nonNullCount: number; positiveCount: number }>> {
+    positiveGroups: readonly PositiveSampleGroup[] = [],
+  ): Promise<Record<string, MetricPresence>> {
     const uniqueMetrics = Array.from(
       new Set(metrics.map((m) => m.trim()).filter(Boolean)),
     );
-    const result: Record<
-      string,
-      { nonNullCount: number; positiveCount: number }
-    > = {};
+    const result: Record<string, MetricPresence> = {};
     for (const metric of uniqueMetrics) {
       result[metric] = { nonNullCount: 0, positiveCount: 0 };
     }
@@ -1336,6 +1300,27 @@ export class SensorDataService implements OnModuleDestroy {
       outputCols.push(nonNullAlias, positiveAlias);
     });
 
+    // A derived value needs every input on the same sample, even when
+    // each pair of inputs overlaps on a different row.
+    const groups = positiveGroups.filter((group) =>
+      group.every(
+        (key) =>
+          uniqueMetrics.includes(key) &&
+          colToMetrics.has(this.mapMetricToColumn(key)),
+      ),
+    );
+    groups.forEach((group, index) => {
+      const condition = group
+        .map(
+          (key) =>
+            `try_cast(${this.quoteIdentifier(this.mapMetricToColumn(key))} AS DOUBLE) > 0`,
+        )
+        .join(' AND ');
+      const alias = `group_${index}`;
+      selectParts.push(`COUNT(*) FILTER (WHERE ${condition}) AS ${alias}`);
+      outputCols.push(alias);
+    });
+
     const sql = `
       SELECT
         ${selectParts.join(',\n        ')}
@@ -1356,7 +1341,10 @@ export class SensorDataService implements OnModuleDestroy {
         result[metric] = counts;
       }
     });
-
+    groups.forEach(([key, ...others], index) => {
+      const matched = (result[key].positiveWith ??= {});
+      matched[others.join(',')] = Number(row[`group_${index}`] ?? 0);
+    });
     return result;
   }
 
@@ -1413,7 +1401,7 @@ export class SensorDataService implements OnModuleDestroy {
   }
 
   private quoteIdentifier(value: string): string {
-    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(value)) {
+    if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(value)) {
       throw new Error(`Unsupported sensor metric: ${value}`);
     }
     return `"${value}"`;
@@ -1444,22 +1432,23 @@ export class SensorDataService implements OnModuleDestroy {
   ): Promise<Array<{ time_period: string } & Record<string, number>>> {
     try {
       if (activityIds.length === 0 || metrics.length === 0) return [];
-      await this.ensureDuckDBInitialized();
+      if (!['avg', 'sum', 'max', 'min', 'count'].includes(agg)) return [];
       const timeFormat = this.getTimeFormat(timeGranularity);
+      const aggFn = agg.toUpperCase();
+      const selectMetrics = metrics
+        .map((metric) => {
+          const column = this.quoteIdentifier(this.mapMetricToColumn(metric));
+          return `${aggFn}(${column}) AS ${this.quoteIdentifier(metric)}`;
+        })
+        .join(',\n          ');
       const infos = await this.getActivitiesParquetInfo(activityIds, 'record');
       if (infos.length === 0) return [];
-
-      // 确保本地文件存在并获取本地路径
-      const parquetPaths = infos.map((info) => info.parquetPath);
-      const localPaths = await this.ensureLocalParquetFiles(parquetPaths);
+      const localPaths = await this.ensureLocalParquetFiles(
+        infos.map((info) => info.parquetPath),
+      );
       const parquetFiles = localPaths
-        .map((localPath) => `'${localPath}'`)
+        .map((localPath) => `'${localPath.replace(/'/g, "''")}'`)
         .join(', ');
-      const aggFn = agg.toUpperCase();
-      const mapped = metrics.map((m) => this.mapMetricToColumn(m));
-      const selectMetrics = mapped
-        .map((col, idx) => `${aggFn}(${col}) AS ${metrics[idx]}`)
-        .join(',\n          ');
 
       const sql = `
       SELECT 
@@ -1470,7 +1459,6 @@ export class SensorDataService implements OnModuleDestroy {
       GROUP BY time_period
       ORDER BY time_period
     `;
-      // this.logger.debug(`[aggregateByTimeMulti] 执行 SQL: ${sql}`);
       const rows = await this.executeQuery(sql, []);
       const columns = ['time_period', ...metrics];
       const normalized = this.normalizeRows(rows, columns) as Array<
@@ -1520,7 +1508,7 @@ export class SensorDataService implements OnModuleDestroy {
         info.parquetPath,
       ]);
 
-      const column = this.mapMetricToColumn(metric);
+      const column = this.quoteIdentifier(this.mapMetricToColumn(metric));
       const sql = `
       SELECT MIN(${column}),
              MAX(${column}),
@@ -1609,18 +1597,24 @@ export class SensorDataService implements OnModuleDestroy {
     const cacheDir = path.join(os.tmpdir(), 'parquet-cache');
     await fsp.mkdir(cacheDir, { recursive: true });
 
-    return await Promise.all(
-      keys.map((key) => {
-        const pending = this.localParquetFilePromises.get(key);
-        if (pending) return pending;
-
-        const download = this.ensureLocalParquetFile(key, cacheDir).finally(
-          () => this.localParquetFilePromises.delete(key),
-        );
-        this.localParquetFilePromises.set(key, download);
-        return download;
-      }),
+    const uniqueKeys = [...new Set(keys)];
+    const paths = await mapParquetReads(
+      uniqueKeys,
+      PARQUET_READ_CONCURRENCY,
+      async (key) => {
+        let pending = this.localParquetFilePromises.get(key);
+        if (!pending) {
+          pending = this.ensureLocalParquetFile(key, cacheDir).finally(() =>
+            this.localParquetFilePromises.delete(key),
+          );
+          this.localParquetFilePromises.set(key, pending);
+        }
+        return pending;
+      },
     );
+    if (uniqueKeys.length === keys.length) return paths;
+    const byKey = new Map(uniqueKeys.map((key, index) => [key, paths[index]]));
+    return keys.map((key) => byKey.get(key)!);
   }
 
   private async ensureLocalParquetFile(
@@ -2394,18 +2388,20 @@ export class SensorDataService implements OnModuleDestroy {
     rows: DuckDBResultRow[],
     columns: string[],
   ): DuckDBNormalizedRow[] {
-    return (rows || []).map((r) => {
-      if (Array.isArray(r)) {
-        const obj: DuckDBNormalizedRow = {};
-        for (let i = 0; i < columns.length; i++) {
-          let value = r[i];
-          if (typeof value === 'bigint') value = Number(value);
-          obj[columns[i]] = value;
-        }
-        return obj;
-      }
-      return r;
-    });
+    return (rows || []).map((row) => this.normalizeRow(row, columns));
+  }
+
+  private normalizeRow(
+    row: DuckDBResultRow,
+    columns: string[],
+  ): DuckDBNormalizedRow {
+    if (!Array.isArray(row)) return row;
+    const result: DuckDBNormalizedRow = {};
+    for (let i = 0; i < columns.length; i++) {
+      const value = row[i];
+      result[columns[i]] = typeof value === 'bigint' ? Number(value) : value;
+    }
+    return result;
   }
 
   /**

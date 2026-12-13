@@ -325,6 +325,9 @@ describe('PlanTemplateService', () => {
     ]);
     expect(response.draft.sourceType).toBe('TEMPLATE');
     expect(prisma.planTemplatePreview.create).toHaveBeenCalledTimes(1);
+    expect(prisma.planTemplatePreview.create.mock.calls[0][0]).toMatchObject({
+      select: { id: true },
+    });
     const call = prisma.planTemplatePreview.create.mock.calls[0][0] as {
       data: { payload: unknown; expiresAt: Date };
     };
@@ -476,15 +479,25 @@ describe('PlanTemplateService', () => {
       plan: { id: 'plan-1', status: 'DRAFT' },
     });
 
-    await expect(
-      service.instantiate('user-1', 'first-5k', 'a'.repeat(43)),
-    ).resolves.toMatchObject({
-      plan: { id: 'plan-1', status: 'DRAFT' },
-      reused: true,
-    });
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(plans.createPlan).not.toHaveBeenCalled();
-  });
+      await expect(
+        service.instantiate('user-1', 'first-5k', 'a'.repeat(43)),
+      ).resolves.toMatchObject({
+        plan: { id: 'plan-1', status: 'DRAFT' },
+        reused: true,
+      });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.planTemplatePreview.findFirst).toHaveBeenCalledWith({
+        where: { tokenHash: expect.any(String), userId: 'user-1' },
+        select: {
+          templateKey: true,
+          templateVersion: true,
+          templateContentHash: true,
+          createdPlanId: true,
+        },
+      });
+      expect(plans.createPlan).not.toHaveBeenCalled();
+    },
+  );
 
   it('creates one official draft transactionally for a FREE user and returns it on token retry', async () => {
     const { service, prisma, plans } = createService();
@@ -538,6 +551,7 @@ describe('PlanTemplateService', () => {
     expect(tx.planTemplatePreview.update).toHaveBeenCalledWith({
       where: { id: 'preview-1' },
       data: { createdPlanId: 'plan-1' },
+      select: { id: true },
     });
 
     tx.planTemplatePreview.findFirst.mockResolvedValue({
@@ -671,6 +685,10 @@ describe('PlanTemplateService', () => {
     ).resolves.toMatchObject({
       plan: { id: 'plan-winner', status: 'DRAFT' },
       reused: true,
+    });
+    expect(tx.planTemplatePreview.findUnique).toHaveBeenCalledWith({
+      where: { id: 'preview-1', userId: 'user-1' },
+      select: { createdPlanId: true },
     });
     expect(plans.createPlan).not.toHaveBeenCalled();
   });

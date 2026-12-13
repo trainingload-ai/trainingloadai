@@ -17,6 +17,16 @@ export class CoachFactContextService {
     @Optional() private readonly training?: CoachTrainingFactContextService,
   ) {}
 
+  /** Check a cached suggestion against the current document and its read policy. */
+  async memoryRevision(userId: string, timezone: string) {
+    const snapshot = await this.memory.buildAmbientContext({
+      userId,
+      timezone,
+      asOf: new Date(),
+    });
+    return snapshot.semanticRevision ?? null;
+  }
+
   async build(input: {
     userId: string;
     date: string;

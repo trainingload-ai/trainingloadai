@@ -879,10 +879,6 @@
       "types": "./src/workers/worker-drain-progress.ts",
       "default": "./src/workers/worker-drain-progress.ts"
     },
-    "./workers/workers/activity-ai-review.worker": {
-      "types": "./src/workers/workers/activity-ai-review.worker.ts",
-      "default": "./src/workers/workers/activity-ai-review.worker.ts"
-    },
     "./workers/workers/activity-map-thumb.worker": {
       "types": "./src/workers/workers/activity-map-thumb.worker.ts",
       "default": "./src/workers/workers/activity-map-thumb.worker.ts"
@@ -898,10 +894,6 @@
     "./workers/workers/fitness-assessment.worker": {
       "types": "./src/workers/workers/fitness-assessment.worker.ts",
       "default": "./src/workers/workers/fitness-assessment.worker.ts"
-    },
-    "./workers/workers/review.worker": {
-      "types": "./src/workers/workers/review.worker.ts",
-      "default": "./src/workers/workers/review.worker.ts"
     },
     "./importing/activity-dataset-repair": {
       "types": "./src/importing/activity-dataset-repair.ts",

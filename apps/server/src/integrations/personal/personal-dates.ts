@@ -1,3 +1,4 @@
+import { calendarDateInTimezone } from '@/timezone/athlete-timezone';
 import { healthLocalDayBounds } from '@/health-data/health-local-day';
 import { PersonalProviderError } from './personal-errors';
 
@@ -20,14 +21,7 @@ export function validTimezone(value: unknown): string {
   }
 }
 export function localToday(timezone: string, now = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(now);
-  const part = (name: string) => parts.find((p) => p.type === name)!.value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
+  return calendarDateInTimezone(now, timezone);
 }
 export function dateLabel(value: string) {
   if (

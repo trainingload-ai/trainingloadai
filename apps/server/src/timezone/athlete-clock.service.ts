@@ -1,5 +1,5 @@
+import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { Injectable } from '@nestjs/common';
-import { BodyMetricType } from '@prisma/client';
 
 import { UserQueryService } from '@/api/user/user-query.service';
 import { activityCalendarYmdInZone } from '@/api/plan/plan-link-calendar.util';
@@ -25,12 +25,13 @@ export type AthleteClock = {
 export class AthleteClockService {
   constructor(private readonly users: UserQueryService) {}
 
-  async preferredTimezone(userId: string): Promise<string | null> {
-    const row = await this.users.bodyMetrics().findFirst({
-      where: { userId, type: BodyMetricType.TIMEZONE },
-      orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-      select: { value: true },
-    });
+  async preferredTimezone(
+    userId: string,
+    instant = new Date(),
+  ): Promise<string | null> {
+    const row = await this.users
+      .bodyMetrics()
+      .findFirst(effectiveTimezoneQuery(userId, instant));
     return normalizeIanaTimezone(row?.value);
   }
 
@@ -41,8 +42,12 @@ export class AthleteClockService {
     instant?: Date;
   }): Promise<AthleteClock> {
     const instant = args.instant ?? new Date();
-    const timezone = (await this.preferredTimezone(args.userId)) ??
-      resolveAthleteTimezone({ requested: args.clientTimezone, fallback: args.fallbackTimezone });
+    const timezone =
+      (await this.preferredTimezone(args.userId, instant)) ??
+      resolveAthleteTimezone({
+        requested: args.clientTimezone,
+        fallback: args.fallbackTimezone,
+      });
     const localDate = activityCalendarYmdInZone(instant, timezone);
     if (!localDate) {
       throw new Error('ATHLETE_LOCAL_DATE_PROJECTION_FAILED');

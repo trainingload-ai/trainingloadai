@@ -1098,6 +1098,8 @@ describe('PlanService workout editing', () => {
         sportType: SportType.RUN,
         sportDefinitionCode: 'ROAD_RUNNING',
         name: 'Edited run',
+        poolLength: null,
+        poolLengthUnit: null,
         text: 'work 40m hr <150bpm',
         notes: 'Keep it easy',
         structureKind: 'ENDURANCE',
@@ -1330,7 +1332,7 @@ describe('PlanService workout activity links', () => {
   });
 
   const createService = (
-    workout: Record<string, unknown> = createWorkoutRow(),
+    workout = createWorkoutRow(),
     activity: Record<string, unknown> | null = {
       id: 101,
       hashId: 'activity-101',
@@ -1342,15 +1344,8 @@ describe('PlanService workout activity links', () => {
     const tx = {
       planWorkout: {
         findUnique: jest.fn(async () => ({
+          ...workout,
           status: workoutStatus,
-          plan: {
-            status:
-              workout.plan &&
-              typeof workout.plan === 'object' &&
-              'status' in workout.plan
-                ? workout.plan.status
-                : 'ACTIVE',
-          },
         })),
         update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
           workoutStatus = String(data.status ?? workoutStatus);
@@ -1400,10 +1395,6 @@ describe('PlanService workout activity links', () => {
       activity: prisma.activity,
       planActivityMatchState: { upsert: jest.fn(async () => ({})) },
     });
-    tx.planWorkout.findUnique.mockImplementation(async () => ({
-      ...workout,
-      status: workoutStatus,
-    }));
     let lastLink: Record<string, unknown> | null = null;
     tx.planWorkoutActivityLink.create.mockImplementation(
       async ({ data }: { data: Record<string, unknown> }) => {
@@ -1592,10 +1583,6 @@ describe('PlanService workout activity links', () => {
     const { service, prisma, tx } = createService(
       createWorkoutRow({ status: 'DONE' }),
     );
-    tx.planWorkout.findUnique.mockResolvedValueOnce({
-      status: 'DONE',
-      plan: { status: 'ACTIVE' },
-    });
 
     const result = await service.unlinkWorkoutActivity(
       'user-1',

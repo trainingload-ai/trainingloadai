@@ -8,7 +8,10 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@/prisma/prisma.service';
 import { ActivityRecomputeExecutorService } from '@/analyze/activity-recompute-executor.service';
 import { Prisma, type SportType } from '@prisma/client';
-import { WorkerDrainProgress } from '../worker-drain-progress';
+import {
+  startWorkerPolling,
+  WorkerDrainProgress,
+} from '../worker-drain-progress';
 import { randomUUID } from 'node:crypto';
 
 type RecomputeMetricType =
@@ -102,16 +105,7 @@ export class ActivityRecomputeWorkerService
     if (!this.enabled()) return;
     const pollMs =
       this.configService.get<number>('activityRecomputeWorker.pollMs') ?? 1000;
-    this.timer = setInterval(() => {
-      void this.drain().catch((e) => {
-        this.logger.error(
-          `[活动复算][消费] 拉取队列 失败：${
-            e instanceof Error ? e.message : String(e)
-          }`,
-        );
-      });
-    }, pollMs);
-    void this.drain();
+    this.timer = startWorkerPolling(this.logger, pollMs, () => this.drain());
   }
 
   onModuleDestroy() {
@@ -145,16 +139,16 @@ export class ActivityRecomputeWorkerService
         SELECT id
         FROM t_activity_recompute_job
         WHERE (
-          (status IN ('SCHEDULED','FAILED') AND available_at <= ${now})
+          (status IN ('SCHEDULED','FAILED') AND available_at <= (${now}::timestamptz AT TIME ZONE 'UTC'))
           OR (
             status = 'RUNNING'
-            AND (lease_expires_at IS NULL OR lease_expires_at <= ${now})
+            AND (lease_expires_at IS NULL OR lease_expires_at <= (${now}::timestamptz AT TIME ZONE 'UTC'))
             AND NOT EXISTS (
               SELECT 1
               FROM t_activity_analysis_lease lease
               WHERE lease.source_job_type = 'ACTIVITY_RECOMPUTE'
                 AND lease.source_job_id = t_activity_recompute_job.id
-                AND lease.lease_expires_at > ${now}
+                AND lease.lease_expires_at > (${now}::timestamptz AT TIME ZONE 'UTC')
             )
           )
         )
@@ -164,11 +158,11 @@ export class ActivityRecomputeWorkerService
       )
       UPDATE t_activity_recompute_job j
       SET status='RUNNING',
-          started_at=COALESCE(j.started_at, ${now}),
+          started_at=COALESCE(j.started_at, ${now}::timestamptz AT TIME ZONE 'UTC'),
           completed_at=NULL,
           lock_token=${lockToken},
-          lease_expires_at=${leaseExpiresAt},
-          updated_at=${now}
+          lease_expires_at=${leaseExpiresAt}::timestamptz AT TIME ZONE 'UTC',
+          updated_at=${now}::timestamptz AT TIME ZONE 'UTC'
       FROM picked
       WHERE j.id = picked.id
       RETURNING
@@ -434,7 +428,7 @@ export class ActivityRecomputeWorkerService
       1;
     const progress = new WorkerDrainProgress(
       this.logger,
-      '活动复算队列',
+      'ActivityRecompute',
       async () => ({
         remaining: await this.prisma.activityRecomputeJob.count({
           where: {
@@ -446,27 +440,15 @@ export class ActivityRecomputeWorkerService
 
     try {
       while (!this.stopping) {
-        const batch = await this.claimBatch(batchSize);
-        if (!batch.length) return;
-
-        let idx = 0;
-        const runners = Array.from(
-          { length: Math.min(concurrency, batch.length) },
-          async () => {
-            while (idx < batch.length && !this.stopping) {
-              const job = batch[idx]!;
-              const batchPosition = idx + 1;
-              idx += 1;
-              await progress.run({
-                batchPosition,
-                batchTotal: batch.length,
-                details: `任务ID=${job.id} 用户ID=${job.userId} 类型=${job.metricType}`,
-                task: () => this.processJob(job),
-              });
-            }
-          },
+        const batch = await this.claimBatch(
+          Math.max(1, Math.min(batchSize, concurrency)),
         );
-        await Promise.all(runners);
+        if (!batch.length || this.stopping) return;
+        await progress.runBatch(
+          batch,
+          (job) => `jobId=${job.id} metric=${job.metricType}`,
+          (job) => this.processJob(job),
+        );
       }
     } finally {
       this.draining = false;

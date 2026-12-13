@@ -1,4 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@prisma/client';
 import { ActivityAiReviewService } from '../activity-ai-review.service';
 import {
   ACTIVITY_AI_REVIEW_PROMPT_VERSION,
@@ -46,7 +48,7 @@ describe('ActivityAiReviewService locale lookup', () => {
   });
 
   it.each([null, { id: 'old-review', promptVersion: 'obsolete' }])(
-    'returns a manual start state when automatic reviews are disabled and the result is %j',
+    'returns a manual start state when a legacy automatic setting is enabled and the result is %j',
     async (row) => {
       const service = Object.create(
         ActivityAiReviewService.prototype,
@@ -58,7 +60,7 @@ describe('ActivityAiReviewService locale lookup', () => {
         },
         users: {
           settings: () => ({
-            findUnique: async () => ({ value: '{"activityReview":false}' }),
+            findUnique: async () => ({ value: '{"activityReview":true}' }),
           }),
         },
       });
@@ -78,7 +80,7 @@ describe('ActivityAiReviewService locale lookup', () => {
       ActivityAiReviewService.prototype,
     ) as ActivityAiReviewService;
     Object.assign(service, {
-      prisma: { $transaction: write },
+      prisma: { activityAiReview: { updateMany: write } },
       aiUsage: { computeUsageMetrics: () => ({}) },
     });
     await expect(
@@ -97,48 +99,124 @@ describe('ActivityAiReviewService locale lookup', () => {
     expect(write).not.toHaveBeenCalled();
   });
 
-  it.each(['RUNNING', 'FAILED', 'DEAD'])(
-    'preserves the existing %s execution for unchanged import evidence',
-    async (status) => {
-      const existing = {
+  it.each(['IMPORT', 'BACKFILL', 'RECOMPUTE'])(
+    'does not expose an abandoned %s lock or block the next manual request',
+    async (trigger) => {
+      const prior = {
         id: 'review-1',
+        updatedAt: new Date(),
+        lockedAt: new Date(),
+        status: 'RUNNING',
+        trigger,
+        promptVersion: ACTIVITY_AI_REVIEW_PROMPT_VERSION,
+        evidenceVersion: ACTIVITY_COACH_EVIDENCE_VERSION,
+        evidenceHash: 'same',
+      };
+      const service = Object.create(
+        ActivityAiReviewService.prototype,
+      ) as ActivityAiReviewService;
+      const update = jest.fn(async () => ({
+        id: prior.id,
+        status: 'RUNNING',
+        lockedAt: new Date(),
+      }));
+      Object.assign(service, {
+        prisma: {
+          activity: { findFirst: async () => ({ id: 42 }) },
+          activityAiReview: { findFirst: async () => prior, update },
+        },
+        buildCoachEvidenceBundle: async () => ({
+          evidenceSnapshot: {},
+          evidenceHash: 'same',
+        }),
+      });
+      await expect(
+        service.getAiReviewForActivityHash({
+          activityHashId: 'activity',
+          userId: 'user-1',
+        }),
+      ).resolves.toMatchObject({ status: 'SKIPPED', markdown: null });
+      await expect(
+        service.beginManualReview({
+          activityId: 42,
+          userId: 'user-1',
+        }),
+      ).resolves.toMatchObject({ joinOnly: false });
+      expect(update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: prior.id,
+            trigger,
+            lockedAt: prior.lockedAt,
+          }),
+          data: expect.objectContaining({
+            trigger: 'MANUAL',
+            status: 'RUNNING',
+          }),
+        }),
+      );
+    },
+  );
+
+  it.each<[string, number | null, boolean]>([
+    ['DEAD', null, false],
+    ['FAILED', null, false],
+    ['PENDING', null, false],
+    ['RUNNING', null, false],
+    ['RUNNING', 90_000, false],
+    ['RUNNING', 0, true],
+  ])(
+    'allows polling and joining only a live manual lease (%s, age %s)',
+    async (status, age, live) => {
+      const row = {
+        id: 'review-1',
+        trigger: 'MANUAL',
         status,
+        lockedAt: age === null ? null : new Date(Date.now() - age),
+        updatedAt: new Date(),
         evidenceHash: 'same',
         promptVersion: ACTIVITY_AI_REVIEW_PROMPT_VERSION,
         evidenceVersion: ACTIVITY_COACH_EVIDENCE_VERSION,
       };
-      const update = jest.fn();
-      const create = jest.fn();
       const service = Object.create(
         ActivityAiReviewService.prototype,
       ) as ActivityAiReviewService;
-      Object.defineProperties(service, {
+      Object.assign(service, {
+        config: new ConfigService({
+          activityAiReview: { lockTimeoutMs: 60_000 },
+        }),
         prisma: {
-          value: {
-            activityAiReview: {
-              findFirst: async () => existing,
-              update,
-              create,
-            },
+          activity: { findFirst: async () => ({ id: 42 }) },
+          activityAiReview: {
+            findFirst: async () => row,
+            update: async () => ({
+              ...row,
+              status: 'RUNNING',
+              lockedAt: new Date(),
+            }),
           },
         },
-        buildCoachEvidenceBundle: {
-          value: async () => ({ evidenceSnapshot: {}, evidenceHash: 'same' }),
-        },
+        buildCoachEvidenceBundle: async () => ({
+          evidenceSnapshot: {},
+          evidenceHash: 'same',
+        }),
       });
       await expect(
-        service.enqueueForActivity({
-          activityId: 42,
+        service.getAiReviewForActivityHash({
+          activityHashId: 'activity',
           userId: 'user-1',
-          trigger: 'IMPORT',
         }),
-      ).resolves.toEqual({ id: 'review-1', status });
-      expect(update).not.toHaveBeenCalled();
-      expect(create).not.toHaveBeenCalled();
+      ).resolves.toMatchObject({
+        status: live ? 'RUNNING' : 'SKIPPED',
+        markdown: null,
+      });
+      await expect(
+        service.beginManualReview({ activityId: 42, userId: 'user-1' }),
+      ).resolves.toMatchObject({ status: 'RUNNING', joinOnly: live });
     },
   );
 
-  it('creates an inline review with a lease so workers cannot claim the same generation', async () => {
+  it('creates a manual review with a unique lease', async () => {
     const create = jest.fn(async (_args: unknown) => ({
       id: 'review-1',
       status: 'RUNNING',
@@ -154,11 +232,9 @@ describe('ActivityAiReviewService locale lookup', () => {
         value: async () => ({ evidenceSnapshot: {}, evidenceHash: 'same' }),
       },
     });
-    await service.enqueueForActivity({
+    await service.beginManualReview({
       activityId: 42,
       userId: 'user-1',
-      trigger: 'MANUAL',
-      runInline: true,
     });
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -192,9 +268,10 @@ describe('ActivityAiReviewService locale lookup', () => {
       code: 'AI_FEATURE_ACCESS_REQUIRED',
     },
   ])(
-    'applies the automatic review setting and access checks for %j',
+    'rejects retired triggers and checks consent and access for %j',
     async ({ trigger, consent, allowed, code }) => {
-      const update = jest.fn();
+      const lockedAt = new Date();
+      const update = jest.fn(async () => ({ count: 1 }));
       const service = Object.create(
         ActivityAiReviewService.prototype,
       ) as ActivityAiReviewService;
@@ -207,8 +284,10 @@ describe('ActivityAiReviewService locale lookup', () => {
               userId: 'user-1',
               trigger,
               language: 'zh',
+              status: 'RUNNING',
+              lockedAt,
             }),
-            update,
+            updateMany: update,
           },
         },
         aiDataConsent: { isGranted: async () => consent },
@@ -219,7 +298,7 @@ describe('ActivityAiReviewService locale lookup', () => {
         },
         users: {
           settings: () => ({
-            findUnique: async () => ({ value: '{"activityReview":false}' }),
+            findUnique: async () => ({ value: '{"activityReview":true}' }),
           }),
         },
         buildCoachEvidenceBundle: async () => ({
@@ -228,7 +307,7 @@ describe('ActivityAiReviewService locale lookup', () => {
         }),
       });
 
-      const outcome = await service.prepareGeneration('review');
+      const outcome = await service.prepareGeneration('review', { lockedAt });
       if (code) {
         expect(outcome).toMatchObject({ outcome: 'SKIPPED', code });
         expect(update).toHaveBeenCalledTimes(1);
@@ -259,11 +338,11 @@ describe('ActivityAiReviewService locale lookup', () => {
         {} as never,
         {} as never,
         {} as never,
-        { settings: () => ({ findUnique: async () => null }) } as never,
         {} as never,
         {} as never,
         {} as never,
         {} as never,
+        new ConfigService(),
       );
 
       await service.getAiReviewForActivityHash({
@@ -317,7 +396,7 @@ describe('ActivityAiReviewService locale lookup', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
+      new ConfigService(),
     );
 
     await service.persistCoachMarkdownFromAnalysis({
@@ -382,7 +461,7 @@ describe('ActivityAiReviewService locale lookup', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
+      new ConfigService(),
     );
 
     await expect(
@@ -413,7 +492,7 @@ describe('ActivityAiReviewService locale lookup', () => {
       ActivityAiReviewService.prototype,
     ) as ActivityAiReviewService;
     Object.assign(service, {
-      prisma: { $transaction: write },
+      prisma: { activityAiReview: { updateMany: write } },
       aiUsage: { computeUsageMetrics: () => ({}) },
     });
     await expect(
@@ -432,6 +511,179 @@ describe('ActivityAiReviewService locale lookup', () => {
     expect(write).not.toHaveBeenCalled();
   });
 
+  function existingReview(content: string) {
+    const service = Object.create(
+      ActivityAiReviewService.prototype,
+    ) as ActivityAiReviewService;
+    const row = {
+      id: 'review-1',
+      activityId: 42,
+      userId: 'user-1',
+      language: 'en',
+      status: 'SUCCEEDED',
+      trigger: 'IMPORT',
+      content,
+      promptVersion: ACTIVITY_AI_REVIEW_PROMPT_VERSION,
+      evidenceVersion: ACTIVITY_COACH_EVIDENCE_VERSION,
+      evidenceHash: 'original',
+      updatedAt: new Date(),
+      lockedAt: null,
+      finishedAt: new Date('2026-01-01T00:00:00Z'),
+    };
+    const update = jest.fn(async ({ data }: { data: object }) =>
+      Object.assign(row, data),
+    );
+    const updateMany = jest.fn(async ({ data }: { data: object }) => {
+      Object.assign(row, data);
+      return { count: 1 };
+    });
+    const evidence = jest.fn(async () => ({
+      evidenceSnapshot: {},
+      evidenceHash: 'original',
+    }));
+    const consent = jest.fn(async () => true);
+    const allowed = jest.fn(() => true);
+    Object.assign(service, {
+      prisma: {
+        activity: { findFirst: async () => ({ id: 42 }) },
+        activityAiReview: {
+          findFirst: async () => row,
+          findUnique: async () => row,
+          update,
+          updateMany,
+        },
+      },
+      aiDataConsent: { isGranted: consent },
+      featureAccess: {
+        evaluate: async () => ({
+          features: { 'ai.activityReview': { allowed: allowed() } },
+        }),
+      },
+      buildCoachEvidenceBundle: evidence,
+    });
+    const args = { activityId: 42, userId: row.userId, language: 'en' };
+    return {
+      service,
+      row,
+      args,
+      update,
+      updateMany,
+      evidence,
+      consent,
+      allowed,
+    };
+  }
+
+  it.each(['AI_DATA_CONSENT_REQUIRED', 'AI_FEATURE_ACCESS_REQUIRED'])(
+    'restores the last successful result if a refresh is denied by %s',
+    async (code) => {
+      const content = 'The pace stayed stable throughout the workout.';
+      const { service, args, consent, allowed, evidence, updateMany } =
+        existingReview(content);
+      evidence.mockResolvedValue({ evidenceSnapshot: {}, evidenceHash: 'new' });
+      const claim = await service.beginManualReview(args);
+      if (code === 'AI_DATA_CONSENT_REQUIRED') consent.mockResolvedValue(false);
+      else allowed.mockReturnValue(false);
+      await expect(
+        service.prepareGeneration(claim.id, {
+          lockedAt: claim.lockedAt!,
+          priorSucceeded: claim.priorSucceeded,
+        }),
+      ).resolves.toMatchObject({ outcome: 'SKIPPED', code });
+      expect(updateMany).toHaveBeenCalledWith({
+        where: { id: claim.id, status: 'RUNNING', lockedAt: claim.lockedAt },
+        data: expect.objectContaining({
+          trigger: 'IMPORT',
+          lockedAt: null,
+          finishedAt: new Date('2026-01-01T00:00:00Z'),
+        }),
+      });
+      await expect(
+        service.getAiReviewForActivityHash({ ...args, activityHashId: 'hash' }),
+      ).resolves.toMatchObject({
+        status: 'SUCCEEDED',
+        evidenceHash: 'original',
+        markdown: content,
+      });
+    },
+  );
+
+  const languageRepair = { reviewId: 'review-1', evidenceHash: 'original' };
+
+  it.each([
+    { id: 'different-review' },
+    { evidenceHash: 'different-evidence' },
+    { status: 'RUNNING', trigger: 'MANUAL', lockedAt: new Date() },
+    { promptVersion: 'legacy' },
+    { evidenceVersion: 'legacy' },
+    { content: 'The pace stayed stable throughout the workout.' },
+  ])('refuses to repair a changed review (%j)', async (change) => {
+    const { service, row, args, update } = existingReview(wrongLanguage);
+    Object.assign(row, change);
+    await expect(
+      service.beginManualReview({ ...args, languageRepair }),
+    ).rejects.toThrow('ACTIVITY_REVIEW_CHANGED');
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('rejects changed activity facts before claiming a language repair', async () => {
+    const { service, args, evidence, update } = existingReview(wrongLanguage);
+    evidence.mockResolvedValue({ evidenceSnapshot: {}, evidenceHash: 'new' });
+    await expect(
+      service.beginManualReview({ ...args, languageRepair }),
+    ).rejects.toThrow('ACTIVITY_REVIEW_CHANGED');
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it.each(['P2002', 'P2025'])(
+    'does not join a concurrent paid request when the repair claim races with %s',
+    async (code) => {
+      const { service, args, update } = existingReview(wrongLanguage);
+      update.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('race', {
+          code,
+          clientVersion: 'test',
+        }),
+      );
+      await expect(
+        service.beginManualReview({ ...args, languageRepair }),
+      ).rejects.toThrow('ACTIVITY_REVIEW_CHANGED');
+    },
+  );
+
+  it('checks language repair evidence again before generation and keeps the prior result recoverable', async () => {
+    const { service, args, evidence } = existingReview(wrongLanguage);
+    const claim = await service.beginManualReview({ ...args, languageRepair });
+    const options = {
+      lockedAt: claim.lockedAt!,
+      priorSucceeded: claim.priorSucceeded,
+      languageRepair,
+    };
+    await expect(
+      service.prepareGeneration(claim.id, options),
+    ).resolves.toMatchObject({
+      outcome: 'READY',
+      evidenceHash: 'original',
+    });
+    evidence.mockResolvedValue({ evidenceSnapshot: {}, evidenceHash: 'new' });
+    await expect(service.prepareGeneration(claim.id, options)).rejects.toThrow(
+      'ACTIVITY_REVIEW_CHANGED',
+    );
+    await service.recoverInlineRunFailure({
+      ...options,
+      reviewId: claim.id,
+      error: new Error('ACTIVITY_REVIEW_CHANGED'),
+    });
+    await expect(
+      service.getAiReviewForActivityHash({ ...args, activityHashId: 'hash' }),
+    ).resolves.toMatchObject({
+      status: 'SKIPPED',
+      evidenceHash: 'original',
+      markdown: null,
+      needsLanguageRepair: true,
+    });
+  });
+
   it('restores a previously succeeded review when inline regeneration fails', async () => {
     const updateMany = jest.fn(async () => ({ count: 1 }));
     const service = Object.create(
@@ -441,20 +693,36 @@ describe('ActivityAiReviewService locale lookup', () => {
       prisma: { activityAiReview: { updateMany } },
     });
     const priorFinishedAt = new Date('2026-01-01T00:00:00Z');
+    const lockedAt = new Date();
     await service.recoverInlineRunFailure({
       reviewId: 'review-1',
+      lockedAt,
       priorSucceeded: {
         trigger: 'IMPORT',
+        promptVersion: 'old-prompt',
+        evidenceVersion: 'old-evidence',
+        evidenceHash: 'original',
+        evidence: null,
+        metadata: null,
+        attempts: 1,
+        availableAt: priorFinishedAt,
+        startedAt: null,
         finishedAt: priorFinishedAt,
       },
       error: new Error('upstream timeout'),
     });
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'review-1', status: 'RUNNING' },
+        where: { id: 'review-1', status: 'RUNNING', lockedAt },
         data: expect.objectContaining({
           status: 'SUCCEEDED',
           trigger: 'IMPORT',
+          promptVersion: 'old-prompt',
+          evidenceVersion: 'old-evidence',
+          evidenceHash: 'original',
+          evidence: Prisma.DbNull,
+          metadata: Prisma.DbNull,
+          startedAt: null,
           finishedAt: priorFinishedAt,
           lockedAt: null,
         }),

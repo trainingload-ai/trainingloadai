@@ -135,6 +135,7 @@ export class ActivityMapThumbJobService {
     const fpShort = fp.slice(0, 10);
     const existing = await this.findJobByActivityId(args.activityId);
 
+    // A timestamp(3) rounds fractional milliseconds up, which can hide a job from an immediate poll.
     if (!existing) {
       await this.prisma.$executeRaw`
         INSERT INTO t_activity_map_thumb_job (
@@ -152,10 +153,10 @@ export class ActivityMapThumbJobService {
           ${this.width},
           ${this.height},
           'PENDING',
-          NOW(),
+          date_trunc('milliseconds', NOW() AT TIME ZONE 'UTC'),
           0,
           ${this.maxAttempts},
-          NOW()
+          NOW() AT TIME ZONE 'UTC'
         )
         ON CONFLICT (activity_id) DO NOTHING
       `;
@@ -215,7 +216,7 @@ export class ActivityMapThumbJobService {
         width = ${this.width},
         height = ${this.height},
         status = 'PENDING',
-        available_at = NOW(),
+        available_at = date_trunc('milliseconds', NOW() AT TIME ZONE 'UTC'),
         lease_expires_at = NULL,
         lock_token = NULL,
         attempts = 0,
@@ -226,7 +227,7 @@ export class ActivityMapThumbJobService {
         r2_dark_key = NULL,
         r2_dark_url = NULL,
         generated_at = NULL,
-        updated_at = NOW()
+        updated_at = NOW() AT TIME ZONE 'UTC'
       WHERE id = ${latest.id}
     `;
     this.logger.log(

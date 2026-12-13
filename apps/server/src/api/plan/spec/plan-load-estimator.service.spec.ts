@@ -15,6 +15,8 @@ import {
 jest.mock('@/api/user/user.service', () => ({ UserService: class {} }));
 
 import { PlanLoadEstimatorService } from '../plan-load-estimator.service';
+import { WorkoutPrescriptionService } from '@/api/workout/workout-prescription.service';
+import { PlanWorkoutTargetResolver } from '../application/plan-workout-target-resolver.service';
 import { WorkoutService } from '@/api/workout/workout.service';
 import { PlanRepository } from '../persistence/plan.repository';
 import { PlanWorkoutRepository } from '../persistence/plan-workout.repository';
@@ -531,55 +533,22 @@ describe('PlanLoadEstimatorService.applyForWorkout', () => {
 });
 
 describe('PlanLoadEstimatorService.applyForPlan', () => {
-  it.each([PlanStatus.DRAFT, PlanStatus.COMPLETED, PlanStatus.CANCELLED])(
-    'skips %s plans without querying workouts',
-    async (status) => {
-      const tx = {
-        plan: {
-          findUnique: jest.fn(async () => ({
-            id: 'plan-1',
-            userId: 'user-1',
-            status,
-          })),
-        },
-        planWorkout: {
-          findMany: jest.fn(),
-        },
-      };
-      const service = buildEstimator(
-        tx as never,
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-      );
-
-      const count = await service.applyForPlan('plan-1');
-
-      expect(count).toBe(0);
-      expect(tx.plan.findUnique).toHaveBeenCalledWith({
-        where: { id: 'plan-1' },
-        select: { id: true, userId: true, status: true },
-      });
-      expect(tx.planWorkout.findMany).not.toHaveBeenCalled();
-    },
-  );
-
-  it('recalculates only active plan workout statuses and returns successful count', async () => {
+  it.each([
+    PlanStatus.DRAFT,
+    PlanStatus.COMPLETED,
+    PlanStatus.CANCELLED,
+    PlanStatus.SUPERSEDED,
+  ])('skips %s plans without querying workouts', async (status) => {
     const tx = {
       plan: {
         findUnique: jest.fn(async () => ({
           id: 'plan-1',
           userId: 'user-1',
-          status: PlanStatus.ACTIVE,
+          status,
         })),
       },
       planWorkout: {
-        findMany: jest.fn(async () => [
-          { id: 'workout-1' },
-          { id: 'workout-2' },
-          { id: 'workout-3' },
-        ]),
+        findMany: jest.fn(),
       },
     };
     const service = buildEstimator(
@@ -589,104 +558,185 @@ describe('PlanLoadEstimatorService.applyForPlan', () => {
       {} as never,
       {} as never,
     );
-    const applyForWorkoutSpy = jest
-      .spyOn(service, 'applyForWorkout')
-      .mockResolvedValueOnce({
-        estimatedLoad: 20,
-        estimatedLoadSource: PlanLoadSource.RPE,
-        estimatedLoadInputs: {
-          thresholds: baseThresholds,
-          bySteps: [],
-          empty: false,
-        },
-      })
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        estimatedLoad: 35,
-        estimatedLoadSource: PlanLoadSource.POWER,
-        estimatedLoadInputs: {
-          thresholds: { ...baseThresholds, ftp: 250 },
-          bySteps: [],
-          empty: false,
-        },
-      });
 
     const count = await service.applyForPlan('plan-1');
 
-    expect(count).toBe(2);
-    expect(tx.planWorkout.findMany).toHaveBeenCalledWith({
-      where: {
-        planId: 'plan-1',
-        status: {
-          in: [
-            PlanWorkoutStatus.PLANNED,
-            PlanWorkoutStatus.IN_PROGRESS,
-            PlanWorkoutStatus.MOVED,
-          ],
-        },
-      },
-      select: { id: true },
+    expect(count).toBe(0);
+    expect(tx.plan.findUnique).toHaveBeenCalledWith({
+      where: { id: 'plan-1' },
+      select: { id: true, userId: true, status: true },
     });
-    expect(applyForWorkoutSpy).toHaveBeenNthCalledWith(1, 'workout-1', { tx });
-    expect(applyForWorkoutSpy).toHaveBeenNthCalledWith(2, 'workout-2', { tx });
-    expect(applyForWorkoutSpy).toHaveBeenNthCalledWith(3, 'workout-3', { tx });
+    expect(tx.planWorkout.findMany).not.toHaveBeenCalled();
+  });
+
+  function batch(size = 3) {
+    const rows = Array.from({ length: size }, (_, index) => ({
+      id: 'workout-' + String(index + 1).padStart(3, '0'),
+      userId: 'user-1',
+      status: PlanWorkoutStatus.PLANNED,
+      revision: 3,
+      sportType: index % 2 === 0 ? SportType.RUN : SportType.CYCLING,
+      structureKind: 'ENDURANCE',
+      steps: [timeStep()],
+    }));
+    const tx = {
+      plan: {
+        findUnique: jest.fn(async () => ({
+          id: 'plan-1',
+          userId: 'user-1',
+          status: PlanStatus.ACTIVE,
+        })),
+      },
+      planWorkout: {
+        findMany: jest.fn(async ({ where, take }) =>
+          rows
+            .filter(
+              (w) =>
+                (!where.id?.gt || w.id > where.id.gt) &&
+                (!where.id?.in || where.id.in.includes(w.id)),
+            )
+            .slice(0, take),
+        ),
+        findUnique: jest.fn(async ({ where }) =>
+          rows.find((w) => w.id === where.id),
+        ),
+        update: jest.fn(async () => ({})),
+        updateMany: jest.fn(async (_args: { where: object; data: object }) => ({
+          count: 1,
+        })),
+      },
+    };
+    const users = {
+      getComposedUserProfile: jest.fn(async () => ({ ftp: 250, tp: 4 })),
+      getPaceZoneSettingResolved: jest.fn(async () => ({
+        benchmark: 'TP',
+        zones: [{ order: 4, name: 'Threshold', min: 0.3, max: 0.25 }],
+      })),
+    };
+    const service = new PlanLoadEstimatorService(
+      tx as never,
+      users as never,
+      new WorkoutService({} as never),
+      new PlanRepository(tx as never),
+      new PlanWorkoutRepository(tx as never),
+      new PlanWorkoutTargetResolver(
+        users as never,
+        new WorkoutPrescriptionService(),
+      ),
+    );
+    return { rows, tx, users, service };
+  }
+
+  it('recalculates only eligible rows and counts only successful writes of the same revision', async () => {
+    const { tx, service } = batch();
+    tx.planWorkout.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect(await service.applyForPlan('plan-1')).toBe(2);
+    expect(tx.planWorkout.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          planId: 'plan-1',
+          userId: 'user-1',
+          status: {
+            in: [
+              PlanWorkoutStatus.PLANNED,
+              PlanWorkoutStatus.IN_PROGRESS,
+              PlanWorkoutStatus.MOVED,
+            ],
+          },
+        }),
+      }),
+    );
+    expect(tx.planWorkout.updateMany).toHaveBeenCalledTimes(3);
+    expect(tx.planWorkout.updateMany.mock.calls[0][0]).toMatchObject({
+      where: {
+        id: 'workout-001',
+        planId: 'plan-1',
+        userId: 'user-1',
+        revision: 3,
+        status: 'PLANNED',
+        plan: { status: 'ACTIVE', userId: 'user-1' },
+      },
+      data: {
+        estimatedLoadComputedAt: expect.any(Date),
+        estimatedLoadSource: 'RPE',
+      },
+    });
+  });
+
+  it('reads bounded pages without fetching individual workouts and reloads thresholds on the next call', async () => {
+    const { tx, users, service } = batch(205);
+    expect(await service.applyForPlan('plan-1', { tx: tx as never })).toBe(205);
+    expect(tx.planWorkout.findMany).toHaveBeenCalledTimes(3);
+    expect(tx.planWorkout.findUnique).not.toHaveBeenCalled();
+    expect(users.getComposedUserProfile).toHaveBeenCalledTimes(2);
+    expect(users.getComposedUserProfile).toHaveBeenCalledWith(
+      'user-1',
+      SportType.RUN,
+      undefined,
+      tx,
+    );
+    expect(users.getComposedUserProfile).toHaveBeenCalledWith(
+      'user-1',
+      SportType.CYCLING,
+      undefined,
+      tx,
+    );
+    expect(
+      await service.applyForPlan('plan-1', {
+        tx: tx as never,
+        workoutIds: ['workout-001', 'workout-001', 'workout-003'],
+      }),
+    ).toBe(2);
+    expect(users.getComposedUserProfile).toHaveBeenCalledTimes(3);
+    expect(tx.planWorkout.updateMany).toHaveBeenCalledTimes(207);
+    expect(await service.applyForPlan('plan-1', { workoutIds: [] })).toBe(0);
+    expect(tx.planWorkout.findMany).toHaveBeenCalledTimes(4);
+  });
+
+  it('resolves current zones once even across pages', async () => {
+    const { rows, users, service } = batch(104);
+    for (const row of rows) {
+      if (row.sportType !== SportType.RUN) continue;
+      Object.assign(row.steps[0], {
+        targetResolutionMode: 'DYNAMIC_ZONE',
+        targetType: WorkoutPlanStepTargetType.SPEED,
+        targetZoneIndex: 4,
+        targetUnit: WorkoutPlanValueUnit.SECONDS,
+      });
+    }
+    expect(await service.applyForPlan('plan-1')).toBe(104);
+    expect(users.getPaceZoneSettingResolved).toHaveBeenCalledTimes(1);
   });
 
   it('continues recalculating remaining workouts when one workout fails', async () => {
-    const tx = {
-      plan: {
-        findUnique: jest.fn(async () => ({
-          id: 'plan-1',
-          userId: 'user-1',
-          status: PlanStatus.ACTIVE,
-        })),
-      },
-      planWorkout: {
-        findMany: jest.fn(async () => [
-          { id: 'workout-1' },
-          { id: 'workout-2' },
-          { id: 'workout-3' },
-        ]),
-      },
-    };
-    const service = buildEstimator(
-      tx as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-    );
+    const { tx, service } = batch();
     const warnSpy = jest
       .spyOn(Logger.prototype, 'warn')
       .mockImplementation(() => undefined);
-    jest
-      .spyOn(service, 'applyForWorkout')
-      .mockResolvedValueOnce({
-        estimatedLoad: 20,
-        estimatedLoadSource: PlanLoadSource.RPE,
-        estimatedLoadInputs: {
-          thresholds: baseThresholds,
-          bySteps: [],
-          empty: false,
-        },
-      })
-      .mockRejectedValueOnce(new Error('boom'))
-      .mockResolvedValueOnce({
-        estimatedLoad: 35,
-        estimatedLoadSource: PlanLoadSource.POWER,
-        estimatedLoadInputs: {
-          thresholds: { ...baseThresholds, ftp: 250 },
-          bySteps: [],
-          empty: false,
-        },
+    tx.planWorkout.updateMany
+      .mockResolvedValueOnce({ count: 1 })
+      .mockRejectedValueOnce(new Error('boom'));
+    try {
+      expect(await service.applyForPlan('plan-1')).toBe(2);
+      expect(warnSpy).toHaveBeenCalledWith(
+        '[PlanLoadEstimator] applyForWorkout(workout-002) failed: boom',
+      );
+      expect(tx.planWorkout.updateMany.mock.calls[2][0].where).toMatchObject({
+        id: 'workout-003',
       });
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
 
-    const count = await service.applyForPlan('plan-1');
-
-    expect(count).toBe(2);
-    expect(warnSpy).toHaveBeenCalledWith(
-      '[PlanLoadEstimator] applyForWorkout(workout-2) failed: boom',
-    );
+  it('propagates serialization conflicts so the entire transaction can retry', async () => {
+    const { tx, service } = batch();
+    const conflict = { code: 'P2034' };
+    tx.planWorkout.updateMany.mockRejectedValueOnce(conflict);
+    await expect(
+      service.applyForPlan('plan-1', { tx: tx as never }),
+    ).rejects.toBe(conflict);
+    expect(tx.planWorkout.updateMany).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -863,9 +913,10 @@ describe('PlanLoadEstimatorService.estimateForViewerWorkouts', () => {
       estimatedLoadSource: PlanLoadSource.SESSION_RPE,
     });
     expect(parsePlanText).not.toHaveBeenCalled();
+    expect(userService.getComposedUserProfile).not.toHaveBeenCalled();
   });
 
-  it('loads thresholds once per sport for mixed workouts', async () => {
+  it('loads thresholds once per endurance sport and skips session-RPE-only sports', async () => {
     const userService = {
       getComposedUserProfile: jest.fn(async () => ({
         lthr: 170,
@@ -893,6 +944,13 @@ describe('PlanLoadEstimatorService.estimateForViewerWorkouts', () => {
         durationSeconds: 50 * 60,
         plannedSessionRpe: 6,
       },
+      {
+        sportType: 'SWIM',
+        structureKind: 'FREEFORM',
+        durationSeconds: 1800,
+        plannedSessionRpe: 4,
+      },
+      { sportType: 'CYCLING', structureKind: 'ENDURANCE', text: '20min Z2' },
     ]);
 
     expect(userService.getComposedUserProfile).toHaveBeenCalledTimes(2);
@@ -902,12 +960,17 @@ describe('PlanLoadEstimatorService.estimateForViewerWorkouts', () => {
     );
     expect(userService.getComposedUserProfile).toHaveBeenCalledWith(
       'user-b',
-      SportType.STRETCHING,
+      SportType.CYCLING,
     );
-    expect(parsePlanText).toHaveBeenCalledTimes(2);
+    expect(userService.getEffectiveUserFitnessMetric).not.toHaveBeenCalled();
+    expect(parsePlanText).toHaveBeenCalledTimes(3);
     expect(results[0]?.estimatedLoadSource).toBe(PlanLoadSource.HR);
     expect(results[2]).toEqual({
       estimatedLoad: 50,
+      estimatedLoadSource: PlanLoadSource.SESSION_RPE,
+    });
+    expect(results[3]).toEqual({
+      estimatedLoad: 20,
       estimatedLoadSource: PlanLoadSource.SESSION_RPE,
     });
   });

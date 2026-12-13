@@ -134,18 +134,71 @@ describe('CoachToolsService activity summaries', () => {
       i18n: { t: (key: string) => key },
     } as never;
 
-    await expect(service.activitiesDayView(ctx, { date: '2026-11-01', sportType: 'RUN' }))
-      .resolves.toMatchObject({
-        kind: 'activity_day_view',
-        date: '2026-11-01',
-        items: [{ activityDate: '2026-11-01', linkedWorkout, avgHr: undefined }],
-      });
-    expect(searchActivitiesForAi).toHaveBeenCalledWith(expect.objectContaining({
-      userId: 'athlete-1',
-      sportType: 'RUN',
-      calendar: { from: '2026-11-01', to: '2026-11-01', timezone: 'Asia/Shanghai' },
-    }));
-    await expect(service.activitiesDayView(ctx, { date: '2026-02-30' })).rejects.toThrow();
+    await expect(
+      service.activitiesDayView(ctx, { date: '2026-11-01', sportType: 'RUN' }),
+    ).resolves.toMatchObject({
+      kind: 'activity_day_view',
+      date: '2026-11-01',
+      items: [{ activityDate: '2026-11-01', linkedWorkout, avgHr: undefined }],
+    });
+    expect(searchActivitiesForAi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'athlete-1',
+        sportType: 'RUN',
+        calendar: {
+          from: '2026-11-01',
+          to: '2026-11-01',
+          timezone: 'Asia/Shanghai',
+        },
+      }),
+    );
+    await expect(
+      service.activitiesDayView(ctx, { date: '2026-02-30' }),
+    ).rejects.toThrow();
+  });
+
+  it('uses the same local cutoff and effective load for the legacy readiness adapter', async () => {
+    const getRecentActivitiesForAi = jest.fn(async () => [
+      {
+        hashId: 'run',
+        sportType: 'RUN',
+        aiLoad: 51.6,
+        coggan: { bikeStress: 0 },
+      },
+      {
+        hashId: 'rest',
+        sportType: 'RUN',
+        aiLoad: null,
+        trimp: { trimp100: 52 },
+      },
+    ]);
+    const service = new CoachToolsService(
+      {} as never,
+      { getRecentActivitiesForAi } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const result = await service.trainingReadiness(
+      {
+        session: { user: { id: 'athlete' } },
+        calendarWeekStart: 'monday',
+        currentTurnCalendar: { timezone: 'Asia/Shanghai', date: '2026-04-01' },
+        pmc: { listRange: async () => [] },
+      } as never,
+      { asOf: '2026-03-08' },
+    );
+    expect(getRecentActivitiesForAi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: new Date('2026-03-08T15:59:59.999Z'),
+      }),
+    );
+    expect(result.recentActivities.map((row) => row.load)).toEqual([
+      51.6,
+      undefined,
+    ]);
   });
 
   it('exposes the authoritative feed load alongside legacy metrics', async () => {

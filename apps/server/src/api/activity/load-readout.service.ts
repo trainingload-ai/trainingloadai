@@ -1,3 +1,4 @@
+import { hasFrozenFitnessMetrics } from '@/analyze/resolved-fitness-context';
 import { Injectable, Logger } from '@nestjs/common';
 import { SportType } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -50,6 +51,57 @@ export type LoadActivityRow = {
 export interface ActualLoadReadout {
   actualLoad: number | null;
   actualLoadSource: LoadSourceKey | null;
+}
+
+export const FROZEN_LOAD_SELECT = {
+  resolutionVersion: true,
+  actualLoad: true,
+  actualLoadSource: true,
+} as const;
+
+export function frozenSnapshotLoad(
+  snapshot: {
+    resolutionVersion: number;
+    actualLoad: unknown;
+    actualLoadSource: string | null;
+  } | null,
+): ActualLoadReadout | null {
+  if (!snapshot || !hasFrozenFitnessMetrics(snapshot)) return null;
+  return {
+    actualLoad:
+      snapshot.actualLoad == null ? null : Number(snapshot.actualLoad),
+    actualLoadSource:
+      snapshot.actualLoadSource === 'SESSION_RPE'
+        ? 'SESSIONRPE'
+        : (snapshot.actualLoadSource as LoadSourceKey | null),
+  };
+}
+
+/** Use the immutable readout when present. Only legacy activities need raw scores. */
+export async function resolveActivityLoads(
+  rows: readonly {
+    id: number;
+    fitnessMetricsSnapshot?: Parameters<typeof frozenSnapshotLoad>[0];
+  }[],
+  loads: Pick<LoadReadoutService, 'batchGetActualLoad'>,
+  tx?: PrismaTx,
+): Promise<Map<number, ActualLoadReadout>> {
+  const result = new Map<number, ActualLoadReadout>();
+  const missing: number[] = [];
+  for (const row of rows) {
+    const frozen = frozenSnapshotLoad(row.fitnessMetricsSnapshot ?? null);
+    if (frozen) result.set(row.id, frozen);
+    else missing.push(row.id);
+  }
+  if (!missing.length) return result;
+  const legacy = tx
+    ? await loads.batchGetActualLoad(missing, tx)
+    : await loads.batchGetActualLoad(missing);
+  for (const id of missing) {
+    const readout = legacy.get(id);
+    if (readout) result.set(id, readout);
+  }
+  return result;
 }
 
 @Injectable()
@@ -108,13 +160,7 @@ export class LoadReadoutService {
         bikeScore: { select: { bikeScore: true } },
         govss: { select: { govss: true } },
         swimScore: { select: { swimScore: true } },
-        fitnessMetricsSnapshot: {
-          select: {
-            resolutionVersion: true,
-            actualLoad: true,
-            actualLoadSource: true,
-          },
-        },
+        fitnessMetricsSnapshot: { select: FROZEN_LOAD_SELECT },
         activitySources: {
           where: { isActive: true, isPrimary: true },
           select: { metadata: true },
@@ -123,7 +169,7 @@ export class LoadReadoutService {
     });
     if (!activity) return { actualLoad: null, actualLoadSource: null };
 
-    const frozen = this.frozenSnapshotLoad(activity.fitnessMetricsSnapshot);
+    const frozen = frozenSnapshotLoad(activity.fitnessMetricsSnapshot);
     if (frozen) return frozen;
     const sources = (
       await this.analysisConfigs.resolveAt(activity.userId, activity.startTime)
@@ -176,13 +222,7 @@ export class LoadReadoutService {
           bikeScore: { select: { bikeScore: true } },
           govss: { select: { govss: true } },
           swimScore: { select: { swimScore: true } },
-          fitnessMetricsSnapshot: {
-            select: {
-              resolutionVersion: true,
-              actualLoad: true,
-              actualLoadSource: true,
-            },
-          },
+          fitnessMetricsSnapshot: { select: FROZEN_LOAD_SELECT },
           activitySources: {
             where: { isActive: true, isPrimary: true },
             select: { metadata: true },
@@ -197,15 +237,16 @@ export class LoadReadoutService {
       string,
       Awaited<ReturnType<UserAnalysisConfigService['listVersions']>>
     >();
-    const userIds = Array.from(new Set(activities.map((a) => a.userId)));
-    for (const userId of userIds) {
-      const latestStart = activities
-        .filter((activity) => activity.userId === userId)
-        .reduce(
-          (latest, activity) =>
-            activity.startTime > latest ? activity.startTime : latest,
-          new Date(0),
-        );
+    // Frozen loads do not depend on any user configuration, including today's.
+    const latestByUser = new Map<string, Date>();
+    for (const activity of activities) {
+      if (hasFrozenFitnessMetrics(activity.fitnessMetricsSnapshot)) continue;
+      const latest = latestByUser.get(activity.userId);
+      if (!latest || activity.startTime > latest) {
+        latestByUser.set(activity.userId, activity.startTime ?? new Date(0));
+      }
+    }
+    for (const [userId, latestStart] of latestByUser) {
       sourceCache.set(
         userId,
         await this.analysisConfigs.listVersions(userId, latestStart, tx),
@@ -213,44 +254,16 @@ export class LoadReadoutService {
     }
 
     for (const activity of activities) {
-      const frozen = this.frozenSnapshotLoad(activity.fitnessMetricsSnapshot);
+      const frozen = frozenSnapshotLoad(activity.fitnessMetricsSnapshot);
       if (frozen) {
         out.set(activity.id, frozen);
         continue;
       }
-      const sources =
-        this.analysisConfigs.resolveFromVersions(
-          sourceCache.get(activity.userId) ?? [],
-          activity.startTime,
-        )?.loadSources ??
-        (
-          await this.analysisConfigs.resolveAt(
-            activity.userId,
-            activity.startTime,
-            tx,
-          )
-        ).loadSources;
-      out.set(
-        activity.id,
-        this.pickActualLoad(
-          sources,
-          activity.sportType,
-          activity.sportDefinitionCode,
-          computeNormalizedSessionRpeLoad({
-            rating: activity.sessionRpe,
-            timerTimeSeconds: activity.timerTime,
-            elapsedTimeSeconds: activity.elapsedTime,
-          }),
-          {
-            coggan: activity.coggan,
-            trimp: activity.trimp,
-            bikeScore: activity.bikeScore,
-            govss: activity.govss,
-            swimScore: activity.swimScore,
-            activitySources: activity.activitySources,
-          },
-        ),
+      const { loadSources } = this.analysisConfigs.resolveFromVersionsOrDefault(
+        sourceCache.get(activity.userId) ?? [],
+        activity.startTime,
       );
+      out.set(activity.id, this.loadReadoutForActivity(activity, loadSources));
     }
     return out;
   }
@@ -287,24 +300,6 @@ export class LoadReadoutService {
         activitySources: activity.activitySources,
       },
     );
-  }
-
-  private frozenSnapshotLoad(
-    snapshot: {
-      resolutionVersion: number;
-      actualLoad: unknown;
-      actualLoadSource: string | null;
-    } | null,
-  ): ActualLoadReadout | null {
-    if (!snapshot || Number(snapshot.resolutionVersion ?? 0) < 4) return null;
-    return {
-      actualLoad:
-        snapshot.actualLoad == null ? null : Number(snapshot.actualLoad),
-      actualLoadSource:
-        snapshot.actualLoadSource === 'SESSION_RPE'
-          ? 'SESSIONRPE'
-          : (snapshot.actualLoadSource as LoadSourceKey | null),
-    };
   }
 
   /**

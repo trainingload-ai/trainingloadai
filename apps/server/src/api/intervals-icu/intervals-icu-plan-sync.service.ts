@@ -1,3 +1,4 @@
+import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { ExternalProviderConnectionService } from '@/integrations/external-provider/external-provider-connection.service';
 import { SportCatalogService } from '@/sports/sport-catalog.service';
@@ -1391,11 +1392,9 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
     }
     if (this.userQuery && typeof this.userQuery.bodyMetrics === 'function') {
       try {
-        const row = await this.userQuery.bodyMetrics().findFirst({
-          where: { userId, type: 'TIMEZONE' },
-          orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-          select: { value: true },
-        });
+        const row = await this.userQuery
+          .bodyMetrics()
+          .findFirst(effectiveTimezoneQuery(userId));
         if (typeof row?.value === 'string' && row.value.trim()) {
           return row.value.trim();
         }

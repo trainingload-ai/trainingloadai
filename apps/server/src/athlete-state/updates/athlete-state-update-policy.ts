@@ -1,3 +1,4 @@
+import { calendarDateInTimezone } from '@/timezone/athlete-timezone';
 import { ATHLETE_STATE_POLICY } from '../athlete-state-policy';
 
 export const STATE_UPDATE_HEALTH_METRICS = new Set([
@@ -13,15 +14,8 @@ export function withinStateEvidenceWindow(
   timezone = 'UTC',
   now = new Date(),
 ) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(now);
-  const part = (type: string) => parts.find((p) => p.type === type)?.value;
   const today = Date.parse(
-    `${part('year')}-${part('month')}-${part('day')}T00:00:00Z`,
+    `${calendarDateInTimezone(now, timezone)}T00:00:00Z`,
   );
   const age = (today - date.getTime()) / 86_400_000;
   return age >= 0 && age < ATHLETE_STATE_POLICY.physiologyDays;

@@ -1203,7 +1203,64 @@ databaseTests('Source revision handoff on PostgreSQL', () => {
     worker.onModuleDestroy();
   });
 
-  it('withdrawal retries a stale Serializable snapshot and removes a concurrent publication', async () => {
+  it.each(['externalIds', 'sourceUids'] as const)(
+    'matches only literal session prefixes when withdrawing by %s',
+    async (field) => {
+      const parent = `selection-${field}-%_`;
+      const sibling = `selection-${field}-other`;
+      const names = [parent, `${parent}#0`, `${sibling}#0`];
+      for (const name of names) {
+        await submit(name, 'r1');
+        await db.thirdPartyActivity.create({
+          data: {
+            userId,
+            provider: 'garmin',
+            externalId: name,
+            state: 1,
+            rawData: { importProjection: { sourceUid: sourceUid(name) } },
+          },
+        });
+      }
+      await new ActivitySourceLifecycleService(
+        db as never,
+        jobs,
+      ).deactivateProviderData({
+        userId,
+        provider: 'garmin',
+        ...(field === 'externalIds'
+          ? { externalIds: [parent] }
+          : { sourceUids: [sourceUid(parent)] }),
+      });
+      const activities = await db.thirdPartyActivity.findMany({
+        where: { userId, provider: 'garmin', externalId: { in: names } },
+        select: { externalId: true, state: true },
+      });
+      const objects = await db.importSourceObject.findMany({
+        where: {
+          userId,
+          provider: 'garmin',
+          sourceUid: { in: names.map(sourceUid) },
+        },
+        select: { sourceUid: true, importRevokedAt: true },
+      });
+      expect(activities).toHaveLength(names.length);
+      expect(objects).toHaveLength(names.length);
+      expect(
+        names.map(
+          (name) => activities.find((a) => a.externalId === name)?.state,
+        ),
+      ).toEqual([0, 0, 1]);
+      expect(
+        names.map(
+          (name) =>
+            !!objects.find((o) => o.sourceUid === sourceUid(name))
+              ?.importRevokedAt,
+        ),
+      ).toEqual([true, true, false]);
+    },
+  );
+
+  it('withdrawal refreshes a stale ReadCommitted snapshot and removes a concurrent publication', async () => {
     const first = await submit('withdraw-race', 'r1');
     const item = await db.importItemJob.findFirstOrThrow({
       where: { batchJobId: first.batch!.id },

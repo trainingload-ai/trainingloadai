@@ -1,4 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import type { CoachHealthMetric } from '@shared/ai-coach-schema';
 import { isCoachMetricCardPayload } from '@shared/coach-metric-card';
 import { CoachToolsService } from '../coach-tools.service';
 import { buildCoachUiCardToolUseBlocks } from '../tool-loop-agent.runtime';
@@ -76,7 +77,7 @@ describe('strength.summary & P1 metric card tools', () => {
       currentTurnCalendar: { date: '2026-12-10', timezone: 'Asia/Shanghai' },
       currentTurnStartedAt: new Date('2026-12-10T08:00:00Z'),
       i18n: { t: (k: string) => k },
-      prisma: { activity: { findMany } },
+      activities: { findMany },
       coachTools,
     } as unknown as AiToolContext;
 
@@ -86,6 +87,20 @@ describe('strength.summary & P1 metric card tools', () => {
       metric: 'totalSets',
       presentCard: true,
     });
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            expect.objectContaining({
+              userId: 'u1',
+              mergedIntoActivityId: null,
+            }),
+            { state: 1 },
+            { OR: [{ processingStatus: 'READY' }, { readyAt: { not: null } }] },
+          ],
+        },
+      }),
+    );
     expect(setsOut.current.sessions).toBe(1);
     expect(setsOut.current.totalSets).toBe(3);
     expect(setsOut.current.warmupSets).toBe(1);
@@ -157,12 +172,12 @@ describe('strength.summary & P1 metric card tools', () => {
     ).toBe(true);
   });
 
-  it.each([
+  it.each<[CoachHealthMetric, string, number]>([
     ['stress', 'STRESS_LEVEL_AVG', 34],
     ['bodyBattery', 'BODY_BATTERY_LATEST', 72],
     ['spo2', 'SPO2_AVG_PERCENT', 97.5],
     ['steps', 'STEP_COUNT', 9500],
-  ] as const)(
+  ])(
     'projects 24x7 health metric %s into time_series_metric CoachMetricCard',
     async (metric, type, val) => {
       const getOverview = jest.fn(async () => ({

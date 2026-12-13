@@ -154,6 +154,12 @@ function targetedSourceFilters(args: {
   return filters;
 }
 
+// Prisma implements both text and JSON startsWith with PostgreSQL LIKE.
+// Provider IDs are literal values, even when they contain %, _ or a backslash.
+function sessionPrefix(id: string) {
+  return `${id.replace(/[\\%_]/g, '\\$&')}#`;
+}
+
 function thirdPartyExternalIdForSource(source: SourceCandidate): string | null {
   return externalIdForActivitySource(source);
 }
@@ -219,7 +225,7 @@ export class ActivitySourceLifecycleService {
               {
                 rawData: {
                   path: ['importProjection', 'sourceUid'],
-                  string_starts_with: `${sourceUid}#`,
+                  string_starts_with: sessionPrefix(sourceUid),
                 },
               },
             ]),
@@ -235,7 +241,7 @@ export class ActivitySourceLifecycleService {
                 OR: [
                   { externalId: { in: args.externalIds } },
                   ...args.externalIds.map((externalId) => ({
-                    externalId: { startsWith: `${externalId}#` },
+                    externalId: { startsWith: sessionPrefix(externalId) },
                   })),
                 ],
               },
@@ -253,27 +259,31 @@ export class ActivitySourceLifecycleService {
             `activity-source:${args.userId}`,
           );
           await args.assertAuthorization?.(tx);
-          const thirdPartyActivities = await tx.thirdPartyActivity.findMany({
-            where: thirdPartyWhere,
-            select: { id: true, externalId: true, rawData: true },
-          });
-          const thirdPartyActivityIds = thirdPartyActivities.map(
-            (item) => item.id,
-          );
-          const externalIds = Array.from(
-            new Set([
-              ...(args.externalIds ?? []),
-              ...thirdPartyActivities.map((item) => item.externalId),
-            ]),
-          );
-          const sourceUids = Array.from(
-            new Set([
-              ...(args.sourceUids ?? []),
-              ...thirdPartyActivities
-                .map((item) => projectionSourceUid(item.rawData))
-                .filter((value): value is string => Boolean(value)),
-            ]),
-          );
+          const readProjection = async () => {
+            const rows = await tx.thirdPartyActivity.findMany({
+              where: thirdPartyWhere,
+              select: { id: true, externalId: true, rawData: true },
+            });
+            return {
+              thirdPartyActivityIds: rows.map((row) => row.id),
+              externalIds: Array.from(
+                new Set([
+                  ...(args.externalIds ?? []),
+                  ...rows.map((row) => row.externalId),
+                ]),
+              ),
+              sourceUids: Array.from(
+                new Set([
+                  ...(args.sourceUids ?? []),
+                  ...rows
+                    .map((row) => projectionSourceUid(row.rawData))
+                    .filter((value): value is string => Boolean(value)),
+                ]),
+              ),
+            };
+          };
+          let { thirdPartyActivityIds, externalIds, sourceUids } =
+            await readProjection();
           if (['intervals_icu', 'strava', 'garmin'].includes(args.provider)) {
             const importSources = await this.importJobs.sourceObjects(tx).findMany({
               where: {
@@ -290,7 +300,11 @@ export class ActivitySourceLifecycleService {
                           : []),
                         ...sourceUids.flatMap((sourceUid) => [
                           { sourceUid },
-                          { sourceUid: { startsWith: `${sourceUid}#` } },
+                            {
+                              sourceUid: {
+                                startsWith: sessionPrefix(sourceUid),
+                              },
+                            },
                         ]),
                       ],
                     }),
@@ -310,6 +324,11 @@ export class ActivitySourceLifecycleService {
               );
             }
             if (importSources.length) {
+              // A publisher can commit while we wait on a source lock. Under
+              // ReadCommitted, refresh the matched IDs and session keys now
+              // that no other worker can publish those inputs before commit.
+              ({ thirdPartyActivityIds, externalIds, sourceUids } =
+                await readProjection());
               const ids = importSources.map((source) => source.id);
               await this.importJobs.sourceObjects(tx).updateMany({
                 where: { id: { in: ids } },
@@ -369,7 +388,7 @@ export class ActivitySourceLifecycleService {
             ? args.sourceUids.flatMap<Prisma.ActivitySourceWhereInput>(
                 (sourceUid) => [
                   { sourceUid },
-                  { sourceUid: { startsWith: `${sourceUid}#` } },
+                  { sourceUid: { startsWith: sessionPrefix(sourceUid) } },
                 ],
               )
             : targetedSourceFilters({

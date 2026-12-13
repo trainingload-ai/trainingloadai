@@ -5,6 +5,10 @@
  * 不是用户所在地零点对应的真实时刻。本地日真实边界会根据 IANA 时区另行计算，
  * 因此受夏令时影响的自然日可能短于或长于 24 小时。
  */
+import {
+  calendarDateInTimezone,
+  canonicalTimezone,
+} from '@/timezone/athlete-timezone';
 import dayjs = require('dayjs');
 import utc = require('dayjs/plugin/utc');
 import timezonePlugin = require('dayjs/plugin/timezone');
@@ -25,9 +29,7 @@ function addDateKey(dateKey: string, days: number) {
 export function normalizeHealthTimezone(value?: string | null) {
   const candidate = value?.trim() || 'UTC';
   try {
-    return Intl.DateTimeFormat('en-US', {
-      timeZone: candidate,
-    }).resolvedOptions().timeZone;
+    return canonicalTimezone(candidate);
   } catch {
     return 'UTC';
   }
@@ -35,9 +37,7 @@ export function normalizeHealthTimezone(value?: string | null) {
 
 /** 将绝对时刻格式化为指定时区下的 `YYYY-MM-DD` 日期键。 */
 export function healthLocalDateKey(timestamp: Date, timezone?: string | null) {
-  return dayjs(timestamp)
-    .tz(normalizeHealthTimezone(timezone))
-    .format('YYYY-MM-DD');
+  return calendarDateInTimezone(timestamp, normalizeHealthTimezone(timezone));
 }
 
 /**

@@ -479,7 +479,6 @@ async function verifyFullPipeline(
       userId,
       files: facts.map(multerFile),
       postProcessPolicy: {
-        suppressAutomaticAiReview: true,
         suppressAthleteStateReassessment: true,
         suppressThirdPartyExport: true,
       },

@@ -37,6 +37,16 @@ import { PlanTemplatePreviewRepository } from './persistence/plan-template-previ
 
 const PREVIEW_TTL_MS = 24 * 60 * 60 * 1000;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{40,100}$/;
+const PREVIEW_RECEIPT_SELECT = {
+  templateKey: true,
+  templateVersion: true,
+  templateContentHash: true,
+  createdPlanId: true,
+} satisfies Prisma.PlanTemplatePreviewSelect;
+type PreviewReceipt = Pick<
+  PlanTemplatePreview,
+  keyof typeof PREVIEW_RECEIPT_SELECT
+>;
 
 function tokenHash(token: string) {
   return createHash('sha256').update(token).digest('hex');
@@ -379,6 +389,7 @@ export class PlanTemplateService {
       draftHash,
     };
     await this.previews.create({
+      select: { id: true },
       data: {
         userId,
         tokenHash: tokenHash(token),
@@ -435,6 +446,7 @@ export class PlanTemplateService {
     const hash = tokenHash(previewToken);
     const existing = await this.previews.findFirst({
       where: { tokenHash: hash, userId },
+      select: PREVIEW_RECEIPT_SELECT,
     });
     if (existing?.createdPlanId) {
       this.assertPreviewMatches(existing, template);
@@ -450,6 +462,13 @@ export class PlanTemplateService {
         const row = await this.previews.findFirst(
           {
             where: { tokenHash: hash, userId },
+            select: {
+              ...PREVIEW_RECEIPT_SELECT,
+              id: true,
+              expiresAt: true,
+              payload: true,
+              normalizedInput: true,
+            },
           },
           tx,
         );
@@ -479,7 +498,8 @@ export class PlanTemplateService {
         if (claimed.count !== 1) {
           const current = await this.previews.findUnique(
             {
-              where: { id: row.id },
+              where: { id: row.id, userId },
+              select: { createdPlanId: true },
             },
             tx,
           );
@@ -520,6 +540,7 @@ export class PlanTemplateService {
           {
             where: { id: row.id },
             data: { createdPlanId: planId },
+            select: { id: true },
           },
           tx,
         );
@@ -704,10 +725,10 @@ export class PlanTemplateService {
     };
   }
 
-  private assertPreviewMatches(
-    row: PlanTemplatePreview | null,
+  private assertPreviewMatches<T extends PreviewReceipt>(
+    row: T | null,
     template: PlanTemplateDefinition,
-  ): asserts row is PlanTemplatePreview {
+  ): asserts row is T {
     if (!row) throw new NotFoundException('Plan template preview not found');
     // A consumed token is a receipt. Publishing a new version must not
     // turn a successful import with a lost response into another append.

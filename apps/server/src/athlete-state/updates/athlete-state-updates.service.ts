@@ -1,3 +1,4 @@
+import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { normalizeIanaTimezone } from '@/timezone/user-timezone-initializer.service';
 import { withinStateEvidenceWindow } from './athlete-state-update-policy';
 import { automaticStateUpdatesSuppressed } from './athlete-state-update-scope';
@@ -100,11 +101,9 @@ export class AthleteStateUpdates {
       return { status: 'SKIPPED' as const, reason };
     }
     if (input.healthDate) {
-      const timezone = await (tx ?? this.prisma).userBodyMetric.findFirst({
-        where: { userId: input.userId, type: 'TIMEZONE' },
-        orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-        select: { value: true },
-      });
+      const timezone = await (tx ?? this.prisma).userBodyMetric.findFirst(
+        effectiveTimezoneQuery(input.userId),
+      );
       if (
         !withinStateEvidenceWindow(
           input.healthDate,

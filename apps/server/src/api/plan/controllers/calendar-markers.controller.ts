@@ -22,13 +22,15 @@ import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { OAuthHybridAuthGuard } from '@/oauth/oauth-hybrid-auth.guard';
 import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
 import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
+import { isCalendarDate } from '@shared/plan-calendar';
 
-const VALID_MARKER_TYPES = new Set<string>(Object.values(CalendarDayMarkerType));
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const VALID_MARKER_TYPES = new Set<string>(
+  Object.values(CalendarDayMarkerType),
+);
 
 function parseDateOnly(raw: string): Date {
-  if (!ISO_DATE_RE.test(raw)) {
-    throw new BadRequestException(`Invalid date format: ${raw}`);
+  if (!isCalendarDate(raw)) {
+    throw new BadRequestException('Invalid calendar date');
   }
   return new Date(`${raw}T00:00:00.000Z`);
 }
@@ -57,10 +59,13 @@ export class CalendarMarkersController {
       date?: { gte?: Date; lte?: Date };
     } = { userId };
 
-    if (start || end) {
+    if (start !== undefined || end !== undefined) {
       where.date = {};
-      if (start) where.date.gte = parseDateOnly(start);
-      if (end) where.date.lte = parseDateOnly(end);
+      if (start !== undefined) where.date.gte = parseDateOnly(start);
+      if (end !== undefined) where.date.lte = parseDateOnly(end);
+      if (start && end && start > end) {
+        throw new BadRequestException('Invalid calendar date range');
+      }
     }
 
     const rows = await this.prisma.calendarDayMarker.findMany({
@@ -91,9 +96,7 @@ export class CalendarMarkersController {
     },
   ) {
     const rawDates = Array.isArray(body?.dates) ? body.dates : [];
-    const uniqueDates = Array.from(
-      new Set(rawDates.filter((d) => typeof d === 'string' && ISO_DATE_RE.test(d))),
-    );
+    const uniqueDates = Array.from(new Set(rawDates));
     if (uniqueDates.length === 0) {
       return { markers: [], cleared: 0 };
     }
@@ -101,9 +104,11 @@ export class CalendarMarkersController {
       throw new BadRequestException('Too many dates in one batch (max 62)');
     }
 
-    const parsedDates = [...uniqueDates].sort().map(parseDateOnly);
+    const parsedDates = uniqueDates
+      .map(parseDateOnly)
+      .sort((left, right) => left.getTime() - right.getTime());
 
-    if (body.type === null || body.type === undefined) {
+    if (body.type === null) {
       const result = await this.prisma.$transaction(async (tx) => {
         await acquireHashtextAdvisoryXactLock(tx, userId);
         return tx.calendarDayMarker.deleteMany({
@@ -116,39 +121,53 @@ export class CalendarMarkersController {
       return { markers: [], cleared: result.count };
     }
 
-    if (!VALID_MARKER_TYPES.has(body.type)) {
-      throw new BadRequestException(`Invalid marker type: ${String(body.type)}`);
+    if (!body.type || !VALID_MARKER_TYPES.has(body.type)) {
+      throw new BadRequestException(
+        `Invalid marker type: ${String(body.type)}`,
+      );
     }
 
-    const markerType = body.type as CalendarDayMarkerType;
     const note =
       typeof body.note === 'string' && body.note.trim().length > 0
         ? body.note.trim()
         : null;
-    const source = body.source === 'AI_COACH' ? 'AI_COACH' : 'MANUAL';
+    const values = {
+      type: body.type,
+      note,
+      source: body.source === 'AI_COACH' ? 'AI_COACH' : 'MANUAL',
+    };
 
     const saved = await this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
-      const rows = [];
-      for (const date of parsedDates) {
-        const row = await tx.calendarDayMarker.upsert({
-          where: { userId_date: { userId, date } },
-          create: {
-            userId,
-            date,
-            type: markerType,
-            note,
-            source,
-          },
-          update: {
-            type: markerType,
-            note,
-            source,
-          },
-        });
-        rows.push(row);
+      if (parsedDates.length === 1) {
+        const [date] = parsedDates;
+        return [
+          await tx.calendarDayMarker.upsert({
+            where: { userId_date: { userId, date } },
+            create: { userId, date, ...values },
+            update: values,
+          }),
+        ];
       }
-      return rows;
+
+      // Preserve existing IDs and avoid one round trip per day under the lock.
+      const created = await tx.calendarDayMarker.createManyAndReturn({
+        data: parsedDates.map((date) => ({ userId, date, ...values })),
+        skipDuplicates: true,
+      });
+      const inserted = new Set(created.map((row) => row.date.getTime()));
+      const existing = parsedDates.filter(
+        (date) => !inserted.has(date.getTime()),
+      );
+      const updated = existing.length
+        ? await tx.calendarDayMarker.updateManyAndReturn({
+            where: { userId, date: { in: existing } },
+            data: values,
+          })
+        : [];
+      return [...created, ...updated].sort(
+        (left, right) => left.date.getTime() - right.date.getTime(),
+      );
     });
 
     return {

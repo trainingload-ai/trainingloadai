@@ -1,6 +1,6 @@
+import { activityPlanLinkPreview } from './activity-plan-link-preview';
 import { CoachActionType, PlanWorkoutActivityLinkSource } from '@prisma/client';
 import type { CoachPendingEntityProposal } from '@shared/coach-pending-proposal';
-import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { restoreActivityPlanLinkSnapshot } from '@/api/plan/persistence/activity-plan-link-undo.store';
 import type { CoachActionUndoHandler } from '../coach-action.service';
 import {
@@ -100,100 +100,31 @@ export const activityPlanLinkMutationTool: AiToolDef<
     const hashId = String(input.hashId).trim();
     const workoutId = String(input.workoutId).trim();
 
-    let activityName: string | null = null;
-    let activityDate: string | null = null;
-    let sportType: string | null = null;
-    let workoutName: string | null = null;
-    let workoutDate: string | null = null;
-    let planId: string | null = null;
-    let previousWorkoutId: string | null = null;
-    let previousWorkoutName: string | null = null;
-
-    if (ctx.prisma?.activity?.findFirst) {
-      const activity = await ctx.prisma.activity.findFirst({
-        where: readyActivityWhere({ hashId, userId }),
-        select: {
-          id: true,
-          activityName: true,
-          sportType: true,
-          startTime: true,
-        },
-      });
-      if (!activity) {
-        throw new Error(
-          ctx.i18n.t('common.error.activity_not_found_or_no_permission') ||
-            'Activity not found',
-        );
-      }
-      activityName = activity.activityName ?? null;
-      sportType = activity.sportType ? String(activity.sportType) : null;
-      activityDate = activity.startTime
-        ? new Date(activity.startTime).toISOString().slice(0, 10)
-        : null;
-
-      if (ctx.prisma.planWorkout?.findUnique) {
-        const targetWorkout = await ctx.prisma.planWorkout.findUnique({
-          where: { id: workoutId },
-          select: {
-            id: true,
-            userId: true,
-            planId: true,
-            name: true,
-            sportType: true,
-            scheduledDate: true,
-            plan: { select: { status: true } },
-          },
-        });
-        if (
-          !targetWorkout ||
-          targetWorkout.userId !== userId ||
-          targetWorkout.plan?.status === 'COMPLETED' ||
-          targetWorkout.plan?.status === 'CANCELLED'
-        ) {
-          throw new Error('Workout not found');
-        }
-        planId = targetWorkout.planId ?? null;
-        workoutName = targetWorkout.name ?? null;
-        workoutDate = targetWorkout.scheduledDate
-          ? new Date(targetWorkout.scheduledDate).toISOString().slice(0, 10)
-          : null;
-        if (!sportType && targetWorkout.sportType) {
-          sportType = String(targetWorkout.sportType);
-        }
-      }
-
-      if (ctx.prisma.planWorkoutActivityLink?.findMany) {
-        const activeLinks = await ctx.prisma.planWorkoutActivityLink.findMany({
-          where: { activityId: activity.id, unlinkedAt: null },
-          select: {
-            planWorkoutId: true,
-            source: true,
-            planWorkout: { select: { name: true } },
-          },
-        });
-        const lockedAuto = activeLinks.find(
-          (link) =>
-            link.source === PlanWorkoutActivityLinkSource.AUTO &&
-            link.planWorkoutId !== workoutId,
-        );
-        if (lockedAuto) {
-          throw new Error('Activity is locked to its recorded workout');
-        }
-        const alreadyLinkedSame = activeLinks.find(
-          (link) => link.planWorkoutId === workoutId,
-        );
-        if (alreadyLinkedSame) {
-          throw new Error('Activity is already linked to this workout');
-        }
-        const existingOther = activeLinks.find(
-          (link) => link.planWorkoutId !== workoutId,
-        );
-        if (existingOther) {
-          previousWorkoutId = existingOther.planWorkoutId;
-          previousWorkoutName = existingOther.planWorkout?.name ?? null;
-        }
-      }
+    const [activity, workout] = await Promise.all([
+      activityPlanLinkPreview(ctx, hashId),
+      ctx.planQuery.findWorkoutForLinkProposal(userId, workoutId),
+    ]);
+    const { activityName, activityDate, activeLinks } = activity;
+    if (!workout) throw new Error('Workout not found');
+    if (
+      activeLinks.some(
+        (item) =>
+          item.source === PlanWorkoutActivityLinkSource.AUTO &&
+          item.planWorkoutId !== workoutId,
+      )
+    ) {
+      throw new Error('Activity is locked to its recorded workout');
     }
+    if (activeLinks.some((item) => item.planWorkoutId === workoutId)) {
+      throw new Error('Activity is already linked to this workout');
+    }
+    const sportType = activity.sportType ?? workout.sportType ?? null;
+    const planId = workout.planId ?? null;
+    const workoutName = workout.name ?? null;
+    const workoutDate =
+      workout.scheduledDate?.toISOString().slice(0, 10) ?? null;
+    const previousWorkoutId = activeLinks[0]?.planWorkoutId ?? null;
+    const previousWorkoutName = activeLinks[0]?.planWorkout?.name ?? null;
 
     const actLabel = activityName?.trim() || hashId.slice(0, 8);
     const wkLabel = workoutName?.trim() || workoutId.slice(0, 8);

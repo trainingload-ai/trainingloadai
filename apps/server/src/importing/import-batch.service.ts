@@ -396,7 +396,6 @@ export class ImportBatchService {
     files: Express.Multer.File[];
     req?: Express.Request;
     postProcessPolicy?: {
-      suppressAutomaticAiReview?: boolean;
       suppressAthleteStateReassessment?: boolean;
       suppressThirdPartyExport?: boolean;
     };
@@ -417,9 +416,6 @@ export class ImportBatchService {
         requestContext: {
           source: 'upload',
           fileCount: args.files.length,
-          ...(args.postProcessPolicy?.suppressAutomaticAiReview === true
-            ? { suppressAutomaticAiReview: true }
-            : {}),
           ...(args.postProcessPolicy?.suppressAthleteStateReassessment === true
             ? { suppressAthleteStateReassessment: true }
             : {}),

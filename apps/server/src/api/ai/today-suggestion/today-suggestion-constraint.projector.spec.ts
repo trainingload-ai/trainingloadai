@@ -33,6 +33,8 @@ describe('today suggestion local time context', () => {
 
 describe('TodaySuggestionConstraintProjector day markers and pending calendar draft', () => {
   function buildProjector(options: {
+    allowed?: boolean;
+    aiState?: string;
     markers?: Array<{
       date: Date;
       type: string;
@@ -77,7 +79,10 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
       competitionContext: {},
     };
     return new TodaySuggestionConstraintProjector(
-      { buildContext: jest.fn(async () => execution) } as never,
+      {
+        buildContext: jest.fn(async () => execution),
+        preferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+      } as never,
       {
         build: jest.fn(async () => ({
           decisions: [],
@@ -102,12 +107,16 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
       {} as never,
       {
         snapshot: () => ({
-          capabilities: { ai: { state: 'enabled', provider: 'test' } },
+          capabilities: {
+            ai: { state: options.aiState ?? 'enabled', provider: 'test' },
+          },
         }),
       } as never,
       {
         evaluate: async () => ({
-          features: { 'ai.todaySuggestion': { allowed: true } },
+          features: {
+            'ai.todaySuggestion': { allowed: options.allowed ?? true },
+          },
         }),
       } as never,
       { feedbackForDate: jest.fn(async () => null) } as never,
@@ -123,6 +132,19 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
       } as never,
     );
   }
+
+  it('checks current access and runtime availability for previously generated advice', async () => {
+    expect(await buildProjector({}).readCacheContext('u1')).toEqual({
+      allowed: true,
+      timezone: 'Asia/Shanghai',
+    });
+    expect(
+      await buildProjector({ allowed: false }).readCacheContext('u1'),
+    ).toMatchObject({ allowed: false });
+    expect(
+      await buildProjector({ aiState: 'disabled' }).readCacheContext('u1'),
+    ).toMatchObject({ allowed: false });
+  });
 
   it('projects today/tomorrow day markers into constraints, lightContext, factHash, and constraintHash', async () => {
     const baseline = await buildProjector({}).project({

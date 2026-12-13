@@ -45,7 +45,9 @@ describe('pending course reads through the global throttle guard', () => {
       req.user = { id: 'test-reader' };
       next();
     });
-    await app.init();
+    // Keep one loopback listener for the entire polling burst. Otherwise
+    // Supertest starts and closes a new ephemeral listener on every request.
+    await app.listen(0, '127.0.0.1');
   });
 
   afterAll(async () => {

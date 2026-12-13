@@ -1,3 +1,4 @@
+import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { HealthFileQueryService } from '@/health-data/health-file-query.service';
 import { fitnessMethod } from './fitness-methods';
 import { Injectable } from '@nestjs/common';
@@ -20,10 +21,9 @@ export class FitnessEvidenceReader {
     private readonly health: HealthFileQueryService,
   ) {}
   async timezone(userId: string, tx?: Prisma.TransactionClient) {
-    const row = await this.users.bodyMetrics(tx).findFirst({
-      where: { userId, type: 'TIMEZONE' },
-      orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-    });
+    const row = await this.users
+      .bodyMetrics(tx)
+      .findFirst(effectiveTimezoneQuery(userId));
     if (!row?.value) return null;
     try {
       new Intl.DateTimeFormat('en', { timeZone: row.value }).format();
@@ -141,11 +141,9 @@ export class FitnessEvidenceReader {
       where: { userId },
       orderBy: { id: 'asc' },
     });
-    const timezone = await this.users.bodyMetrics(tx).findFirst({
-      where: { userId, type: 'TIMEZONE' },
-      orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-      select: { value: true },
-    });
+    const timezone = await this.users
+      .bodyMetrics(tx)
+      .findFirst(effectiveTimezoneQuery(userId));
     const profile = await this.users.profiles(tx).findUnique({
       where: { userId },
       select: { defaultVdotSource: true, vo2maxCorrectionFactor: true },

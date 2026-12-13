@@ -97,7 +97,7 @@ describe('UserService effective fitness metric reads', () => {
         recordedAt: { lte: at },
         NOT: {
           source: MetricSource.MANUAL,
-          changeSource: ChangeSource.SYSTEM_CALCULATED,
+          changeSource: { equals: ChangeSource.SYSTEM_CALCULATED, not: null },
         },
       },
       orderBy: { recordedAt: 'desc' },
@@ -176,24 +176,20 @@ describe('UserService effective fitness metric reads', () => {
         })),
       },
       userFitnessMetric: {
-        findMany: jest.fn<AsyncFn>(
-          async (args: { where: { type: UserFitnessMetricType } }) => {
-            if (args.where.type === UserFitnessMetricType.RESTING_HR) {
-              return [
-                metric({
-                  type: UserFitnessMetricType.RESTING_HR,
-                  sport: SportType.UNKNOWN,
-                  source: MetricSource.MANUAL,
-                  value: 48,
-                }),
-              ];
-            }
-            if (args.where.type === UserFitnessMetricType.LTHR) {
-              return [metric({ source: MetricSource.AUTO, value: 172 })];
-            }
-            return [];
-          },
-        ),
+        findMany: jest.fn<AsyncFn>(async () => [
+          metric({
+            type: UserFitnessMetricType.RESTING_HR,
+            sport: SportType.UNKNOWN,
+            source: MetricSource.MANUAL,
+            value: 48,
+          }),
+          metric({ source: MetricSource.AUTO, value: 172 }),
+          metric({
+            type: UserFitnessMetricType.MAX_HR,
+            source: MetricSource.AUTO,
+            value: 198,
+          }),
+        ]),
       },
     };
     const service = new UserService(
@@ -217,6 +213,22 @@ describe('UserService effective fitness metric reads', () => {
       restingHeartRate: 48,
       lactateThresholdHeartRate: 172,
     });
+    expect(
+      prisma.activityFitnessMetricsSnapshot.findUnique,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: 'user-1', activityId: 42 } }),
+    );
+    expect(prisma.userFitnessMetric.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.userFitnessMetric.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          userId: 'user-1',
+          type: { in: ['RESTING_HR', 'LTHR'] },
+          sport: { in: ['RUN', 'UNKNOWN'] },
+        }),
+        distinct: ['type', 'sport', 'source'],
+      }),
+    );
   });
 
   it('does not remove the time cutoff when a source-specific lookup misses', async () => {
@@ -243,7 +255,7 @@ describe('UserService effective fitness metric reads', () => {
         recordedAt: { lte: at },
         NOT: {
           source: MetricSource.MANUAL,
-          changeSource: ChangeSource.SYSTEM_CALCULATED,
+          changeSource: { equals: ChangeSource.SYSTEM_CALCULATED, not: null },
         },
       },
       orderBy: { recordedAt: 'desc' },
@@ -257,11 +269,32 @@ describe('UserService effective fitness metric reads', () => {
         recordedAt: { lte: at },
         NOT: {
           source: MetricSource.MANUAL,
-          changeSource: ChangeSource.SYSTEM_CALCULATED,
+          changeSource: { equals: ChangeSource.SYSTEM_CALCULATED, not: null },
         },
       },
       orderBy: { recordedAt: 'desc' },
     });
+  });
+
+  it('selects a single positive body weight at the activity cutoff', async () => {
+    const findFirst = jest.fn<AsyncFn>(async () => ({ value: '72.5' }));
+    const prisma = { userBodyMetric: { findFirst } };
+    const service = new UserService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      ...userServiceDependencies(prisma),
+      {} as never,
+    );
+    const at = new Date('2026-04-05T12:30:00Z');
+    expect(await service.getBodyWeightAt('user', at)).toBe(72.5);
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { userId: 'user', type: 'WEIGHT', effectiveDate: { lte: at } },
+      orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
+      select: { value: true },
+    });
+    findFirst.mockResolvedValueOnce({ value: 'Infinity' });
+    expect(await service.getBodyWeightAt('user', at)).toBeNull();
   });
 
   it('does not let a composed historical profile fall forward to future fitness metrics', async () => {
@@ -292,6 +325,23 @@ describe('UserService effective fitness metric reads', () => {
     );
 
     expect(profile?.lthr).toBeUndefined();
+    expect(prisma.userBodyMetric.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: { type: true, value: true },
+        orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
+        distinct: ['type'],
+      }),
+    );
+    prisma.userBodyMetric.findMany.mockResolvedValueOnce([
+      { type: 'BIRTHDAY', value: '2000-04-05' },
+      { type: 'GENDER', value: 'male' },
+    ]);
+    expect(
+      await service.getUserAgeGender(
+        'user-1',
+        new Date('2020-04-03T12:00:00Z'),
+      ),
+    ).toEqual({ age: 19, gender: 'MALE' });
     expect(prisma.userFitnessMetric.findMany).toHaveBeenCalledTimes(1);
     expect(prisma.userFitnessMetric.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

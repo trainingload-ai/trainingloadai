@@ -127,51 +127,36 @@ export class PMCController {
       { ensureCurrent: !publicDemo },
     );
 
-    // Create a map for quick lookup by date string YYYY-MM-DD
-    const resultMap = new Map<string, any>();
-    result.forEach((r) => {
-      resultMap.set(dayjs.utc(r.date).format('YYYY-MM-DD'), r);
-    });
-
+    // The service returns one record per UTC civil day, including decay on
+    // missing days. Keep the six leading records only for the rolling window.
     const formattedResults = [];
-    let currentDate = dayjs.utc(startDate).startOf('day');
-    const end = dayjs.utc(endDate).startOf('day');
-
-    while (currentDate.isBefore(end) || currentDate.isSame(end)) {
-      const dateStr = currentDate.format('YYYY-MM-DD');
-      const currentRecord = resultMap.get(dateStr);
-
-      // Calculate Monotony & Strain for this day (using last 7 days including today)
+    for (let index = 6; index < result.length; index++) {
+      const currentRecord = result[index];
       const last7DaysLoad: number[] = [];
-      for (let i = 0; i < 7; i++) {
-        const d = currentDate.subtract(i, 'day').format('YYYY-MM-DD');
-        const r = resultMap.get(d);
-        // Use dailyValue if exists, otherwise 0
-        last7DaysLoad.push(r?.dailyValue || 0);
+      for (let offset = 0; offset < 7; offset++) {
+        last7DaysLoad.push(result[index - offset].dailyValue || 0);
       }
 
       const { monotony, trainingStrain } =
         computeTrainingLoadMonotony(last7DaysLoad);
 
       formattedResults.push({
-        date: currentDate.toISOString(),
-        fitness: currentRecord?.ctl || 0,
-        fatigue: currentRecord?.atl || 0,
-        form: currentRecord?.tsb || 0,
-        value: currentRecord?.dailyValue || 0,
-        activityCount: currentRecord?.activityCount || 0,
-        running: currentRecord?.runningValue || 0,
-        cycling: currentRecord?.cyclingValue || 0,
-        swimming: currentRecord?.swimmingValue || 0,
+        date: currentRecord.date.toISOString(),
+        fitness: currentRecord.ctl || 0,
+        fatigue: currentRecord.atl || 0,
+        form: currentRecord.tsb || 0,
+        value: currentRecord.dailyValue || 0,
+        activityCount: currentRecord.activityCount || 0,
+        running: currentRecord.runningValue || 0,
+        cycling: currentRecord.cyclingValue || 0,
+        swimming: currentRecord.swimmingValue || 0,
         acRatio:
-          currentRecord?.ctl > 0
+          currentRecord.ctl > 0
             ? Number((currentRecord.atl / currentRecord.ctl).toFixed(2))
             : 0,
         monotony: Number(monotony.toFixed(2)),
         intensity: Number(trainingStrain.toFixed(2)),
       });
-
-      currentDate = currentDate.add(1, 'day');
     }
 
     return formattedResults;

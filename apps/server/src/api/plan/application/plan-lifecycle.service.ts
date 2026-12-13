@@ -11,6 +11,10 @@ export class PlanLifecycleService {
     return this.write.listPlans(userId);
   }
 
+  getPrimaryPlanId(userId: string) {
+    return this.write.getPrimaryPlanId(userId);
+  }
+
   getActivePlan(userId: string) {
     return this.write.getActivePlan(userId);
   }

@@ -3,13 +3,7 @@
  * Parquet 同时保留测量值和缺失数据状态；关系型元数据负责数量、质量、所有权、
  * 分区身份和对象生命周期。
  */
-import {
-  Inject,
-  Injectable,
-  Logger,
-  OnModuleDestroy,
-  Optional,
-} from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
   DuckDBConnection,
@@ -30,6 +24,9 @@ import { HealthDataRepository } from './persistence/health-data.repository';
 import { STORAGE_PORT, type StoragePort } from '@/storage/storage.port';
 import { StorageObjectGarbageCollectorService } from '@/sensor/parquet-garbage-collector.service';
 import { loadDuckDBModule } from '@/runtime/duckdb-runtime';
+import { mapParquetReads } from '@/sensor/parquet-reads';
+
+const HEALTH_SERIES_READ_CONCURRENCY = 4;
 
 /**
  * 健康时序 Parquet 分区中的单条规范记录。
@@ -326,11 +323,13 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
     localDates: Date[];
     provider?: HealthDataProvider;
   }): Promise<HealthSeriesParquetRow[]> {
+    if (!args.localDates.length) return [];
     const files = await this.health.seriesFiles().findMany({
       where: {
         userId: args.userId,
         metricCode: args.metricCode,
         localDate: { in: args.localDates },
+        validPointCount: { gt: 0 },
         ...(args.provider ? { provider: args.provider } : {}),
         snapshot: {
           manifest: { path: ['status'], equals: 'READY' },
@@ -355,34 +354,30 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
     await fs.mkdir(readDir, { recursive: true });
     let connection: DuckDBConnection | undefined;
     try {
+      const partitions = await mapParquetReads(
+        files,
+        HEALTH_SERIES_READ_CONCURRENCY,
+        async (file, index) => {
+          const buffer = await this.storage.getFileWithKey(file.parquetPath);
+          if (!buffer) {
+            this.logger.warn('[health-series] Parquet object missing');
+            return null;
+          }
+          const localPath = path.join(readDir, `${index}.parquet`);
+          await fs.writeFile(localPath, buffer);
+          return {
+            fileOrder: index,
+            path: localPath,
+            valueType: file.valueType,
+            datasetCoverage: file.validPointCount,
+            datasetQuality:
+              file.pointCount > 0 ? file.validPointCount / file.pointCount : 0,
+          };
+        },
+      );
+      const localPaths = partitions.filter((file) => file != null);
+      if (!localPaths.length) return [];
       connection = await (await this.duckDB()).connect();
-      const localPaths: Array<{
-        fileOrder: number;
-        path: string;
-        valueType: HealthSeriesValueType;
-        datasetCoverage: number;
-        datasetQuality: number;
-      }> = [];
-      for (const [index, file] of files.entries()) {
-        const buffer = await this.storage.getFileWithKey(file.parquetPath);
-        if (!buffer) {
-          this.logger.warn(
-            `[health-series] object missing user=${args.userId} metric=${args.metricCode} path=${file.parquetPath}`,
-          );
-          continue;
-        }
-        const localPath = path.join(readDir, `${index}.parquet`);
-        await fs.writeFile(localPath, buffer);
-        localPaths.push({
-          fileOrder: index,
-          path: localPath,
-          valueType: file.valueType,
-          datasetCoverage: file.validPointCount,
-          datasetQuality:
-            file.pointCount > 0 ? file.validPointCount / file.pointCount : 0,
-        });
-      }
-      if (localPaths.length === 0) return [];
 
       const localFileByOrder = new Map(
         localPaths.map((file) => [file.fileOrder, file] as const),

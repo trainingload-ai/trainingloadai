@@ -16,7 +16,7 @@ function fixture() {
   const ctx = {
     session: { user: { id: 'athlete' } },
     planService: {
-      getActivePlan: async () => ({ plan: { id: 'plan' } }),
+      getPrimaryPlanId: async () => 'plan',
       listIndependentWorkoutDrafts: additions,
     },
     calendarDrafts: { current: read },
@@ -86,6 +86,22 @@ describe('current course-change evidence', () => {
     expect(snapshot?.sharedDraft?.changeCount).toBe(1);
     expect(additions).not.toHaveBeenCalled();
     expect(decisions).not.toHaveBeenCalled();
+  });
+
+  it('distinguishes an unavailable proposal list from an empty one without hiding the draft', async () => {
+    const { ctx } = fixture();
+    Object.assign(ctx, {
+      pendingProposals: {
+        listPending: jest.fn(async () => {
+          throw new Error('offline');
+        }),
+      },
+    });
+    await expect(readCurrentCourseChanges(ctx)).resolves.toMatchObject({
+      availability: 'PARTIAL',
+      unavailable: ['pendingEntityProposals'],
+      sharedDraft: { id: 'draft' },
+    });
   });
 
   it.each([

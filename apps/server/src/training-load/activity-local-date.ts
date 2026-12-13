@@ -1,21 +1,16 @@
 import dayjs = require('dayjs');
 import utc = require('dayjs/plugin/utc');
-import timezone = require('dayjs/plugin/timezone');
+import {
+  calendarDateInTimezone,
+  normalizeIanaTimezone,
+} from '@/timezone/athlete-timezone';
 import { BodyMetricType } from '@prisma/client';
 import type { ResolvedBodyMetricValue } from '@/analyze/resolved-fitness-context';
 
 dayjs.extend(utc);
-dayjs.extend(timezone);
 
-function validTimezone(value: unknown): string | null {
-  const candidate = typeof value === 'string' ? value.trim() : '';
-  if (!candidate) return null;
-  try {
-    Intl.DateTimeFormat('en-US', { timeZone: candidate });
-    return candidate;
-  } catch {
-    return null;
-  }
+function validTimezone(value: unknown) {
+  return typeof value === 'string' ? normalizeIanaTimezone(value) : null;
 }
 
 export function resolveActivityAnalysisTimezone(args: {
@@ -33,7 +28,7 @@ export function resolveActivityAnalysisTimezone(args: {
 }
 
 export function activityLocalDate(startTime: Date, timezoneName: string) {
-  return dayjs(startTime).tz(timezoneName).format('YYYY-MM-DD');
+  return calendarDateInTimezone(startTime, timezoneName);
 }
 
 /** Store a calendar date as UTC midnight; it is a date key, not an instant. */

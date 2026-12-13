@@ -1,5 +1,6 @@
+import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { Injectable } from '@nestjs/common';
-import { BodyMetricType, SportType } from '@prisma/client';
+import { SportType } from '@prisma/client';
 import dayjs = require('dayjs');
 import isoWeek = require('dayjs/plugin/isoWeek');
 import timezonePlugin = require('dayjs/plugin/timezone');
@@ -8,19 +9,50 @@ import { ActivityQueryService } from '@/api/activity/activity-query.service';
 import { UserQueryService } from '@/api/user/user-query.service';
 import { PMCService } from '@/training-load/pmc.service';
 import { PlanQueryService } from '@/api/plan/application/plan-query.service';
-import { normalizeIanaTimezone } from '@/timezone/user-timezone-initializer.service';
-import { calendarWeekRange, type CalendarWeekStart } from '@shared/calendar-week';
-import { addCalendarDays } from '@shared/plan-calendar';
+import { normalizeIanaTimezone } from '@/timezone/athlete-timezone';
+import {
+  calendarWeekRange,
+  type CalendarWeekStart,
+} from '@shared/calendar-week';
+import { addCalendarDays, isCalendarDate } from '@shared/plan-calendar';
 
 dayjs.extend(isoWeek['default'] || isoWeek);
 dayjs.extend(utcPlugin['default'] || utcPlugin);
 dayjs.extend(timezonePlugin['default'] || timezonePlugin);
+
+type LoadPeriod = {
+  userId: string;
+  from: string;
+  to: string;
+  sportType?: string;
+};
 
 type PmcLoadField =
   | 'runningValue'
   | 'cyclingValue'
   | 'swimmingValue'
   | 'dailyValue';
+
+const LOAD_FIELDS = {
+  dailyValue: true,
+  runningValue: true,
+  cyclingValue: true,
+  swimmingValue: true,
+} as const;
+const SERIES_FIELDS = {
+  ...LOAD_FIELDS,
+  date: true,
+  ATL: true,
+  CTL: true,
+  TSB: true,
+} as const;
+
+function sumStoredLoad(
+  rows: readonly Record<PmcLoadField, number | null>[],
+  field: PmcLoadField,
+) {
+  return rows.reduce((sum, row) => sum + Number(row[field] ?? 0), 0);
+}
 
 @Injectable()
 export class TrainingInsightQueryService {
@@ -38,21 +70,40 @@ export class TrainingInsightQueryService {
     calendarWeekStart?: CalendarWeekStart;
   }) {
     const timezone = await this.timezone(args.userId);
-    const asOf = args.asOf
-      ? dayjs.tz(args.asOf, timezone).startOf('day')
-      : dayjs().tz(timezone).startOf('day');
-    if (!asOf.isValid()) throw new Error('Invalid asOf date');
+    const asOf = args.asOf ?? dayjs().tz(timezone).format('YYYY-MM-DD');
+    if (!isCalendarDate(asOf)) throw new Error('Invalid asOf date');
     const sportType = this.sportType(args.sportType);
     const loadField = this.loadField(sportType);
-    const records = (
-      await this.pmc.listRange(
-        args.userId,
-        dayjs.utc(asOf.format('YYYY-MM-DD')).subtract(55, 'day').toDate(),
-        dayjs.utc(asOf.format('YYYY-MM-DD')).endOf('day').toDate(),
-        { orderBy: 'asc' },
-      )
-    ).map((row) => ({
-      date: this.calendarDate(row.date, timezone),
+    // PMC and scheduledDate store calendar keys. Activities store instants,
+    // so only their inclusive cutoff uses the athlete's local time zone.
+    const day = dayjs.utc(asOf);
+    const [rows, recent, plannedWorkouts, calendarWeekStart] =
+      await Promise.all([
+        this.pmc.listRange(
+          args.userId,
+          day.subtract(55, 'day').toDate(),
+          day.endOf('day').toDate(),
+          { orderBy: 'asc', select: SERIES_FIELDS },
+        ),
+        this.activities.getRecentActivitiesForAi({
+          userId: args.userId,
+          limit: 3,
+          sportType,
+          to: dayjs.tz(asOf, timezone).endOf('day').toDate(),
+        }),
+        this.plans.listWorkoutsForMcp({
+          userId: args.userId,
+          from: day.toDate(),
+          to: day.add(7, 'day').endOf('day').toDate(),
+          sportType,
+          offset: 0,
+          limit: 3,
+        }),
+        args.calendarWeekStart ??
+          this.users.getPreferredCalendarWeekStart(args.userId),
+      ]);
+    const records = rows.map((row) => ({
+      date: row.date.toISOString().slice(0, 10),
       load: Number(row[loadField] ?? 0),
       atl: row.ATL,
       ctl: row.CTL,
@@ -60,61 +111,43 @@ export class TrainingInsightQueryService {
     }));
 
     const window = (days: number, offsetDays = 0) => {
-      const end = addCalendarDays(asOf.format('YYYY-MM-DD'), -offsetDays);
+      const end = addCalendarDays(asOf, -offsetDays);
       const start = addCalendarDays(end, -(days - 1));
       const selected = records.filter(
-        (row) => row.date.format('YYYY-MM-DD') >= start && row.date.format('YYYY-MM-DD') <= end,
+        (row) => row.date >= start && row.date <= end,
       );
-      const totalLoad = selected.reduce(
-        (sum, row) => sum + (Number.isFinite(row.load) ? row.load : 0),
-        0,
-      );
+      const totalLoad = this.sum(selected);
       return {
-        totalLoad: this.round(totalLoad, 1),
-        avgDailyLoad: this.round(totalLoad / days, 1),
-        activeDays: selected.filter((row) => row.load >= 10).length,
+        rawLoad: totalLoad,
+        summary: {
+          totalLoad: this.round(totalLoad, 1),
+          avgDailyLoad: this.round(totalLoad / days, 1),
+          activeDays: selected.filter((row) => row.load >= 10).length,
+        },
       };
     };
 
     const latest = records.at(-1);
-    const calendarWeekStart = args.calendarWeekStart ?? await this.users.getPreferredCalendarWeekStart(args.userId);
-    const currentWeek = calendarWeekRange(asOf.format('YYYY-MM-DD'), calendarWeekStart);
-    const previousWeek = calendarWeekRange(asOf.format('YYYY-MM-DD'), calendarWeekStart, -1);
+    const currentWeek = calendarWeekRange(asOf, calendarWeekStart);
+    const previousWeek = calendarWeekRange(asOf, calendarWeekStart, -1);
     const currentWeekLoad = this.sum(
-      records.filter(
-        (row) =>
-          row.date.format('YYYY-MM-DD') >= currentWeek.from &&
-          row.date.format('YYYY-MM-DD') <= asOf.format('YYYY-MM-DD'),
-      ),
+      records.filter((row) => row.date >= currentWeek.from && row.date <= asOf),
     );
     const previousWeekLoad = this.sum(
       records.filter(
-        (row) =>
-          row.date.format('YYYY-MM-DD') >= previousWeek.from &&
-          row.date.format('YYYY-MM-DD') <= previousWeek.to,
+        (row) => row.date >= previousWeek.from && row.date <= previousWeek.to,
       ),
     );
-    const [recent, plannedWorkouts] = await Promise.all([
-      this.activities.getRecentActivitiesForAi({
-        userId: args.userId,
-        limit: 3,
-        sportType,
-      }),
-      this.plans.listWorkoutsForMcp({
-        userId: args.userId,
-        from: asOf.toDate(),
-        to: asOf.add(7, 'day').endOf('day').toDate(),
-        offset: 0,
-        limit: 3,
-      }),
-    ]);
+    const last7 = window(7);
+    const last14 = window(14);
+    const last28 = window(28);
 
     return {
-      asOf: asOf.format('YYYY-MM-DD'),
+      asOf,
       timezone,
       sportType,
       loadField,
-      latestAvailableDate: latest?.date.format('YYYY-MM-DD'),
+      latestAvailableDate: latest?.date,
       current: {
         ATL: this.optionalFinite(latest?.atl),
         CTL: this.optionalFinite(latest?.ctl),
@@ -126,27 +159,22 @@ export class TrainingInsightQueryService {
             ? this.round(Number(latest?.atl) / Number(latest?.ctl), 2)
             : undefined,
       },
-      windows: { last7: window(7), last14: window(14), last28: window(28) },
+      windows: {
+        last7: last7.summary,
+        last14: last14.summary,
+        last28: last28.summary,
+      },
       deltas: {
-        load7VsPrev7: this.round(
-          window(7).totalLoad - window(7, 7).totalLoad,
-          1,
-        ),
-        load14VsPrev14: this.round(
-          window(14).totalLoad - window(14, 14).totalLoad,
-          1,
-        ),
-        load28VsPrev28: this.round(
-          window(28).totalLoad - window(28, 28).totalLoad,
-          1,
-        ),
+        load7VsPrev7: this.round(last7.rawLoad - window(7, 7).rawLoad, 1),
+        load14VsPrev14: this.round(last14.rawLoad - window(14, 14).rawLoad, 1),
+        load28VsPrev28: this.round(last28.rawLoad - window(28, 28).rawLoad, 1),
       },
       week: {
         from: currentWeek.from,
         to: currentWeek.to,
         calendarWeekStart,
-        currentLoad: currentWeekLoad,
-        previousLoad: previousWeekLoad,
+        currentLoad: this.round(currentWeekLoad, 1),
+        previousLoad: this.round(previousWeekLoad, 1),
         delta: this.round(currentWeekLoad - previousWeekLoad, 1),
         deltaPct:
           previousWeekLoad > 0
@@ -199,13 +227,28 @@ export class TrainingInsightQueryService {
     };
   }
 
-  async getTrainingLoad(args: {
-    userId: string;
-    from: string;
-    to: string;
-    sportType?: string;
-  }) {
-    const timezone = await this.timezone(args.userId);
+  async getTrainingLoad(args: LoadPeriod) {
+    const [period, timezone] = await Promise.all([
+      this.loadPeriod(args),
+      this.timezone(args.userId),
+    ]);
+    const { range, sportType, rows, loadField, totalLoad } = period;
+    return {
+      range,
+      timezone,
+      sportType,
+      totalLoad: this.round(totalLoad, 1),
+      series: rows.map((row) => ({
+        date: row.date.toISOString().slice(0, 10),
+        load: this.round(Number(row[loadField] ?? 0), 1),
+        atl: this.finite(row.ATL),
+        ctl: this.finite(row.CTL),
+        tsb: this.finite(row.TSB),
+      })),
+    };
+  }
+
+  private async loadPeriod(args: LoadPeriod) {
     const from = dayjs.utc(args.from).startOf('day');
     const to = dayjs.utc(args.to).endOf('day');
     if (!from.isValid() || !to.isValid() || to.isBefore(from)) {
@@ -220,24 +263,14 @@ export class TrainingInsightQueryService {
       args.userId,
       from.toDate(),
       to.toDate(),
-      { orderBy: 'asc' },
+      { orderBy: 'asc', select: SERIES_FIELDS },
     );
-    const series = rows.map((row) => ({
-      date: this.calendarDate(row.date, timezone).format('YYYY-MM-DD'),
-      load: this.round(Number(row[loadField] ?? 0), 1),
-      atl: this.finite(row.ATL),
-      ctl: this.finite(row.CTL),
-      tsb: this.finite(row.TSB),
-    }));
     return {
       range: { from: args.from, to: args.to },
-      timezone,
       sportType: sportType ?? null,
-      totalLoad: this.round(
-        series.reduce((sum, row) => sum + row.load, 0),
-        1,
-      ),
-      series,
+      loadField,
+      rows,
+      totalLoad: sumStoredLoad(rows, loadField),
     };
   }
 
@@ -247,13 +280,14 @@ export class TrainingInsightQueryService {
     periodB: { from: string; to: string };
     sportType?: string;
   }) {
-    const [periodA, periodB] = await Promise.all([
-      this.getTrainingLoad({
+    const [timezone, periodA, periodB] = await Promise.all([
+      this.timezone(args.userId),
+      this.loadPeriod({
         userId: args.userId,
         ...args.periodA,
         sportType: args.sportType,
       }),
-      this.getTrainingLoad({
+      this.loadPeriod({
         userId: args.userId,
         ...args.periodB,
         sportType: args.sportType,
@@ -261,32 +295,36 @@ export class TrainingInsightQueryService {
     ]);
     const summarize = (period: typeof periodA) => {
       const days =
-        dayjs(period.range.to).diff(dayjs(period.range.from), 'day') + 1;
+        dayjs.utc(period.range.to).diff(dayjs.utc(period.range.from), 'day') +
+        1;
       return {
         ...period.range,
         days,
-        totalLoad: period.totalLoad,
+        totalLoad: this.round(period.totalLoad, 1),
         averageDailyLoad: this.round(period.totalLoad / days, 1),
-        activeDays: period.series.filter((point) => point.load >= 10).length,
+        activeDays: period.rows.filter(
+          (row) => Number(row[period.loadField] ?? 0) >= 10,
+        ).length,
       };
     };
     const a = summarize(periodA);
     const b = summarize(periodB);
+    const deltaLoad = periodA.totalLoad - periodB.totalLoad;
     return {
-      timezone: periodA.timezone,
+      timezone,
       sportType: periodA.sportType,
       periodA: a,
       periodB: b,
       delta: {
-        totalLoad: this.round(a.totalLoad - b.totalLoad, 1),
+        totalLoad: this.round(deltaLoad, 1),
         averageDailyLoad: this.round(
-          a.averageDailyLoad - b.averageDailyLoad,
+          periodA.totalLoad / a.days - periodB.totalLoad / b.days,
           1,
         ),
         activeDays: a.activeDays - b.activeDays,
         totalLoadPercent:
-          b.totalLoad > 0
-            ? this.round(((a.totalLoad - b.totalLoad) / b.totalLoad) * 100, 1)
+          periodB.totalLoad > 0
+            ? this.round((deltaLoad / periodB.totalLoad) * 100, 1)
             : null,
       },
     };
@@ -306,26 +344,16 @@ export class TrainingInsightQueryService {
       args.userId,
       from.toDate(),
       to.toDate(),
-      { orderBy: 'asc' },
+      { orderBy: 'asc', select: LOAD_FIELDS },
     );
-    const totalLoad = this.round(
-      rows
-        .map((row) => Number(row.dailyValue ?? 0))
-        .reduce((sum, value) => sum + value, 0),
-      1,
-    );
+    const totalLoad = sumStoredLoad(rows, 'dailyValue');
     const definitions = [
       ['RUN', 'runningValue'],
       ['CYCLING', 'cyclingValue'],
       ['SWIM', 'swimmingValue'],
     ] as const;
     const items = definitions.map(([sportType, field]) => {
-      const load = this.round(
-        rows
-          .map((row) => Number(row[field] ?? 0))
-          .reduce((sum, value) => sum + value, 0),
-        1,
-      );
+      const load = sumStoredLoad(rows, field);
       return {
         sportType,
         load,
@@ -335,16 +363,16 @@ export class TrainingInsightQueryService {
       };
     });
     const attributedLoad = items.reduce((sum, item) => sum + item.load, 0);
-    const otherLoad = this.round(Math.max(0, totalLoad - attributedLoad), 1);
+    const otherLoad = Math.max(0, totalLoad - attributedLoad);
     return {
       range: { from: args.from, to: args.to },
       timezone,
-      totalLoad,
+      totalLoad: this.round(totalLoad, 1),
       activeDays: rows.filter((row) => Number(row.dailyValue ?? 0) >= 10)
         .length,
-      items,
+      items: items.map((item) => ({ ...item, load: this.round(item.load, 1) })),
       other: {
-        load: otherLoad,
+        load: this.round(otherLoad, 1),
         sharePercent:
           totalLoad > 0 ? this.round((otherLoad / totalLoad) * 100, 1) : 0,
       },
@@ -538,11 +566,11 @@ export class TrainingInsightQueryService {
       args.userId,
       dayjs.utc(from.format('YYYY-MM-DD')).toDate(),
       dayjs.utc(asOf.format('YYYY-MM-DD')).endOf('day').toDate(),
-      { orderBy: 'asc' },
+      { orderBy: 'asc', select: { ...LOAD_FIELDS, date: true } },
     );
     const series = rows.map((row) => ({
-      date: this.calendarDate(row.date, timezone).format('YYYY-MM-DD'),
-      load: this.round(Number(row[loadField] ?? 0), 1),
+      date: row.date.toISOString().slice(0, 10),
+      load: Number(row[loadField] ?? 0),
     }));
     const loads = series.map((row) => row.load);
     const mean =
@@ -559,7 +587,7 @@ export class TrainingInsightQueryService {
     let currentStreak = 0;
     let previousDate: dayjs.Dayjs | null = null;
     for (const point of series) {
-      const pointDate = dayjs(point.date);
+      const pointDate = dayjs.utc(point.date);
       const consecutive =
         previousDate != null && pointDate.diff(previousDate, 'day') === 1;
       currentStreak =
@@ -636,22 +664,16 @@ export class TrainingInsightQueryService {
   }
 
   private async timezone(userId: string) {
-    const metric = await this.users.bodyMetrics().findFirst({
-      where: { userId, type: BodyMetricType.TIMEZONE },
-      orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-      select: { value: true },
-    });
+    const metric = await this.users
+      .bodyMetrics()
+      .findFirst(effectiveTimezoneQuery(userId));
     return normalizeIanaTimezone(metric?.value) ?? 'UTC';
   }
 
-  private calendarDate(value: Date, timezone: string) {
-    return dayjs.tz(dayjs.utc(value).format('YYYY-MM-DD'), timezone);
-  }
-
   private sum(rows: Array<{ load: number }>) {
-    return this.round(
-      rows.reduce((sum, row) => sum + row.load, 0),
-      1,
+    return rows.reduce(
+      (sum, row) => sum + (Number.isFinite(row.load) ? row.load : 0),
+      0,
     );
   }
 

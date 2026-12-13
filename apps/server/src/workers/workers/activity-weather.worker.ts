@@ -12,7 +12,10 @@ import {
   ActivityWeatherService,
   type ClaimedActivityWeatherJob,
 } from '@/weather/activity-weather.service';
-import { WorkerDrainProgress } from '../worker-drain-progress';
+import {
+  startWorkerPolling,
+  WorkerDrainProgress,
+} from '../worker-drain-progress';
 
 @Injectable()
 export class ActivityWeatherWorkerService
@@ -31,12 +34,9 @@ export class ActivityWeatherWorkerService
 
   onModuleInit() {
     if (!this.activityWeather.isEnabled()) return;
-    this.timer = setInterval(() => {
-      void this.drain().catch(() => {
-        this.logger.error('[活动天气队列] 拉取失败 code=QUEUE_DRAIN_FAILED');
-      });
-    }, this.settings().pollMs);
-    void this.drain();
+    this.timer = startWorkerPolling(this.logger, this.settings().pollMs, () =>
+      this.drain(),
+    );
   }
 
   onModuleDestroy() {
@@ -51,7 +51,7 @@ export class ActivityWeatherWorkerService
 
   private async claimBatch(): Promise<ClaimedActivityWeatherJob[]> {
     const lockToken = randomUUID();
-    const { batchSize, leaseMs } = this.settings();
+    const { batchSize, concurrency, leaseMs } = this.settings();
     const rows = await this.prisma.$queryRaw<
       Array<{
         id: string;
@@ -65,24 +65,24 @@ export class ActivityWeatherWorkerService
         FROM t_activity_weather_snapshot
         WHERE (
           status = 'PENDING'
-          AND available_at <= NOW()
+          AND available_at <= (NOW() AT TIME ZONE 'UTC')
         ) OR (
           status = 'PROCESSING'
           AND lease_expires_at IS NOT NULL
-          AND lease_expires_at <= NOW()
+          AND lease_expires_at <= (NOW() AT TIME ZONE 'UTC')
         )
         ORDER BY available_at ASC, created_at ASC
-        LIMIT ${batchSize}
+        LIMIT ${Math.max(1, Math.min(batchSize, concurrency))}
         FOR UPDATE SKIP LOCKED
       )
       UPDATE t_activity_weather_snapshot snapshot
       SET
         status = 'PROCESSING',
         attempt_count = snapshot.attempt_count + 1,
-        last_attempt_at = NOW(),
-        lease_expires_at = NOW() + (${leaseMs} * INTERVAL '1 millisecond'),
+        last_attempt_at = NOW() AT TIME ZONE 'UTC',
+        lease_expires_at = (NOW() AT TIME ZONE 'UTC') + (${leaseMs} * INTERVAL '1 millisecond'),
         lock_token = ${lockToken},
-        updated_at = NOW()
+        updated_at = NOW() AT TIME ZONE 'UTC'
       FROM picked
       WHERE snapshot.id = picked.id
       RETURNING
@@ -116,7 +116,7 @@ export class ActivityWeatherWorkerService
     this.draining = true;
     const progress = new WorkerDrainProgress(
       this.logger,
-      '活动天气队列',
+      'ActivityWeather',
       async () => {
         const [waiting, running] = await Promise.all([
           this.prisma.activityWeatherSnapshot.count({
@@ -132,27 +132,12 @@ export class ActivityWeatherWorkerService
     try {
       while (!this.stopping) {
         const batch = await this.claimBatch();
-        if (!batch.length) return;
-        let index = 0;
-        const runners = Array.from(
-          {
-            length: Math.min(this.settings().concurrency, batch.length),
-          },
-          async () => {
-            while (index < batch.length && !this.stopping) {
-              const job = batch[index]!;
-              const batchPosition = index + 1;
-              index += 1;
-              await progress.run({
-                batchPosition,
-                batchTotal: batch.length,
-                details: `jobId=${job.id} activityId=${job.activityId}`,
-                task: () => this.processJob(job),
-              });
-            }
-          },
+        if (!batch.length || this.stopping) return;
+        await progress.runBatch(
+          batch,
+          (job) => `jobId=${job.id} activityId=${job.activityId}`,
+          (job) => this.processJob(job),
         );
-        await Promise.all(runners);
       }
     } finally {
       this.draining = false;

@@ -24,33 +24,43 @@ import {
 } from './post-process-coalescing';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NotificationDomainService } from '@/notification/notification-domain.service';
-import { ActivityService } from '@/api/activity/activity.service';
 import { UserService } from '@/api/user/user.service';
 import { UserQueryService } from '@/api/user/user-query.service';
 import { ThirdPartyAutoExportOrchestratorService } from '@/workers/third-party-auto-export-orchestrator.service';
-import { WorkerDrainProgress } from '@/workers/worker-drain-progress';
+import {
+  startWorkerPolling,
+  WorkerDrainProgress,
+} from '@/workers/worker-drain-progress';
 import { Prisma, SportType, type ImportPipelineStage } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { forEachWithConcurrency } from '@/utils/async-concurrency.util';
-import {
-  FEATURE_ACCESS_POLICY,
-  type FeatureAccessPolicy,
-} from '@/access/feature-access-policy.port';
 import { emitAthleteStateReassessRequested } from '@/athlete-state/athlete-state.events';
-import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
 import {
   IMPORT_COMPLETION_PRESENTER,
   type ImportCompletionPresenter,
 } from './import-completion-presenter.port';
 
-const AI_REVIEW_ENQUEUE_CONCURRENCY = 3;
 const IMPORT_BATCH_RECOVERY_INTERVAL_MS = 5 * 60_000;
 const MAX_FUTURE_ACTIVITY_START_MS = 24 * 60 * 60_000;
+
+// Require the full set under the batch lock. An unknown skip reason, an
+// already published activity or a different source still deserves a summary.
+const ONLY_AUTHORIZATION_SKIPS = Prisma.sql`
+  b.total_count > 0 AND b.skipped_count = b.total_count
+  AND b.success_count = 0 AND b.failed_count = 0
+  AND (
+    SELECT COUNT(*) = b.total_count AND BOOL_AND(
+      i.user_id = b.user_id AND i.source_kind = b.source_kind
+      AND i.status = 'SKIPPED' AND i.activity_id IS NULL
+      AND i.outcome IS NOT DISTINCT FROM 'AUTHORIZATION_CHANGED'
+    )
+    FROM t_import_item_job i WHERE i.batch_job_id = b.id
+  )
+`;
 
 const DEAD_BATCH_NOTICE_MISSING = Prisma.sql`
 (
           b.notification_sent_at IS NULL
-          OR EXISTS (
+          OR (EXISTS (
             SELECT 1 FROM t_notification n
             WHERE n.user_id = j.user_id AND n.dedupe_key = 'import-batch:' || b.id
               AND n.cancelled_at IS NULL
@@ -59,7 +69,10 @@ const DEAD_BATCH_NOTICE_MISSING = Prisma.sql`
                 OR (n.kind = 'IMPORT_BATCH_PARTIAL_FAILED'
                   AND n.data->>'postProcessingFailed' IS DISTINCT FROM 'true')
               )
-          )
+          ) AND NOT (
+            b.request_context->'authorizationSkipNoticeHandled' IS NOT DISTINCT FROM 'true'::jsonb
+            AND ${ONLY_AUTHORIZATION_SKIPS}
+          ))
         )
 `;
 
@@ -85,18 +98,6 @@ function backoffMs(attempts: number) {
   const max = 60 * 60_000;
   const pow = Math.min(10, Math.max(0, attempts));
   return Math.min(max, base * Math.pow(2, pow));
-}
-
-/**
- * 导入批次成功后自动入队「活动 AI 复盘」的活动数上限；超过则整批不跑。
- * 默认 3；可用 USER_POST_PROCESS_AI_REVIEW_IMPORT_MAX_ACTIVITIES 覆盖（整数 ≥1）。
- */
-function importBatchAutoAiReviewMaxActivities(): number {
-  const raw =
-    process.env.USER_POST_PROCESS_AI_REVIEW_IMPORT_MAX_ACTIVITIES?.trim();
-  if (!raw) return 3;
-  const n = Number.parseInt(raw, 10);
-  return Number.isFinite(n) && n >= 1 ? n : 3;
 }
 
 function countField(value: unknown) {
@@ -194,7 +195,6 @@ type ThirdPartyExportOutcome = {
 };
 
 type ImportPostProcessPolicy = {
-  suppressAutomaticAiReview: boolean;
   suppressAthleteStateReassessment: boolean;
   suppressThirdPartyExport: boolean;
 };
@@ -208,7 +208,6 @@ export function importPostProcessPolicy(
 ): ImportPostProcessPolicy {
   const context = jsonRecord(requestContext);
   return {
-    suppressAutomaticAiReview: context.suppressAutomaticAiReview === true,
     suppressAthleteStateReassessment:
       context.suppressAthleteStateReassessment === true,
     suppressThirdPartyExport: context.suppressThirdPartyExport === true,
@@ -293,7 +292,7 @@ export class UserPostProcessWorkerService
   private readonly logger = new Logger(UserPostProcessWorkerService.name);
   private timer: NodeJS.Timeout | null = null;
   private stopping = false;
-  private draining = false;
+  private activeDrain: Promise<void> | null = null;
   private nextBatchRecoveryAt = 0;
 
   constructor(
@@ -302,16 +301,11 @@ export class UserPostProcessWorkerService
     private readonly chronologicalReplay: ChronologicalActivityReplayService,
     private readonly events: EventEmitter2,
     private readonly notificationDomain: NotificationDomainService,
-    private readonly activityService: ActivityService,
     private readonly thirdPartyAutoExports: ThirdPartyAutoExportOrchestratorService,
     private readonly i18n: I18nService,
     private readonly userService: UserService,
     private readonly importJobs: ImportingJobService,
     private readonly usersQuery: UserQueryService,
-    @Optional()
-    @Inject(FEATURE_ACCESS_POLICY)
-    private readonly featureAccess?: FeatureAccessPolicy,
-    private readonly capabilities?: RuntimeCapabilityService,
     @Optional()
     @Inject(IMPORT_COMPLETION_PRESENTER)
     private readonly importCompletionPresenter?: ImportCompletionPresenter,
@@ -344,25 +338,19 @@ export class UserPostProcessWorkerService
   }
 
   onModuleInit() {
-    if (!this.enabled()) return;
+    if (this.timer || !this.enabled()) return;
+    this.stopping = false;
     const pollMs =
       this.configService.get<number>('userPostProcessWorker.pollMs') ?? 1000;
-    this.timer = setInterval(() => {
-      void this.drain().catch((e) => {
-        this.logger.error(
-          `[用户后处理任务] 拉取队列失败：${
-            e instanceof Error ? e.message : String(e)
-          }`,
-        );
-      });
-    }, pollMs);
-    void this.drain();
+    this.timer = startWorkerPolling(this.logger, pollMs, () => this.drain());
   }
 
-  onModuleDestroy() {
+  async onModuleDestroy() {
     this.stopping = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    // The poller reports failures. Keep the database available until all jobs settle.
+    await this.activeDrain?.catch(() => undefined);
   }
 
   private logImportPipelineEvent(args: {
@@ -703,8 +691,9 @@ export class UserPostProcessWorkerService
   ) {
     // 通知按 batch 去重；即使 worker 重试，也只会保留同一 dedupeKey 的最终通知。
     const batch = await this.importJobs.batchJobs(tx).findUnique({
-      where: { id: args.batchJobId },
+      where: { id: args.batchJobId, userId: args.userId },
       select: {
+        sourceKind: true,
         status: true,
         totalCount: true,
         successCount: true,
@@ -715,14 +704,39 @@ export class UserPostProcessWorkerService
     });
     if (!batch) return;
 
-    const requestContext = (batch.requestContext ?? {}) as Record<
-      string,
-      unknown
-    >;
-    if (requestContext.suppressCompletionNotification === true) {
+    const requestContext = jsonRecord(batch.requestContext);
+    const silentAuthorizationSkip =
+      batch.skippedCount > 0 &&
+      batch.skippedCount === batch.totalCount &&
+      !args.exportOutcome?.failedCount &&
+      this.importCompletionPresenter?.silentAuthorizationSkipSources?.includes(
+        batch.sourceKind,
+      ) &&
+      (
+        await tx.$queryRaw<{ id: string }[]>`
+        SELECT b.id FROM t_import_batch_job b
+        WHERE b.id = ${args.batchJobId} AND b.user_id = ${args.userId}
+          AND ${ONLY_AUTHORIZATION_SKIPS}
+      `
+      ).length === 1;
+    if (
+      requestContext.suppressCompletionNotification === true ||
+      silentAuthorizationSkip
+    ) {
       await this.importJobs.batchJobs(tx).update({
         where: { id: args.batchJobId },
-        data: { notificationSentAt: new Date() },
+        data: {
+          notificationSentAt: new Date(),
+          // A former worker may already have delivered a notice. Leave it
+          // untouched and close recovery only while the same condition holds.
+          ...(silentAuthorizationSkip &&
+            args.postProcessingFailed && {
+              requestContext: {
+                ...requestContext,
+                authorizationSkipNoticeHandled: true,
+              } as Prisma.InputJsonObject,
+            }),
+        },
       });
       return;
     }
@@ -879,110 +893,6 @@ export class UserPostProcessWorkerService
     );
   }
 
-  private async hasActivityReviewAccess(userId: string): Promise<boolean> {
-    const access = await this.featureAccess?.evaluate(userId, [
-      'ai.activityReview',
-    ]);
-    return access?.features['ai.activityReview'].allowed ?? false;
-  }
-
-  private async runBatchAiReviewWhenAllowed(args: {
-    batchJobId: string;
-    userId: string;
-    postProcessJobId: string;
-    activityIds: number[];
-  }) {
-    if (
-      !args.activityIds.length ||
-      this.capabilities?.isEnabled('ai') === false
-    )
-      return;
-
-    const maxAuto = importBatchAutoAiReviewMaxActivities();
-    if (args.activityIds.length > maxAuto) {
-      this.logImportPipelineEvent({
-        batchJobId: args.batchJobId,
-        postProcessJobId: args.postProcessJobId,
-        userId: args.userId,
-        stage: 'NOTIFYING',
-        message: `本批次成功活动 ${args.activityIds.length} 超过自动 AI 复盘上限 ${maxAuto}，跳过（多为历史批量导入）`,
-        data: {
-          activityCount: args.activityIds.length,
-          maxAutoAiReviewActivities: maxAuto,
-        },
-      });
-      return;
-    }
-
-    const hasAccess = await this.hasActivityReviewAccess(args.userId);
-    if (!hasAccess) {
-      this.logImportPipelineEvent({
-        batchJobId: args.batchJobId,
-        postProcessJobId: args.postProcessJobId,
-        userId: args.userId,
-        stage: 'NOTIFYING',
-        message: '当前实例策略未开放活动 AI 复盘，跳过自动处理',
-      });
-      return;
-    }
-
-    this.logImportPipelineEvent({
-      batchJobId: args.batchJobId,
-      postProcessJobId: args.postProcessJobId,
-      userId: args.userId,
-      stage: 'NOTIFYING',
-      message: `开始自动触发活动 AI 复盘，共 ${args.activityIds.length} 个活动`,
-      data: { activityCount: args.activityIds.length },
-    });
-
-    const failures: Array<{ activityId: number; error: string }> = [];
-    await forEachWithConcurrency(
-      args.activityIds,
-      AI_REVIEW_ENQUEUE_CONCURRENCY,
-      async (activityId) => {
-        try {
-          await this.activityService.enqueueActivityAiReviewForImport(
-            activityId,
-            args.userId,
-            'import-post-process-auto-review',
-          );
-        } catch (e) {
-          failures.push({
-            activityId,
-            error: e instanceof Error ? e.message : String(e),
-          });
-        }
-      },
-    );
-
-    if (failures.length > 0) {
-      const successCount = args.activityIds.length - failures.length;
-      this.logImportPipelineEvent({
-        batchJobId: args.batchJobId,
-        postProcessJobId: args.postProcessJobId,
-        userId: args.userId,
-        stage: 'NOTIFYING',
-        message: `活动 AI 复盘入队部分失败，成功 ${successCount} 个、失败 ${failures.length} 个；后处理继续执行`,
-        data: {
-          activityCount: args.activityIds.length,
-          successCount,
-          failureCount: failures.length,
-          failures,
-        },
-        level: 'WARN',
-      });
-      return;
-    }
-
-    this.logImportPipelineEvent({
-      batchJobId: args.batchJobId,
-      postProcessJobId: args.postProcessJobId,
-      userId: args.userId,
-      stage: 'NOTIFYING',
-      message: `活动 AI 复盘已自动触发，共 ${args.activityIds.length} 个活动`,
-      data: { activityCount: args.activityIds.length },
-    });
-  }
   /**
    * 判断是否批量同步到第三方平台
    * @param args
@@ -1407,23 +1317,6 @@ export class UserPostProcessWorkerService
           siblings: coalescedSiblings,
         });
       }
-      // 由实例功能策略与维护批次策略共同决定是否自动触发活动 AI 复盘。
-      if (postProcessPolicy.suppressAutomaticAiReview) {
-        this.logImportPipelineEvent({
-          batchJobId: job.batchJobId,
-          postProcessJobId: job.id,
-          userId: job.userId,
-          stage: 'NOTIFYING',
-          message: '维护批次已关闭自动活动 AI 复盘',
-        });
-      } else {
-        await this.runBatchAiReviewWhenAllowed({
-          batchJobId: job.batchJobId,
-          userId: job.userId,
-          postProcessJobId: job.id,
-          activityIds: heavyActivityIds,
-        });
-      }
       // 判断是否批量同步到第三方平台
       const exportOutcome = postProcessPolicy.suppressThirdPartyExport
         ? { failedProviders: [], failedCount: 0 }
@@ -1564,9 +1457,16 @@ export class UserPostProcessWorkerService
   }
 
   private async drain() {
-    // 单实例内用 draining 防重入；并发只在当前抢到的一批 job 内发生。
-    if (this.stopping || this.draining) return;
-    this.draining = true;
+    if (this.stopping || this.activeDrain) return;
+    this.activeDrain = this.consumeBatches();
+    try {
+      await this.activeDrain;
+    } finally {
+      this.activeDrain = null;
+    }
+  }
+
+  private async consumeBatches() {
     const batchSize =
       this.configService.get<number>('userPostProcessWorker.batchSize') ?? 5;
     const concurrency =
@@ -1583,34 +1483,44 @@ export class UserPostProcessWorkerService
       }),
     );
 
-    try {
-      while (!this.stopping) {
-        await this.recoverFinishedBatchesIfDue();
-        if (this.stopping) return;
-        const batch = await this.claimBatch(batchSize);
-        if (!batch.length) return;
-
-        let idx = 0;
-        const runners = Array.from(
-          { length: Math.min(concurrency, batch.length) },
-          async () => {
-            while (idx < batch.length && !this.stopping) {
-              const current = batch[idx]!;
-              const batchPosition = idx + 1;
-              idx += 1;
-              await progress.run({
-                batchPosition,
-                batchTotal: batch.length,
-                details: `批次ID=${current.batchJobId} 后处理ID=${current.id} 用户ID=${current.userId}`,
-                task: () => this.processJob(current),
-              });
-            }
-          },
-        );
-        await Promise.all(runners);
-      }
-    } finally {
-      this.draining = false;
+    // Each job starts its heartbeat in processJob, so claim only free slots.
+    const limit = Math.max(
+      1,
+      Math.floor(Math.min(batchSize, concurrency)) || 1,
+    );
+    while (!this.stopping) {
+      await this.recoverFinishedBatchesIfDue();
+      if (this.stopping) return;
+      const batch = await this.claimBatch(limit);
+      if (!batch.length) return;
+      await progress.runBatch(
+        batch,
+        (job) =>
+          `批次ID=${job.batchJobId} 后处理ID=${job.id} 用户ID=${job.userId}`,
+        (job) =>
+          this.stopping ? this.releaseUnstarted(job) : this.processJob(job),
+      );
     }
+  }
+
+  private async releaseUnstarted(job: {
+    id: string;
+    userId: string;
+    lockToken: string;
+  }) {
+    await this.importJobs.postProcessJobs().updateMany({
+      where: {
+        id: job.id,
+        userId: job.userId,
+        status: 'RUNNING',
+        lockToken: job.lockToken,
+      },
+      data: {
+        status: 'PENDING',
+        availableAt: new Date(),
+        lockToken: null,
+        leaseExpiresAt: null,
+      },
+    });
   }
 }

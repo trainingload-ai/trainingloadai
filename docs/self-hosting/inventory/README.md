@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 292 |
+| Environment variables | 276 |
 | External URL literals | 211 |
 | Filesystem write sites | 228 |
-| Runtime variables missing from configuration docs | 228 |
+| Runtime variables missing from configuration docs | 212 |
 
 ## Undocumented runtime variables
 
@@ -21,12 +21,7 @@
 - `ACCOUNT_DELETION_WORKER_LEASE_MS` — apps
 - `ACCOUNT_DELETION_WORKER_POLL_MS` — apps
 - `ACTIVITY_AI_REVIEW_MODEL` — apps
-- `ACTIVITY_AI_REVIEW_WORKER_BATCH_SIZE` — apps
-- `ACTIVITY_AI_REVIEW_WORKER_CONCURRENCY` — apps
-- `ACTIVITY_AI_REVIEW_WORKER_ENABLED` — apps
 - `ACTIVITY_AI_REVIEW_WORKER_LOCK_TIMEOUT_MS` — apps
-- `ACTIVITY_AI_REVIEW_WORKER_MAX_ATTEMPTS` — apps
-- `ACTIVITY_AI_REVIEW_WORKER_POLL_MS` — apps
 - `ACTIVITY_MAP_THUMB_PUBLIC_BASE_URL` — apps
 - `ACTIVITY_MAP_THUMB_WORKER_BATCH_SIZE` — apps
 - `ACTIVITY_MAP_THUMB_WORKER_CONCURRENCY` — apps
@@ -199,17 +194,7 @@
 - `REDIS_TTL` — apps
 - `REVIEW_AI_ENABLED` — apps
 - `REVIEW_AI_MODEL` — apps
-- `REVIEW_CRON_DEBUG` — apps
-- `REVIEW_CRON_ENABLED` — apps
-- `REVIEW_CRON_MONTHLY_CRON` — apps
-- `REVIEW_CRON_WEEKLY_CRON` — apps
-- `REVIEW_DEFAULT_TIMEZONE` — apps
 - `REVIEW_MODEL_CALL_TIMEOUT_MS` — apps
-- `REVIEW_WORKER_BATCH_SIZE` — apps
-- `REVIEW_WORKER_CONCURRENCY` — apps
-- `REVIEW_WORKER_ENABLED` — apps
-- `REVIEW_WORKER_MAX_ATTEMPTS` — apps
-- `REVIEW_WORKER_POLL_MS` — apps
 - `RUNTIME_DATA_DIRS` — scripts
 - `SELF_HOST_PUBLIC_API_URL` — apps
 - `SELF_HOST_SOURCE_REVISION` — compose.build.yml
@@ -233,7 +218,6 @@
 - `USER_DATA_EXPORT_WORKER_ENABLED` — apps
 - `USER_DATA_EXPORT_WORKER_LEASE_MS` — apps
 - `USER_DATA_EXPORT_WORKER_POLL_MS` — apps
-- `USER_POST_PROCESS_AI_REVIEW_IMPORT_MAX_ACTIVITIES` — apps
 - `USER_POST_PROCESS_COALESCE_MAX_WAIT_MS` — apps
 - `USER_POST_PROCESS_COALESCE_QUIET_MS` — apps
 - `USER_POST_PROCESS_WORKER_BATCH_SIZE` — apps

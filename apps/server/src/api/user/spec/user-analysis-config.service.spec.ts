@@ -55,6 +55,34 @@ describe('UserAnalysisConfigService', () => {
     expect(prisma.userProfile.findUnique).not.toHaveBeenCalled();
   });
 
+  it('selects the last version at a tied timestamp without copying the whole timeline', () => {
+    const service = new UserAnalysisConfigService({} as never, {} as never);
+    const rows = Array.from({ length: 1024 }, (_, i) => ({
+      id: String(i),
+      effectiveAt: new Date(Math.floor(i / 2) * 1000),
+      version: i,
+      fingerprint: String(i),
+    }));
+    const reads = jest.fn();
+    const versions = new Proxy(rows, {
+      get(target, key) {
+        if (typeof key === 'string' && /^\d+$/.test(key)) reads();
+        return Reflect.get(target, key);
+      },
+    });
+    expect(
+      service.resolveFromVersions(versions as never, new Date(2000))?.version,
+    ).toBe(5);
+    expect(reads.mock.calls.length).toBeLessThan(16);
+    expect(
+      service.resolveFromVersions(versions as never, new Date(-1)),
+    ).toBeNull();
+    expect(service.resolveFromVersions(versions as never, null)?.version).toBe(
+      1,
+    );
+    expect(service.resolveFromVersionsOrDefault([], null).version).toBe(0);
+  });
+
   it('uses immutable product defaults when no historical version exists', async () => {
     const prisma = {
       userAnalysisConfigVersion: {

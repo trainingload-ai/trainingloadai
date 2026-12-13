@@ -1,3 +1,4 @@
+import { hasFrozenFitnessMetrics } from '@/analyze/resolved-fitness-context';
 import {
   PmcProjectionService,
   type PmcProjectionOptions,
@@ -14,7 +15,6 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { UserService } from '@/api/user/user.service';
 import {
   SportType,
-  PMCData,
   PeakType,
   ScaleType,
   UserFitnessMetricType,
@@ -41,7 +41,11 @@ import {
   type PmcLoadSums,
 } from './persistence/pmc.repository';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
-import { LoadReadoutService } from '@/api/activity/load-readout.service';
+import {
+  FROZEN_LOAD_SELECT,
+  LoadReadoutService,
+  resolveActivityLoads,
+} from '@/api/activity/load-readout.service';
 import { UserQueryService } from '@/api/user/user-query.service';
 import {
   currentTrainingStressBalance,
@@ -53,7 +57,6 @@ import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.servi
 import { VdotForecastService } from './vdot-forecast.service';
 import {
   activityLocalDate,
-  localDateKeyToUtcDate,
   resolveActivityAnalysisTimezone,
 } from './activity-local-date';
 
@@ -64,6 +67,8 @@ dayjs.extend(utc);
  * 因此所有 PMC 游标、分组键和查询边界都必须使用 UTC；如果使用宿主机
  * 本地时区，同一条数据库记录会在不同时区的实例上落入不同日期。
  */
+const UTC_DAY_MS = 86_400_000;
+
 function pmcDayStart(value: Date | string | number = new Date()) {
   return dayjs.utc(value).startOf('day');
 }
@@ -74,6 +79,25 @@ function pmcDayEnd(value: Date | string | number = new Date()) {
 
 function pmcDateKey(value: Date | string | number) {
   return dayjs.utc(value).format('YYYY-MM-DD');
+}
+
+// The seed is a stored end-of-day state. Decay through missing days only,
+// leaving the first requested day's load for the regular recurrence.
+function seedBeforeWindow(
+  seed: { date: Date; CTL: number; ATL: number } | null,
+  start: Date,
+  ctlDecay: number,
+  atlDecay: number,
+) {
+  if (!seed) return { ctl: 0, atl: 0 };
+  const gap = Math.max(
+    0,
+    (start.getTime() - pmcDayStart(seed.date).valueOf()) / UTC_DAY_MS - 1,
+  );
+  return {
+    ctl: Number(seed.CTL) * Math.pow(ctlDecay, gap),
+    atl: Number(seed.ATL) * Math.pow(atlDecay, gap),
+  };
 }
 
 export type { PmcListRangeOptions, PmcLoadSums };
@@ -159,7 +183,10 @@ export interface PMCCalculationParams {
 @Injectable()
 export class PMCService {
   private readonly logger = new Logger(PMCService.name);
-  private readonly currentPMCEnsurePromises = new Map<string, Promise<void>>();
+  private readonly currentPMCEnsurePromises = new Map<
+    string,
+    Promise<boolean>
+  >();
 
   // PMC calculation constants
   private readonly DEFAULT_CTL_TIME_CONSTANT = 42; // 42 days
@@ -215,8 +242,9 @@ export class PMCService {
   private getVo2MaxThresholds(
     vo2Max: number,
     age?: number,
-    gender?: Gender,
+    profileGender?: string,
   ): Vo2MaxClassification {
+    const gender = profileGender?.toUpperCase();
     const defaultThresholds: Vo2MaxThresholds = {
       excellent: 50,
       veryGood: 40,
@@ -283,31 +311,27 @@ export class PMCService {
       },
     };
 
-    const normalizedGender = gender === Gender.MALE ? 'MALE' : 'FEMALE';
-    const thresholds = table[normalizedGender][ageBand];
+    const thresholds = table[gender][ageBand];
     return {
       level: classify(thresholds),
       thresholds,
       method: 'AGE_GENDER',
-      gender: normalizedGender,
+      gender,
       ageBand,
     };
   }
 
   private async getCurrentRunningVo2Max(userId: string) {
-    const [configVersions, effectiveMetric] = await Promise.all([
-      this.analysisConfigs.listVersions(userId, new Date()),
+    const now = new Date();
+    const [currentConfig, effectiveMetric] = await Promise.all([
+      this.analysisConfigs.resolveAt(userId, now),
       this.userService.getEffectiveUserFitnessMetric(
         userId,
         UserFitnessMetricType.VO2_MAX,
-        new Date(),
+        now,
         SportType.UNKNOWN,
       ),
     ]);
-    const currentConfig = this.analysisConfigs.resolveFromVersions(
-      configVersions,
-      new Date(),
-    );
     const value = effectiveMetric?.value;
 
     return {
@@ -357,7 +381,7 @@ export class PMCService {
     let seedRecord = await this.pmc.findFirst({
       where: { userId, date: { lt: normalStartDate } },
       orderBy: { date: 'desc' },
-      select: { CTL: true, ATL: true, version: true },
+      select: { date: true, CTL: true, ATL: true, version: true },
     });
 
     if (seedRecord && seedRecord.version !== PMC_ALGORITHM_VERSION) {
@@ -367,8 +391,14 @@ export class PMCService {
         select: { startTime: true },
       });
 
-      if (earliestActivity) {
-        normalStartDate = pmcDayStart(earliestActivity.startTime).toDate();
+      if (earliestActivity?.startTime) {
+        // The earliest UTC instant may fall on the previous local date. A later
+        // activity can also belong to that earlier day after a timezone change.
+        const earliestDay =
+          pmcDayStart(earliestActivity.startTime).valueOf() - UTC_DAY_MS;
+        normalStartDate = new Date(
+          Math.min(normalStartDate.getTime(), earliestDay),
+        );
       }
       seedRecord = null;
     }
@@ -386,10 +416,12 @@ export class PMCService {
       dailyLoad,
       normalStartDate,
       normalEndDate,
-      {
-        ctl: Number(seedRecord?.CTL ?? 0),
-        atl: Number(seedRecord?.ATL ?? 0),
-      },
+      seedBeforeWindow(
+        seedRecord,
+        normalStartDate,
+        timeConstantDecayFactor(ctlTimeConstant),
+        timeConstantDecayFactor(atlTimeConstant),
+      ),
       { ctlTimeConstant, atlTimeConstant },
     );
     // this.logger.log(`[PMCService] 计算结果为 ${JSON.stringify(pmcResults)}`);
@@ -434,46 +466,48 @@ export class PMCService {
     return true;
   }
 
-  private async calculateCurrentPMCOnce(userId: string): Promise<void> {
-    const existing = this.currentPMCEnsurePromises.get(userId);
-    if (existing) {
-      await existing;
-      return;
-    }
+  private async refreshDay(
+    userId: string,
+    today: dayjs.Dayjs,
+  ): Promise<boolean> {
+    const todayRecord = await this.pmc.findFirst({
+      where: {
+        userId,
+        date: { gte: today.toDate(), lt: today.add(1, 'day').toDate() },
+      },
+      select: { id: true, version: true },
+    });
+    if (todayRecord?.version === PMC_ALGORITHM_VERSION) return false;
 
-    const promise = this.calculatePMC({
+    await this.calculatePMC({
       userId,
-      startDate: pmcDayStart(dayjs.utc().subtract(60, 'day').toDate()).toDate(),
-      endDate: pmcDayEnd(dayjs.utc().add(1, 'day').toDate()).toDate(),
+      startDate: today.subtract(60, 'day').toDate(),
+      endDate: today.add(1, 'day').endOf('day').toDate(),
       recalculateAll: true,
-    }).then(() => undefined);
+    });
+    return true;
+  }
 
-    this.currentPMCEnsurePromises.set(userId, promise);
+  private async ensureDay(
+    userId: string,
+    today: dayjs.Dayjs,
+  ): Promise<boolean> {
+    // Only overlap checks for the same UTC day. Never cache a completed read.
+    const key = `${userId}:${today.valueOf()}`;
+    const existing = this.currentPMCEnsurePromises.get(key);
+    if (existing) return existing;
+
+    const promise = this.refreshDay(userId, today);
+    this.currentPMCEnsurePromises.set(key, promise);
     try {
-      await promise;
+      return await promise;
     } finally {
-      this.currentPMCEnsurePromises.delete(userId);
+      this.currentPMCEnsurePromises.delete(key);
     }
   }
 
   async ensureCurrentPMC(userId: string): Promise<void> {
-    const todayStart = pmcDayStart();
-    const todayRecord = await this.pmc.findFirst({
-      where: {
-        userId,
-        date: {
-          gte: todayStart.toDate(),
-          lt: todayStart.add(1, 'day').toDate(),
-        },
-      },
-      select: { id: true, version: true },
-    });
-
-    if (todayRecord?.version === PMC_ALGORITHM_VERSION) {
-      return;
-    }
-
-    await this.calculateCurrentPMCOnce(userId);
+    await this.ensureDay(userId, pmcDayStart());
   }
 
   async ensurePMCForQueryRange(
@@ -557,28 +591,42 @@ export class PMCService {
       await this.ensurePMCForQueryRange(userId, normalStartDate, normalEndDate);
     }
 
-    // 取历史
-    const history = await this.getPMCHistory(
-      userId,
-      normalStartDate,
-      normalEndDate,
-    );
-    const seedRecord = await this.pmc.findFirst({
-      where: {
-        userId,
-        date: { lt: normalStartDate },
+    const history = await this.pmc.findMany({
+      where: { userId, date: { gte: normalStartDate, lte: normalEndDate } },
+      orderBy: { date: 'asc' },
+      select: {
+        date: true,
+        updatedAt: true,
+        CTL: true,
+        ATL: true,
+        dailyValue: true,
+        cyclingValue: true,
+        runningValue: true,
+        swimmingValue: true,
+        otherValue: true,
+        activityCount: true,
+        totalDuration: true,
       },
-      orderBy: { date: 'desc' },
     });
-
-    const toMap = (rows: PMCData[]) => {
-      const map = new Map<string, (typeof rows)[number]>();
-      for (const r of rows) {
-        map.set(pmcDateKey(r.date), r);
-      }
-      return map;
-    };
-    const historyMap = toMap(history);
+    const rangeStart = normalStartDate.getTime();
+    const historyMap = new Map(
+      history.map(
+        (row) =>
+          [
+            Math.floor(row.date.getTime() / UTC_DAY_MS) * UTC_DAY_MS,
+            row,
+          ] as const,
+      ),
+    );
+    const first = historyMap.get(rangeStart);
+    const seedRecord =
+      Number.isFinite(first?.CTL) && Number.isFinite(first?.ATL)
+        ? null
+        : await this.pmc.findFirst({
+            where: { userId, date: { lt: normalStartDate } },
+            orderBy: { date: 'desc' },
+            select: { date: true, CTL: true, ATL: true },
+          });
 
     const results: PMCCalculationResult[] = [];
     const ctlDecayFactor = timeConstantDecayFactor(
@@ -587,19 +635,19 @@ export class PMCService {
     const atlDecayFactor = timeConstantDecayFactor(
       this.DEFAULT_ATL_TIME_CONSTANT,
     );
-    const rangeStart = pmcDayStart(normalStartDate);
-    let cursor = seedRecord
-      ? pmcDayStart(seedRecord.date).add(1, 'day')
-      : rangeStart;
-    let prevCTL = Number(seedRecord?.CTL ?? 0);
-    let prevATL = Number(seedRecord?.ATL ?? 0);
+    let { ctl: prevCTL, atl: prevATL } = seedBeforeWindow(
+      seedRecord,
+      normalStartDate,
+      ctlDecayFactor,
+      atlDecayFactor,
+    );
 
-    while (
-      cursor.isBefore(pmcDayEnd(normalEndDate)) ||
-      cursor.isSame(pmcDayEnd(normalEndDate))
+    for (
+      let cursor = rangeStart;
+      cursor <= normalEndDate.getTime();
+      cursor += UTC_DAY_MS
     ) {
-      const key = pmcDateKey(cursor.valueOf());
-      const row = historyMap.get(key);
+      const row = historyMap.get(cursor);
       const rowCTL = Number(row?.CTL);
       const rowATL = Number(row?.ATL);
       const ctl =
@@ -612,27 +660,24 @@ export class PMCService {
           : nextExponentialLoad(prevATL, 0, atlDecayFactor);
       const tsb = currentTrainingStressBalance(ctl, atl);
 
-      if (!cursor.isBefore(rangeStart)) {
-        results.push({
-          date: cursor.toDate(),
-          calculatedAt:
-            row?.updatedAt instanceof Date ? row.updatedAt : undefined,
-          dailyValue: Number(row?.dailyValue ?? 0),
-          ctl: round(ctl, 2),
-          atl: round(atl, 2),
-          tsb: round(tsb, 2),
-          cyclingValue: Number(row?.cyclingValue ?? 0),
-          runningValue: Number(row?.runningValue ?? 0),
-          swimmingValue: Number(row?.swimmingValue ?? 0),
-          otherValue: Number(row?.otherValue ?? 0),
-          activityCount: Number(row?.activityCount ?? 0),
-          totalDuration: Number(row?.totalDuration ?? 0),
-        });
-      }
+      results.push({
+        date: new Date(cursor),
+        calculatedAt:
+          row?.updatedAt instanceof Date ? row.updatedAt : undefined,
+        dailyValue: Number(row?.dailyValue ?? 0),
+        ctl: round(ctl, 2),
+        atl: round(atl, 2),
+        tsb: round(tsb, 2),
+        cyclingValue: Number(row?.cyclingValue ?? 0),
+        runningValue: Number(row?.runningValue ?? 0),
+        swimmingValue: Number(row?.swimmingValue ?? 0),
+        otherValue: Number(row?.otherValue ?? 0),
+        activityCount: Number(row?.activityCount ?? 0),
+        totalDuration: Number(row?.totalDuration ?? 0),
+      });
 
       prevCTL = ctl;
       prevATL = atl;
-      cursor = cursor.add(1, 'day');
     }
 
     return results;
@@ -645,33 +690,25 @@ export class PMCService {
     userId: string,
     options?: { ensureCurrent?: boolean },
   ) {
-    const [runningVo2Max, runProfile] = await Promise.all([
+    const now = new Date();
+    const startDate = new Date(pmcDayStart(now).valueOf() - 6 * UTC_DAY_MS);
+    const [runningVo2Max, runProfile, pmcData] = await Promise.all([
       this.getCurrentRunningVo2Max(userId),
       this.userService.getComposedUserProfile(userId, SportType.RUN),
+      this.getPMCData(userId, startDate, pmcDayEnd(now).toDate(), options),
     ]);
     const vo2Max = runningVo2Max.value;
     let vo2MaxClassification: Vo2MaxClassification | undefined;
     if (typeof vo2Max === 'number' && Number.isFinite(vo2Max) && vo2Max > 0) {
-      const { age, gender } = await this.userService.getUserAgeGender(userId);
-      vo2MaxClassification = this.getVo2MaxThresholds(vo2Max, age, gender);
+      vo2MaxClassification = this.getVo2MaxThresholds(
+        vo2Max,
+        runProfile.age,
+        runProfile.gender,
+      );
     }
 
-    const endDate = pmcDayEnd().toDate();
-    const startDate = pmcDayStart(
-      dayjs.utc().subtract(6, 'day').toDate(),
-    ).toDate();
-
-    // 获取近 7 天的 PMC 数据
-    const pmcData = await this.getPMCData(userId, startDate, endDate, options);
-
-    const filledLoad: number[] = [];
-
-    for (let i = 0; i < 7; i++) {
-      const d = pmcDateKey(dayjs.utc().subtract(i, 'day').valueOf());
-      const record = pmcData.find((r) => pmcDateKey(r.date) === d);
-      const val = record?.dailyValue || 0;
-      filledLoad.push(val);
-    }
+    // getPMCData provides a dense sequence in ascending UTC date order.
+    const filledLoad = pmcData.map((row) => row.dailyValue || 0).reverse();
 
     const { monotony, trainingStrain } =
       computeTrainingLoadMonotony(filledLoad);
@@ -825,14 +862,15 @@ export class PMCService {
       },
     });
 
-    const configVersions = await this.analysisConfigs.listVersions(
-      userId,
-      normalEndDate,
-    );
+    const configVersions = rows.some(
+      (row) => !hasFrozenFitnessMetrics(row.fitnessMetricsSnapshot),
+    )
+      ? await this.analysisConfigs.listVersions(userId, normalEndDate)
+      : [];
 
     return rows
       .map((row) => {
-        if ((row.fitnessMetricsSnapshot?.resolutionVersion ?? 0) >= 4) {
+        if (hasFrozenFitnessMetrics(row.fitnessMetricsSnapshot)) {
           const value = row.fitnessMetricsSnapshot?.resolvedVo2maxValue;
           return value != null && Number(value) > 0
             ? {
@@ -868,29 +906,6 @@ export class PMCService {
   }
 
   /**
-   * Get PMC history data (filtered by user's preferred model)
-   */
-  private async getPMCHistory(
-    userId: string,
-    startDate: Date,
-    endDate: Date,
-  ): Promise<PMCData[]> {
-    const normalStartDate = pmcDayStart(startDate).toDate();
-    const normalEndDate = pmcDayEnd(endDate).toDate();
-    return await this.pmc.findMany({
-      where: {
-        userId,
-        date: {
-          gte: normalStartDate,
-          lte: normalEndDate,
-        },
-      },
-      orderBy: {
-        date: 'asc',
-      },
-    });
-  }
-  /**
    * 计算每日负荷数据
    * @param userId 用户ID
    * @param startDate 开始日期
@@ -906,43 +921,44 @@ export class PMCService {
     const normalEndDate = pmcDayEnd(endDate).toDate();
     const firstDateKey = pmcDateKey(normalStartDate);
     const lastDateKey = pmcDateKey(normalEndDate);
+    const activityEnd = new Date(normalEndDate.getTime() + UTC_DAY_MS);
     const activities = await this.activityRead.findMany({
       where: readyActivityWhere({
         userId,
         startTime: {
-          gte: dayjs.utc(normalStartDate).subtract(1, 'day').toDate(),
-          lte: dayjs.utc(normalEndDate).add(1, 'day').toDate(),
+          gte: new Date(normalStartDate.getTime() - UTC_DAY_MS),
+          lte: activityEnd,
         },
       }),
       orderBy: {
         startTime: 'asc',
       },
-      include: {
-        coggan: true,
-        bikeScore: true,
-        swimScore: true,
-        govss: true,
-        trimp: true,
-        fitnessMetricsSnapshot: true,
-        activitySources: {
-          where: { isActive: true, isPrimary: true },
-          select: { metadata: true },
+      select: {
+        id: true,
+        sportType: true,
+        startTime: true,
+        timezone: true,
+        elapsedTime: true,
+        timerTime: true,
+        fitnessMetricsSnapshot: {
+          select: { ...FROZEN_LOAD_SELECT, pmcLocalDate: true },
         },
       },
     });
-    // Group activities by date
-    const dailyActivities = new Map<
-      string,
-      Array<(typeof activities)[number]>
-    >();
-
-    const [configVersions, bodyMetricRows] = await Promise.all([
-      this.analysisConfigs.listVersions(userId, normalEndDate),
-      this.userService.listBodyMetricEvidenceAt(
-        userId,
-        dayjs.utc(normalEndDate).add(1, 'day').toDate(),
-      ),
-    ]);
+    const dailyActivities = new Map<string, typeof activities>();
+    const bodyMetricRows = activities.some(
+      (a) => !a.fitnessMetricsSnapshot?.pmcLocalDate,
+    )
+      ? await this.users.bodyMetrics().findMany({
+          where: {
+            userId,
+            type: BodyMetricType.TIMEZONE,
+            effectiveDate: { lte: activityEnd },
+          },
+          select: { type: true, value: true, effectiveDate: true },
+          orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
+        })
+      : [];
 
     for (const activity of activities) {
       const snapshot = activity.fitnessMetricsSnapshot;
@@ -968,15 +984,18 @@ export class PMCService {
       dailyActivities.get(dateKey)!.push(activity);
     }
 
-    // 按天计算
+    const loads = await resolveActivityLoads(
+      Array.from(dailyActivities.values()).flat(),
+      this.loadReadout,
+    );
     const dailyLoadData: DailyLoadData[] = [];
-    let currentDate = dayjs.utc(normalStartDate);
-
-    while (
-      currentDate.isBefore(dayjs.utc(normalEndDate)) ||
-      currentDate.isSame(dayjs.utc(normalEndDate), 'day')
+    for (
+      let cursor = normalStartDate.getTime();
+      cursor <= normalEndDate.getTime();
+      cursor += UTC_DAY_MS
     ) {
-      const dateKey = pmcDateKey(currentDate.valueOf());
+      const date = new Date(cursor);
+      const dateKey = date.toISOString().slice(0, 10);
       const dayActivities = dailyActivities.get(dateKey) || [];
 
       let totalDuration = 0;
@@ -987,58 +1006,33 @@ export class PMCService {
       let swimmingValue = 0;
       let otherValue = 0;
       for (const activity of dayActivities) {
-        try {
-          const snapshot = activity.fitnessMetricsSnapshot;
-          let dayValue: number;
-          if ((snapshot?.resolutionVersion ?? 0) >= 4) {
-            dayValue = snapshot?.actualLoad ?? 0;
-          } else {
-            const historicalConfig =
-              this.analysisConfigs.resolveFromVersions(
-                configVersions,
-                activity.startTime,
-              ) ??
-              (await this.analysisConfigs.resolveAt(
-                userId,
-                activity.startTime,
-              ));
-            dayValue =
-              this.loadReadout.loadReadoutForActivity(
-                activity,
-                historicalConfig.loadSources,
-              ).actualLoad ?? 0;
-          }
-          dailyValue += dayValue;
-
-          switch (activity.sportType) {
-            case SportType.CYCLING:
-              cyclingValue += dayValue;
-              break;
-            case SportType.RUN:
-              runningValue += dayValue;
-              break;
-            case SportType.SWIM:
-              swimmingValue += dayValue;
-              break;
-            default:
-              otherValue += dayValue;
-              break;
-          }
-
-          // Common metrics
-          totalDuration += activity.elapsedTime || activity.timerTime || 0;
-        } catch (error) {
-          this.logger.error(
-            `[calculateDailyLoad] 计算日负荷失败，活动ID=${activity.id}：${
-              error instanceof Error ? error.message : String(error)
-            }`,
+        // A missing row indicates a concurrent change, unlike an explicitly
+        // unscored activity. Never persist a fabricated zero in that case.
+        const readout = loads.get(activity.id);
+        if (!readout)
+          throw new ServiceUnavailableException(
+            'PMC_ACTIVITY_LOAD_UNAVAILABLE',
           );
-          throw error;
+        const value = readout.actualLoad ?? 0;
+        dailyValue += value;
+        switch (activity.sportType) {
+          case SportType.CYCLING:
+            cyclingValue += value;
+            break;
+          case SportType.RUN:
+            runningValue += value;
+            break;
+          case SportType.SWIM:
+            swimmingValue += value;
+            break;
+          default:
+            otherValue += value;
         }
+        totalDuration += activity.elapsedTime || activity.timerTime || 0;
       }
 
       dailyLoadData.push({
-        date: localDateKeyToUtcDate(dateKey),
+        date,
         dailyValue,
         cyclingValue,
         runningValue,
@@ -1047,8 +1041,6 @@ export class PMCService {
         activityCount,
         totalDuration,
       });
-
-      currentDate = currentDate.add(1, 'day');
     }
 
     return dailyLoadData;
@@ -1115,10 +1107,6 @@ export class PMCService {
     requestStateUpdate = false,
   ): Promise<void> {
     try {
-      // We can't use a simple transaction with userId_date unique key anymore because we have multiple entries per day (TSS and TRIMP)
-      // The schema has @@unique([userId, date, type])
-      // So we need to specify type in the where clause.
-
       await this.pmc.saveDailySeries(
         userId,
         results,
@@ -1142,32 +1130,29 @@ export class PMCService {
    * 获取极值：历史范围内计算最大 CTL/ATL
    */
   async getExtremes(userId: string, options?: { ensureCurrent?: boolean }) {
-    // 取到时间范围
-    const range = await this.pmc.aggregate({
-      _min: { date: true },
-      _max: { date: true },
-      where: { userId },
-    });
-    const startDate =
-      (range._min.date as Date | null) ??
-      dayjs.utc().subtract(60, 'day').toDate();
-    const endDate = (range._max.date as Date | null) ?? new Date();
-
-    // 根据时间范围取得 PMC 的天数据
-    const series = await this.getPMCData(
-      userId,
-      pmcDayStart(startDate).toDate(),
-      pmcDayEnd(endDate).toDate(),
-      options,
-    );
-    let maxCTL = 0;
-    let maxATL = 0;
-    for (const r of series) {
-      if (r.ctl > maxCTL) maxCTL = r.ctl;
-      if (r.atl > maxATL) maxATL = r.atl;
+    // Missing days decay toward zero, so they can never raise a positive peak.
+    const readPeaks = () =>
+      this.pmc.aggregate({
+        where: { userId },
+        _min: { date: true },
+        _max: { date: true, CTL: true, ATL: true },
+      });
+    let peaks = await readPeaks();
+    const today = pmcDayStart();
+    const includesToday =
+      (!peaks._min.date || peaks._min.date < today.add(1, 'day').toDate()) &&
+      (!peaks._max.date || peaks._max.date >= today.toDate());
+    if (options?.ensureCurrent !== false && includesToday) {
+      const refreshed = await this.ensureDay(userId, today);
+      // Another writer may have populated an empty history before ensureDay.
+      if (refreshed || !peaks._min.date) peaks = await readPeaks();
     }
-    return { ctl: maxCTL, atl: maxATL };
+    return {
+      ctl: round(Math.max(0, peaks._max.CTL ?? 0), 2),
+      atl: round(Math.max(0, peaks._max.ATL ?? 0), 2),
+    };
   }
+
   /**
    * 更新 CTL 和 ATL 的极值
    * @param results

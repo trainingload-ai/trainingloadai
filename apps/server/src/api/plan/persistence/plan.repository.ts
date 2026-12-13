@@ -1,7 +1,28 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { planDb, type PlanDb } from './plan-db';
+
+// A single anchor for calendar edits and imported workouts, independent of the DB session zone.
+export async function insertPrimaryPlanIfAbsent(
+  tx: PlanDb,
+  userId: string,
+  now: Date,
+) {
+  const id = `plan_${randomUUID().replace(/-/g, '')}`;
+  await tx.$executeRaw`
+    INSERT INTO "t_plan" (
+      "id", "created_at", "updated_at", "user_id", "title",
+      "source_type", "status", "planning_mode", "period_weeks",
+      "start_date", "end_date", "activated_at"
+    )
+    SELECT ${id}, instant, instant, ${userId}, 'Training Plan',
+           'AI', 'ACTIVE', 'ROLLING', NULL, instant::date, NULL, instant
+    FROM (SELECT ${now}::timestamptz AT TIME ZONE 'UTC' AS instant) AS anchor
+    ON CONFLICT ("user_id") DO NOTHING
+  `;
+}
 
 export function scheduledReplacementReservationWhere(
   userId: string,

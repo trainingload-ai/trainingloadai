@@ -82,6 +82,7 @@ export type TodaySuggestionConstraintProjection = {
   featureAllowed: boolean;
   aiState?: string;
   factHash: string;
+  memoryRevision?: string;
   constraintHash: string;
   continuityHash: string;
   validUntil: Date;

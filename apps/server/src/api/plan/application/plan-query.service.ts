@@ -245,6 +245,7 @@ export class PlanQueryService {
   /** Bounded, user-scoped projection for read-only MCP clients. */
   listWorkoutsForMcp(args: {
     userId: string;
+    sportType?: SportType;
     from: Date;
     to: Date;
     offset: number;
@@ -255,6 +256,7 @@ export class PlanQueryService {
         userId: args.userId,
         scheduledDate: { gte: args.from, lte: args.to },
         status: { not: 'MOVED' },
+        ...(args.sportType ? { sportType: args.sportType } : {}),
         OR: [{ plan: null }, { plan: { status: { not: 'DRAFT' } } }],
       },
       orderBy: [
@@ -974,6 +976,48 @@ export class PlanQueryService {
       },
       tx,
     );
+  }
+
+  findActivityForLinkProposal(userId: string, hashId: string) {
+    if (!this.activityRead) throw new Error('Activity reads unavailable');
+    return this.activityRead.findFirst({
+      where: readyActivityWhere({ userId, hashId, mergedIntoActivityId: null }),
+      select: {
+        activityName: true,
+        sportType: true,
+        startTime: true,
+        timezone: true,
+        planWorkoutLinks: {
+          where: { unlinkedAt: null, planWorkout: { userId } },
+          orderBy: [{ linkedAt: 'desc' }, { id: 'asc' }],
+          select: {
+            planId: true,
+            planWorkoutId: true,
+            source: true,
+            planWorkout: { select: { name: true, scheduledDate: true } },
+          },
+        },
+      },
+    });
+  }
+
+  findWorkoutForLinkProposal(userId: string, workoutId: string) {
+    return this.workouts.findFirst({
+      where: {
+        id: workoutId,
+        userId,
+        OR: [
+          { planId: null },
+          { plan: { userId, status: { notIn: ['COMPLETED', 'CANCELLED'] } } },
+        ],
+      },
+      select: {
+        planId: true,
+        name: true,
+        sportType: true,
+        scheduledDate: true,
+      },
+    });
   }
 
   findLinkableWorkout(args: { userId: string; workoutId: string }) {

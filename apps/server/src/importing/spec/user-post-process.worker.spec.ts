@@ -1,22 +1,17 @@
 import { importingJobRepository } from '@/importing/spec/importing-job.fixture';
-import { describe, expect, it, jest } from '@jest/globals';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
 import {
   importPostProcessPolicy,
   UserPostProcessWorkerService,
 } from '../user-post-process.worker';
 import { ImportingJobService } from '../importing-job.service';
-import { featureAccessSnapshot } from '@/access/feature-access.types';
-
-function featureAccess(allowed: boolean) {
-  return {
-    evaluate: jest.fn(async () =>
-      featureAccessSnapshot({
-        allowed,
-        reason: allowed ? 'GRANTED' : 'PLAN_REQUIRED',
-      }),
-    ),
-  };
-}
 
 function createImportingJobs(prisma: unknown) {
   const jobs = new ImportingJobService(importingJobRepository(prisma as never));
@@ -35,32 +30,156 @@ jest.mock('@/api/activity/activity.service', () => ({
   ActivityService: class ActivityService {},
 }));
 
+describe('post-process worker polling', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  const row = (id: string) => ({
+    id,
+    user_id: 'user-' + id,
+    batch_job_id: 'batch-' + id,
+    lock_token: 'token-' + id,
+  });
+
+  function polling() {
+    const claim = jest
+      .fn<(...args: unknown[]) => Promise<ReturnType<typeof row>[]>>()
+      .mockResolvedValue([]);
+    const findUnique = jest.fn<() => Promise<null>>().mockResolvedValue(null);
+    const updateMany = jest.fn(async () => ({ count: 1 }));
+    const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+    const prisma = {
+      $queryRawUnsafe: claim,
+      $queryRaw: async () => [],
+      $transaction: async () => {
+        throw new Error('failure could not be recorded');
+      },
+      userPostProcessJob: { count: async () => 0, findUnique, updateMany },
+    };
+    const jobs = createImportingJobs(prisma);
+    jest.spyOn(jobs, 'recoverFinishedBatches').mockResolvedValue(0);
+    const config: Record<string, number> = {
+      'userPostProcessWorker.concurrency': 2,
+      'userPostProcessWorker.leaseMs': 60_000,
+    };
+    const service = new UserPostProcessWorkerService(
+      prisma as never,
+      { get: (key: string) => config[key] } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      undefined,
+      undefined,
+      jobs,
+      userQueries(prisma) as never,
+    );
+    Object.assign(service, { logger });
+    return { service, claim, logger, findUnique, updateMany };
+  }
+
+  it('handles the first claim failure and keeps just one poll timer', async () => {
+    const { service, claim, logger } = polling();
+    claim.mockRejectedValueOnce(new Error('temporary failure'));
+    service.onModuleInit();
+    service.onModuleInit();
+    await jest.advanceTimersByTimeAsync(1001);
+    expect(claim).toHaveBeenCalledTimes(2);
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    await service.onModuleDestroy();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('limits claims to free slots and keeps renewing a sibling after one job fails', async () => {
+    const { service, claim, logger, findUnique, updateMany } = polling();
+    claim.mockResolvedValueOnce([row('a'), row('b')]);
+    let finish!: () => void;
+    findUnique
+      .mockRejectedValueOnce(new Error('read failed'))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = () => resolve(null);
+          }),
+      );
+    service.onModuleInit();
+    await jest.advanceTimersByTimeAsync(32_000);
+    expect(claim.mock.calls.map((call) => call[2])).toEqual([2]);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'b', status: 'RUNNING', lockToken: 'token-b' },
+      data: { leaseExpiresAt: expect.any(Date) },
+    });
+    let stopped = false;
+    const shutdown = Promise.resolve(service.onModuleDestroy()).then(() => {
+      stopped = true;
+    });
+    await jest.advanceTimersByTimeAsync(1);
+    expect(stopped).toBe(false);
+    finish();
+    await shutdown;
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('releases a claim racing shutdown without starting replay or spending an attempt', async () => {
+    const { service, claim, findUnique, updateMany } = polling();
+    let claimed!: () => void;
+    claim.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          claimed = () => resolve([row('a')]);
+        }),
+    );
+    service.onModuleInit();
+    await jest.advanceTimersByTimeAsync(1);
+    const stopping = service.onModuleDestroy();
+    claimed();
+    await stopping;
+    expect(findUnique).not.toHaveBeenCalled();
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'a',
+        userId: 'user-a',
+        status: 'RUNNING',
+        lockToken: 'token-a',
+      },
+      data: {
+        status: 'PENDING',
+        availableAt: expect.any(Date),
+        lockToken: null,
+        leaseExpiresAt: null,
+      },
+    });
+    expect(jest.getTimerCount()).toBe(0);
+  });
+});
+
 describe('UserPostProcessWorkerService', () => {
   it('only suppresses user-facing side effects when maintenance flags are explicitly true', () => {
     expect(importPostProcessPolicy(undefined)).toEqual({
-      suppressAutomaticAiReview: false,
       suppressAthleteStateReassessment: false,
       suppressThirdPartyExport: false,
     });
     expect(
       importPostProcessPolicy({
-        suppressAutomaticAiReview: true,
         suppressAthleteStateReassessment: true,
         suppressThirdPartyExport: true,
       }),
     ).toEqual({
-      suppressAutomaticAiReview: true,
       suppressAthleteStateReassessment: true,
       suppressThirdPartyExport: true,
     });
     expect(
       importPostProcessPolicy({
-        suppressAutomaticAiReview: 'true',
         suppressAthleteStateReassessment: 'true',
         suppressThirdPartyExport: 1,
       }),
     ).toEqual({
-      suppressAutomaticAiReview: false,
       suppressAthleteStateReassessment: false,
       suppressThirdPartyExport: false,
     });
@@ -95,7 +214,6 @@ describe('UserPostProcessWorkerService', () => {
       importBatchJob: {
         findUnique: jest.fn(async () => ({
           requestContext: {
-            suppressAutomaticAiReview: true,
             suppressAthleteStateReassessment: true,
             suppressThirdPartyExport: true,
           },
@@ -110,13 +228,11 @@ describe('UserPostProcessWorkerService', () => {
       { emitAsync } as never,
       {} as never,
       {} as never,
-      {} as never,
       undefined,
       undefined,
       createImportingJobs(prisma),
       userQueries(prisma) as never,
     );
-    const runBatchAiReviewWhenAllowed = jest.fn(async () => undefined);
     const runBatchThirdPartyExports = jest.fn(async () => ({
       failedProviders: [],
       failedCount: 0,
@@ -124,7 +240,6 @@ describe('UserPostProcessWorkerService', () => {
     const completeClaimedJob = jest.fn(async () => undefined);
     const resolveFinalBatchStatus = jest.fn(async () => 'COMPLETED');
     Object.assign(service as object, {
-      runBatchAiReviewWhenAllowed,
       runBatchThirdPartyExports,
       completeClaimedJob,
       resolveFinalBatchStatus,
@@ -147,7 +262,6 @@ describe('UserPostProcessWorkerService', () => {
         suppressAthleteStateReassessment: true,
       }),
     );
-    expect(runBatchAiReviewWhenAllowed).not.toHaveBeenCalled();
     expect(emitAsync).not.toHaveBeenCalled();
     expect(runBatchThirdPartyExports).not.toHaveBeenCalled();
     expect(completeClaimedJob).toHaveBeenCalledWith(
@@ -174,12 +288,10 @@ describe('UserPostProcessWorkerService', () => {
       { emitAsync: jest.fn(async () => []) } as never,
       {} as never,
       {} as never,
-      {} as never,
       undefined,
       undefined,
       createImportingJobs(prisma),
       userQueries(prisma) as never,
-      featureAccess(true) as never,
     );
 
     await expect(
@@ -210,14 +322,13 @@ describe('UserPostProcessWorkerService', () => {
   });
 
   it('does not claim a user who already has a live RUNNING post-process job', async () => {
-    const $queryRawUnsafe = jest.fn(async () => []);
+    const $queryRawUnsafe = jest.fn(async (..._args: unknown[]) => []);
     const prisma = { $queryRawUnsafe };
     const service = new UserPostProcessWorkerService(
       prisma as never,
       { get: jest.fn(() => 60_000) } as never,
       {} as never,
       { emitAsync: jest.fn(async () => []) } as never,
-      {} as never,
       {} as never,
       {} as never,
       undefined,
@@ -230,7 +341,7 @@ describe('UserPostProcessWorkerService', () => {
       service as unknown as { claimBatch: (...args: unknown[]) => unknown }
     ).claimBatch(5);
 
-    const sql = String($queryRawUnsafe.mock.calls[0]?.[0]);
+    const [sql] = $queryRawUnsafe.mock.calls[0];
     expect(sql).toContain('running.user_id = j.user_id');
     expect(sql).toContain('running.id <> j.id');
     expect(sql).toContain("running.status = 'RUNNING'");
@@ -242,7 +353,7 @@ describe('UserPostProcessWorkerService', () => {
   });
 
   it('still claims different users in one batch while taking only the earliest job per user', async () => {
-    const $queryRawUnsafe = jest.fn(async () => [
+    const $queryRawUnsafe = jest.fn(async (..._args: unknown[]) => [
       {
         id: 'post-a',
         user_id: 'user-a',
@@ -262,7 +373,6 @@ describe('UserPostProcessWorkerService', () => {
       { get: jest.fn(() => 60_000) } as never,
       {} as never,
       { emitAsync: jest.fn(async () => []) } as never,
-      {} as never,
       {} as never,
       {} as never,
       undefined,
@@ -289,11 +399,7 @@ describe('UserPostProcessWorkerService', () => {
         lockToken: 'token-b',
       },
     ]);
-    const [sql, , limit] = $queryRawUnsafe.mock.calls[0] as [
-      string,
-      unknown,
-      number,
-    ];
+    const [sql, , limit] = $queryRawUnsafe.mock.calls[0];
     expect(limit).toBe(5);
     expect(sql).toContain('LIMIT $2');
     expect(sql).toContain('FOR UPDATE SKIP LOCKED');
@@ -439,13 +545,11 @@ describe('UserPostProcessWorkerService', () => {
       { emitAsync: jest.fn(async () => []) } as never,
       {} as never,
       {} as never,
-      {} as never,
       undefined,
       undefined,
       createImportingJobs(prisma),
       userQueries(prisma) as never,
     );
-    const runBatchAiReviewWhenAllowed = jest.fn(async () => undefined);
     const runBatchThirdPartyExports = jest.fn(async () => ({
       failedProviders: [],
       failedCount: 0,
@@ -453,7 +557,6 @@ describe('UserPostProcessWorkerService', () => {
     const completeClaimedJob = jest.fn(async () => undefined);
     const resolveFinalBatchStatus = jest.fn(async () => 'COMPLETED');
     Object.assign(service as object, {
-      runBatchAiReviewWhenAllowed,
       runBatchThirdPartyExports,
       completeClaimedJob,
       resolveFinalBatchStatus,
@@ -507,12 +610,6 @@ describe('UserPostProcessWorkerService', () => {
         where: expect.objectContaining({ id: 'post-paging' }),
       }),
     );
-    expect(runBatchAiReviewWhenAllowed).toHaveBeenCalledWith(
-      expect.objectContaining({
-        batchJobId: 'batch-later',
-        activityIds: [42],
-      }),
-    );
     expect(runBatchThirdPartyExports).toHaveBeenCalledWith(
       expect.objectContaining({
         batchJobId: 'batch-later',
@@ -533,12 +630,6 @@ describe('UserPostProcessWorkerService', () => {
     });
 
     expect(replay).toHaveBeenCalledTimes(1);
-    expect(runBatchAiReviewWhenAllowed).toHaveBeenCalledWith(
-      expect.objectContaining({
-        batchJobId: 'batch-earlier',
-        activityIds: [7],
-      }),
-    );
     expect(runBatchThirdPartyExports).toHaveBeenCalledWith(
       expect.objectContaining({
         batchJobId: 'batch-earlier',
@@ -568,7 +659,6 @@ describe('UserPostProcessWorkerService', () => {
     };
     const service = new UserPostProcessWorkerService(
       prisma as never,
-      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -635,7 +725,6 @@ describe('UserPostProcessWorkerService', () => {
         refreshUserFitnessProfilePost,
       } as never,
       { emitAsync } as never,
-      {} as never,
       {} as never,
       { run: jest.fn() } as never,
       undefined,
@@ -710,7 +799,6 @@ describe('UserPostProcessWorkerService', () => {
       { emitAsync } as never,
       {} as never,
       {} as never,
-      {} as never,
       undefined,
       undefined,
       createImportingJobs(prisma),
@@ -776,7 +864,6 @@ describe('UserPostProcessWorkerService', () => {
       {} as never,
       { ensureImportBatchFailureNotification: ensureNotification } as never,
       {} as never,
-      {} as never,
       undefined,
       undefined,
       createImportingJobs(prisma),
@@ -830,100 +917,6 @@ describe('UserPostProcessWorkerService', () => {
     );
   });
 
-  it('logs an AI review enqueue failure and lets post-processing continue', async () => {
-    const enqueueActivityAiReviewForImport = jest.fn(async () => {
-      throw new Error('Invalid activity date');
-    });
-    const prisma = {
-      userSetting: {
-        findUnique: jest.fn(async () => ({ value: 'PLUS' })),
-      },
-    };
-    const service = new UserPostProcessWorkerService(
-      prisma as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      { enqueueActivityAiReviewForImport } as never,
-      {} as never,
-      undefined,
-      undefined,
-      createImportingJobs(prisma),
-      userQueries(prisma) as never,
-      featureAccess(true) as never,
-    );
-    const warn = jest.fn();
-    (service as unknown as { logger: unknown }).logger = {
-      log: jest.fn(),
-      warn,
-      error: jest.fn(),
-    };
-
-    await expect(
-      (
-        service as unknown as {
-          runBatchAiReviewWhenAllowed: (...args: unknown[]) => unknown;
-        }
-      ).runBatchAiReviewWhenAllowed({
-        batchJobId: 'batch-1',
-        postProcessJobId: 'post-process-1',
-        userId: 'user-1',
-        activityIds: [1367],
-      }),
-    ).resolves.toBeUndefined();
-
-    expect(enqueueActivityAiReviewForImport).toHaveBeenCalledWith(
-      1367,
-      'user-1',
-      'import-post-process-auto-review',
-    );
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('Invalid activity date'),
-    );
-  });
-
-  it('does not trust a stale PLUS projection for automatic AI review', async () => {
-    const enqueueActivityAiReviewForImport = jest.fn(async () => undefined);
-    const prisma = {
-      userSetting: {
-        findUnique: jest.fn(async () => ({ value: 'PLUS' })),
-      },
-    };
-    const service = new UserPostProcessWorkerService(
-      prisma as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      { enqueueActivityAiReviewForImport } as never,
-      {} as never,
-      undefined,
-      undefined,
-      createImportingJobs(prisma),
-      userQueries(prisma) as never,
-      featureAccess(false) as never,
-    );
-    (service as unknown as { logger: unknown }).logger = {
-      log: jest.fn(),
-      warn: jest.fn(),
-      error: jest.fn(),
-    };
-
-    await (
-      service as unknown as {
-        runBatchAiReviewWhenAllowed: (...args: unknown[]) => unknown;
-      }
-    ).runBatchAiReviewWhenAllowed({
-      batchJobId: 'batch-1',
-      postProcessJobId: 'post-process-1',
-      userId: 'user-1',
-      activityIds: [1367],
-    });
-
-    expect(enqueueActivityAiReviewForImport).not.toHaveBeenCalled();
-  });
-
   it('delegates automatic activity exports to the provider registry', async () => {
     const run = jest.fn(async () => ({
       results: {
@@ -943,7 +936,6 @@ describe('UserPostProcessWorkerService', () => {
     const prisma = {};
     const service = new UserPostProcessWorkerService(
       prisma as never,
-      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -982,7 +974,6 @@ describe('UserPostProcessWorkerService', () => {
     const prisma = {};
     const service = new UserPostProcessWorkerService(
       prisma as never,
-      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -1060,7 +1051,6 @@ describe('UserPostProcessWorkerService', () => {
       {} as never,
       {} as never,
       { ensureNotification } as never,
-      {} as never,
       {} as never,
       undefined,
       undefined,

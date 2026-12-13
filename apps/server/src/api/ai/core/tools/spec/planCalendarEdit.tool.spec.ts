@@ -37,7 +37,7 @@ function setup(stage: CalendarWorkingDraft['stage'] = 'READY') {
     session: { user: { id: 'athlete' } },
     calendarDrafts: drafts,
     planService: {
-      getActivePlan: jest.fn().mockResolvedValue({ plan: { id: 'plan' } }),
+      getPrimaryPlanId: jest.fn().mockResolvedValue('plan'),
     },
     currentUserPrompt: '好的，帮我确认吧',
     currentTurnStartedAt: new Date('2026-12-09T01:00:00Z'),
