@@ -12,9 +12,12 @@ import {
   countExpandedWorkoutSteps,
   createRepeatModule,
   createStepModule,
+  formatRepeatUntilCondition,
   isSwimDistanceMultipleOfPool,
+  setRepeatFixedCount,
   structureModulesFromBlocks,
   structureModulesToBlocks,
+  validateWorkoutStructure,
 } from "./plan-workout-builder-model";
 
 describe("workout-expression-codec metric and imperial conversions", () => {
@@ -125,5 +128,101 @@ describe("plan-workout-builder-model cycling dual target, step counts, and pool 
     expect(isSwimDistanceMultipleOfPool(0.075, 50, "METER")).toBe(false);
     expect(isSwimDistanceMultipleOfPool(0.09144, 25, "YARD")).toBe(true); // 100yd = 4 x 25yd
     expect(isSwimDistanceMultipleOfPool(0.1, 25, "YARD")).toBe(false);
+  });
+
+  it("WE01 & WE07: preserves sub-1km distances (100 yd, 100 m, 400 m, 0.5 mi) without 1000x inflation or 1km clamping", () => {
+    const swim100Yd = {
+      ...createStepModule("WORK"),
+      durationKind: "DISTANCE" as const,
+      duration: convertDisplayDistanceToCanonicalKm(100, "SWIM", "imperial"),
+    };
+    const swim100M = {
+      ...createStepModule("WORK"),
+      durationKind: "DISTANCE" as const,
+      duration: convertDisplayDistanceToCanonicalKm(100, "SWIM", "metric"),
+    };
+    const run400M = {
+      ...createStepModule("WORK"),
+      durationKind: "DISTANCE" as const,
+      duration: 0.4,
+    };
+    const runHalfMi = {
+      ...createStepModule("WORK"),
+      durationKind: "DISTANCE" as const,
+      duration: convertDisplayDistanceToCanonicalKm(0.5, "RUN", "imperial"),
+    };
+
+    expect(validateWorkoutStructure([swim100Yd])).toBe(true);
+    expect(validateWorkoutStructure([swim100M])).toBe(true);
+    expect(validateWorkoutStructure([run400M])).toBe(true);
+    expect(validateWorkoutStructure([runHalfMi])).toBe(true);
+    expect(
+      validateWorkoutStructure([
+        { ...createStepModule("WORK"), durationKind: "DISTANCE", duration: 0 },
+      ]),
+    ).toBe(false);
+
+    const swimYdBlocks = structureModulesToBlocks([swim100Yd], "SWIM", undefined, {
+      systemUnit: "imperial",
+    });
+    expect((swimYdBlocks[0] as any).steps[0].durationMeta).toEqual({
+      kind: "DISTANCE",
+      value: 0.09144,
+      unit: "KILOMETERS",
+    });
+
+    const run400Blocks = structureModulesToBlocks([run400M], "RUN");
+    expect((run400Blocks[0] as any).steps[0].durationMeta).toEqual({
+      kind: "DISTANCE",
+      value: 0.4,
+      unit: "KILOMETERS",
+    });
+
+    const halfMiBlocks = structureModulesToBlocks([runHalfMi], "RUN", undefined, {
+      systemUnit: "imperial",
+    });
+    expect((halfMiBlocks[0] as any).steps[0].durationMeta.value).toBeCloseTo(
+      0.804672,
+      5,
+    );
+
+    const reopenedYd = structureModulesFromBlocks(swimYdBlocks, "SWIM", "imperial");
+    expect(
+      convertCanonicalKmToDisplayDistance(
+        (reopenedYd[0] as any).duration,
+        "SWIM",
+        "imperial",
+      ),
+    ).toBe(100);
+  });
+
+  it("WE11: separates conditional repeat until from fixed repeat count and clears until only on explicit conversion", () => {
+    const conditional = {
+      ...createRepeatModule(),
+      count: 1,
+      until: { kind: "TIME" as const, value: 1800, unit: "SECONDS" as const },
+    };
+    expect(formatRepeatUntilCondition(conditional.until)).toBe("until 30m");
+    expect(
+      formatRepeatUntilCondition({
+        kind: "DISTANCE",
+        value: 5000,
+        unit: "METERS",
+      }),
+    ).toBe("until 5km");
+    expect(
+      formatRepeatUntilCondition({
+        kind: "HR_GREATER_THAN",
+        value: 160,
+        unit: "BPM",
+      }),
+    ).toBe("until hr>160bpm");
+
+    const fixed = setRepeatFixedCount(conditional, 8);
+    expect(fixed.until).toBeUndefined();
+    expect(fixed.count).toBe(8);
+    const fixedBlocks = structureModulesToBlocks([fixed], "CYCLING");
+    expect((fixedBlocks[0] as any).until).toBeUndefined();
+    expect((fixedBlocks[0] as any).count).toBe(8);
   });
 });

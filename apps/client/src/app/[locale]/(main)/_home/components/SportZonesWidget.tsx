@@ -52,32 +52,68 @@ function formatSecondsPerUnit(sec: number): string {
   return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
 }
 
-function formatZoneRange(
+export type ZoneRangeBoundUnit =
+  | "SEC_PER_KM"
+  | "SEC_PER_100M"
+  | "KMH"
+  | "SEC_PER_M"
+  | "PERCENT";
+
+export function formatZoneRange(
   zoneType: "PACE" | "POWER" | "HEART_RATE",
   sportType: string,
   min?: number,
   max?: number,
   systemUnit: "metric" | "imperial" = "metric",
+  boundUnit?: ZoneRangeBoundUnit,
 ): string {
   if (min == null && max == null) return "";
-  const loNum = min ?? 0;
-  const hiNum = max ?? 0;
+  if (boundUnit === "PERCENT") {
+    const loPct = min != null && Number.isFinite(min) ? Math.round(min) : null;
+    const hiPct = max != null && Number.isFinite(max) ? Math.round(max) : null;
+    if (loPct != null && hiPct != null && hiPct > 0) {
+      return `${loPct}–${hiPct}%`;
+    }
+    if (loPct != null) return `${loPct}%+`;
+    if (hiPct != null) return `≤${hiPct}%`;
+    return "";
+  }
+
+  let loNum = min;
+  let hiNum = max;
+  if (zoneType === "PACE" && boundUnit === "SEC_PER_M") {
+    const loGap = loNum != null && Number.isFinite(loNum) && loNum > 0 ? loNum : undefined;
+    const hiGap = hiNum != null && Number.isFinite(hiNum) && hiNum > 0 ? hiNum : undefined;
+    if (sportType === "CYCLING") {
+      const sLow = hiGap != null ? 3.6 / hiGap : undefined;
+      const sHigh = loGap != null ? 3.6 / loGap : undefined;
+      loNum = sLow != null && sHigh != null ? Math.min(sLow, sHigh) : sLow;
+      hiNum = sLow != null && sHigh != null ? Math.max(sLow, sHigh) : sHigh;
+    } else {
+      const scale = sportType === "SWIM" ? 100 : 1000;
+      loNum = loGap != null ? loGap * scale : undefined;
+      hiNum = hiGap != null ? hiGap * scale : undefined;
+    }
+  }
+
+  const safeLo = loNum ?? 0;
+  const safeHi = hiNum ?? 0;
   if (zoneType === "POWER") {
-    return hiNum > 0
-      ? `${Math.round(loNum)}–${Math.round(hiNum)}W`
-      : `${Math.round(loNum)}+W`;
+    return safeHi > 0
+      ? `${Math.round(safeLo)}–${Math.round(safeHi)}W`
+      : `${Math.round(safeLo)}+W`;
   }
   if (zoneType === "HEART_RATE") {
-    return hiNum > 0
-      ? `${Math.round(loNum)}–${Math.round(hiNum)} bpm`
-      : `${Math.round(loNum)}+ bpm`;
+    return safeHi > 0
+      ? `${Math.round(safeLo)}–${Math.round(safeHi)} bpm`
+      : `${Math.round(safeLo)}+ bpm`;
   }
   if (sportType === "CYCLING") {
-    const factor = systemUnit === "imperial" ? 0.621371 : 1;
+    const factor = systemUnit === "imperial" ? 1 / 1.609344 : 1;
     const unit = systemUnit === "imperial" ? "mph" : "km/h";
-    const loDisp = loNum * factor;
-    const hiDisp = hiNum * factor;
-    return hiNum > 0
+    const loDisp = safeLo * factor;
+    const hiDisp = safeHi * factor;
+    return safeHi > 0
       ? `${loDisp.toFixed(0)}–${hiDisp.toFixed(0)} ${unit}`
       : `${loDisp.toFixed(0)}+ ${unit}`;
   }
@@ -91,8 +127,8 @@ function formatZoneRange(
     : systemUnit === "imperial"
       ? "/mi"
       : "/km";
-  const lo = formatSecondsPerUnit(loNum * paceFactor);
-  const hi = hiNum > 0 ? formatSecondsPerUnit(hiNum * paceFactor) : "";
+  const lo = formatSecondsPerUnit(safeLo * paceFactor);
+  const hi = safeHi > 0 ? formatSecondsPerUnit(safeHi * paceFactor) : "";
   return hi ? `${lo}–${hi}${unit}` : `${lo}${unit}`;
 }
 
@@ -265,6 +301,10 @@ export function SportZonesWidget({
             : totalSec > 0
               ? (dur / totalSec) * 100
               : 0;
+        const boundUnit =
+          "boundUnit" in z
+            ? (z.boundUnit as ZoneRangeBoundUnit | undefined)
+            : undefined;
         return {
           name: z.name || `Z${idx + 1}`,
           range: formatZoneRange(
@@ -273,6 +313,7 @@ export function SportZonesWidget({
             z.min,
             z.max,
             systemUnit,
+            boundUnit,
           ),
           color: z.color || DEFAULT_ZONE_COLORS[idx % DEFAULT_ZONE_COLORS.length],
           durationSec: dur,
@@ -315,6 +356,10 @@ export function SportZonesWidget({
       meta.zoneType,
     );
     if (matched && Array.isArray(matched.zones) && matched.zones.length > 0) {
+      const matchedBoundUnit: ZoneRangeBoundUnit | undefined =
+        matched.benchmark && matched.benchmark !== "CUSTOM"
+          ? "PERCENT"
+          : undefined;
       return matched.zones.slice(0, 6).map((z, idx) => ({
         name: z.name || `Z${idx + 1}`,
         range: formatZoneRange(
@@ -323,6 +368,7 @@ export function SportZonesWidget({
           z.min,
           z.max,
           systemUnit,
+          matchedBoundUnit,
         ),
         color: z.color || DEFAULT_ZONE_COLORS[idx % DEFAULT_ZONE_COLORS.length],
         durationSec: 0,

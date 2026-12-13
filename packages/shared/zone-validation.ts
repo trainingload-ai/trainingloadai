@@ -119,15 +119,31 @@ function hasMonotonicNonOverlappingOrder(
   return ascending || descending;
 }
 
+export type ZoneValueUnitMode = 'DISPLAY' | 'SEC_PER_METER';
+
+export function isLegacySecPerMeterZoneBounds(
+  bounds: number[],
+  sportType?: string | null,
+): boolean {
+  if (!bounds.length) return false;
+  const speedBounds = getPhysiologicalSpeedBounds(sportType);
+  const maxPlausibleSecPerMeter = 1 / speedBounds.min;
+  return bounds.every((value) => value > 0 && value <= maxPlausibleSecPerMeter);
+}
+
 /**
  * Shared validation for zone settings before saving (frontend & backend).
- * Rejects dirty seconds saved under percentage benchmarks (e.g. > 200 under TP/CS)
- * and enforces physiological bounds + monotonicity for CUSTOM pace zones.
+ * Rejects dirty seconds saved under percentage benchmarks (e.g. > 200 under TP/CS),
+ * checks resolved pace speeds against physiological limits when benchmarkVal is given,
+ * checks integer persistence precision, and enforces physiological bounds + monotonicity
+ * for CUSTOM pace zones.
  */
 export function validateZoneSettingInput(args: {
   sportType?: string | null;
   zoneType: string;
   benchmark?: string | null;
+  benchmarkVal?: number | null;
+  valueUnit?: ZoneValueUnitMode;
   zones: ZoneBoundInput[];
 }): ZoneValidationResult {
   const zoneType = String(args.zoneType ?? '').toUpperCase();
@@ -141,7 +157,7 @@ export function validateZoneSettingInput(args: {
   }
 
   // Validate per-zone finite numbers and min < max
-  const normalizedPairs: Array<{ min: number | null; max: number | null }> = [];
+  const rawPairs: Array<{ min: number | null; max: number | null }> = [];
   for (let i = 0; i < zones.length; i++) {
     const row = zones[i];
     const min = row?.min == null ? null : Number(row.min);
@@ -165,7 +181,40 @@ export function validateZoneSettingInput(args: {
         zoneIndex: i,
       };
     }
-    normalizedPairs.push({ min, max });
+    rawPairs.push({ min, max });
+  }
+
+  const positiveBounds = rawPairs
+    .flatMap((z) => [z.min, z.max])
+    .filter((v): v is number => isFiniteNumber(v) && v > 0);
+  const treatAsSecPerMeter =
+    isCustom &&
+    zoneType === 'PACE' &&
+    (args.valueUnit === 'SEC_PER_METER' ||
+      (args.valueUnit == null &&
+        isLegacySecPerMeterZoneBounds(positiveBounds, sportType)));
+
+  // Database storage uses integer bounds for all display/percentage units.
+  // Validate against the persisted integer precision so frontend & backend agree.
+  const normalizedPairs = treatAsSecPerMeter
+    ? rawPairs
+    : rawPairs.map((pair) => ({
+        min: pair.min == null ? null : Math.round(pair.min),
+        max: pair.max == null ? null : Math.round(pair.max),
+      }));
+
+  if (!treatAsSecPerMeter) {
+    for (let i = 0; i < normalizedPairs.length; i++) {
+      const { min, max } = normalizedPairs[i];
+      if (min !== null && max !== null && min >= max) {
+        return {
+          valid: false,
+          code: 'INVALID_ZONE_MONOTONICITY',
+          message: `Zone #${i + 1} rounded min (${min}) must be strictly less than rounded max (${max}).`,
+          zoneIndex: i,
+        };
+      }
+    }
   }
 
   // Non-CUSTOM percentage modes
@@ -204,6 +253,34 @@ export function validateZoneSettingInput(args: {
       }
     }
 
+    if (
+      zoneType === 'PACE' &&
+      typeof args.benchmarkVal === 'number' &&
+      Number.isFinite(args.benchmarkVal) &&
+      args.benchmarkVal > 0
+    ) {
+      const speedBounds = getPhysiologicalSpeedBounds(sportType);
+      for (let i = 0; i < normalizedPairs.length; i++) {
+        const { min, max } = normalizedPairs[i];
+        for (const pct of [min, max]) {
+          if (pct === null || pct <= 0) continue;
+          const resolvedSpeed = args.benchmarkVal * (pct / 100);
+          if (
+            !Number.isFinite(resolvedSpeed) ||
+            resolvedSpeed < speedBounds.min ||
+            resolvedSpeed > speedBounds.max
+          ) {
+            return {
+              valid: false,
+              code: 'INVALID_ZONE_PERCENT_RANGE',
+              message: `Zone #${i + 1} (${pct}% of current threshold) resolves to ${resolvedSpeed.toFixed(2)} m/s, outside physiological bounds (${speedBounds.min}–${speedBounds.max} m/s).`,
+              zoneIndex: i,
+            };
+          }
+        }
+      }
+    }
+
     if (!hasMonotonicNonOverlappingOrder(normalizedPairs)) {
       return {
         valid: false,
@@ -217,12 +294,7 @@ export function validateZoneSettingInput(args: {
 
   // CUSTOM mode validation for PACE
   if (zoneType === 'PACE') {
-    const positiveBounds = normalizedPairs
-      .flatMap((z) => [z.min, z.max])
-      .filter((v): v is number => isFiniteNumber(v) && v > 0);
-
-    // Preserve compatibility for canonical sec/m inputs (< 10)
-    if (positiveBounds.length > 0 && !positiveBounds.some((v) => v >= 10)) {
+    if (treatAsSecPerMeter) {
       if (
         !isResolvedPaceZonesPhysiologicallyValid(normalizedPairs, sportType)
       ) {
@@ -465,20 +537,41 @@ export function convertZonesOnBenchmarkSwitch<
   const fromIsCustom = args.fromBenchmark === "CUSTOM";
   const toIsCustom = args.toBenchmark === "CUSTOM";
 
-  const buildTemplate = (): T[] =>
-    createDefaultZoneTemplate({
+  const buildTemplate = (): T[] => {
+    const candidateRef = toIsCustom ? undefined : args.toBenchmarkVal;
+    let rows = createDefaultZoneTemplate({
       zoneType: args.zoneType,
       benchmark: args.toBenchmark,
       sportType: args.sportType,
-      benchmarkVal: args.toBenchmarkVal,
+      benchmarkVal: candidateRef,
       restingHeartRate: args.restingHeartRate,
-    }).map((row, index) => ({
+    });
+    if (
+      toIsCustom &&
+      !validateZoneSettingInput({
+        sportType: args.sportType,
+        zoneType: args.zoneType,
+        benchmark: args.toBenchmark,
+        valueUnit: 'DISPLAY',
+        zones: rows,
+      }).valid
+    ) {
+      rows = createDefaultZoneTemplate({
+        zoneType: args.zoneType,
+        benchmark: args.toBenchmark,
+        sportType: args.sportType,
+        benchmarkVal: undefined,
+        restingHeartRate: args.restingHeartRate,
+      });
+    }
+    return rows.map((row, index) => ({
       ...(args.zones[index] ?? ({} as T)),
       name: row.name,
       min: row.min,
       max: row.max,
       id: args.zones[index]?.id ?? String(index + 1),
     })) as T[];
+  };
 
   // Switching between two percentage benchmarks: keep if valid, otherwise reset to template.
   if (!fromIsCustom && !toIsCustom) {

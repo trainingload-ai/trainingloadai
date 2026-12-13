@@ -373,4 +373,123 @@ describe("zone validation, benchmark switching, and imperial conversions", () =>
       }
     }
   });
+
+  it("ZN02 & WE09 boundary: flags low-threshold 30% TP=2.5 m/s and falls back to valid CUSTOM template without placeholder=1", () => {
+    expect(
+      validateZoneEditorRows({
+        sportType: "RUN",
+        zoneType: "PACE",
+        benchmark: BenchmarkType.TP,
+        benchmarkVal: 2.5,
+        zones: [
+          { name: "Z1", min: 30, max: 78 },
+          { name: "Z2", min: 78, max: 88 },
+        ],
+      }),
+    ).toMatchObject({
+      valid: false,
+      code: "INVALID_ZONE_PERCENT_RANGE",
+      zoneIndex: 0,
+    });
+
+    const switched = convertZonesOnBenchmarkSwitch({
+      zones: [
+        { name: "Z1", min: 30, max: 78, id: "1" },
+        { name: "Z2", min: 78, max: 88, id: "2" },
+      ],
+      fromBenchmark: BenchmarkType.TP,
+      toBenchmark: BenchmarkType.CUSTOM,
+      fromBenchmarkVal: 2.5,
+      toBenchmarkVal: 1, // legacy placeholder must never produce 1282-1538 sec/km
+      zoneType: "PACE",
+      sportType: "RUN",
+    });
+    expect(switched.mode).toBe("template");
+    expect(switched.zones[0]).toMatchObject({ min: 360, max: 420 });
+    expect(
+      validateZoneEditorRows({
+        sportType: "RUN",
+        zoneType: "PACE",
+        benchmark: BenchmarkType.CUSTOM,
+        zones: switched.zones,
+      }),
+    ).toEqual({ valid: true });
+  });
+
+  it("ZN03: aligns imperial and decimal cycling speed zones with integer km/h storage precision", () => {
+    const lowKmh = displayZoneValueToCanonical({
+      value: 10,
+      isCustom: true,
+      zoneType: "PACE",
+      sportType: "CYCLING",
+      systemUnit: "imperial",
+    });
+    const highKmh = displayZoneValueToCanonical({
+      value: 20,
+      isCustom: true,
+      zoneType: "PACE",
+      sportType: "CYCLING",
+      systemUnit: "imperial",
+    });
+    expect(lowKmh).toBe(16);
+    expect(highKmh).toBe(32);
+
+    const collideLow = displayZoneValueToCanonical({
+      value: 19.9,
+      isCustom: true,
+      zoneType: "PACE",
+      sportType: "CYCLING",
+      systemUnit: "imperial",
+    });
+    const collideHigh = displayZoneValueToCanonical({
+      value: 20,
+      isCustom: true,
+      zoneType: "PACE",
+      sportType: "CYCLING",
+      systemUnit: "imperial",
+    });
+    expect(collideLow).toBe(32);
+    expect(collideHigh).toBe(32);
+    expect(
+      validateZoneEditorRows({
+        sportType: "CYCLING",
+        zoneType: "PACE",
+        benchmark: BenchmarkType.CUSTOM,
+        zones: [{ name: "Z1", min: collideLow, max: collideHigh }],
+      }),
+    ).toMatchObject({ valid: false, code: "INVALID_ZONE_MONOTONICITY" });
+
+    // Metric 20.1-20.4 km/h rounds to 20-20 and is rejected before submit
+    expect(
+      validateZoneEditorRows({
+        sportType: "CYCLING",
+        zoneType: "PACE",
+        benchmark: BenchmarkType.CUSTOM,
+        zones: [{ name: "Z1", min: 20.1, max: 20.4 }],
+      }),
+    ).toMatchObject({ valid: false, code: "INVALID_ZONE_MONOTONICITY" });
+  });
+
+  it("ZN04: validates single cycling 5-9 km/h zone consistently with multi-zone", () => {
+    expect(
+      validateZoneEditorRows({
+        sportType: "CYCLING",
+        zoneType: "PACE",
+        benchmark: BenchmarkType.CUSTOM,
+        zones: [{ name: "Z1", min: 5, max: 9 }],
+      }),
+    ).toEqual({ valid: true });
+
+    expect(
+      validateZoneEditorRows({
+        sportType: "CYCLING",
+        zoneType: "PACE",
+        benchmark: BenchmarkType.CUSTOM,
+        zones: [
+          { name: "Z1", min: 5, max: 9 },
+          { name: "Z2", min: 9, max: 15 },
+        ],
+      }),
+    ).toEqual({ valid: true });
+  });
 });

@@ -18,8 +18,11 @@ import dayjs = require('dayjs');
 import {
   fillValueToPaceZones,
   isSameZones,
+  resolvePaceZoneSettings,
   UserZoneSetting,
   UserZoneValue,
+  type ZoneBoundSource,
+  type ZoneBoundUnit,
 } from '@/utils/zones';
 import { detectSampleSec } from '@/algorithm/utils';
 import { SensorDataService } from '@/sensor/sensor-data.service';
@@ -449,6 +452,42 @@ export class PaceService {
   > {
     const querySportType =
       sportType && sportType !== 'all' ? (sportType as SportType) : undefined;
+    const effectiveSport = querySportType ?? SportType.RUN;
+    const canonicalDisplayUnit: ZoneBoundUnit =
+      effectiveSport === SportType.CYCLING
+        ? 'KMH'
+        : effectiveSport === SportType.SWIM
+          ? 'SEC_PER_100M'
+          : 'SEC_PER_KM';
+
+    const convertSecPerMeterBoundsToCanonical = (
+      minGap?: number | null,
+      maxGap?: number | null,
+    ): { min?: number; max?: number } => {
+      const loGap =
+        typeof minGap === 'number' && Number.isFinite(minGap) && minGap > 0
+          ? minGap
+          : undefined;
+      const hiGap =
+        typeof maxGap === 'number' && Number.isFinite(maxGap) && maxGap > 0
+          ? maxGap
+          : undefined;
+      if (effectiveSport === SportType.CYCLING) {
+        const sLow = hiGap != null ? Math.round((3.6 / hiGap) * 10) / 10 : undefined;
+        const sHigh = loGap != null ? Math.round((3.6 / loGap) * 10) / 10 : undefined;
+        if (sLow != null && sHigh != null && sLow > sHigh) {
+          return { min: sHigh, max: sLow };
+        }
+        return { min: sLow, max: sHigh };
+      }
+      const scale = effectiveSport === SportType.SWIM ? 100 : 1000;
+      const pLow = loGap != null ? Math.round(loGap * scale * 10) / 10 : undefined;
+      const pHigh = hiGap != null ? Math.round(hiGap * scale * 10) / 10 : undefined;
+      if (pLow != null && pHigh != null && pLow > pHigh) {
+        return { min: pHigh, max: pLow };
+      }
+      return { min: pLow, max: pHigh };
+    };
 
     const setting = await this.prisma.userZoneSetting.findFirst({
       where: {
@@ -458,17 +497,77 @@ export class PaceService {
       },
       include: { zones: { orderBy: { order: 'asc' } } },
     });
+
+    let resolvedSettingZones: UserZoneValue[] | undefined;
+    if (setting && (setting.zones?.length ?? 0) > 0) {
+      if (setting.benchmark && setting.benchmark !== $Enums.ZoneBase.CUSTOM) {
+        const profile =
+          typeof this.userService?.getComposedUserProfile === 'function'
+            ? await this.userService
+                .getComposedUserProfile(userId, effectiveSport)
+                .catch(() => null)
+            : null;
+        resolvedSettingZones = resolvePaceZoneSettings(setting as UserZoneSetting, {
+          vo2max: profile?.vo2max ?? undefined,
+          tp: profile?.tp ?? undefined,
+          cs: profile?.cs ?? undefined,
+          sportType: effectiveSport,
+          valueUnit: 'DISPLAY',
+        });
+      } else {
+        resolvedSettingZones = resolvePaceZoneSettings(setting as UserZoneSetting, {
+          sportType: effectiveSport,
+          valueUnit: 'DISPLAY',
+        });
+      }
+    }
+
     const baseZones: Array<{
       order: number;
       name: string;
-      min?: number | null;
-      max?: number | null;
-    }> = (setting?.zones ?? []).map((z, idx) => ({
-      order: Number(z.order ?? idx + 1),
-      name: z.name || `z${idx + 1}`,
-      min: z.min ?? null,
-      max: z.max ?? null,
-    }));
+      min?: number;
+      max?: number;
+      boundUnit: ZoneBoundUnit;
+      boundSource: ZoneBoundSource;
+    }> = (setting?.zones ?? []).map((z, idx) => {
+      const order = Number(z.order ?? idx + 1);
+      const resolved = resolvedSettingZones?.[idx];
+      if (resolved && (resolved.min != null || resolved.max != null)) {
+        const converted = convertSecPerMeterBoundsToCanonical(
+          resolved.min,
+          resolved.max,
+        );
+        return {
+          order,
+          name: z.name || `z${idx + 1}`,
+          min: converted.min,
+          max: converted.max,
+          boundUnit: canonicalDisplayUnit,
+          boundSource:
+            setting?.benchmark && setting.benchmark !== $Enums.ZoneBase.CUSTOM
+              ? 'SETTING_RESOLVED'
+              : 'SETTING_CUSTOM',
+        };
+      }
+      if (setting?.benchmark && setting.benchmark !== $Enums.ZoneBase.CUSTOM) {
+        return {
+          order,
+          name: z.name || `z${idx + 1}`,
+          min: z.min ?? undefined,
+          max: z.max ?? undefined,
+          boundUnit: 'PERCENT',
+          boundSource: 'SETTING_PERCENT',
+        };
+      }
+      return {
+        order,
+        name: z.name || `z${idx + 1}`,
+        min: z.min ?? undefined,
+        max: z.max ?? undefined,
+        boundUnit: canonicalDisplayUnit,
+        boundSource: 'SETTING_CUSTOM',
+      };
+    });
 
     const results: {
       timeRange: { start?: string; end?: string };
@@ -581,13 +680,23 @@ export class PaceService {
         const percent =
           totalDuration > 0 ? (duration / totalDuration) * 100 : 0;
         const avg = a && a.avgWeight > 0 ? a.avgSum / a.avgWeight : undefined;
+        const hasActivityBounds = a != null && (a.min != null || a.max != null);
+        const activityConverted = hasActivityBounds
+          ? convertSecPerMeterBoundsToCanonical(a.min, a.max)
+          : null;
 
         return {
           order,
           name: base?.name || a?.name || `z${idx + 1}`,
           color: a?.color,
-          min: base?.min ?? a?.min,
-          max: base?.max ?? a?.max,
+          min: hasActivityBounds ? activityConverted?.min : base?.min,
+          max: hasActivityBounds ? activityConverted?.max : base?.max,
+          boundUnit: hasActivityBounds
+            ? canonicalDisplayUnit
+            : (base?.boundUnit ?? canonicalDisplayUnit),
+          boundSource: hasActivityBounds
+            ? 'ACTIVITY'
+            : (base?.boundSource ?? 'SETTING_CUSTOM'),
           duration,
           percent,
           avg,

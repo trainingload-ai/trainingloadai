@@ -26,6 +26,11 @@ export interface WorkoutCodec<TStructure extends WorkoutStructure> {
     version: number,
     options?: WorkoutCodecResolveOptions,
   ): TStructure;
+  normalize?(
+    structure: TStructure,
+    version: number,
+    options?: WorkoutCodecResolveOptions,
+  ): TStructure;
   validate(
     structure: TStructure,
     version: number,

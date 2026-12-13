@@ -2809,17 +2809,32 @@ export class PlanWriteSupport {
     );
   }
 
-  async getOrCreatePrimaryPlan(userId: string, options?: { tx?: Tx }) {
+  async getOrCreatePrimaryPlan(
+    userId: string,
+    options?: {
+      tx?: Tx;
+      scope?: 'home' | 'full';
+      from?: string;
+      through?: string;
+    },
+  ) {
     const row = await this.ensurePrimaryPlanRow(userId, options?.tx);
-    return this.getPlanDetail(userId, row.id, options?.tx);
+    return this.getPlanDetail(userId, row.id, options);
   }
 
   async getPrimaryPlanId(userId: string): Promise<string> {
     return (await this.ensurePrimaryPlanRow(userId)).id;
   }
 
-  async getActivePlan(userId: string) {
-    return this.getOrCreatePrimaryPlan(userId);
+  async getActivePlan(
+    userId: string,
+    options?: {
+      scope?: 'home' | 'full';
+      from?: string;
+      through?: string;
+    },
+  ) {
+    return this.getOrCreatePrimaryPlan(userId, options);
   }
 
   async appendWorkoutsToPrimaryPlan(
@@ -3001,7 +3016,64 @@ export class PlanWriteSupport {
     };
   }
 
-  async getPlanDetail(userId: string, planId: string, db?: PlanDb) {
+  private resolveExplicitReadWindow(
+    options?: {
+      scope?: 'home' | 'full';
+      from?: string;
+      through?: string;
+    },
+    today = new Date(new Date().toISOString().slice(0, 10)),
+  ): { from: Date; through: Date } | undefined {
+    const explicitFrom =
+      options?.from && /^\d{4}-\d{2}-\d{2}$/.test(options.from.trim())
+        ? new Date(`${options.from.trim()}T00:00:00.000Z`)
+        : null;
+    const explicitThrough =
+      options?.through && /^\d{4}-\d{2}-\d{2}$/.test(options.through.trim())
+        ? new Date(`${options.through.trim()}T00:00:00.000Z`)
+        : null;
+    if (explicitFrom && explicitThrough && explicitFrom <= explicitThrough) {
+      return { from: explicitFrom, through: explicitThrough };
+    }
+    if (options?.scope === 'home') {
+      // Home only needs plan identity, current week, and today's sessions; never pull distant future months.
+      return {
+        from: this.addDays(today, -14),
+        through: this.addDays(today, 14),
+      };
+    }
+    return undefined;
+  }
+
+  async getPlanDetail(
+    userId: string,
+    planId: string,
+    dbOrOptions?:
+      | PlanDb
+      | {
+          tx?: PlanDb;
+          scope?: 'home' | 'full';
+          from?: string;
+          through?: string;
+        },
+  ) {
+    const isOptionsObject =
+      dbOrOptions != null &&
+      typeof dbOrOptions === 'object' &&
+      !('plan' in dbOrOptions) &&
+      !('$transaction' in dbOrOptions);
+    const readOptions = isOptionsObject
+      ? (dbOrOptions as {
+          tx?: PlanDb;
+          scope?: 'home' | 'full';
+          from?: string;
+          through?: string;
+        })
+      : undefined;
+    const db: PlanDb | undefined = isOptionsObject
+      ? readOptions?.tx
+      : (dbOrOptions as PlanDb | undefined);
+
     const scalar = await this.plans.findUnique(
       {
         where: { id: planId },
@@ -3016,8 +3088,10 @@ export class PlanWriteSupport {
     );
     if (!scalar || scalar.userId !== userId)
       throw new UnprocessableEntityException('Plan not found');
-    let window = this.rollingReadWindow(scalar);
-    if (window) {
+
+    const explicitWindow = this.resolveExplicitReadWindow(readOptions);
+    let window = explicitWindow ?? this.rollingReadWindow(scalar);
+    if (window && !explicitWindow) {
       const latestWorkout = await this.workouts.findFirst(
         {
           where: { planId, userId, scheduledDate: { not: null } },
@@ -3033,13 +3107,42 @@ export class PlanWriteSupport {
         window = { ...window, through: latestWorkout.scheduledDate };
       }
     }
-    const plan = await this.plans.findUnique(
-      {
-        where: { id: planId },
-        include: this.buildPlanInclude(window),
-      },
-      db,
-    );
+
+    const [plan, earlierRow, laterRow] = await Promise.all([
+      this.plans.findUnique(
+        {
+          where: { id: planId },
+          include: this.buildPlanInclude(window),
+        },
+        db,
+      ),
+      window
+        ? this.workouts.findFirst(
+            {
+              where: {
+                planId,
+                userId,
+                scheduledDate: { lt: window.from },
+              },
+              select: { id: true },
+            },
+            db,
+          )
+        : Promise.resolve(null),
+      window
+        ? this.workouts.findFirst(
+            {
+              where: {
+                planId,
+                userId,
+                scheduledDate: { gt: window.through },
+              },
+              select: { id: true },
+            },
+            db,
+          )
+        : Promise.resolve(null),
+    ]);
     if (!plan || plan.userId !== userId) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -3059,6 +3162,8 @@ export class PlanWriteSupport {
                 from: normalizePlanDate(window.from),
                 through: normalizePlanDate(window.through),
                 bounded: true,
+                hasEarlierWorkouts: Boolean(earlierRow),
+                hasLaterWorkouts: Boolean(laterRow),
               },
             }
           : {}),

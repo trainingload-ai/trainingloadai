@@ -36,6 +36,22 @@ export class EnduranceWorkoutCodec implements WorkoutCodec<EnduranceWorkoutIrV1>
     } as EnduranceWorkoutIrV1;
   }
 
+  normalize(
+    structure: EnduranceWorkoutIrV1,
+    version: number,
+    options?: WorkoutCodecResolveOptions,
+  ): EnduranceWorkoutIrV1 {
+    this.assertVersion(version);
+    if (!Array.isArray(structure.blocks)) return structure;
+    return {
+      ...structure,
+      blocks: this.workoutService.normalizeEnduranceBlocks(
+        structure.blocks as PlanBlock[],
+        { sportType: options?.sportType as any },
+      ) as EndurancePlanBlock[],
+    };
+  }
+
   validate(
     structure: EnduranceWorkoutIrV1,
     version: number,

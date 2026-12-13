@@ -79,7 +79,7 @@ vi.mock("@/components/plan/StructuredWorkoutBuilder", () => ({
     poolLength,
     poolLengthUnit,
   }: {
-    value: unknown[];
+    value: Array<{ primaryTarget?: { value?: string; unit?: string } }>;
     poolLength?: number | null;
     poolLengthUnit?: "METER" | "YARD";
   }) => (
@@ -87,6 +87,8 @@ vi.mock("@/components/plan/StructuredWorkoutBuilder", () => ({
       data-testid="endurance-builder"
       data-pool-length={poolLength ?? ""}
       data-pool-unit={poolLengthUnit ?? ""}
+      data-first-target-unit={value[0]?.primaryTarget?.unit ?? ""}
+      data-first-target-value={value[0]?.primaryTarget?.value ?? ""}
     >
       {value.length}
     </div>
@@ -357,6 +359,73 @@ describe("WorkoutEditorSheet mobile plan layout", () => {
           poolLengthUnit: "METER",
         }),
       );
+    });
+  });
+
+  it("WE05 & WE04: passes systemUnit on DSL validate and forwards sportType to parseWorkoutDefinition", async () => {
+    viewport.pc = true;
+    useStore.setState({ systemUnit: "imperial" });
+    parseWorkoutDefinitionMock.mockResolvedValueOnce({
+      kind: "ENDURANCE" as const,
+      text: "work 5m pace 6:13",
+      structure: {
+        kind: "ENDURANCE" as const,
+        version: 1 as const,
+        blocks: [
+          {
+            type: "work" as const,
+            steps: [
+              {
+                duration: 300,
+                stepKind: "WORK" as const,
+                primaryTargetMeta: {
+                  kind: "SPEED" as const,
+                  value: 372.8227,
+                  valueHigh: 372.8227,
+                  unit: "sec/km",
+                },
+              },
+            ],
+          },
+        ],
+      },
+      summary: { totalDurationSeconds: 300 },
+    } as never);
+
+    render(
+      <WorkoutEditorSheet
+        open
+        onOpenChange={vi.fn()}
+        onSave={vi.fn()}
+        title="Imperial Run"
+        initialValue={{
+          text: "work 5m pace 10:00 mi",
+          name: "Imperial Run",
+          notes: "",
+          sportType: "RUN",
+          structureKind: "ENDURANCE",
+        }}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "WorkoutEditor.buttons.validate" }),
+    );
+
+    await waitFor(() => {
+      expect(parseWorkoutDefinitionMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          source: "TEXT",
+          text: "work 5m pace 10:00 mi",
+          sportType: "RUN",
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      const builder = screen.getByTestId("endurance-builder");
+      expect(builder).toHaveAttribute("data-first-target-unit", "sec/mi");
+      expect(builder).toHaveAttribute("data-first-target-value", "600");
     });
   });
 });

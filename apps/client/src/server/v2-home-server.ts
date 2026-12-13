@@ -147,7 +147,7 @@ export async function fetchV2HomeDirect(
     explicitLocale?.trim() || sourceHeaders.get("x-lang")?.trim() || "en";
 
   const homeSources = await Promise.all([
-    fetchServerData<ActivePlanResponse>(sourceHeaders, "/plans/active"),
+    fetchServerData<ActivePlanResponse>(sourceHeaders, "/plans/active?scope=home"),
     fetchActivitiesFeedDirect(sourceHeaders, {
       page: 1,
       perPage: 1,

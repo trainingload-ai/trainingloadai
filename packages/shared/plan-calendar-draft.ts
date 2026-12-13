@@ -75,6 +75,7 @@ export type CalendarDraftWeeklyLoadSummary = {
   draftTotalLoad: number;
   deltaLoad: number;
   rampPct: number | null;
+  unestimatedWorkoutCount?: number;
 };
 export type CalendarDraftProjectedPmcPoint = {
   date: string;
@@ -111,6 +112,7 @@ export type CalendarDraftLoadPreview = {
   weeklyLoads: CalendarDraftWeeklyLoadSummary[];
   projectedPmc: CalendarDraftProjectedPmcSummary | null;
   loadGuardrailWarnings: CalendarDraftLoadGuardrailWarning[];
+  unestimatedWorkoutCount?: number;
 };
 export type CalendarWorkingDraft = {
   id: string;

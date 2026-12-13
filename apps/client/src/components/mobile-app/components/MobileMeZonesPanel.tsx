@@ -282,6 +282,7 @@ export function MobileZonesPanel() {
       sportType: sport,
       zoneType,
       benchmark,
+      valueUnit: "DISPLAY",
       zones: cleanRows,
     });
     if (!validation.valid) {

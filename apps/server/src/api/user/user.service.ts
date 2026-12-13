@@ -2133,12 +2133,27 @@ export class UserService {
         ...context,
         sportType,
       });
+      const hasBenchmarkSpeed =
+        saved.benchmark === ZoneBase.CUSTOM ||
+        !saved.benchmark ||
+        (saved.benchmark === ZoneBase.TP &&
+          Number.isFinite(context.tp) &&
+          (context.tp ?? 0) > 0) ||
+        ((saved.benchmark === ZoneBase.CS || saved.benchmark === ZoneBase.CSS) &&
+          Number.isFinite(context.cs) &&
+          (context.cs ?? 0) > 0) ||
+        (saved.benchmark === ZoneBase.VO2MAX &&
+          Number.isFinite(context.vo2max) &&
+          (context.vo2max ?? 0) > 0);
       // A missing configured benchmark must not switch to an automatic model.
       return {
         benchmark: saved.benchmark,
         configurationSource: 'saved',
         model: null,
         zones: resolved ?? [],
+        ...(!resolved && hasBenchmarkSpeed && (saved.zones?.length ?? 0) > 0
+          ? { resolutionIssue: 'PHYSIOLOGICAL_BOUNDS_EXCEEDED' as const }
+          : {}),
       };
     }
 
@@ -2372,10 +2387,44 @@ export class UserService {
   ) {
     const rows = Array.isArray(zones) ? zones : [];
     const normalizedRows = normalizeZoneSettingRows(rows);
+    let benchmarkVal: number | undefined;
+    if (
+      zoneType === ZoneType.PACE &&
+      benchmark &&
+      benchmark !== ZoneBase.CUSTOM &&
+      typeof this.getComposedUserProfile === 'function'
+    ) {
+      const profile = await this.getComposedUserProfile(userId, sportType).catch(
+        () => null,
+      );
+      if (benchmark === ZoneBase.TP && profile?.tp && profile.tp > 0) {
+        benchmarkVal = Number(profile.tp);
+      } else if (
+        (benchmark === ZoneBase.CS || benchmark === ZoneBase.CSS) &&
+        profile?.cs &&
+        profile.cs > 0
+      ) {
+        benchmarkVal = Number(profile.cs);
+      } else if (
+        benchmark === ZoneBase.VO2MAX &&
+        profile?.vo2max &&
+        profile.vo2max > 0
+      ) {
+        const speedMmin =
+          29.54 +
+          5.000663 * profile.vo2max -
+          0.007546 * profile.vo2max * profile.vo2max;
+        if (Number.isFinite(speedMmin) && speedMmin > 0) {
+          benchmarkVal = speedMmin / 60;
+        }
+      }
+    }
     const zoneValidation = validateZoneSettingInput({
       sportType,
       zoneType,
       benchmark,
+      benchmarkVal,
+      valueUnit: 'DISPLAY',
       zones: normalizedRows,
     });
     if (zoneValidation.valid === false) {

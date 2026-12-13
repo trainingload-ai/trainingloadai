@@ -1210,4 +1210,151 @@ describe('WorkoutService workout step generation', () => {
       valueHigh: 125,
     });
   });
+
+  it('WE02: canonicalizes imperial pace and cycling speed structure inputs before step persistence and stringify', () => {
+    const service = createService();
+    const runBlocks = service.normalizeEnduranceBlocks(
+      [
+        {
+          type: 'work',
+          steps: [
+            {
+              duration: 600,
+              stepKind: 'WORK',
+              primaryTargetMeta: {
+                kind: 'SPEED',
+                value: 600,
+                valueHigh: 600,
+                unit: 'sec/mi',
+              },
+            },
+          ],
+        },
+      ],
+      { sportType: 'RUN' },
+    );
+    const [runDraft] = service.buildWorkoutPlanSteps(runBlocks, {
+      sportType: 'RUN',
+    });
+    expect(runDraft.targetUnit).toBe('SECONDS');
+    expect(runDraft.targetValueLow).toBeCloseTo(372.8227, 2);
+
+    const swimBlocks = service.normalizeEnduranceBlocks(
+      [
+        {
+          type: 'work',
+          steps: [
+            {
+              duration: 300,
+              stepKind: 'WORK',
+              primaryTargetMeta: {
+                kind: 'SPEED',
+                value: 105,
+                valueHigh: 105,
+                unit: 'sec/100yd',
+              },
+            },
+          ],
+        },
+      ],
+      { sportType: 'SWIM' },
+    );
+    const [swimDraft] = service.buildWorkoutPlanSteps(swimBlocks, {
+      sportType: 'SWIM',
+    });
+    expect(swimDraft.targetValueLow).toBeCloseTo(114.8294, 2);
+
+    const bikeBlocks = service.normalizeEnduranceBlocks(
+      [
+        {
+          type: 'work',
+          steps: [
+            {
+              duration: 1800,
+              stepKind: 'WORK',
+              primaryTargetMeta: {
+                kind: 'SPEED',
+                value: 20,
+                valueHigh: 25,
+                unit: 'mph',
+              },
+            },
+          ],
+        },
+      ],
+      { sportType: 'CYCLING' },
+    );
+    const [bikeDraft] = service.buildWorkoutPlanSteps(bikeBlocks, {
+      sportType: 'CYCLING',
+    });
+    expect(bikeDraft.targetValueLow).toBeCloseTo(89.4775, 2);
+    expect(bikeDraft.targetValueHigh).toBeCloseTo(111.8468, 2);
+    expect(service.stringifyPlan(bikeBlocks, { sportType: 'CYCLING' })).toBe(
+      'work 30m speed 32.187-40.234km/h',
+    );
+  });
+
+  it('WE06: parses, persists, and re-serializes running cadence with spm', () => {
+    const service = createService();
+    const blocks = service.parsePlanText('work 10m cadence 175-185spm', {
+      sportType: 'RUN',
+    });
+    const drafts = service.buildWorkoutPlanSteps(blocks, { sportType: 'RUN' });
+    expect(drafts[0]).toMatchObject({
+      targetType: 'CADENCE',
+      targetValueLow: 175,
+      targetValueHigh: 185,
+      targetUnit: 'RPM',
+    });
+    const restored = service.buildPlanBlocksFromWorkoutSteps(drafts, 'RUN');
+    expect(service.stringifyPlan(restored, { sportType: 'RUN' })).toBe(
+      'work 10m cadence 175-185spm',
+    );
+  });
+
+  it('WE10: preserves untouched WORK step kind when a sibling step in the same block is changed to RECOVERY', () => {
+    const service = createService();
+    const mixedBlocks = [
+      {
+        type: 'rest' as const,
+        steps: [
+          {
+            duration: 60,
+            stepKind: 'RECOVERY' as const,
+            powerWatts: 150,
+            primaryTargetMeta: { kind: 'POWER_CUSTOM' as const, value: 150, valueHigh: 150, unit: 'W' },
+          },
+          {
+            duration: 600,
+            stepKind: 'WORK' as const,
+            powerWatts: 250,
+            primaryTargetMeta: { kind: 'POWER_CUSTOM' as const, value: 250, valueHigh: 250, unit: 'W' },
+          },
+        ],
+      },
+    ];
+    const normalized = service.normalizeEnduranceBlocks(mixedBlocks);
+    expect(normalized).toHaveLength(2);
+    expect(normalized[0].type).toBe('rest');
+    expect(normalized[1].type).toBe('work');
+
+    const drafts = service.buildWorkoutPlanSteps(mixedBlocks);
+    expect(drafts[0]).toMatchObject({ stepType: 'REST', intensity: 'RECOVERY' });
+    expect(drafts[1]).toMatchObject({ stepType: 'WORK', intensity: 'ACTIVE' });
+  });
+
+  it('WE11: preserves conditional repeat until clauses separately from fixed repeat counts across roundtrip', () => {
+    const service = createService();
+    for (const dsl of [
+      'repeat until 30m {\n  work 5m power 250W\n}',
+      'repeat until 5km {\n  work 1km pace 4:30\n}',
+      'repeat until hr>160bpm {\n  work 2m power 240W\n}',
+    ]) {
+      const parsed = service.parsePlanText(dsl);
+      const drafts = service.buildWorkoutPlanSteps(parsed);
+      expect(drafts[0].durationType).toMatch(/^REPEAT_UNTIL_/);
+      const restored = service.buildPlanBlocksFromWorkoutSteps(drafts);
+      expect((restored[0] as any).until).toBeDefined();
+    }
+  });
 });

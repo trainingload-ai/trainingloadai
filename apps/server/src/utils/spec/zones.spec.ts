@@ -187,4 +187,127 @@ describe('resolvePaceZoneSettings', () => {
       { name: 'z2', order: 1, min: 0.12, max: 0.15 },
     ]);
   });
+
+  it('ZN04: resolves single low-speed CUSTOM cycling zone 5-9 km/h consistently with multi-zone and stays idempotent for sec/m', () => {
+    const single = resolvePaceZoneSettings(
+      {
+        benchmark: ZoneBase.CUSTOM,
+        zones: [{ name: 'z1', order: 1, min: 5, max: 9 }],
+      },
+      { sportType: SportType.CYCLING, valueUnit: 'DISPLAY' },
+    );
+    expect(single).toEqual([{ name: 'z1', order: 1, min: 0.4, max: 0.72 }]);
+
+    const singleInferred = resolvePaceZoneSettings(
+      {
+        benchmark: ZoneBase.CUSTOM,
+        zones: [{ name: 'z1', order: 1, min: 5, max: 9 }],
+      },
+      { sportType: SportType.CYCLING },
+    );
+    expect(singleInferred).toEqual([{ name: 'z1', order: 1, min: 0.4, max: 0.72 }]);
+
+    const multi = resolvePaceZoneSettings(
+      {
+        benchmark: ZoneBase.CUSTOM,
+        zones: [
+          { name: 'z1', order: 1, min: 5, max: 9 },
+          { name: 'z2', order: 2, min: 9, max: 15 },
+        ],
+      },
+      { sportType: SportType.CYCLING, valueUnit: 'DISPLAY' },
+    );
+    expect(multi?.[0]).toEqual({ name: 'z1', order: 1, min: 0.4, max: 0.72 });
+    expect(multi?.[1]).toEqual({ name: 'z2', order: 2, min: 0.24, max: 0.4 });
+
+    const legacySecPerMeter = resolvePaceZoneSettings(
+      {
+        benchmark: ZoneBase.CUSTOM,
+        zones: [{ name: 'z3', order: 1, min: 0.09, max: 0.12 }],
+      },
+      { sportType: SportType.CYCLING },
+    );
+    expect(legacySecPerMeter).toEqual([
+      { name: 'z3', order: 1, min: 0.09, max: 0.12 },
+    ]);
+  });
+});
+
+describe('ZN01: unified pace/speed zone bucketing across fillTimedValuesToZones and fillValueToPaceZones', () => {
+  const tp3RunZones = resolvePaceZoneSettings(
+    {
+      benchmark: ZoneBase.TP,
+      zones: [
+        { name: 'Z1', order: 1, min: 65, max: 78 },
+        { name: 'Z2', order: 2, min: 78, max: 88 },
+        { name: 'Z3', order: 3, min: 88, max: 95 },
+        { name: 'Z4', order: 4, min: 95, max: 102 },
+        { name: 'Z5', order: 5, min: 102, max: 115 },
+      ],
+    },
+    { tp: 3, sportType: SportType.RUN },
+  )!;
+
+  it('never buckets slowest out-of-range pace (1 m/s) into fastest zone Z5 and matches fillValueToPaceZones', () => {
+    const samples60s = (speedMps: number) =>
+      Array.from({ length: 61 }, (_, i) => ({
+        tMs: i * 1000,
+        value: 1 / speedMps,
+      }));
+    const records60s = (speedMps: number) =>
+      Array.from({ length: 60 }, () => ({ speed: speedMps }));
+
+    // 1 m/s (1.0 sec/m) is slower than Z1 -> 0s in all zones including Z5
+    const slowTimed = fillTimedValuesToZones(samples60s(1.0), tp3RunZones);
+    const slowFixed = fillValueToPaceZones(records60s(1.0), tp3RunZones, 1);
+    expect(slowTimed.every((z) => z.duration === 0)).toBe(true);
+    expect(slowFixed.every((z) => z.duration === 0)).toBe(true);
+
+    // 2.2 m/s -> Z1, 3.3 m/s -> Z5, 4.0 m/s (faster than Z5) -> uncovered
+    expect(
+      fillTimedValuesToZones(samples60s(2.2), tp3RunZones).find((z) => z.name === 'Z1')?.duration,
+    ).toBe(60);
+    expect(
+      fillTimedValuesToZones(samples60s(3.3), tp3RunZones).find((z) => z.name === 'Z5')?.duration,
+    ).toBe(60);
+    expect(
+      fillTimedValuesToZones(samples60s(4.0), tp3RunZones).every((z) => z.duration === 0),
+    ).toBe(true);
+
+    // Cycling 7.2 km/h (0.5 sec/m) is slower than 10-20/20-30/30-40 km/h -> not Z3
+    const bikeZones = resolvePaceZoneSettings(
+      {
+        benchmark: ZoneBase.CUSTOM,
+        zones: [
+          { name: 'Z1', order: 1, min: 10, max: 20 },
+          { name: 'Z2', order: 2, min: 20, max: 30 },
+          { name: 'Z3', order: 3, min: 30, max: 40 },
+        ],
+      },
+      { sportType: SportType.CYCLING, valueUnit: 'DISPLAY' },
+    )!;
+    const slowBike = fillTimedValuesToZones(samples60s(2.0), bikeZones);
+    expect(slowBike.every((z) => z.duration === 0)).toBe(true);
+    expect(
+      fillTimedValuesToZones(samples60s(4.0), bikeZones).find((z) => z.name === 'Z1')?.duration,
+    ).toBe(60);
+    expect(
+      fillTimedValuesToZones(samples60s(10.0), bikeZones).find((z) => z.name === 'Z3')?.duration,
+    ).toBe(60);
+
+    // Gap between zones is not absorbed into the last zone
+    const gappedZones = [
+      { name: 'Z1', order: 1, min: 0.4, max: 0.5 },
+      { name: 'Z2', order: 2, min: 0.25, max: 0.3 },
+    ];
+    expect(
+      fillTimedValuesToZones(
+        [
+          { tMs: 0, value: 0.35 },
+          { tMs: 5000, value: 0.35 },
+        ],
+        gappedZones,
+      ).every((z) => z.duration === 0),
+    ).toBe(true);
+  });
 });

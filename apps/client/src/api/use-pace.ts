@@ -217,6 +217,19 @@ export interface PaceDistancePerformanceItem {
     | undefined;
 }
 
+export type PaceZoneBoundUnit =
+  | "SEC_PER_KM"
+  | "SEC_PER_100M"
+  | "KMH"
+  | "SEC_PER_M"
+  | "PERCENT";
+
+export type PaceZoneBoundSource =
+  | "ACTIVITY"
+  | "SETTING_RESOLVED"
+  | "SETTING_CUSTOM"
+  | "SETTING_PERCENT";
+
 export interface PaceZoneValue {
   name: string;
   order?: number;
@@ -226,6 +239,8 @@ export interface PaceZoneValue {
   max?: number;
   avg?: number;
   color?: string;
+  boundUnit?: PaceZoneBoundUnit;
+  boundSource?: PaceZoneBoundSource;
 }
 
 export interface PaceZoneResponse {

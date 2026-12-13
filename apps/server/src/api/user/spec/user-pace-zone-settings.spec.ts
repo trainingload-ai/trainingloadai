@@ -166,4 +166,116 @@ describe('UserService pace zone calculation benchmark', () => {
       response: expect.objectContaining({ code: 'INVALID_ZONE_MONOTONICITY' }),
     });
   });
+
+  it('ZN02: rejects TP 2.5 m/s with 30% Z1 on save (0.75 m/s < 0.8 m/s) and reports diagnostic status if threshold later drops', async () => {
+    const lowTpService = createService(null, {
+      paceZoneModel: PaceZoneModel.DANIELS,
+      vo2max: 16.9,
+      tp: 2.5,
+      cs: 5,
+    });
+    await expect(
+      lowTpService.upsertZoneSetting(
+        'user-1',
+        SportType.RUN,
+        ZoneType.PACE,
+        [
+          { name: 'Z1', min: 30, max: 78 },
+          { name: 'Z2', min: 78, max: 88 },
+        ],
+        ZoneBase.TP,
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'INVALID_ZONE_PERCENT_RANGE',
+        zoneIndex: 0,
+      }),
+    });
+
+    // If a zone was previously saved under a higher TP and TP later drops to 2.5 m/s,
+    // getPaceZoneSettingResolved returns an explicit diagnostic resolutionIssue.
+    const droppedTpService = createService(
+      {
+        benchmark: ZoneBase.TP,
+        zones: [
+          { name: 'Z1', order: 1, min: 30, max: 78 },
+          { name: 'Z2', order: 2, min: 78, max: 88 },
+        ],
+      },
+      {
+        paceZoneModel: PaceZoneModel.DANIELS,
+        vo2max: 16.9,
+        tp: 2.5,
+        cs: 5,
+      },
+    );
+    await expect(
+      droppedTpService.getPaceZoneSettingResolved('user-1', SportType.RUN),
+    ).resolves.toMatchObject({
+      benchmark: ZoneBase.TP,
+      configurationSource: 'saved',
+      zones: [],
+      resolutionIssue: 'PHYSIOLOGICAL_BOUNDS_EXCEEDED',
+    });
+
+    // Raising Z1 min to 32% (0.80 m/s) resolves cleanly
+    const recoveredService = createService(
+      {
+        benchmark: ZoneBase.TP,
+        zones: [
+          { name: 'Z1', order: 1, min: 32, max: 78 },
+          { name: 'Z2', order: 2, min: 78, max: 88 },
+        ],
+      },
+      {
+        paceZoneModel: PaceZoneModel.DANIELS,
+        vo2max: 16.9,
+        tp: 2.5,
+        cs: 5,
+      },
+    );
+    const resolved = await recoveredService.getPaceZoneSettingResolved(
+      'user-1',
+      SportType.RUN,
+    );
+    expect(resolved.zones).toHaveLength(2);
+    expect(resolved.resolutionIssue).toBeUndefined();
+  });
+
+  it('ZN04: accepts single CUSTOM cycling zone 5-9 km/h on write with explicit DISPLAY unit', async () => {
+    const service = createService(null);
+    const fakeTx = {
+      userZoneSetting: {
+        findUnique: jest.fn(async () => ({ id: 1, zones: [] })),
+        upsert: jest.fn(async () => ({ id: 1, zones: [] })),
+      },
+      userZones: {
+        deleteMany: jest.fn(async () => ({ count: 0 })),
+        createMany: jest.fn(async () => ({ count: 1 })),
+      },
+      userZoneSettingVersion: {
+        create: jest.fn(async () => ({ createdAt: new Date() })),
+      },
+    };
+    (service as any).prisma = {
+      $transaction: jest.fn(async (fn: (tx: typeof fakeTx) => Promise<unknown>) =>
+        fn(fakeTx),
+      ),
+    };
+    (service as any).zoneVersions = {
+      recordZoneVersion: jest.fn(async () => undefined),
+    };
+    (service as any).events = {
+      emitAsync: jest.fn(async () => undefined),
+    };
+    await expect(
+      service.upsertZoneSetting(
+        'user-1',
+        SportType.CYCLING,
+        ZoneType.PACE,
+        [{ name: 'Z1', min: 5, max: 9 }],
+        ZoneBase.CUSTOM,
+      ),
+    ).resolves.toBeDefined();
+  });
 });

@@ -391,6 +391,34 @@ export class PlanCalendarDraftService {
     };
   }
 
+  private loadDraftPlanSource(
+    planId: string,
+    tx: PlanDb,
+    options?: {
+      fullWorkoutIds?: string[];
+      window?: { from: string; to: string };
+      includeLinks?: boolean;
+    },
+  ) {
+    if (typeof this.storage.sourceWorkoutsForDraft === 'function') {
+      return this.storage.sourceWorkoutsForDraft(planId, tx, options);
+    }
+    return this.storage.source(planId, tx);
+  }
+
+  private async loadFullDraftWorkouts(
+    planId: string,
+    workoutIds: string[],
+    fallbackWorkouts: Array<{ id: string }>,
+    tx: PlanDb,
+  ) {
+    if (typeof this.storage.loadFullWorkoutsByIds === 'function') {
+      return this.storage.loadFullWorkoutsByIds(planId, workoutIds, tx);
+    }
+    const idSet = new Set(workoutIds);
+    return fallbackWorkouts.filter((w) => idSet.has(w.id));
+  }
+
   async proposalContext(
     userId: string,
     planId: string,
@@ -399,7 +427,7 @@ export class PlanCalendarDraftService {
     tx: PlanDb = this.prisma,
     canonicalProposal = false,
   ) {
-    const plan = await this.storage.source(planId, tx);
+    const plan = await this.loadDraftPlanSource(planId, tx);
     if (!plan || plan.userId !== userId)
       throw new NotFoundException('Plan not found');
     const context = await this.dateContext(
@@ -572,7 +600,16 @@ export class PlanCalendarDraftService {
           draft.warnings = remaining.length ? remaining : undefined;
         }
       }
-      const plan = await this.storage.source(planId, tx);
+      const touchedWorkoutIds = [
+        ...new Set(
+          edits
+            .flatMap((e) => (e.kind === 'ADD' ? [] : [e.workoutId]))
+            .filter((wid) => wid && !(wid in draft.workouts)),
+        ),
+      ];
+      const plan = await this.loadDraftPlanSource(planId, tx, {
+        fullWorkoutIds: touchedWorkoutIds,
+      });
       if (!plan || plan.userId !== userId)
         throw new NotFoundException('Plan not found');
       const normalizeName = (name?: string | null) =>
@@ -634,7 +671,10 @@ export class PlanCalendarDraftService {
                   ...normalized,
                   expectedRevision: resolvedRevision,
                 };
-          draft.workouts[id] ??= normalizePlanWorkoutRow(course, this.mapper);
+          draft.workouts[id] ??= normalizePlanWorkoutRow(
+            course as never,
+            this.mapper,
+          );
         }
         if (
           normalized.kind === 'ADD' &&
@@ -769,7 +809,9 @@ export class PlanCalendarDraftService {
           throw new ConflictException('Operation key was already used');
         return current;
       }
-      const plan = await this.storage.source(planId, tx);
+      const plan = await this.loadDraftPlanSource(planId, tx, {
+        includeLinks: true,
+      });
       if (!plan?.startDate || plan.userId !== userId)
         throw new NotFoundException('Scheduled plan not found');
       const metadata = plan.generationMetadata as Record<
@@ -865,9 +907,23 @@ export class PlanCalendarDraftService {
       const selected = new Set(
         result.edits.flatMap((e) => (e.kind === 'ADD' ? [] : [e.workoutId])),
       );
-      for (const w of plan.workouts)
-        if (selected.has(w.id))
-          current.workouts[w.id] ??= normalizePlanWorkoutRow(w, this.mapper);
+      const missingSelectedIds = [...selected].filter(
+        (wid) => !(wid in current.workouts),
+      );
+      if (missingSelectedIds.length) {
+        const fullSelected = await this.loadFullDraftWorkouts(
+          planId,
+          missingSelectedIds,
+          plan.workouts,
+          tx,
+        );
+        for (const w of fullSelected) {
+          current.workouts[w.id] ??= normalizePlanWorkoutRow(
+            w as never,
+            this.mapper,
+          );
+        }
+      }
       if (operation.fixedRestWeekdays)
         current.rules = {
           scheduleConstraints: nextConstraints!,
@@ -1018,7 +1074,24 @@ export class PlanCalendarDraftService {
           { ...draft, revision: draft.revision + 1 },
           tx,
         );
-        const plan = await this.storage.source(planId, tx);
+        const reviewDates = [
+          draft.timeContext?.date ?? new Date().toISOString().slice(0, 10),
+          ...draft.edits.flatMap((e) =>
+            e.kind === 'ADD' || e.kind === 'UPDATE' ? [e.targetDate] : [],
+          ),
+          ...Object.values(draft.workouts ?? {}).flatMap((w) => {
+            const d = (w as { scheduledDate?: string | null })?.scheduledDate;
+            return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d)
+              ? [d.slice(0, 10)]
+              : [];
+          }),
+        ].sort();
+        const plan = await this.loadDraftPlanSource(planId, tx, {
+          window: {
+            from: addCalendarDays(reviewDates[0], -14),
+            to: addCalendarDays(reviewDates[reviewDates.length - 1], 28),
+          },
+        });
         draft.loadPreview = await this.computeLoadPreview(
           userId,
           planId,
@@ -1139,6 +1212,8 @@ export class PlanCalendarDraftService {
     if (!draft.edits.length) return undefined;
     try {
       const round1 = (value: number) => Math.round(value * 10) / 10;
+      const isExecutableStatus = (status?: string | null) =>
+        status === 'PLANNED' || status === 'IN_PROGRESS';
       const todayYmd =
         draft.timeContext?.date ?? new Date().toISOString().slice(0, 10);
       const weekStartPref: CalendarWeekStart =
@@ -1150,6 +1225,7 @@ export class PlanCalendarDraftService {
         sportType: string;
         structureKind?: string | null;
         text?: string | null;
+        structure?: import('@shared/workout-structure').WorkoutStructure | null;
         durationSeconds?: number | null;
         plannedSessionRpe?: number | null;
       }> = [];
@@ -1161,6 +1237,9 @@ export class PlanCalendarDraftService {
               sportType?: string;
               structureKind?: string | null;
               text?: string | null;
+              structure?:
+                | import('@shared/workout-structure').WorkoutStructure
+                | null;
               plannedDurationSeconds?: number | null;
               summary?: { durationSeconds?: number | null } | null;
               plannedSessionRpe?: number | null;
@@ -1172,8 +1251,10 @@ export class PlanCalendarDraftService {
           estimateTargets.push({
             key,
             sportType: after.sportType || edit.workout?.sportType || 'UNKNOWN',
-            structureKind: after.structureKind ?? edit.workout?.definition?.kind ?? 'ENDURANCE',
+            structureKind:
+              after.structureKind ?? edit.workout?.definition?.kind ?? 'ENDURANCE',
             text: after.text ?? null,
+            structure: after.structure ?? null,
             durationSeconds:
               after.plannedDurationSeconds ??
               after.summary?.durationSeconds ??
@@ -1304,16 +1385,28 @@ export class PlanCalendarDraftService {
         }, 0);
 
       const deltaByWeek = new Map<string, number>();
+      const unestimatedByWeek = new Map<string, number>();
+      let totalUnestimatedCount = 0;
       let estimatedLoadDelta = 0;
       const overlayEdits: PmcProjectionDraftOverlayEdit[] = [];
 
       for (const edit of draft.edits) {
         if (edit.kind === 'ADD') {
           const load = afterLoadOf(edit);
-          const numericLoad = load ?? 0;
           const weekStart = calendarWeekRange(edit.targetDate, weekStartPref).from;
-          deltaByWeek.set(weekStart, (deltaByWeek.get(weekStart) ?? 0) + numericLoad);
-          estimatedLoadDelta += numericLoad;
+          if (load == null) {
+            unestimatedByWeek.set(
+              weekStart,
+              (unestimatedByWeek.get(weekStart) ?? 0) + 1,
+            );
+            totalUnestimatedCount += 1;
+          } else {
+            deltaByWeek.set(
+              weekStart,
+              (deltaByWeek.get(weekStart) ?? 0) + load,
+            );
+            estimatedLoadDelta += load;
+          }
           overlayEdits.push({
             kind: 'ADD',
             targetDate: edit.targetDate,
@@ -1325,7 +1418,11 @@ export class PlanCalendarDraftService {
           const published = publishedById.get(edit.workoutId);
           const origDate = published?.scheduledDate?.toISOString().slice(0, 10);
           const oldLoad = existingLoadOf(edit.workoutId);
-          if (origDate && origDate >= todayYmd && published?.status !== 'DONE') {
+          if (
+            origDate &&
+            origDate >= todayYmd &&
+            isExecutableStatus(published?.status)
+          ) {
             const weekStart = calendarWeekRange(origDate, weekStartPref).from;
             deltaByWeek.set(weekStart, (deltaByWeek.get(weekStart) ?? 0) - oldLoad);
             estimatedLoadDelta -= oldLoad;
@@ -1338,23 +1435,45 @@ export class PlanCalendarDraftService {
           const published = publishedById.get(edit.workoutId);
           const origDate = published?.scheduledDate?.toISOString().slice(0, 10);
           const oldLoad = existingLoadOf(edit.workoutId);
+          const wasExecutable = isExecutableStatus(published?.status);
           const nextLoad = afterLoadOf(edit);
-          const numericNext = nextLoad ?? oldLoad;
-          if (origDate && origDate >= todayYmd && published?.status !== 'DONE') {
+          const hasContentUpdate = Boolean(edit.workout);
+          if (origDate && origDate >= todayYmd && wasExecutable) {
             const origWeek = calendarWeekRange(origDate, weekStartPref).from;
             deltaByWeek.set(origWeek, (deltaByWeek.get(origWeek) ?? 0) - oldLoad);
             estimatedLoadDelta -= oldLoad;
           }
           const targetWeek = calendarWeekRange(edit.targetDate, weekStartPref).from;
-          deltaByWeek.set(targetWeek, (deltaByWeek.get(targetWeek) ?? 0) + numericNext);
-          estimatedLoadDelta += numericNext;
+          if (wasExecutable || hasContentUpdate) {
+            if (nextLoad == null) {
+              if (hasContentUpdate) {
+                unestimatedByWeek.set(
+                  targetWeek,
+                  (unestimatedByWeek.get(targetWeek) ?? 0) + 1,
+                );
+                totalUnestimatedCount += 1;
+              } else {
+                deltaByWeek.set(
+                  targetWeek,
+                  (deltaByWeek.get(targetWeek) ?? 0) + oldLoad,
+                );
+                estimatedLoadDelta += oldLoad;
+              }
+            } else {
+              deltaByWeek.set(
+                targetWeek,
+                (deltaByWeek.get(targetWeek) ?? 0) + nextLoad,
+              );
+              estimatedLoadDelta += nextLoad;
+            }
+          }
           overlayEdits.push({
             kind: 'UPDATE',
             workoutId: edit.workoutId,
             targetDate: edit.targetDate,
             sportType: edit.workout?.sportType ?? published?.sportType ?? null,
-            estimatedLoad: nextLoad ?? oldLoad,
-            approximate: Boolean(edit.workout),
+            estimatedLoad: hasContentUpdate ? nextLoad : (nextLoad ?? oldLoad),
+            approximate: hasContentUpdate,
           });
         }
       }
@@ -1363,7 +1482,7 @@ export class PlanCalendarDraftService {
         publishedWorkouts.reduce((sum, w) => {
           const ymd = w.scheduledDate?.toISOString().slice(0, 10);
           if (!ymd || ymd < from || ymd > to) return sum;
-          if (ymd < todayYmd || w.status === 'DONE') return sum;
+          if (ymd < todayYmd || !isExecutableStatus(w.status)) return sum;
           return (
             sum +
             (typeof w.estimatedLoad === 'number' && Number.isFinite(w.estimatedLoad)
@@ -1402,6 +1521,7 @@ export class PlanCalendarDraftService {
             ? Math.round(((draftTotalLoad - prevBaseline) / prevBaseline) * 100)
             : null;
 
+        const weekUnestimated = unestimatedByWeek.get(week.weekStart) ?? 0;
         weeklyLoads.push({
           weekStart: week.weekStart,
           weekEnd: week.weekEnd,
@@ -1410,6 +1530,9 @@ export class PlanCalendarDraftService {
           draftTotalLoad,
           deltaLoad,
           rampPct,
+          ...(weekUnestimated > 0
+            ? { unestimatedWorkoutCount: weekUnestimated }
+            : {}),
         });
       }
 
@@ -1535,10 +1658,14 @@ export class PlanCalendarDraftService {
         dailyDraftLoad.set(date, (dailyDraftLoad.get(date) ?? 0) + load);
       };
       for (const w of publishedWorkouts) {
-        if (deletedSet.has(w.id) || w.status === 'DONE') continue;
+        if (deletedSet.has(w.id) || !isExecutableStatus(w.status)) continue;
         const upd = updatedMap.get(w.id);
         if (upd) {
-          addDayLoad(upd.targetDate, afterLoadOf(upd) ?? existingLoadOf(w.id));
+          const nextLoad = afterLoadOf(upd);
+          addDayLoad(
+            upd.targetDate,
+            upd.workout ? (nextLoad ?? 0) : (nextLoad ?? existingLoadOf(w.id)),
+          );
         } else {
           addDayLoad(
             w.scheduledDate?.toISOString().slice(0, 10),
@@ -1561,43 +1688,43 @@ export class PlanCalendarDraftService {
         let streakTouchesEdit = false;
         let prevDate: string | null = null;
         let warnedStreakEnd: string | null = null;
+        const flushStreak = () => {
+          if (warnedStreakEnd && streak >= 3) {
+            loadGuardrailWarnings.push({
+              code: 'CONSECUTIVE_HARD_DAYS',
+              severity: 'warning',
+              date: warnedStreakEnd,
+              consecutiveDays: streak,
+              message: `${streak} consecutive high-load days ending ${warnedStreakEnd} (>= ${hardDayThreshold} TSS/day). Consider inserting an easy/recovery day.`,
+            });
+          }
+          warnedStreakEnd = null;
+          streak = 0;
+          streakTouchesEdit = false;
+        };
         for (const date of sortedDraftDates) {
           const load = dailyDraftLoad.get(date) ?? 0;
           const isConsecutive =
             prevDate != null && addCalendarDays(prevDate, 1) === date;
+          // An empty day breaks any active high-load streak just like a low-load day.
+          if (prevDate != null && !isConsecutive) {
+            flushStreak();
+          }
           if (load >= hardDayThreshold) {
-            streak = isConsecutive ? streak + 1 : 1;
-            streakTouchesEdit = isConsecutive
-              ? streakTouchesEdit || editTargetDates.has(date)
-              : editTargetDates.has(date);
+            streak = streak > 0 ? streak + 1 : 1;
+            streakTouchesEdit =
+              streak > 1
+                ? streakTouchesEdit || editTargetDates.has(date)
+                : editTargetDates.has(date);
             if (streak >= 3 && streakTouchesEdit) {
               warnedStreakEnd = date;
             }
           } else {
-            if (warnedStreakEnd && streak >= 3) {
-              loadGuardrailWarnings.push({
-                code: 'CONSECUTIVE_HARD_DAYS',
-                severity: 'warning',
-                date: warnedStreakEnd,
-                consecutiveDays: streak,
-                message: `${streak} consecutive high-load days ending ${warnedStreakEnd} (>= ${hardDayThreshold} TSS/day). Consider inserting an easy/recovery day.`,
-              });
-              warnedStreakEnd = null;
-            }
-            streak = 0;
-            streakTouchesEdit = false;
+            flushStreak();
           }
           prevDate = date;
         }
-        if (warnedStreakEnd && streak >= 3) {
-          loadGuardrailWarnings.push({
-            code: 'CONSECUTIVE_HARD_DAYS',
-            severity: 'warning',
-            date: warnedStreakEnd,
-            consecutiveDays: streak,
-            message: `${streak} consecutive high-load days ending ${warnedStreakEnd} (>= ${hardDayThreshold} TSS/day). Consider inserting an easy/recovery day.`,
-          });
-        }
+        flushStreak();
       }
 
       return {
@@ -1605,6 +1732,9 @@ export class PlanCalendarDraftService {
         weeklyLoads,
         projectedPmc,
         loadGuardrailWarnings,
+        ...(totalUnestimatedCount > 0
+          ? { unestimatedWorkoutCount: totalUnestimatedCount }
+          : {}),
       };
     } catch {
       return undefined;

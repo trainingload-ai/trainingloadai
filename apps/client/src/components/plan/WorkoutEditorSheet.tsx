@@ -481,7 +481,10 @@ export function WorkoutEditorSheet({
         };
       }
 
-      const resolved = await parseWorkoutDefinition(input);
+      const resolved = await parseWorkoutDefinition({
+        ...input,
+        sportType,
+      });
       const nextParsedPlan =
         resolved.structure.kind === "ENDURANCE"
           ? (resolved.structure.blocks as ParsedPlan)
@@ -541,10 +544,15 @@ export function WorkoutEditorSheet({
     }
   };
 
+  const toStructureModules = (
+    blocks: ParsedPlan | null | undefined,
+    nextSport: PlanSportType = sportType,
+  ) => structureModulesFromBlocks(blocks, nextSport, systemUnit);
+
   const handleParsed = (result: { block: ParsedPlan; plan: string }) => {
     setError(null);
     setParsedPlan(result.block);
-    setStructure(structureModulesFromBlocks(result.block, sportType));
+    setStructure(toStructureModules(result.block, sportType));
     setRaw(result.plan);
     setMode("rules");
   };
@@ -573,12 +581,12 @@ export function WorkoutEditorSheet({
           { type: "work", steps: [{ duration: 45 * 60 }] },
         ] as ParsedPlan;
         setParsedPlan(nextPlan);
-        setStructure(structureModulesFromBlocks(nextPlan, nextSportType));
+        setStructure(toStructureModules(nextPlan, nextSportType));
         setRaw(stringifyParsedPlan(nextPlan, { sportType: nextSportType }));
       }
       return;
     }
-    setStructure(structureModulesFromBlocks(parsedPlan, nextSportType));
+    setStructure(toStructureModules(parsedPlan, nextSportType));
     if (parsedPlan) {
       setRaw(
         stringifyParsedPlan(parsedPlan, {
@@ -605,7 +613,12 @@ export function WorkoutEditorSheet({
     const nextSportType =
       sportType === "UNKNOWN" || sportType === "STRENGTH" ? "RUN" : sportType;
     const nextStructure = createDefaultMobileEnduranceStructure();
-    const nextPlan = structureModulesToBlocks(nextStructure, nextSportType);
+    const nextPlan = structureModulesToBlocks(
+      nextStructure,
+      nextSportType,
+      undefined,
+      { systemUnit },
+    );
     setSportType(nextSportType);
     setSportDefinitionCode(
       sportDefinitionCode === "STRENGTH_TRAINING"
@@ -634,7 +647,7 @@ export function WorkoutEditorSheet({
       setPoolLength(defaultSwimPool.poolLength);
       setPoolLengthUnit(defaultSwimPool.poolLengthUnit);
     }
-    setStructure(structureModulesFromBlocks(parsedPlan, nextSportType, systemUnit));
+    setStructure(toStructureModules(parsedPlan, nextSportType));
     if (parsedPlan) {
       setRaw(stringifyParsedPlan(parsedPlan, { sportType: nextSportType }));
     }
@@ -643,6 +656,9 @@ export function WorkoutEditorSheet({
   const handleStructureChange = (nextStructure: WorkoutStructureModule[]) => {
     setError(null);
     setStructure(nextStructure);
+    if (!validateWorkoutStructure(nextStructure)) {
+      return;
+    }
     const nextPlan = structureModulesToBlocks(
       nextStructure,
       sportType,
@@ -1299,14 +1315,15 @@ export function WorkoutEditorSheet({
                       version: 1,
                       source: "TEXT",
                       text: raw,
+                      sportType,
                     });
                     setRaw(resolved.text);
                     setWorkoutSummary(resolved.summary);
                     if (resolved.structure.kind === "ENDURANCE") {
                       const parsed = resolved.structure.blocks as ParsedPlan;
                       setParsedPlan(parsed);
-                    setStructure(structureModulesFromBlocks(parsed, sportType));
-                  } else if (resolved.structure.kind === "STRENGTH") {
+                      setStructure(toStructureModules(parsed, sportType));
+                    } else if (resolved.structure.kind === "STRENGTH") {
                       setParsedPlan(null);
                       setStrengthStructure(resolved.structure);
                     }

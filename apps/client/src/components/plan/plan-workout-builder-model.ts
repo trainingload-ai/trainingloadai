@@ -779,17 +779,71 @@ const isThresholdDurationKind = (kind: WorkoutDurationKind) =>
   kind === "CADENCE_GREATER_THAN" ||
   kind === "CADENCE_LESS_THAN";
 
+export const formatRepeatUntilCondition = (
+  until: RepeatBlock["until"] | undefined,
+): string | null => {
+  if (!until) return null;
+  const stripNum = (value: number) => Number(value).toString();
+  switch (until.kind) {
+    case "TIME": {
+      const sec = Math.max(0, Math.round(until.value));
+      if (sec >= 3600 && sec % 3600 === 0) return `until ${sec / 3600}h`;
+      if (sec >= 60 && sec % 60 === 0) return `until ${Math.floor(sec / 60)}m`;
+      return `until ${sec}s`;
+    }
+    case "DISTANCE":
+      return until.unit === "METERS" && until.value >= 1000 && until.value % 1000 === 0
+        ? `until ${stripNum(until.value / 1000)}km`
+        : until.unit === "METERS"
+          ? `until ${stripNum(until.value)}m`
+          : `until ${stripNum(until.value)}km`;
+    case "CALORIES":
+      return `until ${stripNum(until.value)}kj`;
+    case "HR_LESS_THAN":
+      return `until hr<${stripNum(until.value)}bpm`;
+    case "HR_GREATER_THAN":
+      return `until hr>${stripNum(until.value)}bpm`;
+    case "POWER_LESS_THAN":
+      return `until power<${stripNum(until.value)}W`;
+    case "POWER_GREATER_THAN":
+      return `until power>${stripNum(until.value)}W`;
+    case "CADENCE_LESS_THAN":
+      return `until cadence<${stripNum(until.value)}rpm`;
+    case "CADENCE_GREATER_THAN":
+      return `until cadence>${stripNum(until.value)}rpm`;
+    default:
+      return null;
+  }
+};
+
+export const setRepeatFixedCount = (
+  module: WorkoutRepeatModule,
+  count: number,
+): WorkoutRepeatModule => ({
+  ...module,
+  count: Math.max(1, Math.floor(Number(count) || 1)),
+  until: undefined,
+});
+
 const getDurationMinimumValue = (kind: WorkoutDurationKind) =>
-  kind === "POWER_GREATER_THAN" ||
-  kind === "POWER_LESS_THAN" ||
-  kind === "CADENCE_GREATER_THAN" ||
-  kind === "CADENCE_LESS_THAN"
-    ? 0
-    : 1;
+  kind === "DISTANCE"
+    ? 0.0001
+    : kind === "POWER_GREATER_THAN" ||
+        kind === "POWER_LESS_THAN" ||
+        kind === "CADENCE_GREATER_THAN" ||
+        kind === "CADENCE_LESS_THAN"
+      ? 0
+      : 1;
 
 const normalizeDurationValue = (value: number, kind: WorkoutDurationKind) => {
-  const minimumValue = getDurationMinimumValue(kind);
   const numericValue = Number(value);
+  if (kind === "DISTANCE") {
+    if (!Number.isFinite(numericValue) || numericValue <= 0) {
+      return numericValue;
+    }
+    return Number(numericValue.toFixed(6));
+  }
+  const minimumValue = getDurationMinimumValue(kind);
   return Number.isFinite(numericValue)
     ? Math.max(minimumValue, numericValue)
     : minimumValue;
@@ -797,9 +851,11 @@ const normalizeDurationValue = (value: number, kind: WorkoutDurationKind) => {
 
 const isValidDurationValue = (value: number, kind: WorkoutDurationKind) => {
   if (kind === "OPEN") return true;
-  const minimumValue = getDurationMinimumValue(kind);
   const numericValue = Number(value);
-  return Number.isFinite(numericValue) && numericValue >= minimumValue;
+  if (!Number.isFinite(numericValue)) return false;
+  if (kind === "DISTANCE") return numericValue > 0;
+  const minimumValue = getDurationMinimumValue(kind);
+  return numericValue >= minimumValue;
 };
 
 const validateWorkoutStepModule = (module: WorkoutStepModule) =>
@@ -812,9 +868,12 @@ export const validateWorkoutStructure = (modules: WorkoutStructureModule[]) => {
 
   return modules.every((structureModule) => {
     if (structureModule.kind === "REPEAT") {
+      const hasValidSelector = structureModule.until
+        ? Number.isFinite(structureModule.until.value) &&
+          structureModule.until.value >= 0
+        : Number.isFinite(structureModule.count) && structureModule.count >= 1;
       return (
-        Number.isFinite(structureModule.count) &&
-        structureModule.count >= 1 &&
+        hasValidSelector &&
         structureModule.steps.length > 0 &&
         structureModule.steps.every(validateWorkoutStepModule)
       );

@@ -877,7 +877,9 @@ describe('PlanLoadEstimatorService.estimateForViewerWorkouts', () => {
       },
     ]);
 
-    expect(parsePlanText).toHaveBeenCalledWith('40min Z2');
+    expect(parsePlanText).toHaveBeenCalledWith('40min Z2', {
+      sportType: SportType.RUN,
+    });
     expect(buildWorkoutPlanSteps).toHaveBeenCalledTimes(1);
     expect(result).toEqual({
       estimatedLoad: 51.9,
@@ -1001,5 +1003,108 @@ describe('PlanLoadEstimatorService.estimateForViewerWorkouts', () => {
       estimatedLoad: null,
       estimatedLoadSource: PlanLoadSource.NONE,
     });
+  });
+
+  it('WE03: passes sportType and DYNAMIC_ZONE prescription modes for cycling dual targets and Z4 vs Z2 drafts', async () => {
+    const { WorkoutService } = await import('@/api/workout/workout.service');
+    const workoutService = new WorkoutService({ t: (k: string) => k } as never);
+    const userService = {
+      getComposedUserProfile: jest.fn(async () => ({
+        ftp: 250,
+        cp: null,
+        lthr: null,
+        maxHeartRate: null,
+      })),
+      getEffectiveUserFitnessMetric: jest.fn(async () => null),
+    };
+    const workoutTargetResolver = {
+      resolveWorkouts: jest.fn(async (_userId: string, workouts: any[]) =>
+        workouts.map((workout) => {
+          const resolveSteps = (steps: any[]): any[] =>
+            steps.map((step) => {
+              const children = step.children
+                ? resolveSteps(step.children)
+                : step.children;
+              if (
+                step.targetResolutionMode === 'DYNAMIC_ZONE' &&
+                step.targetType === 'POWER'
+              ) {
+                if (step.targetZoneIndex === 4) {
+                  return {
+                    ...step,
+                    children,
+                    targetValueLow: 240,
+                    targetValueHigh: 260,
+                    targetUnit: 'WATTS',
+                  };
+                }
+                if (step.targetZoneIndex === 2) {
+                  return {
+                    ...step,
+                    children,
+                    targetValueLow: 145,
+                    targetValueHigh: 195,
+                    targetUnit: 'WATTS',
+                  };
+                }
+              }
+              return { ...step, children };
+            });
+          return { ...workout, steps: resolveSteps(workout.steps) };
+        }),
+      ),
+    };
+
+    const service = new PlanLoadEstimatorService(
+      {} as never,
+      userService as never,
+      workoutService,
+      {} as never,
+      {} as never,
+      workoutTargetResolver as never,
+    );
+
+    const results = await service.estimateForViewerWorkouts('user-bike', [
+      {
+        sportType: 'CYCLING',
+        structureKind: 'ENDURANCE',
+        text: 'repeat 3 {\n  work 20m power 250W cadence 85-95rpm\n}',
+      },
+      {
+        sportType: 'CYCLING',
+        structureKind: 'ENDURANCE',
+        text: 'repeat 3 {\n  work 20m power z4\n}',
+      },
+      {
+        sportType: 'CYCLING',
+        structureKind: 'ENDURANCE',
+        text: 'repeat 3 {\n  work 20m power z2\n}',
+      },
+      {
+        sportType: 'CYCLING',
+        structureKind: 'ENDURANCE',
+        text: 'repeat 3 {\n  work 20m power z4 cadence 85-95rpm\n}',
+      },
+    ]);
+
+    expect(results[0].estimatedLoad).toBe(100);
+    expect(results[1].estimatedLoad).toBe(100);
+    expect(results[2].estimatedLoad).toBeCloseTo(46.2, 1);
+    expect(results[3].estimatedLoad).toBe(100);
+
+    // Validated structure blocks are reused without requiring text re-parsing
+    const parsedDual = workoutService.parsePlanText(
+      'repeat 3 {\n  work 20m power 250W cadence 85-95rpm\n}',
+      { sportType: 'CYCLING' },
+    );
+    const [fromStructure] = await service.estimateForViewerWorkouts('user-bike', [
+      {
+        sportType: 'CYCLING',
+        structureKind: 'ENDURANCE',
+        text: null,
+        structure: { kind: 'ENDURANCE', version: 1, blocks: parsedDual as any },
+      },
+    ]);
+    expect(fromStructure.estimatedLoad).toBe(100);
   });
 });

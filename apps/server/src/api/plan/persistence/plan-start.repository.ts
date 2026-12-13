@@ -3,25 +3,54 @@ import type { Prisma } from '@prisma/client';
 import type { PlanDb } from './plan-db';
 import { CompetitionQueryService } from '@/api/competition/application/competition-query.service';
 
+export const sourceWorkoutDetailInclude = {
+  steps: {
+    where: { parentId: null },
+    orderBy: { orderIndex: 'asc' as const },
+    include: { children: { orderBy: { orderIndex: 'asc' as const } } },
+  },
+  strengthExercises: {
+    orderBy: { orderIndex: 'asc' as const },
+    include: { setGroups: { orderBy: { orderIndex: 'asc' as const } } },
+  },
+  links: { where: { unlinkedAt: null } },
+} satisfies Prisma.PlanWorkoutInclude;
+
 export const sourceInclude = {
   supersededBy: { select: { id: true, status: true, startDate: true } },
   workouts: {
     orderBy: [{ dayOffset: 'asc' }, { sessionIndex: 'asc' }, { id: 'asc' }],
-    include: {
-      steps: {
-        where: { parentId: null },
-        orderBy: { orderIndex: 'asc' },
-        include: { children: { orderBy: { orderIndex: 'asc' } } },
-      },
-      strengthExercises: {
-        orderBy: { orderIndex: 'asc' },
-        include: { setGroups: { orderBy: { orderIndex: 'asc' } } },
-      },
-      links: { where: { unlinkedAt: null } },
-    },
+    include: sourceWorkoutDetailInclude,
   },
 } satisfies Prisma.PlanInclude;
 export type Source = Prisma.PlanGetPayload<{ include: typeof sourceInclude }>;
+
+export type DraftSourceWorkoutScalar = {
+  id: string;
+  planId: string | null;
+  scheduledDate: Date | null;
+  dayOffset: number;
+  sessionIndex: number;
+  status: string;
+  sportType: string;
+  estimatedLoad: number | null;
+  revision: number;
+  createdAt: Date;
+  updatedAt: Date;
+  links: Array<{ id: string }>;
+};
+
+export type DraftSourcePlan = {
+  id: string;
+  userId: string;
+  status: string;
+  planningMode: string;
+  startDate: Date | null;
+  generationMetadata: Prisma.JsonValue | null;
+  activationTimezone: string | null;
+  supersededBy: { id: string; status: string; startDate: Date | null } | null;
+  workouts: Array<DraftSourceWorkoutScalar | Source['workouts'][number]>;
+};
 
 @Injectable()
 export class PlanStartRepository {
@@ -72,6 +101,111 @@ export class PlanStartRepository {
               },
             }
           : sourceInclude,
+    });
+  }
+
+  /**
+   * Lightweight plan reader for calendar drafts: loads scalar workout metadata
+   * (optionally bounded to a date window) and fetches full step/strength trees
+   * only for the explicitly requested workout IDs.
+   */
+  async sourceWorkoutsForDraft(
+    planId: string,
+    tx: PlanDb,
+    options?: {
+      fullWorkoutIds?: string[];
+      window?: { from: string; to: string };
+      includeLinks?: boolean;
+    },
+  ): Promise<DraftSourcePlan | null> {
+    const fullIds = [...new Set((options?.fullWorkoutIds ?? []).filter(Boolean))];
+    const whereWorkouts: Prisma.PlanWorkoutWhereInput = options?.window
+      ? {
+          OR: [
+            {
+              scheduledDate: {
+                gte: new Date(`${options.window.from}T00:00:00.000Z`),
+                lte: new Date(`${options.window.to}T23:59:59.999Z`),
+              },
+            },
+            ...(fullIds.length ? [{ id: { in: fullIds } }] : []),
+          ],
+        }
+      : {};
+
+    const plan = await tx.plan.findUnique({
+      where: { id: planId },
+      select: {
+        id: true,
+        userId: true,
+        status: true,
+        planningMode: true,
+        startDate: true,
+        generationMetadata: true,
+        activationTimezone: true,
+        supersededBy: { select: { id: true, status: true, startDate: true } },
+        workouts: {
+          where: whereWorkouts,
+          orderBy: [{ dayOffset: 'asc' }, { sessionIndex: 'asc' }, { id: 'asc' }],
+          select: {
+            id: true,
+            planId: true,
+            scheduledDate: true,
+            dayOffset: true,
+            sessionIndex: true,
+            status: true,
+            sportType: true,
+            estimatedLoad: true,
+            revision: true,
+            createdAt: true,
+            updatedAt: true,
+            ...(options?.includeLinks
+              ? { links: { where: { unlinkedAt: null }, select: { id: true } } }
+              : {}),
+          },
+        },
+      },
+    });
+    if (!plan) return null;
+
+    if (!fullIds.length) {
+      return {
+        ...plan,
+        workouts: plan.workouts.map((w) => ({
+          ...w,
+          links: 'links' in w && Array.isArray(w.links) ? w.links : [],
+        })),
+      };
+    }
+
+    const fullWorkouts = await tx.planWorkout.findMany({
+      where: { planId, id: { in: fullIds } },
+      include: sourceWorkoutDetailInclude,
+    });
+    const fullById = new Map(fullWorkouts.map((w) => [w.id, w] as const));
+
+    return {
+      ...plan,
+      workouts: plan.workouts.map(
+        (w) =>
+          fullById.get(w.id) ?? {
+            ...w,
+            links: 'links' in w && Array.isArray(w.links) ? w.links : [],
+          },
+      ),
+    };
+  }
+
+  async loadFullWorkoutsByIds(
+    planId: string,
+    workoutIds: string[],
+    tx: PlanDb,
+  ): Promise<Source['workouts']> {
+    const ids = [...new Set(workoutIds.filter(Boolean))];
+    if (!ids.length) return [];
+    return tx.planWorkout.findMany({
+      where: { planId, id: { in: ids } },
+      include: sourceWorkoutDetailInclude,
     });
   }
   findPlan<T extends Prisma.PlanFindFirstArgs>(

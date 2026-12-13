@@ -52,9 +52,13 @@ export function validateZoneEditorRows(args: {
   sportType: string;
   zoneType: string;
   benchmark: BenchmarkType | string;
+  benchmarkVal?: number | null;
   zones: Array<{ name: string; min: number; max: number }>;
 }): ZoneValidationResult {
-  return validateZoneSettingInput(args);
+  return validateZoneSettingInput({
+    ...args,
+    valueUnit: "DISPLAY",
+  });
 }
 
 export { convertZonesOnBenchmarkSwitch } from "@shared/zone-validation";
@@ -95,14 +99,18 @@ export function displayZoneValueToCanonical(args: {
   systemUnit?: "metric" | "imperial";
 }): number {
   if (!Number.isFinite(args.value)) return args.value;
-  if (!args.isCustom || args.zoneType !== "PACE" || args.systemUnit !== "imperial") {
+  if (!args.isCustom || args.zoneType !== "PACE") {
     return args.value;
+  }
+  if (args.systemUnit !== "imperial") {
+    return Math.round(args.value);
   }
   if (args.sportType === SportType.SWIM) {
     return Math.round(args.value / (METERS_PER_100_YARDS / 100));
   }
   if (args.sportType === SportType.CYCLING) {
-    return Math.round(args.value * (METERS_PER_MILE / 1000) * 10) / 10;
+    // Persisted cycling speed zones are integer km/h; align preview/validation with storage precision.
+    return Math.round(args.value * (METERS_PER_MILE / 1000));
   }
   return Math.round(args.value / (METERS_PER_MILE / 1000));
 }

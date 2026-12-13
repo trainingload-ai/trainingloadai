@@ -53,7 +53,9 @@ import {
   countExpandedWorkoutSteps,
   createEmptyTarget,
   createStepModule,
+  formatRepeatUntilCondition,
   isSwimDistanceMultipleOfPool,
+  setRepeatFixedCount,
   type SwimEquipmentType,
   type SwimStrokeKind,
   type SwimTrainingType,
@@ -66,8 +68,8 @@ import {
   type WorkoutModuleStepType,
 } from "@/components/plan/plan-workout-builder-model";
 import {
-  METERS_PER_MILE,
-  METERS_PER_YARD,
+  convertCanonicalKmToDisplayDistance,
+  convertDisplayDistanceToCanonicalKm,
   getDisplaySpeedUnitForSport,
   getDistanceDisplayUnitForSport,
   type WorkoutSystemUnit,
@@ -154,7 +156,6 @@ const isSwimSport = (sportType: BuilderSportType) =>
 const isCyclingSport = (sportType: BuilderSportType) =>
   String(sportType) === SportType.CYCLING;
 
-const KM_PER_MILE = METERS_PER_MILE / 1000;
 const GARMIN_MAX_STEPS = 100;
 
 function MobileStepTypeIcon({ stepType }: { stepType: WorkoutModuleStepType }) {
@@ -1082,28 +1083,10 @@ const StepCard = React.memo(function StepCard({
     sportType,
     systemUnit,
   );
-  const toDisplayDistance = (stored: number) => {
-    if (!Number.isFinite(stored)) return stored;
-    if (isSwimSport(sportType)) {
-      return systemUnit === "imperial"
-        ? Math.round(stored / METERS_PER_YARD)
-        : stored;
-    }
-    return systemUnit === "imperial"
-      ? Math.round((stored / KM_PER_MILE) * 1000) / 1000
-      : stored;
-  };
-  const fromDisplayDistance = (displayVal: number) => {
-    if (!Number.isFinite(displayVal)) return displayVal;
-    if (isSwimSport(sportType)) {
-      return systemUnit === "imperial"
-        ? Math.round(displayVal * METERS_PER_YARD * 1000) / 1000
-        : displayVal;
-    }
-    return systemUnit === "imperial"
-      ? Math.round(displayVal * KM_PER_MILE * 10000) / 10000
-      : displayVal;
-  };
+  const toDisplayDistance = (storedKm: number) =>
+    convertCanonicalKmToDisplayDistance(storedKm, sportType, systemUnit);
+  const fromDisplayDistance = (displayVal: number) =>
+    convertDisplayDistanceToCanonicalKm(displayVal, sportType, systemUnit);
   const swimPoolDistanceMismatch =
     isSwimSport(sportType) &&
     module.stepType !== "REST" &&
@@ -1111,7 +1094,7 @@ const StepCard = React.memo(function StepCard({
     module.durationKind === "DISTANCE" &&
     Boolean(poolLength) &&
     !isSwimDistanceMultipleOfPool(
-      module.duration >= 10 ? module.duration / 1000 : module.duration,
+      module.duration,
       poolLength,
       poolLengthUnit,
     );
@@ -1207,18 +1190,18 @@ const StepCard = React.memo(function StepCard({
       );
     }
     if (module.durationKind === "DISTANCE") {
-      const minimumValue = getDurationMinimumValue(module.durationKind);
+      const displayMin = isSwimSport(sportType) ? 1 : 0.01;
       return (
         <InputGroup style={compact ? { ...compactControlStyle, width: 88 } : undefined} className={DURATION_VALUE_FIELD_CLASS_NAME}>
           <InputGroupInput
             type="number"
-            min={isSwimSport(sportType) ? minimumValue : 0.01}
+            min={displayMin}
             step={isSwimSport(sportType) ? 1 : 0.1}
             value={toDisplayDistance(module.duration)}
             onChange={(event) => {
               const raw = parseNumberWithMinimum(
                 event.target.value,
-                isSwimSport(sportType) ? minimumValue : 0.01,
+                displayMin,
               );
               emitChange({
                 ...module,
@@ -1405,13 +1388,16 @@ const StepCard = React.memo(function StepCard({
             <Select
               value={module.durationKind}
               onValueChange={(value: WorkoutDurationKind) => {
+                const thresholdKind = isThresholdDurationKind(value);
                 emitChange({
                   ...module,
                   durationKind: value,
-                  primaryTarget: isThresholdDurationKind(value)
+                  primaryTarget: thresholdKind
                     ? createEmptyTarget()
                     : module.primaryTarget,
-                  secondaryTarget: createEmptyTarget(),
+                  secondaryTarget: thresholdKind
+                    ? createEmptyTarget()
+                    : module.secondaryTarget,
                 });
               }}
               disabled={readOnly}
@@ -1774,7 +1760,29 @@ const RepeatCard = React.memo(function RepeatCard({
           <div className="text-base text-foreground pc:text-caption pc:font-medium pc:text-muted-foreground">
             {t("fields.repeatCount")}
           </div>
-          {mobile ? (
+          {module.until ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                data-slot="workout-repeat-until"
+                className="inline-flex h-9 items-center rounded-control bg-muted px-3 font-mono text-caption text-foreground"
+              >
+                {formatRepeatUntilCondition(module.until)}
+              </span>
+              {!readOnly ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  data-slot="workout-repeat-switch-fixed"
+                  onClick={() =>
+                    emitChange(setRepeatFixedCount(module, module.count || 1))
+                  }
+                >
+                  {t("fields.repeatCount")}
+                </Button>
+              ) : null}
+            </div>
+          ) : mobile ? (
             <StrengthPlanNumberField
               mobile
               cell
@@ -1785,7 +1793,9 @@ const RepeatCard = React.memo(function RepeatCard({
               options={REPEAT_PICKER_OPTIONS}
               value={module.count}
               disabled={readOnly}
-              onChange={(count) => emitChange({ ...module, count: count ?? 1 })}
+              onChange={(count) =>
+                emitChange(setRepeatFixedCount(module, count ?? 1))
+              }
             />
           ) : (
             <Input
@@ -1794,10 +1804,12 @@ const RepeatCard = React.memo(function RepeatCard({
               min={1}
               value={module.count}
               onChange={(event) =>
-                emitChange({
-                  ...module,
-                  count: Math.max(1, Number(event.target.value) || 1),
-                })
+                emitChange(
+                  setRepeatFixedCount(
+                    module,
+                    Math.max(1, Number(event.target.value) || 1),
+                  ),
+                )
               }
               disabled={readOnly}
               className="h-10 w-20 rounded-control bg-input-surface text-base tabular-nums shadow-none focus-visible:ring-2 focus-visible:ring-ring pc:h-9 pc:bg-card pc:text-body"

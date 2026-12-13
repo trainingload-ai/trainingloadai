@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   averageExpressionSpeedAsKmh,
+  canonicalizeSpeedTargetValues,
   convertExpressionSpeedToKmh,
   expressionSpeedUnitToToken,
   getExpressionSpeedUnitForSport,
@@ -98,5 +99,88 @@ describe('parseTargetValueWithUnit', () => {
       unit: undefined,
       consumedUnitToken: false,
     });
+  });
+
+  it('WE06: parses inline and separated running cadence spm units', () => {
+    expect(parseTargetValueWithUnit('175-185spm')).toEqual({
+      low: 175,
+      high: 185,
+      unit: 'spm',
+      consumedUnitToken: false,
+    });
+    expect(parseTargetValueWithUnit('175-185', 'spm')).toEqual({
+      low: 175,
+      high: 185,
+      unit: 'spm',
+      consumedUnitToken: true,
+    });
+  });
+});
+
+describe('WE02: canonicalizeSpeedTargetValues', () => {
+  it('converts imperial pace and cycling speed to canonical metric seconds and flips speed bounds', () => {
+    // 10:00/mi -> 372.8227 sec/km
+    const run = canonicalizeSpeedTargetValues(
+      { value: 600, valueHigh: 600, unit: 'sec/mi' },
+      'RUN',
+    );
+    expect(run.unit).toBe('sec/km');
+    expect(run.value).toBeCloseTo(372.8227, 2);
+    expect(run.valueHigh).toBeCloseTo(372.8227, 2);
+
+    // 1:45/100yd -> 114.8294 sec/100m
+    const swim = canonicalizeSpeedTargetValues(
+      { value: 105, valueHigh: 105, unit: 'sec/100yd' },
+      'SWIM',
+    );
+    expect(swim.unit).toBe('sec/100m');
+    expect(swim.value).toBeCloseTo(114.8294, 2);
+
+    // 20 mph -> 111.8468 sec/km
+    const bikeMph = canonicalizeSpeedTargetValues(
+      { value: 20, valueHigh: 20, unit: 'mph' },
+      'CYCLING',
+    );
+    expect(bikeMph.unit).toBe('sec/km');
+    expect(bikeMph.value).toBeCloseTo(111.8468, 2);
+
+    // 30 km/h -> 120 sec/km
+    const bikeKmh = canonicalizeSpeedTargetValues(
+      { value: 30, valueHigh: 30, unit: 'km/h' },
+      'CYCLING',
+    );
+    expect(bikeKmh).toEqual({ value: 120, valueHigh: 120, unit: 'sec/km' });
+
+    // Range 20-25 mph flips direction in pace seconds (faster 25 mph < slower 20 mph)
+    const range = canonicalizeSpeedTargetValues(
+      { value: 20, valueHigh: 25, unit: 'mph' },
+      'CYCLING',
+    );
+    expect(range.value!).toBeCloseTo(89.4775, 2);
+    expect(range.valueHigh!).toBeCloseTo(111.8468, 2);
+
+    // Single-sided >20 mph becomes <111.8468 sec/km
+    const fasterThan = canonicalizeSpeedTargetValues(
+      { value: 20, unit: 'mph' },
+      'CYCLING',
+    );
+    expect(fasterThan.value).toBeUndefined();
+    expect(fasterThan.valueHigh!).toBeCloseTo(111.8468, 2);
+
+    // Single-sided <25 mph becomes >89.4775 sec/km
+    const slowerThan = canonicalizeSpeedTargetValues(
+      { valueHigh: 25, unit: 'mph' },
+      'CYCLING',
+    );
+    expect(slowerThan.value!).toBeCloseTo(89.4775, 2);
+    expect(slowerThan.valueHigh).toBeUndefined();
+
+    // Idempotent for already-canonical values
+    expect(
+      canonicalizeSpeedTargetValues(
+        { value: 372.8227, valueHigh: 372.8227, unit: 'sec/km' },
+        'RUN',
+      ),
+    ).toEqual({ value: 372.8227, valueHigh: 372.8227, unit: 'sec/km' });
   });
 });

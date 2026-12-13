@@ -186,15 +186,37 @@ export function ZoneEditor({
     [nameCounts],
   );
 
+  const selectedIsCustom = selectedBenchmark === BenchmarkType.CUSTOM;
+  const selectedBenchmarkVal = useMemo(() => {
+    if (selectedIsCustom) return undefined;
+    const val = benchmarks
+      .find((b) => b.value === selectedBenchmark)
+      ?.getValue(localProfile);
+    return typeof val === "number" && Number.isFinite(val) && val > 0
+      ? val
+      : undefined;
+  }, [selectedIsCustom, benchmarks, selectedBenchmark, localProfile]);
+
   const validationResult = useMemo(
     () =>
       validateZoneEditorRows({
         sportType,
         zoneType,
         benchmark: selectedBenchmark,
+        benchmarkVal:
+          !selectedIsCustom && zoneType === ZONE_TYPES.PACE
+            ? selectedBenchmarkVal
+            : undefined,
         zones,
       }),
-    [sportType, zoneType, selectedBenchmark, zones],
+    [
+      sportType,
+      zoneType,
+      selectedBenchmark,
+      selectedIsCustom,
+      selectedBenchmarkVal,
+      zones,
+    ],
   );
 
   const validationErrorMessage = useMemo(() => {
@@ -346,12 +368,17 @@ export function ZoneEditor({
     sourceZones: ExtendedZoneSetting[],
   ) => {
     const fromBenchmarkVal =
-      benchmarks
-        .find((b) => b.value === selectedBenchmark)
-        ?.getValue(localProfile) || 0;
+      selectedBenchmark === BenchmarkType.CUSTOM
+        ? undefined
+        : benchmarks
+            .find((b) => b.value === selectedBenchmark)
+            ?.getValue(localProfile) || undefined;
     const toBenchmarkVal =
-      benchmarks.find((b) => b.value === nextBenchmark)?.getValue(localProfile) ||
-      0;
+      nextBenchmark === BenchmarkType.CUSTOM
+        ? undefined
+        : benchmarks
+            .find((b) => b.value === nextBenchmark)
+            ?.getValue(localProfile) || undefined;
     const switched = convertZonesOnBenchmarkSwitch({
       zones: sourceZones,
       fromBenchmark: selectedBenchmark,

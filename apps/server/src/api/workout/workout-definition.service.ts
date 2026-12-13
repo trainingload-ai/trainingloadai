@@ -33,12 +33,15 @@ export class WorkoutDefinitionService {
     const codecOptions = options.sportType
       ? { sportType: options.sportType }
       : undefined;
-    const structure =
+    const parsedStructure =
       input.source === 'TEXT'
         ? codec.parseText(input.text, version, codecOptions)
         : input.structure;
 
-    if (structure.kind !== input.kind || structure.version !== version) {
+    if (
+      parsedStructure.kind !== input.kind ||
+      parsedStructure.version !== version
+    ) {
       throw new WorkoutDefinitionValidationError([
         {
           code: 'STRUCTURE_KIND_MISMATCH',
@@ -48,6 +51,10 @@ export class WorkoutDefinitionService {
         },
       ]);
     }
+
+    const structure =
+      codec.normalize?.(parsedStructure, version, codecOptions) ??
+      parsedStructure;
 
     const issues = codec.validate(structure, version, codecOptions);
     const errors = issues.filter((item) => item.severity === 'ERROR');

@@ -59,8 +59,12 @@ export type ResolvedWorkoutDefinition = {
   warnings: WorkoutDefinitionIssue[];
 };
 
+export type ParseWorkoutDefinitionRequest = WorkoutDefinitionInput & {
+  sportType?: PlanSportType | string | null;
+};
+
 export async function parseWorkoutDefinition(
-  input: WorkoutDefinitionInput,
+  input: ParseWorkoutDefinitionRequest,
 ): Promise<ResolvedWorkoutDefinition> {
   const data = (await apiFetch("/workout/parse-definition", {
     method: "POST",
@@ -73,7 +77,7 @@ export async function parseWorkoutDefinition(
 }
 
 export async function parseWorkoutDefinitions(
-  inputs: WorkoutDefinitionInput[],
+  inputs: ParseWorkoutDefinitionRequest[],
 ): Promise<ResolvedWorkoutDefinition[]> {
   if (inputs.length > 10) {
     throw new Error("At most 10 workout definitions can be parsed at once");
@@ -382,7 +386,7 @@ export const stringifyParsedPlan = (
   const formatStepTargets = (step: WorkRestStep): string[] => {
     const tokens: string[] = [];
 
-    const targetMetas = [step.primaryTargetMeta].filter(
+    const targetMetas = [step.primaryTargetMeta, step.secondaryTarget].filter(
       (target): target is NonNullable<typeof target> =>
         Boolean(target) && target?.kind !== "NONE",
     );
@@ -406,10 +410,16 @@ export const stringifyParsedPlan = (
         }
 
         if (target.kind === "CADENCE") {
+          const cadenceUnit =
+            target.unit === "spm" ||
+            (!target.unit &&
+              String(options?.sportType ?? "").toUpperCase() === "RUN")
+              ? "spm"
+              : "rpm";
           const formatted = formatTargetRange(
             target.value,
             target.valueHigh,
-            "rpm",
+            cadenceUnit,
           );
           if (formatted) tokens.push("cadence", formatted);
           continue;
@@ -467,7 +477,11 @@ export const stringifyParsedPlan = (
       }
 
       if (step.cadence != null) {
-        tokens.push("cadence", `${stripNum(step.cadence)}rpm`);
+        const cadenceUnit =
+          String(options?.sportType ?? "").toUpperCase() === "RUN"
+            ? "spm"
+            : "rpm";
+        tokens.push("cadence", `${stripNum(step.cadence)}${cadenceUnit}`);
       }
 
       if (step.heartRateBpm != null) {

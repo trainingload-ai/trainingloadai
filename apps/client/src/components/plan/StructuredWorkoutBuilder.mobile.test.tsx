@@ -160,8 +160,8 @@ describe("StructuredWorkoutBuilder mobile cards", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("converts swim meters only at the picker boundary", () => {
-    const step = { ...createStepModule("WORK"), durationKind: "DISTANCE" as const, duration: 1500 };
+  it("WE01: stores swim distance in canonical kilometers and converts only at display/picker boundary", () => {
+    const step = { ...createStepModule("WORK"), durationKind: "DISTANCE" as const, duration: 1.5 };
     const onChange = vi.fn();
     render(<StructuredWorkoutBuilder sportType="SWIM" value={[step]} onChange={onChange} />);
     fireEvent.click(screen.getByTestId(`mobile-workout-step-${step.id}`));
@@ -169,7 +169,7 @@ describe("StructuredWorkoutBuilder mobile cards", () => {
     expect(screen.getByLabelText("Picker draft")).toHaveTextContent("distance:1.5");
     fireEvent.click(screen.getByRole("button", { name: "Choose value" }));
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(onChange.mock.lastCall?.[0][0]).toEqual({ ...step, duration: 75 });
+    expect(onChange.mock.lastCall?.[0][0]).toEqual({ ...step, duration: 0.075 });
   });
 
   it("retains imported repeat counts above 99 when confirming without a change", () => {

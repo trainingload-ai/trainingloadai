@@ -15,8 +15,10 @@ import { isPrismaSerializableConflict } from '@/prisma/prisma-transaction-errors
 import { UserService } from '@/api/user/user.service';
 import {
   WorkoutService,
+  type PlanBlock,
   type WorkoutPlanStepDraft,
 } from '@/api/workout/workout.service';
+import type { WorkoutStructure } from '@shared/workout-structure';
 import { computeSessionRpeLoad } from '@/training-load/session-rpe-load';
 import {
   resolveLthrForCalculation,
@@ -709,29 +711,105 @@ export class PlanLoadEstimatorService {
     return rows;
   }
 
+  private assignPrescriptionModesForEstimate(
+    steps: WorkoutPlanStepDraft[],
+  ): WorkoutPlanStepDraft[] {
+    if (typeof this.workoutService.assignNewPrescriptionModes === 'function') {
+      return this.workoutService.assignNewPrescriptionModes(steps);
+    }
+    return steps.map((step) => {
+      const children = step.children?.length
+        ? this.assignPrescriptionModesForEstimate(step.children)
+        : step.children;
+      if (step.targetResolutionMode) return { ...step, children };
+      const hasZoneReference =
+        typeof step.targetZoneIndex === 'number' && step.targetZoneIndex > 0;
+      const hasFixedTarget =
+        step.targetType != null &&
+        step.targetType !== 'OPEN' &&
+        (step.targetValueLow != null || step.targetValueHigh != null);
+      return {
+        ...step,
+        children,
+        targetResolutionMode: hasZoneReference
+          ? 'DYNAMIC_ZONE'
+          : hasFixedTarget
+            ? 'FIXED_VALUE'
+            : 'EFFORT_ONLY',
+      };
+    });
+  }
+
   /**
-   * 优先使用 DB 已物化的步骤树（激活/编辑时由 DSL 写入）；若无则当场解析 `text`，
-   * 与 `PlanService.replaceWorkoutSteps` 同源。
+   * Prefer persisted step rows; fall back to validated structure blocks or DSL text
+   * with the same sportType and DYNAMIC_ZONE prescription mode resolution as persistence.
    */
   private resolvePlanStepsForEstimate(workout: {
+    sportType?: SportType | string | null;
     text?: string | null;
     steps?: PlanWorkoutStepRow[] | null;
+    blocks?: unknown;
+    structure?: WorkoutStructure | null;
   }): PlanWorkoutStepRow[] {
     const persisted = Array.isArray(workout.steps) ? workout.steps : [];
     if (persisted.length > 0) {
       return persisted as PlanWorkoutStepRow[];
     }
-    return this.draftsToFlatRows(this.parseStepsForEstimate(workout.text));
+    return this.draftsToFlatRows(
+      this.buildStepDraftsForEstimate({
+        sportType: workout.sportType,
+        text: workout.text,
+        blocks: workout.blocks,
+        structure: workout.structure,
+      }),
+    );
   }
 
-  private parseStepsForEstimate(text?: string | null): WorkoutPlanStepDraft[] {
+  private buildStepDraftsForEstimate(workout: {
+    sportType?: SportType | string | null;
+    text?: string | null;
+    blocks?: unknown;
+    structure?: WorkoutStructure | null;
+    steps?: WorkoutPlanStepDraft[] | null;
+  }): WorkoutPlanStepDraft[] {
+    if (Array.isArray(workout.steps) && workout.steps.length > 0) {
+      return this.assignPrescriptionModesForEstimate(workout.steps);
+    }
+    const validatedBlocks =
+      Array.isArray(workout.blocks) && workout.blocks.length > 0
+        ? (workout.blocks as PlanBlock[])
+        : workout.structure?.kind === 'ENDURANCE' &&
+            Array.isArray(workout.structure.blocks) &&
+            workout.structure.blocks.length > 0
+          ? (workout.structure.blocks as PlanBlock[])
+          : null;
+    if (validatedBlocks) {
+      return this.assignPrescriptionModesForEstimate(
+        this.workoutService.buildWorkoutPlanSteps(validatedBlocks, {
+          sportType: workout.sportType,
+        }),
+      );
+    }
+    return this.parseStepsForEstimate(workout.text, workout.sportType);
+  }
+
+  private parseStepsForEstimate(
+    text?: string | null,
+    sportType?: SportType | string | null,
+  ): WorkoutPlanStepDraft[] {
     const raw = text?.trim();
     if (!raw) {
       return [];
     }
     try {
-      const blocks = this.workoutService.parsePlanText(raw);
-      return this.workoutService.buildWorkoutPlanSteps(blocks);
+      const blocks = this.workoutService.parsePlanText(raw, {
+        sportType: sportType as any,
+      });
+      return this.assignPrescriptionModesForEstimate(
+        this.workoutService.buildWorkoutPlanSteps(blocks, {
+          sportType,
+        }),
+      );
     } catch (err) {
       this.logger.warn(
         `[PlanLoadEstimator] parse DSL fallback failed: ${
@@ -792,6 +870,9 @@ export class PlanLoadEstimatorService {
       sportType: string;
       structureKind?: string | null;
       text?: string | null;
+      blocks?: unknown;
+      structure?: WorkoutStructure | null;
+      steps?: WorkoutPlanStepDraft[] | null;
       durationSeconds?: number | null;
       plannedSessionRpe?: number | null;
     }>,
@@ -815,7 +896,15 @@ export class PlanLoadEstimatorService {
         ...workout,
         sportType,
         structureKind,
-        steps: sessionOnly ? [] : this.parseStepsForEstimate(workout.text),
+        steps: sessionOnly
+          ? []
+          : this.buildStepDraftsForEstimate({
+              sportType,
+              text: workout.text,
+              blocks: workout.blocks,
+              structure: workout.structure,
+              steps: workout.steps,
+            }),
       };
     });
     const thresholdsBySport = new Map<SportType, ThresholdSnapshot>();
@@ -951,7 +1040,7 @@ export class PlanLoadEstimatorService {
       }
       return this.estimate({
         sport,
-        steps: this.resolvePlanStepsForEstimate(current),
+        steps: this.resolvePlanStepsForEstimate({ ...current, sportType: sport }),
         thresholds,
         plannedSessionRpe: workout.plannedSessionRpe,
       });

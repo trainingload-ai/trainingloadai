@@ -34,5 +34,9 @@ export class ParseWorkoutDefinitionDto {
   structure?: Record<string, unknown>;
 
   @IsOptional()
+  @IsString()
+  sportType?: string;
+
+  @IsOptional()
   _compatibilityMarker?: never;
 }

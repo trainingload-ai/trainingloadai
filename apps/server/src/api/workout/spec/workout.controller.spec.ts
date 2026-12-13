@@ -93,4 +93,59 @@ describe('WorkoutController typed definition endpoints', () => {
       },
     });
   });
+
+  it('WE04: forwards sportType on parseDefinition and parseDefinitions for cycling dual-target preflight', () => {
+    const resolve = jest.fn(
+      (input: DefinitionInput, options?: { sportType?: string }) => ({
+        kind: input.kind,
+        version: input.version,
+        text: input.text,
+        structure: { kind: input.kind, version: input.version },
+        summary: { kind: input.kind },
+        warnings: [],
+        sportType: options?.sportType,
+      }),
+    );
+    const controller = new WorkoutController(
+      {} as never,
+      { resolve } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    controller.parseDefinition({
+      kind: 'ENDURANCE',
+      version: 1,
+      source: 'TEXT',
+      text: 'work 10m power 180-210W cadence 85-95rpm',
+      sportType: 'CYCLING',
+    });
+    expect(resolve).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        source: 'TEXT',
+        text: 'work 10m power 180-210W cadence 85-95rpm',
+      }),
+      { sportType: 'CYCLING' },
+    );
+
+    controller.parseDefinitions({
+      definitions: [
+        {
+          kind: 'ENDURANCE',
+          version: 1,
+          source: 'TEXT',
+          text: 'work 10m power 180-210W cadence 85-95rpm',
+          sportType: 'CYCLING',
+        },
+      ],
+    });
+    expect(resolve).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        source: 'TEXT',
+        text: 'work 10m power 180-210W cadence 85-95rpm',
+      }),
+      { sportType: 'CYCLING' },
+    );
+  });
 });

@@ -453,4 +453,194 @@ describe('PlanCalendarDraftService loadPreview freshness & explicit skipLoadPrev
     expect(pmcProjection.get).toHaveBeenCalledTimes(2);
     expect(reviewed.loadPreview?.estimatedLoadDelta).toBe(72);
   });
+
+  it('WE03: reports unestimatedWorkoutCount instead of silently treating unknown load as zero', async () => {
+    const { service, loadEstimator } = createStatefulDraftHarness();
+    loadEstimator.estimateForViewerWorkouts.mockResolvedValueOnce([
+      { estimatedLoad: null, estimatedLoadSource: 'NONE' },
+    ]);
+
+    const patched = await service.patch('user-1', 'plan-1', 'draft-1', 1, [
+      makeAddEdit('cand-unknown', '2026-12-16', 'Unrated Session'),
+    ]);
+
+    expect(
+      (patched.afterWorkouts?.['cand-unknown'] as { estimatedLoad?: number | null })
+        ?.estimatedLoad,
+    ).toBeNull();
+    expect(patched.loadPreview?.unestimatedWorkoutCount).toBe(1);
+    expect(patched.loadPreview?.weeklyLoads[0]?.unestimatedWorkoutCount).toBe(1);
+  });
+
+  it('LP01: excludes SKIPPED and DONE workouts uniformly from weekly baseline, delta, and consecutive hard-day warnings', async () => {
+    const { service } = createStatefulDraftHarness({
+      todayYmd: '2026-12-13',
+      workouts: [
+        {
+          id: 'wk-14',
+          scheduledDate: new Date('2026-12-14T00:00:00.000Z'),
+          status: 'PLANNED',
+          sportType: 'RUN',
+          estimatedLoad: 90,
+          revision: 1,
+          links: [],
+        },
+        {
+          id: 'wk-15-skipped',
+          scheduledDate: new Date('2026-12-15T00:00:00.000Z'),
+          status: 'SKIPPED',
+          sportType: 'RUN',
+          estimatedLoad: 90,
+          revision: 1,
+          links: [],
+        },
+        {
+          id: 'wk-17',
+          scheduledDate: new Date('2026-12-17T00:00:00.000Z'),
+          status: 'PLANNED',
+          sportType: 'RUN',
+          estimatedLoad: 90,
+          revision: 1,
+          links: [],
+        },
+      ],
+    });
+
+    const moveEdit: CalendarWorkingEdit = {
+      kind: 'UPDATE',
+      workoutId: 'wk-17',
+      expectedRevision: 1,
+      targetDate: '2026-12-16',
+    };
+    const patched = await service.patch('user-1', 'plan-1', 'draft-1', 1, [
+      moveEdit,
+    ]);
+
+    expect(patched.loadPreview?.weeklyLoads[0]).toMatchObject({
+      plannedLoad: 180,
+      draftTotalLoad: 180,
+      deltaLoad: 0,
+    });
+    expect(
+      patched.loadPreview?.loadGuardrailWarnings.filter(
+        (w) => w.code === 'CONSECUTIVE_HARD_DAYS',
+      ),
+    ).toHaveLength(0);
+  });
+
+  it('LP02: settles consecutive hard-day streak before an empty gap day even when a later hard day follows', async () => {
+    const { service } = createStatefulDraftHarness({
+      todayYmd: '2026-12-13',
+      workouts: [
+        {
+          id: 'wk-14',
+          scheduledDate: new Date('2026-12-14T00:00:00.000Z'),
+          status: 'PLANNED',
+          sportType: 'RUN',
+          estimatedLoad: 90,
+          revision: 1,
+          links: [],
+        },
+        {
+          id: 'wk-15',
+          scheduledDate: new Date('2026-12-15T00:00:00.000Z'),
+          status: 'PLANNED',
+          sportType: 'RUN',
+          estimatedLoad: 90,
+          revision: 1,
+          links: [],
+        },
+        {
+          id: 'wk-17',
+          scheduledDate: new Date('2026-12-17T00:00:00.000Z'),
+          status: 'PLANNED',
+          sportType: 'RUN',
+          estimatedLoad: 90,
+          revision: 1,
+          links: [],
+        },
+        {
+          id: 'wk-18',
+          scheduledDate: new Date('2026-12-18T00:00:00.000Z'),
+          status: 'PLANNED',
+          sportType: 'RUN',
+          estimatedLoad: 90,
+          revision: 1,
+          links: [],
+        },
+      ],
+    });
+
+    // Moving wk-17 to Dec 16 creates hard streak Dec 14-16, empty Dec 17, hard Dec 18
+    const patched = await service.patch('user-1', 'plan-1', 'draft-1', 1, [
+      {
+        kind: 'UPDATE',
+        workoutId: 'wk-17',
+        expectedRevision: 1,
+        targetDate: '2026-12-16',
+      },
+    ]);
+
+    const hardWarnings =
+      patched.loadPreview?.loadGuardrailWarnings.filter(
+        (w) => w.code === 'CONSECUTIVE_HARD_DAYS',
+      ) ?? [];
+    expect(hardWarnings).toHaveLength(1);
+    expect(hardWarnings[0]).toMatchObject({
+      date: '2026-12-16',
+      consecutiveDays: 3,
+    });
+  });
+
+  it('LP03: uses on-demand sourceWorkoutsForDraft instead of full source() during patch and review', async () => {
+    const harness = createStatefulDraftHarness({
+      todayYmd: '2026-12-13',
+      workouts: [
+        {
+          id: 'wk-1',
+          scheduledDate: new Date('2026-12-15T00:00:00.000Z'),
+          status: 'PLANNED',
+          sportType: 'RUN',
+          estimatedLoad: 55,
+          revision: 1,
+          links: [],
+        },
+      ],
+    });
+    const sourceWorkoutsForDraft = jest.fn(async (planId: string, tx: any) =>
+      harness.storage.source(planId, tx),
+    );
+    (harness.storage as any).sourceWorkoutsForDraft = sourceWorkoutsForDraft;
+
+    const patched = await harness.service.patch('user-1', 'plan-1', 'draft-1', 1, [
+      {
+        kind: 'UPDATE',
+        workoutId: 'wk-1',
+        expectedRevision: 1,
+        targetDate: '2026-12-16',
+      },
+    ]);
+    expect(sourceWorkoutsForDraft).toHaveBeenCalledWith(
+      'plan-1',
+      expect.anything(),
+      expect.objectContaining({ fullWorkoutIds: ['wk-1'] }),
+    );
+
+    await harness.service.review(
+      'user-1',
+      'plan-1',
+      'draft-1',
+      patched.revision,
+    );
+    expect(sourceWorkoutsForDraft).toHaveBeenLastCalledWith(
+      'plan-1',
+      expect.anything(),
+      expect.objectContaining({
+        window: expect.objectContaining({
+          from: expect.any(String),
+          to: expect.any(String),
+        }),
+      }),
+    );
+  });
 });

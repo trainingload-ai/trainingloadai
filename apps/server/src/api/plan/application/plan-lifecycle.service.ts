@@ -15,8 +15,11 @@ export class PlanLifecycleService {
     return this.write.getPrimaryPlanId(userId);
   }
 
-  getActivePlan(userId: string) {
-    return this.write.getActivePlan(userId);
+  getActivePlan(
+    userId: string,
+    options?: Parameters<PlanWriteSupport['getActivePlan']>[1],
+  ) {
+    return this.write.getActivePlan(userId, options);
   }
 
   getOrCreatePrimaryPlan(

@@ -239,8 +239,20 @@ export class PlanController {
 
   @Get('active')
   @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.PLANS_READ)
-  async getActive(@CurrentUserId() userId: string) {
-    return this.planService.getActivePlan(userId);
+  async getActive(
+    @CurrentUserId() userId: string,
+    @Query('scope') scope?: 'home' | 'full',
+    @Query('from') from?: string,
+    @Query('through') through?: string,
+  ) {
+    const normalizedScope =
+      scope === 'home' || scope === 'full' ? scope : undefined;
+    return this.planService.getActivePlan(
+      userId,
+      normalizedScope || from || through
+        ? { scope: normalizedScope, from, through }
+        : undefined,
+    );
   }
 
   @Get('scheduled-workouts')

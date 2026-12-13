@@ -166,3 +166,114 @@ describe("SportZonesWidget HR specialization & general fallback", () => {
     expect(screen.getByText("暂未配置该运动区间")).toBeInTheDocument();
   });
 });
+
+describe("HOME-06: SportZonesWidget pace zone unit formatting", () => {
+  it("renders resolved RUN/CYCLING/SWIM bounds and explicit PERCENT without 1:20-1:40/km or 0:00-0:00/km", () => {
+    // Resolved RUN TP=4 m/s 80-100% -> 250-312.5 sec/km -> 4:10–5:13/km
+    mockPaceDist.mockReturnValueOnce({
+      data: [
+        {
+          zones: [
+            {
+              name: "Z4",
+              min: 250,
+              max: 312.5,
+              boundUnit: "SEC_PER_KM",
+              boundSource: "SETTING_RESOLVED",
+              duration: 600,
+              percent: 100,
+            },
+          ],
+        },
+      ],
+      isLoading: false,
+    });
+    const { rerender } = render(<SportZonesWidget metricKey="paceZonesRun" />);
+    expect(screen.getByText("4:10–5:13/km")).toBeInTheDocument();
+
+    // Activity FRIEL sec/m fallback -> 0.391-0.410 sec/m -> 6:31–6:50/km
+    mockPaceDist.mockReturnValueOnce({
+      data: [
+        {
+          zones: [
+            {
+              name: "Z1",
+              min: 0.391,
+              max: 0.41,
+              boundUnit: "SEC_PER_M",
+              boundSource: "ACTIVITY",
+              duration: 600,
+              percent: 100,
+            },
+          ],
+        },
+      ],
+      isLoading: false,
+    });
+    rerender(<SportZonesWidget metricKey="paceZonesRun" sportType="RUN" />);
+    expect(screen.getByText("6:31–6:50/km")).toBeInTheDocument();
+
+    // Missing threshold percentage -> 80–100% (never 1:20–1:40/km)
+    mockPaceDist.mockReturnValueOnce({
+      data: [
+        {
+          zones: [
+            {
+              name: "Z4",
+              min: 80,
+              max: 100,
+              boundUnit: "PERCENT",
+              boundSource: "SETTING_PERCENT",
+              duration: 0,
+              percent: 0,
+            },
+          ],
+        },
+      ],
+      isLoading: false,
+    });
+    rerender(<SportZonesWidget metricKey="paceZonesRun" sportType="all" />);
+    expect(screen.getByText("80–100%")).toBeInTheDocument();
+
+    // Cycling km/h and Swim sec/100m
+    mockPaceDist.mockReturnValueOnce({
+      data: [
+        {
+          zones: [
+            {
+              name: "Z4",
+              min: 23,
+              max: 28.8,
+              boundUnit: "KMH",
+              duration: 600,
+              percent: 100,
+            },
+          ],
+        },
+      ],
+      isLoading: false,
+    });
+    rerender(<SportZonesWidget metricKey="paceZonesCycling" />);
+    expect(screen.getByText("23–29 km/h")).toBeInTheDocument();
+
+    mockPaceDist.mockReturnValueOnce({
+      data: [
+        {
+          zones: [
+            {
+              name: "Z4",
+              min: 100,
+              max: 125,
+              boundUnit: "SEC_PER_100M",
+              duration: 600,
+              percent: 100,
+            },
+          ],
+        },
+      ],
+      isLoading: false,
+    });
+    rerender(<SportZonesWidget metricKey="paceZonesSwim" />);
+    expect(screen.getByText("1:40–2:05/100m")).toBeInTheDocument();
+  });
+});
