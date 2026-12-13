@@ -310,7 +310,7 @@ describe("Item 126 coach side panel resilience", () => {
     expect(consoleErrorSpy).toHaveBeenCalled();
   });
 
-  it("disables CoachSidePanel inside ClientErrorView so 500 recovery mode cannot remount-loop", () => {
+  it("renders ClientErrorView without mounting MainAppShell or CoachSidePanel so 500 recovery mode cannot remount-loop", () => {
     render(
       <ClientErrorView
         error={Object.assign(new Error("boom"), { digest: "d-126" })}
@@ -318,13 +318,9 @@ describe("Item 126 coach side panel resilience", () => {
       />,
     );
 
-    expect(screen.getByTestId("mock-main-app-shell")).toHaveAttribute(
-      "data-disable-coach",
-      "true",
-    );
-    expect(mockMainAppShellSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ disableCoachSidePanel: true }),
-    );
+    expect(screen.queryByTestId("mock-main-app-shell")).not.toBeInTheDocument();
+    expect(mockMainAppShellSpy).not.toHaveBeenCalled();
+    expect(screen.getByText("d-126")).toBeInTheDocument();
   });
 
   it("guards useCoachMessage against zombie-child removal and deduplicates duplicate React keys in CoachMessageList", () => {

@@ -9,6 +9,7 @@ import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import uPlot from "uplot";
 import UplotReact from "uplot-react";
+import "uplot/dist/uPlot.min.css";
 import type { PmcProjectionResult } from "@shared/pmc-projection";
 import {
   useElementSize,

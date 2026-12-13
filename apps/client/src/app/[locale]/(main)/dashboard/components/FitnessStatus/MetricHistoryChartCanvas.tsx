@@ -1,6 +1,7 @@
 import React from "react";
 import uPlot from "uplot";
 import UplotReact from "uplot-react";
+import "uplot/dist/uPlot.min.css";
 import { ChartSkeleton, SmoothChartFrame } from "@/components/charts/ChartSkeleton";
 
 const MemoUplotReact = React.memo(UplotReact);

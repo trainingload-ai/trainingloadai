@@ -133,4 +133,22 @@ describe("BFF upstream header policy", () => {
     expect(response.get("x-request-id")).toBe("request-1");
     expect(response.get("cache-control")).toBe("no-store");
   });
+
+  it("preserves explicit private upstream cache-control headers but blocks public caching", () => {
+    const privateResponse = buildBffProxyResponseHeaders(
+      new Headers({
+        "cache-control": "private, max-age=300, stale-while-revalidate=600",
+      }),
+    );
+    expect(privateResponse.get("cache-control")).toBe(
+      "private, max-age=300, stale-while-revalidate=600",
+    );
+
+    const publicResponse = buildBffProxyResponseHeaders(
+      new Headers({
+        "cache-control": "public, max-age=3600",
+      }),
+    );
+    expect(publicResponse.get("cache-control")).toBe("no-store");
+  });
 });

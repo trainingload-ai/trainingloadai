@@ -86,7 +86,15 @@ export function buildBffProxyResponseHeaders(source: Headers): Headers {
   for (const cookie of cookieAwareHeaders.getSetCookie?.() ?? []) {
     target.append("set-cookie", cookie);
   }
-  target.set("cache-control", "no-store");
+  const upstreamCacheControl = source.get("cache-control")?.trim();
+  const isSafePrivateCacheControl =
+    typeof upstreamCacheControl === "string" &&
+    /(?:^|,)\s*private(?:\s*,|$)/i.test(upstreamCacheControl) &&
+    !/(?:^|,)\s*public(?:\s*,|$)/i.test(upstreamCacheControl);
+  target.set(
+    "cache-control",
+    isSafePrivateCacheControl ? upstreamCacheControl : "no-store",
+  );
   return target;
 }
 

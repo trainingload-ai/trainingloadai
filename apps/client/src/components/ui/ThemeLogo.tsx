@@ -22,7 +22,6 @@ export default function ThemeLogo({
         width={width}
         height={resolvedHeight}
         style={style}
-        priority
         className="dark:hidden"
       />
       <Image
@@ -31,7 +30,6 @@ export default function ThemeLogo({
         width={width}
         height={resolvedHeight}
         style={style}
-        priority
         className="hidden dark:block"
       />
     </>

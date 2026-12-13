@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { preload } from "react-dom";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
@@ -40,6 +39,8 @@ export const metadata: Metadata = {
   },
 };
 
+const CJK_LOCALES = new Set(["zh", "zh-hant", "ja", "ko"]);
+
 export default async function LocaleLayout({
   children,
   params,
@@ -53,13 +54,13 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  if (typeof interLatinFontUrl === "string" && interLatinFontUrl.length > 0) {
-    preload(interLatinFontUrl, {
-      as: "font",
-      type: "font/woff2",
-      crossOrigin: "anonymous",
-    });
-  }
+  // Skip preloading the 47.5 KB Latin variable font on CJK locales so
+  // critical 4G bandwidth goes to route CSS/JS; @font-face still loads Latin
+  // glyphs and tabular numerals on demand.
+  const shouldPreloadLatinFont =
+    !CJK_LOCALES.has(locale) &&
+    typeof interLatinFontUrl === "string" &&
+    interLatinFontUrl.length > 0;
 
   // Ship only the minimal root shell dictionary here; route subtrees layer
   // their own namespaces via <RouteIntlProvider> without duplicating root copy.
@@ -68,7 +69,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
-        {typeof interLatinFontUrl === "string" && interLatinFontUrl.length > 0 ? (
+        {shouldPreloadLatinFont ? (
           <link
             rel="preload"
             href={interLatinFontUrl}

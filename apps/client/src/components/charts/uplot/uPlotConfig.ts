@@ -1,5 +1,6 @@
 import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 import uPlot from "uplot";
+import "uplot/dist/uPlot.min.css";
 import { formatBySettings, formatter } from "@/lib/utils";
 
 export const DEFAULT_AXIS_FONT =
