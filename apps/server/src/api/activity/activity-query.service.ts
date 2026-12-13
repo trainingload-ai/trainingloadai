@@ -48,6 +48,8 @@ export interface ActivityFilters {
   minDistance?: number;
   maxDistance?: number;
   calendarTimeZone?: string;
+  calendarStartDate?: string;
+  calendarEndDate?: string;
 }
 
 export interface ActivityOrderOptions {
@@ -831,8 +833,15 @@ export class ActivityQueryService {
         typeof perPage === 'number' &&
         page > 0 &&
         perPage > 0;
-      const skip = paginated ? (page - 1) * perPage : undefined;
-      const take = paginated ? perPage : undefined;
+      const filterByActivityLocalDay = Boolean(
+        filters.calendarTimeZone &&
+          filters.calendarStartDate &&
+          filters.calendarEndDate,
+      );
+      const skip =
+        paginated && !filterByActivityLocalDay ? (page - 1) * perPage : undefined;
+      const take =
+        paginated && !filterByActivityLocalDay ? perPage : undefined;
       const where = this.buildActivityWhere(userId, filters);
 
       const { orderBy = 'startTime', orderDirection = 'desc' } = orderOptions;
@@ -845,13 +854,15 @@ export class ActivityQueryService {
       const includeMirrors = this.canIncludeMirrors(filters);
       const [
         total,
-        activities,
+        rawActivities,
         activePlanRow,
         userTzMetric,
         externalActivityMirrors,
       ] = await Promise.all([
         // 正式活动与影子分别查询：total 和 activities 永远只来自 t_activity。
-        paginated ? this.prisma.activity.count({ where }) : null,
+        paginated && !filterByActivityLocalDay
+          ? this.prisma.activity.count({ where })
+          : null,
         this.prisma.activity.findMany({
           where,
           orderBy: orderByArg,
@@ -875,6 +886,35 @@ export class ActivityQueryService {
       ]);
 
       const userTzFallback = userTzMetric?.value ?? null;
+      const effectiveFallbackTz =
+        userTzFallback ?? filters.calendarTimeZone ?? null;
+      const localDayMatchedActivities = filterByActivityLocalDay
+        ? rawActivities.filter((row) => {
+            if (!row.startTime) return false;
+            const day = resolveActivityCalendarDayStr(
+              row.startTime,
+              row.timezone,
+              null,
+              effectiveFallbackTz,
+            );
+            return Boolean(
+              day &&
+                day >= filters.calendarStartDate! &&
+                day <= filters.calendarEndDate!,
+            );
+          })
+        : rawActivities;
+      const effectiveTotal = filterByActivityLocalDay
+        ? localDayMatchedActivities.length
+        : total;
+      const activities =
+        filterByActivityLocalDay && paginated
+          ? localDayMatchedActivities.slice(
+              (page - 1) * perPage,
+              (page - 1) * perPage + perPage,
+            )
+          : localDayMatchedActivities;
+
       const filteredActivities = await this.mapActivityListRows({
         activities,
         userId,
@@ -885,7 +925,7 @@ export class ActivityQueryService {
 
       return {
         activities: filteredActivities,
-        total: total ?? filteredActivities.length,
+        total: effectiveTotal ?? filteredActivities.length,
         externalActivityMirrors,
       };
     } catch (error) {

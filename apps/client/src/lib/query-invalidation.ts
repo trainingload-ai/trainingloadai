@@ -298,6 +298,8 @@ export async function invalidateAfterCoachActionUndo(
       qc.invalidateQueries({ queryKey: queryKeys.root.userProfile }),
       qc.invalidateQueries({ queryKey: ["userBodyMetrics"] }),
       qc.invalidateQueries({ queryKey: ["health-data"] }),
+      qc.invalidateQueries({ queryKey: ["threshold-historical-max"] }),
+      qc.invalidateQueries({ queryKey: ["metric-history-weight"] }),
       qc.invalidateQueries({ queryKey: queryKeys.user.settings() }),
     );
   } else if (actionType === "USER_THRESHOLD_UPDATE") {

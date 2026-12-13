@@ -1448,8 +1448,15 @@ export class PlanWriteSupport {
     reason: 'activity_link' | 'activity_unlink',
     workoutIds: string[] = [],
     planId: string | null = null,
+    affectedDays?: string[],
   ) {
-    return this.emitWorkoutsChanged(userId, reason, workoutIds, planId);
+    return this.emitWorkoutsChanged(
+      userId,
+      reason,
+      workoutIds,
+      planId,
+      affectedDays,
+    );
   }
 
   private async emitWorkoutsChanged(
@@ -1457,12 +1464,20 @@ export class PlanWriteSupport {
     reason: string,
     workoutIds: string[] = [],
     planId: string | null = null,
+    affectedDays?: string[],
   ) {
     if (!this.events) return;
     try {
       await this.events.emitAsync(
         PLAN_WORKOUTS_CHANGED_EVENT,
-        new PlanWorkoutsChangedEvent(userId, reason, workoutIds, planId),
+        new PlanWorkoutsChangedEvent(
+          userId,
+          reason,
+          workoutIds,
+          planId,
+          undefined,
+          affectedDays,
+        ),
       );
     } catch (error) {
       this.logger.warn(
@@ -6015,6 +6030,48 @@ export class PlanWriteSupport {
           message: 'Workout not found',
         });
       }
+      if (targetWorkout.status === 'MOVED') {
+        throw new ConflictException({
+          code: 'WORKOUT_MOVED',
+          message:
+            'This workout has been moved to another date. Refresh and link to the active session instead.',
+        });
+      }
+
+      const targetScheduledDate =
+        targetWorkout.scheduledDate?.toISOString().slice(0, 10) ?? null;
+      if (
+        dto.expectedScheduledDate !== undefined &&
+        targetScheduledDate !== dto.expectedScheduledDate
+      ) {
+        throw new ConflictException({
+          code: 'VERSION_CONFLICT',
+          message:
+            'The target workout date changed since you opened this view. Refresh and try again.',
+        });
+      }
+      if (
+        dto.expectedWorkoutStatus !== undefined &&
+        String(targetWorkout.status).toUpperCase() !==
+          String(dto.expectedWorkoutStatus).toUpperCase()
+      ) {
+        throw new ConflictException({
+          code: 'VERSION_CONFLICT',
+          message:
+            'The target workout status changed since you opened this view. Refresh and try again.',
+        });
+      }
+      if (
+        dto.expectedWorkoutRevision !== undefined &&
+        typeof targetWorkout.revision === 'number' &&
+        targetWorkout.revision !== dto.expectedWorkoutRevision
+      ) {
+        throw new ConflictException({
+          code: 'VERSION_CONFLICT',
+          message:
+            'The target workout was updated elsewhere. Refresh and try again.',
+        });
+      }
 
       const planId = targetWorkout.planId ?? null;
 
@@ -6027,10 +6084,45 @@ export class PlanWriteSupport {
             planWorkoutId: true,
             autoMarkedWorkoutDone: true,
             source: true,
+            planWorkout: { select: { scheduledDate: true } },
           },
         },
         tx,
       );
+      const alreadyLinkedToTarget =
+        detachedActivityLinks.length === 1 &&
+        detachedActivityLinks[0].planWorkoutId === dto.workoutId;
+
+      if (
+        dto.expectedCurrentWorkoutId !== undefined &&
+        !alreadyLinkedToTarget
+      ) {
+        const currentWorkoutId =
+          detachedActivityLinks.length === 1
+            ? detachedActivityLinks[0].planWorkoutId
+            : detachedActivityLinks.length > 1
+              ? '__MULTIPLE__'
+              : null;
+        if (currentWorkoutId !== dto.expectedCurrentWorkoutId) {
+          throw new ConflictException({
+            code: 'VERSION_CONFLICT',
+            message:
+              'This activity association changed elsewhere. Refresh and review the current match.',
+          });
+        }
+      }
+      if (
+        dto.allowReplace === false &&
+        !alreadyLinkedToTarget &&
+        detachedActivityLinks.length > 0
+      ) {
+        throw new ConflictException({
+          code: 'VERSION_CONFLICT',
+          message:
+            'This activity is already linked to another workout. Refresh and confirm replacement.',
+        });
+      }
+
       if (options?.onlyIfUnlinked) {
         const existing =
           detachedActivityLinks.length === 1
@@ -6046,6 +6138,8 @@ export class PlanWriteSupport {
               status: targetWorkout.status,
               source: existing.source,
             },
+            affectedWorkoutIds: [] as string[],
+            affectedDays: [] as string[],
           };
         }
 
@@ -6071,8 +6165,7 @@ export class PlanWriteSupport {
           (targetWorkout.planId && targetWorkout.plan?.status !== 'ACTIVE') ||
           !['PLANNED', 'IN_PROGRESS'].includes(targetWorkout.status) ||
           !activityDay ||
-          targetWorkout.scheduledDate?.toISOString().slice(0, 10) !==
-            activityDay ||
+          targetScheduledDate !== activityDay ||
           !compatibleSport
         ) {
           throw new ConflictException(
@@ -6097,6 +6190,8 @@ export class PlanWriteSupport {
             status: targetWorkout.status,
             source: linkSource,
           },
+          affectedWorkoutIds: [] as string[],
+          affectedDays: [] as string[],
         };
       }
       if (hardBoundActivityLink) {
@@ -6113,6 +6208,8 @@ export class PlanWriteSupport {
               status: targetWorkout.status,
               source: PlanWorkoutActivityLinkSource.AUTO,
             },
+            affectedWorkoutIds: [] as string[],
+            affectedDays: [] as string[],
           };
         }
         throw new BusinessException({
@@ -6120,6 +6217,70 @@ export class PlanWriteSupport {
           message: 'Activity is locked to its recorded workout',
         });
       }
+
+      // 目标 workout 上原来的 PRIMARY 也要先校验再解绑（保持单 PRIMARY 不变量）。
+      const detachedWorkoutLinks = await this.links.findMany(
+        {
+          where: { planWorkoutId: dto.workoutId, unlinkedAt: null },
+          select: {
+            id: true,
+            activityId: true,
+            planWorkoutId: true,
+            autoMarkedWorkoutDone: true,
+            source: true,
+            activity: { select: { hashId: true } },
+          },
+        },
+        tx,
+      );
+      const otherTargetLinks = detachedWorkoutLinks.filter(
+        (link) => link.activityId !== activity.id,
+      );
+      if (
+        dto.expectedTargetActivityHashId !== undefined &&
+        !alreadyLinkedToTarget
+      ) {
+        const currentTargetHash =
+          otherTargetLinks.length === 1
+            ? (otherTargetLinks[0].activity?.hashId ?? null)
+            : otherTargetLinks.length > 1
+              ? '__MULTIPLE__'
+              : null;
+        if (currentTargetHash !== dto.expectedTargetActivityHashId) {
+          throw new ConflictException({
+            code: 'VERSION_CONFLICT',
+            message:
+              'The target workout is now linked to a different activity. Refresh and review the current match.',
+          });
+        }
+      }
+      if (
+        dto.allowReplace === false &&
+        !alreadyLinkedToTarget &&
+        otherTargetLinks.length > 0
+      ) {
+        throw new ConflictException({
+          code: 'VERSION_CONFLICT',
+          message:
+            'The target workout is already linked to another activity. Refresh and confirm replacement.',
+        });
+      }
+      if (options?.onlyIfUnlinked && detachedWorkoutLinks.length > 0) {
+        throw new ConflictException(
+          'The workout is already linked. Review the current match.',
+        );
+      }
+      if (
+        otherTargetLinks.some(
+          (link) => link.source === PlanWorkoutActivityLinkSource.AUTO,
+        )
+      ) {
+        throw new BusinessException({
+          code: BUSINESS_ERROR_CODE.COMMON,
+          message: 'Workout is locked to its recorded activity',
+        });
+      }
+
       if (detachedActivityLinks.length > 0) {
         await this.links.updateMany(
           {
@@ -6135,37 +6296,6 @@ export class PlanWriteSupport {
         }
       }
 
-      // 目标 workout 上原来的 PRIMARY 也要解绑（保持单 PRIMARY 不变量），同样处理回退。
-      const detachedWorkoutLinks = await this.links.findMany(
-        {
-          where: { planWorkoutId: dto.workoutId, unlinkedAt: null },
-          select: {
-            id: true,
-            activityId: true,
-            planWorkoutId: true,
-            autoMarkedWorkoutDone: true,
-            source: true,
-          },
-        },
-        tx,
-      );
-      if (options?.onlyIfUnlinked && detachedWorkoutLinks.length > 0) {
-        throw new ConflictException(
-          'The workout is already linked. Review the current match.',
-        );
-      }
-      if (
-        detachedWorkoutLinks.some(
-          (link) =>
-            link.source === PlanWorkoutActivityLinkSource.AUTO &&
-            link.activityId !== activity.id,
-        )
-      ) {
-        throw new BusinessException({
-          code: BUSINESS_ERROR_CODE.COMMON,
-          message: 'Workout is locked to its recorded activity',
-        });
-      }
       if (detachedWorkoutLinks.length > 0) {
         await this.links.updateMany(
           {
@@ -6282,6 +6412,38 @@ export class PlanWriteSupport {
         });
       }
 
+      const affectedWorkoutIds = [
+        ...new Set([
+          dto.workoutId,
+          ...detachedActivityLinks.map((link) => link.planWorkoutId),
+        ]),
+      ];
+      const affectedDaysSet = new Set<string>();
+      if (targetScheduledDate) affectedDaysSet.add(targetScheduledDate);
+      for (const link of detachedActivityLinks) {
+        const prevDate = (
+          link as { planWorkout?: { scheduledDate?: Date | null } | null }
+        ).planWorkout?.scheduledDate
+          ?.toISOString()
+          .slice(0, 10);
+        if (prevDate) affectedDaysSet.add(prevDate);
+      }
+      if (activity.startTime) {
+        const preferredTz =
+          typeof this.userService?.getPreferredTimezone === 'function'
+            ? await this.userService
+                .getPreferredTimezone(userId, tx)
+                .catch(() => null)
+            : null;
+        const activityDay = resolveActivityCalendarDayStr(
+          activity.startTime,
+          activity.timezone,
+          null,
+          preferredTz ?? null,
+        );
+        if (activityDay) affectedDaysSet.add(activityDay);
+      }
+
       return {
         linkedPlanWorkout: {
           planId: pw.planId,
@@ -6291,6 +6453,8 @@ export class PlanWriteSupport {
           status: autoMarked ? 'DONE' : targetWorkout.status,
           source: linkSource,
         },
+        affectedWorkoutIds,
+        affectedDays: [...affectedDaysSet],
       };
     };
     const result = options?.tx
@@ -6298,12 +6462,16 @@ export class PlanWriteSupport {
       : await withSerializableRetry(() =>
           this.prisma.$transaction(run, { timeout: 60_000 }),
         );
-    if (!options?.tx)
+    if (
+      !options?.tx &&
+      (result.affectedWorkoutIds.length > 0 || result.affectedDays.length > 0)
+    )
       await this.emitWorkoutsChanged(
         userId,
         'activity_link',
-        [dto.workoutId],
+        result.affectedWorkoutIds,
         result.linkedPlanWorkout.planId,
+        result.affectedDays,
       );
     return result;
   }
@@ -6341,7 +6509,7 @@ export class PlanWriteSupport {
       await lockFitnessUser(tx, userId);
       const activity = await this.activityRead.activity(tx).findFirst({
         where: readyActivityWhere({ hashId, userId }),
-        select: { id: true },
+        select: { id: true, startTime: true, timezone: true },
       });
       if (!activity) {
         throw new BusinessException({
@@ -6364,6 +6532,7 @@ export class PlanWriteSupport {
             planWorkoutId: true,
             autoMarkedWorkoutDone: true,
             source: true,
+            planWorkout: { select: { scheduledDate: true } },
           },
         },
         tx,
@@ -6393,6 +6562,7 @@ export class PlanWriteSupport {
               planWorkoutId: true,
               autoMarkedWorkoutDone: true,
               source: true,
+              planWorkout: { select: { scheduledDate: true } },
             },
           },
           tx,
@@ -6486,14 +6656,64 @@ export class PlanWriteSupport {
         'USER_UNLINKED',
         tx,
       );
-      return { success: true as const };
+      const affectedWorkoutIds = [
+        ...new Set(detached.map((link) => link.planWorkoutId)),
+      ];
+      const affectedDaysSet = new Set<string>();
+      for (const link of detached) {
+        const ymd = (
+          link as { planWorkout?: { scheduledDate?: Date | null } | null }
+        ).planWorkout?.scheduledDate
+          ?.toISOString()
+          .slice(0, 10);
+        if (ymd) affectedDaysSet.add(ymd);
+      }
+      if (activity.startTime) {
+        const preferredTz =
+          typeof this.userService?.getPreferredTimezone === 'function'
+            ? await this.userService
+                .getPreferredTimezone(userId, tx)
+                .catch(() => null)
+            : null;
+        const activityDay = resolveActivityCalendarDayStr(
+          activity.startTime,
+          activity.timezone,
+          null,
+          preferredTz ?? null,
+        );
+        if (activityDay) affectedDaysSet.add(activityDay);
+      }
+      const planIds = [
+        ...new Set(
+          detached
+            .map((link) => link.planId)
+            .filter((id): id is string => typeof id === 'string' && id.length > 0),
+        ),
+      ];
+      return {
+        success: true as const,
+        affectedWorkoutIds,
+        affectedDays: [...affectedDaysSet],
+        affectedPlanId: planIds.length === 1 ? planIds[0] : null,
+      };
     };
     const result = options?.tx
       ? await run(options.tx)
       : await withSerializableRetry(() =>
           this.prisma.$transaction(run, { timeout: 60_000 }),
         );
-    if (!options?.tx) await this.emitWorkoutsChanged(userId, 'activity_unlink');
+    if (
+      !options?.tx &&
+      (result.affectedWorkoutIds.length > 0 || result.affectedDays.length > 0)
+    ) {
+      await this.emitWorkoutsChanged(
+        userId,
+        'activity_unlink',
+        result.affectedWorkoutIds,
+        result.affectedPlanId,
+        result.affectedDays,
+      );
+    }
     return result;
   }
 }

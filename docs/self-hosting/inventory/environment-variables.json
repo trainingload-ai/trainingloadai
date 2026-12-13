@@ -3337,7 +3337,7 @@
       "references": [
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 88
+          "line": 148
         }
       ]
     },
@@ -3354,7 +3354,7 @@
       "references": [
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 79
+          "line": 139
         }
       ]
     },
@@ -4261,7 +4261,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/onboarding/OnboardingPageClient.tsx",
-          "line": 1198
+          "line": 1243
         },
         {
           "file": "apps/client/src/components/auth/RequireSignedIn.tsx",
@@ -4423,7 +4423,7 @@
         },
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 82
+          "line": 142
         },
         {
           "file": "apps/server/src/oauth/oauth-mobile-config.service.ts",

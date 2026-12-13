@@ -495,12 +495,16 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
     expect(f.planService.notifyActivityLinkChanged).toHaveBeenCalledWith(
       'u-1',
       'activity_unlink',
+      ['wk-2'],
+      'plan-1',
+      undefined,
     );
     expect(f.planService.notifyActivityLinkChanged).toHaveBeenCalledWith(
       'u-1',
       'activity_link',
       ['wk-1'],
       'plan-1',
+      undefined,
     );
   });
 

@@ -93,6 +93,7 @@ vi.mock("@/api/runtime-capabilities", () => ({
 }));
 
 vi.mock("@/api/use-user", () => ({
+  useIsNewUser: () => ({ data: true, isLoading: false, isSuccess: true }),
   useChangeIsNewUser: () => ({ mutateAsync: vi.fn() }),
 }));
 

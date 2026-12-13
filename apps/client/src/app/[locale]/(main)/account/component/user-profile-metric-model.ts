@@ -167,7 +167,9 @@ export function mapBodyMetricRows(args: {
   data:
     | Array<{
         effectiveDate: string;
+        localEffectiveDate?: string;
         value: unknown;
+        editable?: boolean;
         sourceInfo?: TrainingSettingSourceInfo | null;
       }>
     | null
@@ -176,10 +178,13 @@ export function mapBodyMetricRows(args: {
 }): MetricHistoryRow[] {
   return (
     args.data?.map((row) => {
+      const serverLocalDate = String(row.localEffectiveDate ?? "").slice(0, 10);
       const date = new Date(row.effectiveDate);
-      const effectiveDate = Number.isFinite(date.getTime())
-        ? date.toISOString().slice(0, 10)
-        : "";
+      const effectiveDate = serverLocalDate
+        ? serverLocalDate
+        : Number.isFinite(date.getTime())
+          ? date.toISOString().slice(0, 10)
+          : "";
       const rawValue = row.value ?? "";
       const value = (() => {
         if (args.type === BodyMetricTypes.GENDER) {
@@ -193,10 +198,17 @@ export function mapBodyMetricRows(args: {
         }
         return String(rawValue);
       })();
+      const changeSource = row.sourceInfo?.changeSource;
+      const editable =
+        typeof row.editable === "boolean"
+          ? row.editable
+          : changeSource !== "SYSTEM_CALCULATED" &&
+            changeSource !== "SYSTEM_IMPORTED";
 
       return {
         effectiveDate,
         value,
+        editable,
         sourceInfo: row.sourceInfo ?? null,
       };
     }) ?? []

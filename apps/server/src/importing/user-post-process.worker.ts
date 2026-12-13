@@ -35,6 +35,12 @@ import { Prisma, SportType, type ImportPipelineStage } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { emitAthleteStateReassessRequested } from '@/athlete-state/athlete-state.events';
 import {
+  PLAN_WORKOUTS_CHANGED_EVENT,
+  PlanWorkoutsChangedEvent,
+} from '@/api/plan/events/plan.events';
+import { retractInferredLinksForFailedActivities } from '@/api/plan/persistence/plan-activity-link.repository';
+import { resolveActivityCalendarDayStr } from '@/api/plan/plan-link-calendar.util';
+import {
   IMPORT_COMPLETION_PRESENTER,
   type ImportCompletionPresenter,
 } from './import-completion-presenter.port';
@@ -593,7 +599,7 @@ export class UserPostProcessWorkerService
     const maxAttempts =
       this.configService.get<number>('userPostProcessWorker.maxAttempts') ?? 6;
     const lang = await this.notificationLocale(job.userId);
-    return this.prisma.$transaction(async (tx) => {
+    const outcome = await this.prisma.$transaction(async (tx) => {
       // Activity revision triggers also acquire this lock. Keep replay's lock order.
       await lockFitnessUser(tx, job.userId);
       await this.importJobs.lockBatch(job.batchJobId, tx);
@@ -609,7 +615,7 @@ export class UserPostProcessWorkerService
         } : {}),
       };
       const current = await jobs.findFirst({ where, select: { attempts: true } });
-      if (!current) return false;
+      if (!current) return { updated: false as const };
       const attempts = current.attempts + 1;
       const exhausted = attempts >= maxAttempts;
       const updated = await jobs.updateMany({
@@ -625,10 +631,33 @@ export class UserPostProcessWorkerService
             : { availableAt: new Date(Date.now() + backoffMs(attempts)) }),
         },
       });
-      if (updated.count !== 1) return false;
-      if (exhausted) await this.finalizeDeadBatch(job, lang, now, tx);
-      return true;
+      if (updated.count !== 1) return { updated: false as const };
+      const deadReconcile = exhausted
+        ? await this.finalizeDeadBatch(job, lang, now, tx)
+        : null;
+      return { updated: true as const, deadReconcile };
     });
+    if (
+      outcome.updated &&
+      outcome.deadReconcile &&
+      (outcome.deadReconcile.workoutIds.length > 0 ||
+        outcome.deadReconcile.days.length > 0)
+    ) {
+      await this.events
+        ?.emitAsync(
+          PLAN_WORKOUTS_CHANGED_EVENT,
+          new PlanWorkoutsChangedEvent(
+            job.userId,
+            'post_process_failed',
+            outcome.deadReconcile.workoutIds,
+            null,
+            undefined,
+            outcome.deadReconcile.days,
+          ),
+        )
+        .catch(() => undefined);
+    }
+    return outcome.updated;
   }
 
   private async finalizeDeadBatch(
@@ -636,13 +665,13 @@ export class UserPostProcessWorkerService
     lang: string,
     now: Date,
     tx: Prisma.TransactionClient,
-  ) {
+  ): Promise<{ workoutIds: string[]; days: string[] }> {
     const batches = this.importJobs.batchJobs(tx);
     const batch = await batches.findUnique({
       where: { id: job.batchJobId, userId: job.userId },
       select: { successCount: true, createdAt: true, completedAt: true },
     });
-    if (!batch) return;
+    if (!batch) return { workoutIds: [], days: [] };
     await batches.update({
       where: { id: job.batchJobId },
       data: {
@@ -650,33 +679,78 @@ export class UserPostProcessWorkerService
         completedAt: batch.completedAt ?? now,
       },
     });
-    await tx.activity.updateMany({
-      where: {
-        userId: job.userId,
-        processingStatus: { not: 'READY' },
-        readyAt: null,
-        importItemJobs: {
-          some: {
-            batchJobId: job.batchJobId,
-            userId: job.userId,
-            status: 'DONE',
-            analysisRequired: true,
-          },
-          none: {
-            userId: job.userId,
-            status: { notIn: ['SKIPPED', 'DEAD'] },
-            analysisRequired: true,
-            batchJob: { createdAt: { gt: batch.createdAt } },
-          },
+    const failedActivityWhere: Prisma.ActivityWhereInput = {
+      userId: job.userId,
+      processingStatus: { not: 'READY' },
+      readyAt: null,
+      importItemJobs: {
+        some: {
+          batchJobId: job.batchJobId,
+          userId: job.userId,
+          status: 'DONE',
+          analysisRequired: true,
+        },
+        none: {
+          userId: job.userId,
+          status: { notIn: ['SKIPPED', 'DEAD'] },
+          analysisRequired: true,
+          batchJob: { createdAt: { gt: batch.createdAt } },
         },
       },
+    };
+    const failedActivities =
+      typeof tx.activity.findMany === 'function'
+        ? await tx.activity.findMany({
+            where: failedActivityWhere,
+            select: { id: true, startTime: true, timezone: true },
+          })
+        : [];
+    await tx.activity.updateMany({
+      where: failedActivityWhere,
       data: {
         processingStatus: 'FAILED',
         processingUpdatedAt: now,
         readyAt: null,
       },
     });
-    await this.sendBatchNotification({ ...job, lang, postProcessingFailed: true }, tx);
+
+    const affectedWorkoutIds = new Set<string>();
+    const affectedDays = new Set<string>();
+    const failedIds = failedActivities.map((item) => item.id);
+    if (failedIds.length > 0) {
+      const userTz = await this.userService
+        ?.getPreferredTimezone(job.userId, tx)
+        .catch(() => null);
+      for (const item of failedActivities) {
+        if (!item.startTime) continue;
+        const day = resolveActivityCalendarDayStr(
+          item.startTime,
+          item.timezone,
+          null,
+          userTz ?? null,
+        );
+        if (day) affectedDays.add(day);
+      }
+
+      // Retract only inferred AUTO_MATCH links for terminally failed never-ready activities;
+      // preserve MANUAL links, AUTO recorded locks, and manually completed workouts (MA05).
+      const retractedWorkoutIds = await retractInferredLinksForFailedActivities(
+        tx,
+        { userId: job.userId, failedIds, now },
+      );
+      for (const workoutId of retractedWorkoutIds) {
+        affectedWorkoutIds.add(workoutId);
+      }
+    }
+
+    await this.sendBatchNotification(
+      { ...job, lang, postProcessingFailed: true },
+      tx,
+    );
+    return {
+      workoutIds: [...affectedWorkoutIds],
+      days: [...affectedDays],
+    };
   }
 
   private async sendBatchNotification(

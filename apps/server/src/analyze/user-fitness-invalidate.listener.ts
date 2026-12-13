@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { MetricSource } from '@prisma/client';
+import { MetricSource, UserFitnessMetricType } from '@prisma/client';
 import {
   USER_FITNESS_CONTEXT_CHANGED_EVENT,
   USER_FITNESS_INVALIDATED_EVENT,
@@ -66,7 +66,8 @@ export class UserFitnessInvalidateListener {
       !event.source ||
       event.source === MetricSource.MANUAL ||
       (event.source === MetricSource.AUTO &&
-        this.users.isAutoUpdateMetricSupported(event.metricType));
+        (this.users.isAutoUpdateMetricSupported(event.metricType) ||
+          event.metricType === UserFitnessMetricType.RESTING_HR));
     if (!shouldTrigger) {
       this.logger.debug(
         `[增量复算] 指标来源不触发，跳过：用户ID=${event.userId}, 类型=${event.metricType}, 来源=${event.source}`,

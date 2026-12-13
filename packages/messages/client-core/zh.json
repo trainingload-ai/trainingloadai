@@ -4473,7 +4473,8 @@
       "toAiConsent": "继续设置 AI",
       "uploadLater": "稍后上传",
       "applyEstimate": "使用估算值",
-      "finish": "开始使用"
+      "finish": "开始使用",
+      "retry": "重试"
     },
     "done": {
       "toast": "设置完成"
@@ -4481,7 +4482,12 @@
     "errors": {
       "birthMonth": "请输入有效的出生年月。",
       "height": "请输入有效的身高。",
-      "save": "保存失败，请稍后再试"
+      "save": "保存失败，请稍后再试",
+      "weight": "请输入有效的体重。",
+      "maxHR": "请输入有效的最大心率。",
+      "restHR": "请输入有效的静息心率。",
+      "heartRateGap": "最大心率需至少高于静息心率 40 bpm。",
+      "ftp": "请输入 50 到 600 之间的 FTP。"
     },
     "picker": {
       "confirm": "确定",

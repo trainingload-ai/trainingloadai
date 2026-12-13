@@ -106,6 +106,13 @@ export const activityPlanLinkMutationTool: AiToolDef<
     ]);
     const { activityName, activityDate, activeLinks } = activity;
     if (!workout) throw new Error('Workout not found');
+    const workoutStatus =
+      (workout as { status?: string | null }).status ?? null;
+    if (workoutStatus === 'MOVED') {
+      throw new Error(
+        'Cannot link activity to a moved workout; choose the active rescheduled workout instead',
+      );
+    }
     if (
       activeLinks.some(
         (item) =>
@@ -118,18 +125,69 @@ export const activityPlanLinkMutationTool: AiToolDef<
     if (activeLinks.some((item) => item.planWorkoutId === workoutId)) {
       throw new Error('Activity is already linked to this workout');
     }
+
+    const targetLinks =
+      (
+        workout as {
+          links?: Array<{
+            source?: string;
+            activity?: { hashId?: string | null; activityName?: string | null } | null;
+          }>;
+        }
+      ).links ?? [];
+    const conflictingTargetLink = targetLinks.find(
+      (item) => item.activity?.hashId && item.activity.hashId !== hashId,
+    );
+    if (
+      conflictingTargetLink?.source === PlanWorkoutActivityLinkSource.AUTO
+    ) {
+      throw new Error('Target workout is locked to its recorded activity');
+    }
+
+    // Check staged pending proposals so two different activities cannot both target
+    // the same workout silently.
+    if (typeof ctx.pendingProposals?.listPending === 'function') {
+      const pending = await ctx.pendingProposals.listPending(userId);
+      const competing = pending.find(
+        (item) =>
+          item.state === 'PROPOSED' &&
+          item.payload.kind === 'activity_plan_link' &&
+          item.payload.workoutId === workoutId &&
+          item.payload.hashId !== hashId,
+      );
+      if (competing && competing.payload.kind === 'activity_plan_link') {
+        const competingLabel =
+          competing.payload.activityName?.trim() || competing.payload.hashId;
+        throw new Error(
+          `Target workout already has a pending link proposal from another activity (${competingLabel}). Withdraw that proposal first or pick a different workout.`,
+        );
+      }
+    }
+
     const sportType = activity.sportType ?? workout.sportType ?? null;
     const planId = workout.planId ?? null;
     const workoutName = workout.name ?? null;
     const workoutDate =
       workout.scheduledDate?.toISOString().slice(0, 10) ?? null;
+    const workoutRevision =
+      typeof (workout as { revision?: unknown }).revision === 'number'
+        ? (workout as { revision: number }).revision
+        : null;
     const previousWorkoutId = activeLinks[0]?.planWorkoutId ?? null;
     const previousWorkoutName = activeLinks[0]?.planWorkout?.name ?? null;
+    const replacedActivityHashId =
+      conflictingTargetLink?.activity?.hashId ?? null;
+    const replacedActivityName =
+      conflictingTargetLink?.activity?.activityName?.trim() ||
+      (replacedActivityHashId ? replacedActivityHashId : null);
 
     const actLabel = activityName?.trim() || hashId.slice(0, 8);
     const wkLabel = workoutName?.trim() || workoutId.slice(0, 8);
     const dateSuffix = workoutDate ? ` (${workoutDate})` : '';
-    const summary = `Link ${actLabel} → ${wkLabel}${dateSuffix}`;
+    const replaceSuffix = replacedActivityName
+      ? ` (replaces ${replacedActivityName})`
+      : '';
+    const summary = `Link ${actLabel} → ${wkLabel}${dateSuffix}${replaceSuffix}`;
 
     const proposal = await ctx.pendingProposals!.createProposal({
       userId,
@@ -149,6 +207,11 @@ export const activityPlanLinkMutationTool: AiToolDef<
         workoutDate,
         previousWorkoutId,
         previousWorkoutName,
+        replacedActivityHashId,
+        replacedActivityName,
+        expectedWorkoutRevision: workoutRevision,
+        expectedWorkoutStatus: workoutStatus,
+        expectedWorkoutDate: workoutDate,
       },
     });
 

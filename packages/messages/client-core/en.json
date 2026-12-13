@@ -4492,7 +4492,8 @@
       "toAiConsent": "Continue to AI choices",
       "uploadLater": "Upload later",
       "applyEstimate": "Use estimate",
-      "finish": "Start"
+      "finish": "Start",
+      "retry": "Retry"
     },
     "done": {
       "toast": "Setup complete"
@@ -4500,7 +4501,12 @@
     "errors": {
       "birthMonth": "Enter a valid birth month.",
       "height": "Enter a valid height.",
-      "save": "Could not save. Please try again."
+      "save": "Could not save. Please try again.",
+      "weight": "Enter a valid weight.",
+      "maxHR": "Enter a valid max heart rate.",
+      "restHR": "Enter a valid resting heart rate.",
+      "heartRateGap": "Max heart rate must be at least 40 bpm higher than resting heart rate.",
+      "ftp": "Enter an FTP between 50 and 600."
     },
     "picker": {
       "confirm": "Confirm",

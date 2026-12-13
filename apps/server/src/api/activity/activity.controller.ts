@@ -46,6 +46,7 @@ import { ActivityHashId } from '@/utils/decorators/activity-hash-id.decorator';
 import { ExternalActivitySourceRouter, ImportBatchService } from '@/importing';
 import { PlanService } from '@/api/plan/plan.service';
 import { ReplaceActivityPlanLinkDto } from '@/api/plan/dto/replace-activity-plan-link.dto';
+import { scheduledDateFromCalendar } from '@/api/plan/plan-link-calendar.util';
 import { CommitActivityImportDraftDto } from './dto/activity-import-draft.dto';
 import { UpdateActivitySessionRpeDto } from './dto/update-activity-session-rpe.dto';
 import { ActivityAnalysisSegmentsService } from './activity-analysis-segments.service';
@@ -372,6 +373,18 @@ export class ActivityController {
     @Query('timeZone') timeZone?: string,
   ) {
     const hasDateFilter = Boolean(startDate || endDate);
+    const trimmedTimeZone = timeZone?.trim() || undefined;
+    const calendarStartDate =
+      trimmedTimeZone && startDate && /^\d{4}-\d{2}-\d{2}$/.test(startDate.trim())
+        ? startDate.trim()
+        : undefined;
+    const calendarEndDate =
+      trimmedTimeZone && endDate && /^\d{4}-\d{2}-\d{2}$/.test(endDate.trim())
+        ? endDate.trim()
+        : undefined;
+    const useActivityLocalDayWindow = Boolean(
+      trimmedTimeZone && calendarStartDate && calendarEndDate,
+    );
 
     // 构造筛选条件
     const filters = {
@@ -379,17 +392,33 @@ export class ActivityController {
         sportType === 'all' || sportType === 'FITNESS' ? undefined : sportType,
       sportDefinitionCodes:
         sportType === 'FITNESS' ? FITNESS_ACTIVITY_DEFINITION_CODES : undefined,
-      startDate: startDate
-        ? dayjs(startDate).startOf('day').toDate()
-        : undefined,
-      endDate: endDate ? dayjs(endDate).endOf('day').toDate() : undefined,
+      startDate: useActivityLocalDayWindow
+        ? new Date(
+            scheduledDateFromCalendar(calendarStartDate!).getTime() - 86_400_000,
+          )
+        : startDate
+          ? dayjs(startDate).startOf('day').toDate()
+          : undefined,
+      endDate: useActivityLocalDayWindow
+        ? new Date(
+            scheduledDateFromCalendar(calendarEndDate!).getTime() +
+              2 * 86_400_000 -
+              1,
+          )
+        : endDate
+          ? dayjs(endDate).endOf('day').toDate()
+          : undefined,
       thirdPartyProvider,
       search,
       minDuration: minDuration ? parseInt(minDuration) : undefined,
       maxDuration: maxDuration ? parseInt(maxDuration) : undefined,
       minDistance: minDistance ? parseFloat(minDistance) : undefined,
       maxDistance: maxDistance ? parseFloat(maxDistance) : undefined,
-      calendarTimeZone: timeZone?.trim() || undefined,
+      calendarTimeZone: trimmedTimeZone,
+      calendarStartDate: useActivityLocalDayWindow
+        ? calendarStartDate
+        : undefined,
+      calendarEndDate: useActivityLocalDayWindow ? calendarEndDate : undefined,
     };
 
     // Parse pagination params if provided

@@ -118,6 +118,7 @@ export type PlanExecutionWorkout = {
 
 export type PlanExecutionWeekDayState =
   | 'DONE'
+  | 'PARTIAL'
   | 'MISSED'
   | 'EXTRA'
   | 'REST_MARKER'
@@ -804,7 +805,7 @@ export class PlanExecutionContextService {
       where: {
         planId: args.planId,
         OR: [
-          { scheduledDate: { gte, lte } },
+          { scheduledDate: { gte, lte }, status: { not: 'MOVED' } },
           ...(args.planWorkoutId ? [{ id: args.planWorkoutId }] : []),
         ],
       },
@@ -870,8 +871,12 @@ export class PlanExecutionContextService {
     const mappedWorkouts = rows.workouts.map((workout) =>
       this.mapWorkout(workout, timezone, rows.loadReadouts),
     );
+    // Exclude MOVED source placeholders from active execution schedules, totals, and missed counts (MA09).
+    const executableWorkouts = mappedWorkouts.filter(
+      (workout) => workout.status !== 'MOVED',
+    );
     const { today, tomorrow, next } = sliceWorkoutsAroundAnchor(
-      mappedWorkouts,
+      executableWorkouts,
       anchorDate,
     );
     const windowActivities = rows.windowActivities.map((activity) =>
@@ -904,7 +909,7 @@ export class PlanExecutionContextService {
     );
     const currentMonth = this.buildCurrentMonthSummary({
       anchorDate,
-      mappedWorkouts,
+      mappedWorkouts: executableWorkouts,
       windowActivities,
       dayMarkers: rows.dayMarkers,
       pmcRows: rows.pmcRows,
@@ -913,7 +918,7 @@ export class PlanExecutionContextService {
     const currentWeek = this.buildCurrentWeekLedger({
       anchorDate,
       calendarWeekStart: args.calendarWeekStart,
-      mappedWorkouts,
+      mappedWorkouts: executableWorkouts,
       windowActivities,
       dayMarkers: rows.dayMarkers,
       recentLoad,
@@ -969,13 +974,6 @@ export class PlanExecutionContextService {
         unlinkedActivities,
         completionState: this.resolveCompletionState({
           hasPlan: Boolean(rows.plan),
-          notGenerated:
-            rows.plan?.planningMode === 'ROLLING' &&
-            !(rows.plan.weekGenerations ?? []).some(
-              (g) =>
-                anchorDate >= ymdFromDate(g.generatedFrom)! &&
-                anchorDate <= ymdFromDate(g.generatedThrough)!,
-            ),
           workouts: today,
           linkedActivities,
           unlinkedActivities,
@@ -1624,7 +1622,13 @@ export class PlanExecutionContextService {
       let state: PlanExecutionWeekDayState;
       if (date < args.anchorDate) {
         if (planned.length > 0) {
-          state = planned.some((p) => p.matched) ? 'DONE' : 'MISSED';
+          const matchedCount = planned.filter((p) => p.matched).length;
+          state =
+            matchedCount >= planned.length
+              ? 'DONE'
+              : matchedCount > 0
+                ? 'PARTIAL'
+                : 'MISSED';
         } else if (actual.length > 0) {
           state = 'EXTRA';
         } else {
@@ -1632,7 +1636,13 @@ export class PlanExecutionContextService {
         }
       } else if (date === args.anchorDate) {
         if (planned.length > 0) {
-          state = planned.every((p) => p.matched) ? 'DONE' : 'TODAY_PLANNED';
+          const matchedCount = planned.filter((p) => p.matched).length;
+          state =
+            matchedCount >= planned.length
+              ? 'DONE'
+              : matchedCount > 0
+                ? 'PARTIAL'
+                : 'TODAY_PLANNED';
         } else if (actual.length > 0) {
           state = 'EXTRA';
         } else if (isBlockingMarker) {

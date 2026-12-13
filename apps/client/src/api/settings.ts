@@ -260,12 +260,16 @@ export async function getUserBodyMetrics(type: BodyMetricType) {
 export async function replaceUserBodyMetrics(
   type: BodyMetricType,
   metrics: Array<{ effectiveDate: string; value: string }>,
+  options?: { preserveOtherDates?: boolean },
 ) {
   const params = new URLSearchParams();
   params.append("type", type);
   return await apiFetch<boolean>(`/users/body-metrics?${params.toString()}`, {
     method: "PUT",
-    body: JSON.stringify({ metrics }),
+    body: JSON.stringify({
+      metrics,
+      ...(options?.preserveOtherDates ? { preserveOtherDates: true } : {}),
+    }),
   });
 }
 
@@ -685,6 +689,7 @@ export async function replaceUserFitnessMetricManualHistory(
   type: UserFitnessMetricType,
   metrics: Array<{ effectiveDate: string; value: string; value2?: string }>,
   sportType: SportType,
+  options?: { preserveOtherDates?: boolean },
 ) {
   const normalizedSportType = normalizeFitnessMetricSportType(type, sportType);
   const params = new URLSearchParams();
@@ -706,7 +711,10 @@ export async function replaceUserFitnessMetricManualHistory(
     `/users/fitness-metrics?${params.toString()}`,
     {
       method: "PUT",
-      body: JSON.stringify({ metrics: nextMetrics }),
+      body: JSON.stringify({
+        metrics: nextMetrics,
+        ...(options?.preserveOtherDates ? { preserveOtherDates: true } : {}),
+      }),
     },
   );
 }

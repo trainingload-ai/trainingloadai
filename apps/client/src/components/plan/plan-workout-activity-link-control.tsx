@@ -57,14 +57,23 @@ function feedSportFilter(
   return "ALL";
 }
 
-export function isWorkoutActivityCandidate(activity: V2ActivityListItem, sportType: string) {
+export function isWorkoutActivityCandidate(
+  activity: V2ActivityListItem,
+  sportType: string,
+) {
   if (activity.linkedPlanWorkout) return false;
-  const sport = sportType.toUpperCase();
+  const sport = String(sportType ?? "").trim().toUpperCase();
+  if (!sport || sport === "UNKNOWN") return true;
   if (sport === "STRENGTH") {
-    return activity.subSportType === "STRENGTH_TRAINING" || String(activity.sportType) === "STRENGTH";
+    return (
+      activity.subSportType === "STRENGTH_TRAINING" ||
+      String(activity.sportType) === "STRENGTH"
+    );
   }
-  if (sport === "STRETCHING") return activity.subSportType === "STRETCHING";
-  return activity.sportType === sport;
+  if (sport === "STRETCHING") {
+    return activity.subSportType === "STRETCHING";
+  }
+  return activity.sportType === sport || activity.sportType === "UNKNOWN";
 }
 
 function primaryLink(workoutLinks: PlanWorkoutLink[] | undefined) {
@@ -75,6 +84,8 @@ export type WorkoutActivityLinkSource = {
   workoutId: string;
   sportType: PlanSportType | string;
   scheduledDateKey: string | null;
+  status?: string | null;
+  revision?: number | null;
   links?: PlanWorkoutLink[];
 };
 
@@ -82,6 +93,8 @@ export function PlanWorkoutActivityLinkControl({
   workoutId,
   sportType,
   scheduledDateKey,
+  status,
+  revision,
   links,
   compact,
   buttonSize,
@@ -138,6 +151,7 @@ export function PlanWorkoutActivityLinkControl({
 
   const primary = primaryLink(links);
   const linkedActivity = primary?.activity ?? null;
+  const isRecordedLocked = primary?.source === "AUTO";
 
   React.useEffect(() => {
     if ((!menuOpen && presentation === "menu") || !scheduledDateKey) return;
@@ -179,7 +193,12 @@ export function PlanWorkoutActivityLinkControl({
     activity: V2ActivityListItem,
     skipOccupiedConfirm?: boolean,
   ) => {
+    if (isRecordedLocked) return;
     const other = activity.linkedPlanWorkout;
+    if (other?.source === "AUTO" && other.workoutId !== workoutId) {
+      toast.error(t("toast.linkFailed"));
+      return;
+    }
     if (other && other.workoutId !== workoutId && !skipOccupiedConfirm) {
       setPendingActivity(activity);
       setConfirmOpen(true);
@@ -187,12 +206,20 @@ export function PlanWorkoutActivityLinkControl({
     }
     try {
       setPending(true);
-      await replaceActivityPlanLink(activity.hashId, workoutId);
+      await replaceActivityPlanLink(activity.hashId, workoutId, {
+        ...(scheduledDateKey ? { expectedScheduledDate: scheduledDateKey } : {}),
+        ...(status ? { expectedWorkoutStatus: status } : {}),
+        ...(typeof revision === "number" ? { expectedWorkoutRevision: revision } : {}),
+        expectedCurrentWorkoutId: other?.workoutId ?? null,
+        expectedTargetActivityHashId: linkedActivity?.hashId ?? null,
+      });
       await invalidatePlans();
       toast.success(t("toast.linkSuccess"));
       setMenuOpen(false);
       onPageBack?.();
     } catch {
+      await invalidatePlans().catch(() => undefined);
+      setLoadVersion((value) => value + 1);
       toast.error(t("toast.linkFailed"));
     } finally {
       setPending(false);
@@ -206,7 +233,7 @@ export function PlanWorkoutActivityLinkControl({
   };
 
   const handleRemove = async () => {
-    if (!linkedActivity?.hashId) return;
+    if (!linkedActivity?.hashId || isRecordedLocked) return;
     try {
       setPending(true);
       await removeActivityPlanLink(linkedActivity.hashId);
@@ -449,7 +476,7 @@ export function PlanWorkoutActivityLinkControl({
                     <button
                       key={activity.hashId}
                       type="button"
-                      disabled={pending || current}
+                      disabled={pending || current || isRecordedLocked}
                       onClick={() => void runReplace(activity)}
                       className="flex min-h-14 w-full items-center gap-3 rounded-surface bg-secondary px-3 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
                     >
@@ -468,16 +495,25 @@ export function PlanWorkoutActivityLinkControl({
               </div>
             )}
             {linkedActivity ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="touch-sm"
-                className="mt-4 w-full"
-                disabled={pending}
-                onClick={() => void handleRemove()}
-              >
-                {t("dropdown.removeLink")}
-              </Button>
+              <div className="mt-4 space-y-2">
+                {isRecordedLocked ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t.has("dropdown.recordedLocked")
+                      ? t("dropdown.recordedLocked")
+                      : t("dropdown.removeLink")}
+                  </p>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="touch-sm"
+                  className="w-full"
+                  disabled={pending || isRecordedLocked}
+                  onClick={() => void handleRemove()}
+                >
+                  {t("dropdown.removeLink")}
+                </Button>
+              </div>
             ) : null}
           </div>
         </div>
@@ -526,10 +562,11 @@ export function PlanWorkoutActivityLinkControl({
                     return (
                       <DropdownMenuItem
                         key={a.hashId}
+                        disabled={Boolean(isCurrent || pending || linkedHere || isRecordedLocked)}
                         className="flex cursor-pointer flex-col items-start gap-1 py-2"
                         onSelect={(e) => {
                           e.preventDefault();
-                          if (isCurrent || pending || linkedHere) return;
+                          if (isCurrent || pending || linkedHere || isRecordedLocked) return;
                           void runReplace(a);
                         }}
                       >
@@ -552,9 +589,11 @@ export function PlanWorkoutActivityLinkControl({
                   <DropdownMenuSeparator className="shrink-0" />
                   <div className="shrink-0 p-1 pt-0">
                     <DropdownMenuItem
-                      className="cursor-pointer text-destructive focus:text-destructive"
+                      disabled={pending || isRecordedLocked}
+                      className="cursor-pointer text-destructive focus:text-destructive data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
                       onSelect={(e) => {
                         e.preventDefault();
+                        if (isRecordedLocked) return;
                         void handleRemove();
                       }}
                     >

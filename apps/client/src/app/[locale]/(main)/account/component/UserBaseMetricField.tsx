@@ -153,6 +153,7 @@ export function UserBaseMetricField({
 
     for (let i = 0; i < rows.length; i += 1) {
       const row = rows[i];
+      if (row.editable === false) continue;
       const effective = String(row.effectiveDate ?? "").trim();
       if (!effective) {
         return {
@@ -234,6 +235,7 @@ export function UserBaseMetricField({
     }
 
     const metrics = rows
+      .filter((row) => row.editable !== false)
       .map((row) => ({
         effectiveDate: String(row.effectiveDate).trim(),
         value: String(row.value).trim(),
@@ -374,30 +376,44 @@ export function UserBaseMetricField({
                 </TableHeader>
                 {!isLoadingMetrics && rows.length > 0 ? (
                   <TableBody>
-                    {rows.map((row, index) => (
+                    {rows.map((row, index) => {
+                      const isReadOnly = row.editable === false;
+                      return (
                       <TableRow
                         key={`${row.effectiveDate}-${index}`}
                         className="hover:bg-surface/60"
                       >
                         <TableCell className="py-2">
-                          <CalendarSelect
-                            date={parseMetricDateInput(row.effectiveDate)}
-                            placeholder="YYYY-MM-DD"
-                            className="max-w-none"
-                            onSelect={(date) =>
-                              updateRow(index, {
-                                effectiveDate: date
-                                  ? formatMetricDateInput(date)
-                                  : "",
-                              })
-                            }
-                          />
+                          {isReadOnly ? (
+                            <span className="text-body tabular-nums text-muted-foreground">
+                              {row.effectiveDate}
+                            </span>
+                          ) : (
+                            <CalendarSelect
+                              date={parseMetricDateInput(row.effectiveDate)}
+                              placeholder="YYYY-MM-DD"
+                              className="max-w-none"
+                              onSelect={(date) =>
+                                updateRow(index, {
+                                  effectiveDate: date
+                                    ? formatMetricDateInput(date)
+                                    : "",
+                                })
+                              }
+                            />
+                          )}
                         </TableCell>
                         <TableCell className="py-2">
-                          {renderValueEditor(
-                            row.value,
-                            (nextValue) => updateRow(index, { value: nextValue }),
-                            index,
+                          {isReadOnly ? (
+                            <span className="text-body tabular-nums text-muted-foreground">
+                              {row.value}
+                            </span>
+                          ) : (
+                            renderValueEditor(
+                              row.value,
+                              (nextValue) => updateRow(index, { value: nextValue }),
+                              index,
+                            )
                           )}
                         </TableCell>
                         <TableCell className="py-2">
@@ -409,18 +425,21 @@ export function UserBaseMetricField({
                           </Badge>
                         </TableCell>
                         <TableCell className="py-2 text-right">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-muted-foreground hover:text-destructive"
-                            onClick={() => removeRow(index)}
-                            aria-label={tCalendarDialogs("delete")}
-                          >
-                            <HugeIcon icon={Delete02Icon} className="h-4 w-4" aria-hidden="true" />
-                          </Button>
+                          {isReadOnly ? null : (
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-muted-foreground hover:text-destructive"
+                              onClick={() => removeRow(index)}
+                              aria-label={tCalendarDialogs("delete")}
+                            >
+                              <HugeIcon icon={Delete02Icon} className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
-                    ))}
+                      );
+                    })}
                   </TableBody>
                 ) : null}
               </Table>

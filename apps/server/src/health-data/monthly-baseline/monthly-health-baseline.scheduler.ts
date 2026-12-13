@@ -3,13 +3,15 @@ import {
   Logger,
   OnModuleDestroy,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
-import { HealthMetricType } from '@prisma/client';
+import { HealthMetricType, Prisma } from '@prisma/client';
 import { CronJob } from 'cron';
 import dayjs = require('dayjs');
 import utc = require('dayjs/plugin/utc');
 import timezonePlugin = require('dayjs/plugin/timezone');
 import { HealthDataRepository } from '@/health-data/persistence/health-data.repository';
+import { PrismaService } from '@/prisma/prisma.service';
 import { AthleteClockService } from '@/timezone/athlete-clock.service';
 import {
   isMonthlyBaselineDueForUser,
@@ -56,12 +58,70 @@ export class MonthlyHealthBaselineSchedulerService
   );
   private job: CronJob | null = null;
   private running = false;
+  /** Window-scoped cursor so capped runs advance across all candidate users (MB03). */
+  private windowCursor: { windowKey: string; userId: string | null } = {
+    windowKey: '',
+    userId: null,
+  };
 
   constructor(
     private readonly health: HealthDataRepository,
     private readonly athleteClock: AthleteClockService,
     private readonly baseline: MonthlyHealthBaselineService,
+    @Optional() private readonly prisma?: PrismaService,
   ) {}
+
+  private utcHourWindowKey(now: Date): string {
+    return now.toISOString().slice(0, 13);
+  }
+
+  private async fetchDistinctCandidateUserIds(args: {
+    cutoffDate: Date;
+    cursorUserId: string | null;
+    pageSize: number;
+  }): Promise<string[]> {
+    if (this.prisma && typeof this.prisma.$queryRaw === 'function') {
+      const rows = await this.prisma.$queryRaw<Array<{ user_id: string }>>(
+        Prisma.sql`
+          SELECT DISTINCT user_id
+          FROM t_health_daily_metric
+          WHERE metric_type IN (
+            ${HealthMetricType.RESTING_HEART_RATE_BPM}::"HealthMetricType",
+            ${HealthMetricType.BODY_MASS_KG}::"HealthMetricType"
+          )
+            AND date >= ${args.cutoffDate}
+            AND value IS NOT NULL
+            ${
+              args.cursorUserId
+                ? Prisma.sql`AND user_id > ${args.cursorUserId}`
+                : Prisma.empty
+            }
+          ORDER BY user_id ASC
+          LIMIT ${args.pageSize}
+        `,
+      );
+      return rows.map((row) => row.user_id);
+    }
+
+    const rows = await this.health.dailyMetrics().findMany({
+      where: {
+        metricType: {
+          in: [
+            HealthMetricType.RESTING_HEART_RATE_BPM,
+            HealthMetricType.BODY_MASS_KG,
+          ],
+        },
+        date: { gte: args.cutoffDate },
+        value: { not: null },
+        ...(args.cursorUserId ? { userId: { gt: args.cursorUserId } } : {}),
+      },
+      distinct: ['userId'],
+      orderBy: { userId: 'asc' },
+      take: args.pageSize,
+      select: { userId: true },
+    });
+    return rows.map((row) => row.userId);
+  }
 
   onModuleInit(): void {
     if (!this.isEnabled()) {
@@ -175,42 +235,38 @@ export class MonthlyHealthBaselineSchedulerService
       ),
     );
 
+    const windowKey = this.utcHourWindowKey(now);
+    let cursorUserId: string | null =
+      this.windowCursor.windowKey === windowKey
+        ? this.windowCursor.userId
+        : null;
     let scanned = 0;
     let due = 0;
     let updatedUsers = 0;
     let skipped = 0;
     let failed = 0;
-    let cursorUserId: string | null = null;
+    let reachedEnd = false;
 
     while (scanned < maxUsers) {
       const remaining = maxUsers - scanned;
       const pageSize = Math.min(batchSize, remaining);
-      const rows = await this.health.dailyMetrics().findMany({
-        where: {
-          metricType: {
-            in: [
-              HealthMetricType.RESTING_HEART_RATE_BPM,
-              HealthMetricType.BODY_MASS_KG,
-            ],
-          },
-          date: { gte: cutoffDate },
-          value: { not: null },
-          ...(cursorUserId ? { userId: { gt: cursorUserId } } : {}),
-        },
-        distinct: ['userId'],
-        orderBy: { userId: 'asc' },
-        take: pageSize,
-        select: { userId: true },
+      const userIds = await this.fetchDistinctCandidateUserIds({
+        cutoffDate,
+        cursorUserId,
+        pageSize,
       });
 
-      if (rows.length === 0) break;
+      if (userIds.length === 0) {
+        reachedEnd = true;
+        break;
+      }
 
-      for (const row of rows) {
+      for (const userId of userIds) {
         scanned += 1;
-        cursorUserId = row.userId;
+        cursorUserId = userId;
         try {
           const clock = await this.athleteClock.resolve({
-            userId: row.userId,
+            userId,
             instant: now,
           });
           const localHour = dayjs(now).tz(clock.timezone).hour();
@@ -222,7 +278,7 @@ export class MonthlyHealthBaselineSchedulerService
           const lastDates = clock.localDate.endsWith('-01')
             ? []
             : await this.baseline.getLastCalibrationLocalDates(
-                row.userId,
+                userId,
                 clock.timezone,
               );
 
@@ -238,7 +294,7 @@ export class MonthlyHealthBaselineSchedulerService
           }
 
           due += 1;
-          const result = await this.baseline.calibrateUser(row.userId, now);
+          const result = await this.baseline.calibrateUser(userId, now);
           if (result.updatedMetrics.length > 0) {
             updatedUsers += 1;
           } else {
@@ -247,15 +303,23 @@ export class MonthlyHealthBaselineSchedulerService
         } catch (error) {
           failed += 1;
           this.logger.error(
-            `[MonthlyBaseline] Failed for userId=${row.userId}: ${
+            `[MonthlyBaseline] Failed for userId=${userId}: ${
               error instanceof Error ? error.message : String(error)
             }`,
           );
         }
       }
 
-      if (rows.length < pageSize) break;
+      if (userIds.length < pageSize) {
+        reachedEnd = true;
+        break;
+      }
     }
+
+    this.windowCursor = {
+      windowKey,
+      userId: reachedEnd ? null : cursorUserId,
+    };
 
     if (due > 0 || failed > 0) {
       this.logger.log(

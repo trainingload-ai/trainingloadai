@@ -51,15 +51,28 @@ export async function getActivityPlanCandidates(hashId: string) {
   );
 }
 
+export type ReplaceActivityPlanLinkOptions = {
+  expectedScheduledDate?: string;
+  expectedWorkoutStatus?: string;
+  expectedWorkoutRevision?: number;
+  expectedCurrentWorkoutId?: string | null;
+  expectedTargetActivityHashId?: string | null;
+  allowReplace?: boolean;
+};
+
 export async function replaceActivityPlanLink(
   hashId: string,
   workoutId: string,
+  options?: ReplaceActivityPlanLinkOptions,
 ) {
   return apiFetch<{ linkedPlanWorkout: V2ActivityLinkedPlanWorkout }>(
     `/activities/${encodeURIComponent(hashId)}/plan-workout/link`,
     {
       method: "POST",
-      body: JSON.stringify({ workoutId }),
+      body: JSON.stringify({
+        workoutId,
+        ...(options ?? {}),
+      }),
     },
   );
 }

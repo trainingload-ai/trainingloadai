@@ -728,7 +728,10 @@ export class UsersController {
     @Query('type') type?: UserFitnessMetricType,
     @Query('sportType') sportType?: SportType,
     @Body()
-    body?: { metrics: Array<{ effectiveDate: string; value: string }> },
+    body?: {
+      metrics: Array<{ effectiveDate: string; value: string }>;
+      preserveOtherDates?: boolean;
+    },
   ) {
     if (!type) {
       throw new BusinessException({
@@ -748,6 +751,7 @@ export class UsersController {
       sportType:
         type === UserFitnessMetricType.VO2_MAX ? SportType.UNKNOWN : sportType,
       metrics: body?.metrics ?? [],
+      preserveOtherDates: Boolean(body?.preserveOtherDates),
     });
     return true;
   }
@@ -757,7 +761,10 @@ export class UsersController {
     @CurrentUserId() userId: string,
     @Query('type') type?: BodyMetricType,
     @Body()
-    body?: { metrics: Array<{ effectiveDate: string; value: string }> },
+    body?: {
+      metrics: Array<{ effectiveDate: string; value: string }>;
+      preserveOtherDates?: boolean;
+    },
   ) {
     if (!type) {
       throw new BusinessException({
@@ -769,6 +776,7 @@ export class UsersController {
       userId,
       type,
       body?.metrics ?? [],
+      { preserveOtherDates: Boolean(body?.preserveOtherDates) },
     );
   }
 

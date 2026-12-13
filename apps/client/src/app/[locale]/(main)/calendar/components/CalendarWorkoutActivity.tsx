@@ -120,6 +120,8 @@ export function CalendarWorkoutActivity({
       workoutId={workout.id}
       sportType={isStrength ? "STRENGTH" : workout.sportType}
       scheduledDateKey={workout.scheduledDate?.slice(0, 10) ?? null}
+      status={workout.status}
+      revision={workout.revision}
       links={workout.links}
       presentation={desktop ? "panel" : "page"}
       onPageBack={() => changeLinking(false)}
@@ -179,6 +181,11 @@ export function CalendarWorkoutActivity({
                   ) : null}
                 </>
               )}
+              {!readOnly ? (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {linkTrigger}
+                </div>
+              ) : null}
             </>
           ) : (
             <div className="space-y-4 py-3">

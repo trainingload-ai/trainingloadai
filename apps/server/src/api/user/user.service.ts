@@ -2606,24 +2606,49 @@ export class UserService {
     type: UserFitnessMetricType,
     sportType?: SportType,
   ) {
-    const metrics = await this.users.fitnessMetrics().findMany({
-      where: {
-        userId,
-        type,
-        source: { in: [MetricSource.AUTO, MetricSource.MANUAL] },
-        sport: sportType ?? SportType.UNKNOWN,
-      },
-      orderBy: { recordedAt: 'desc' },
-    });
+    const [metrics, preferredTimezone] = await Promise.all([
+      this.users.fitnessMetrics().findMany({
+        where: {
+          userId,
+          type,
+          source: { in: [MetricSource.AUTO, MetricSource.MANUAL] },
+          sport: sportType ?? SportType.UNKNOWN,
+        },
+        orderBy: { recordedAt: 'desc' },
+      }),
+      this.getPreferredTimezone(userId).catch(() => null),
+    ]);
+
+    const formatLocalYmd = (date: Date, tz: string | null): string => {
+      if (tz) {
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: tz,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).formatToParts(date);
+          const y = parts.find((p) => p.type === 'year')?.value;
+          const m = parts.find((p) => p.type === 'month')?.value;
+          const d = parts.find((p) => p.type === 'day')?.value;
+          if (y && m && d) return `${y}-${m}-${d}`;
+        } catch {
+          // Fall back to UTC below.
+        }
+      }
+      return dayjs.utc(date).format('YYYY-MM-DD');
+    };
 
     return metrics.map((m) => ({
       id: m.id,
       value: m.value,
       value2: m.value2,
       recordedAt: m.recordedAt,
-      // recordedAt is a UTC timestamp; effectiveDate is the UTC calendar date
-      // so negative-offset self-host servers do not shift dates backward by one day.
-      effectiveDate: dayjs.utc(m.recordedAt).format('YYYY-MM-DD'),
+      // AUTO entries store exact UTC instants; display them in the athlete's local day (MB05).
+      effectiveDate:
+        m.source === MetricSource.AUTO
+          ? formatLocalYmd(m.recordedAt, preferredTimezone)
+          : dayjs.utc(m.recordedAt).format('YYYY-MM-DD'),
       time: m.recordedAt,
       source: m.source,
       editable:
@@ -3050,6 +3075,55 @@ export class UserService {
       },
       select: { recordedAt: true, value: true, value2: true },
     });
+    const nowInstant = new Date();
+    const preferredTimezone = await this.getPreferredTimezone(
+      options.userId,
+      options.tx,
+    ).catch(() => null);
+    const localYmdFor = (date: Date): string => {
+      if (preferredTimezone) {
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: preferredTimezone,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).formatToParts(date);
+          const y = parts.find((p) => p.type === 'year')?.value;
+          const m = parts.find((p) => p.type === 'month')?.value;
+          const d = parts.find((p) => p.type === 'day')?.value;
+          if (y && m && d) return `${y}-${m}-${d}`;
+        } catch {
+          // Fall back to UTC below.
+        }
+      }
+      return dayjs.utc(date).format('YYYY-MM-DD');
+    };
+    const athleteTodayYmd = localYmdFor(nowInstant);
+
+    // Inspect same-day AUTO entries so a same-day manual override in UTC/west zones
+    // always takes effect at or after the same-day AUTO timestamp (MB05).
+    const recentAutoRows =
+      typeof this.users.fitnessMetrics(options.tx).findMany === 'function'
+        ? await this.users.fitnessMetrics(options.tx).findMany({
+            where: {
+              userId: options.userId,
+              type: options.type,
+              source: MetricSource.AUTO,
+              sport,
+              recordedAt: {
+                gte: new Date(nowInstant.getTime() - 48 * 3600 * 1000),
+                lte: new Date(nowInstant.getTime() + 48 * 3600 * 1000),
+              },
+            },
+            orderBy: { recordedAt: 'desc' },
+            select: { recordedAt: true },
+          })
+        : [];
+    const latestSameDayAuto = recentAutoRows.find(
+      (row) => localYmdFor(row.recordedAt) === athleteTodayYmd,
+    );
+
     const rowsByTime = new Map<
       number,
       { recordedAt: Date; value: number; value2?: number | null }
@@ -3058,8 +3132,15 @@ export class UserService {
       const datePart = String(r.effectiveDate ?? '')
         .trim()
         .slice(0, 10);
-      const recordedAt = new Date(`${datePart}T00:00:00.000Z`);
+      let recordedAt = new Date(`${datePart}T00:00:00.000Z`);
       if (!Number.isFinite(recordedAt.getTime())) continue;
+      if (
+        datePart === athleteTodayYmd &&
+        latestSameDayAuto &&
+        latestSameDayAuto.recordedAt.getTime() > recordedAt.getTime()
+      ) {
+        recordedAt = new Date(latestSameDayAuto.recordedAt.getTime());
+      }
       const value = Number(r.value);
       if (!Number.isFinite(value)) continue;
       const value2 =
@@ -3118,6 +3199,24 @@ export class UserService {
         }
         return;
       }
+      const existingEditable =
+        typeof this.users.fitnessMetrics(tx).findMany === 'function'
+          ? await this.users.fitnessMetrics(tx).findMany({
+              where: {
+                ...editableManualScope,
+                recordedAt: { in: recordedAts },
+              },
+              select: {
+                recordedAt: true,
+                value: true,
+                value2: true,
+                originPayload: true,
+              },
+            })
+          : [];
+      const existingByTime = new Map(
+        existingEditable.map((row) => [row.recordedAt.getTime(), row]),
+      );
       if (!options.preserveOtherDates) {
         await this.users.fitnessMetrics(tx).deleteMany({
           where: {
@@ -3131,9 +3230,35 @@ export class UserService {
       const sortedRows = [...rows].sort(
         (left, right) => left.recordedAt.getTime() - right.recordedAt.getTime(),
       );
+      const manualUpdatedAtIso = nowInstant.toISOString();
       for (const r of sortedRows) {
+        const prev = existingByTime.get(r.recordedAt.getTime());
+        const unchanged =
+          prev != null &&
+          Math.abs(Number(prev.value) - r.value) < 1e-6 &&
+          (r.value2 === undefined
+            ? true
+            : prev.value2 == null && r.value2 == null
+              ? true
+              : prev.value2 != null &&
+                r.value2 != null &&
+                Math.abs(Number(prev.value2) - r.value2) < 1e-6);
+        if (unchanged) continue;
+
+        const prevPayload =
+          prev?.originPayload &&
+          typeof prev.originPayload === 'object' &&
+          !Array.isArray(prev.originPayload)
+            ? (prev.originPayload as Record<string, unknown>)
+            : {};
         const manualOrigin = this.buildOriginWriteData(MetricSource.MANUAL, {
           changeSource: ChangeSource.USER_MANUAL,
+          // Record explicit edit timestamp so editing historical rows still activates
+          // the 30-day manual protection cooldown (MB06).
+          originPayload: {
+            ...prevPayload,
+            manualUpdatedAt: manualUpdatedAtIso,
+          },
         });
         rejectSystemCalculatedManualWrite({
           source: MetricSource.MANUAL,
@@ -3872,16 +3997,48 @@ export class UserService {
    * 获取用户的 bodyMetric 信息列表
    */
   async getUserBodyMetrics(userId: string, type: BodyMetricType) {
-    const rows = await this.users.bodyMetrics().findMany({
-      where: { userId, type },
-      orderBy: { effectiveDate: 'desc' },
+    const [rows, preferredTimezone] = await Promise.all([
+      this.users.bodyMetrics().findMany({
+        where: { userId, type },
+        orderBy: { effectiveDate: 'desc' },
+      }),
+      this.getPreferredTimezone(userId).catch(() => null),
+    ]);
+    const formatLocalYmd = (date: Date, tz: string | null): string => {
+      if (tz) {
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: tz,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).formatToParts(date);
+          const y = parts.find((p) => p.type === 'year')?.value;
+          const m = parts.find((p) => p.type === 'month')?.value;
+          const d = parts.find((p) => p.type === 'day')?.value;
+          if (y && m && d) return `${y}-${m}-${d}`;
+        } catch {
+          // Fall back to UTC below.
+        }
+      }
+      return dayjs.utc(date).format('YYYY-MM-DD');
+    };
+    return rows.map((row) => {
+      const editable =
+        row.changeSource === null ||
+        row.changeSource === ChangeSource.USER_MANUAL;
+      return {
+        id: row.id,
+        effectiveDate: row.effectiveDate,
+        localEffectiveDate:
+          row.changeSource === ChangeSource.SYSTEM_CALCULATED
+            ? formatLocalYmd(row.effectiveDate, preferredTimezone)
+            : dayjs.utc(row.effectiveDate).format('YYYY-MM-DD'),
+        value: row.value,
+        editable,
+        sourceInfo: this.toSourceInfo(row),
+      };
     });
-    return rows.map((row) => ({
-      id: row.id,
-      effectiveDate: row.effectiveDate,
-      value: row.value,
-      sourceInfo: this.toSourceInfo(row),
-    }));
   }
   /**
    * 获取用户的年龄和性别信息
@@ -3932,6 +4089,7 @@ export class UserService {
     userId: string,
     type: BodyMetricType,
     metrics: Array<{ effectiveDate: string; value: string }>,
+    options?: { preserveOtherDates?: boolean },
   ) {
     const normalized = (metrics ?? [])
       .filter(
@@ -3989,16 +4147,42 @@ export class UserService {
       }
     }
 
+    // Only user-editable manual rows are replaced; preserve SYSTEM_CALCULATED
+    // (monthly baseline) and SYSTEM_IMPORTED (provider) history rows (MB02).
+    const editableBodyScope = {
+      userId,
+      type,
+      OR: [{ changeSource: null }, { changeSource: ChangeSource.USER_MANUAL }],
+    };
     const existing = await this.users.bodyMetrics().findMany({
-      where: { userId, type },
+      where: editableBodyScope,
       orderBy: [{ effectiveDate: 'asc' }, { createdAt: 'asc' }],
-      select: { effectiveDate: true, value: true },
+      select: {
+        effectiveDate: true,
+        value: true,
+        createdAt: true,
+        originPayload: true,
+      },
     });
+    const effectiveNormalized = options?.preserveOtherDates
+      ? (() => {
+          const incomingTimes = new Set(
+            normalized.map((row) => row.effectiveDate.getTime()),
+          );
+          const preserved = existing
+            .filter((row) => !incomingTimes.has(row.effectiveDate.getTime()))
+            .map((row) => ({
+              effectiveDate: row.effectiveDate,
+              value: String(row.value),
+            }));
+          return [...preserved, ...normalized];
+        })()
+      : normalized;
     const before = existing.map((row) => ({
       effectiveDate: row.effectiveDate.toISOString(),
       value: String(row.value),
     }));
-    const after = [...normalized]
+    const after = [...effectiveNormalized]
       .sort(
         (left, right) =>
           left.effectiveDate.getTime() - right.effectiveDate.getTime(),
@@ -4009,28 +4193,45 @@ export class UserService {
       }));
     if (stableStringify(before) === stableStringify(after)) return true;
 
+    const existingManualByKey = new Map(
+      existing.map((row) => [
+        `${row.effectiveDate.toISOString()}|${String(row.value)}`,
+        row,
+      ]),
+    );
+    const manualUpdatedAtIso = new Date().toISOString();
+
     await this.prisma.$transaction(async (tx) => {
       await this.users.bodyMetrics(tx).deleteMany({
-        where: { userId, type },
+        where: editableBodyScope,
       });
-      if (normalized.length > 0) {
-        const manualOrigin = this.buildOriginWriteData(MetricSource.MANUAL, {
-          changeSource: ChangeSource.USER_MANUAL,
-        });
+      if (effectiveNormalized.length > 0) {
         await this.users.bodyMetrics(tx).createMany({
-          data: normalized.map((m) => ({
-            userId,
-            type,
-            value: m.value,
-            effectiveDate: m.effectiveDate,
-            ...manualOrigin,
-          })),
+          data: effectiveNormalized.map((m) => {
+            const unchangedRow = existingManualByKey.get(
+              `${m.effectiveDate.toISOString()}|${m.value}`,
+            );
+            const origin = this.buildOriginWriteData(MetricSource.MANUAL, {
+              changeSource: ChangeSource.USER_MANUAL,
+              originPayload: unchangedRow
+                ? unchangedRow.originPayload
+                : { manualUpdatedAt: manualUpdatedAtIso },
+            });
+            return {
+              userId,
+              type,
+              value: m.value,
+              effectiveDate: m.effectiveDate,
+              ...(unchangedRow ? { createdAt: unchangedRow.createdAt } : {}),
+              ...origin,
+            };
+          }),
         });
       }
     });
     const changedTimes = [
       ...existing.map((row) => row.effectiveDate.getTime()),
-      ...normalized.map((row) => row.effectiveDate.getTime()),
+      ...effectiveNormalized.map((row) => row.effectiveDate.getTime()),
     ];
     await emitUserFitnessContextChanged(
       this.events,

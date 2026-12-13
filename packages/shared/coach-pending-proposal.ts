@@ -231,6 +231,13 @@ export type ActivityPlanLinkProposalPayload = {
   workoutDate?: string | null;
   previousWorkoutId?: string | null;
   previousWorkoutName?: string | null;
+  /** Existing PRIMARY activity on the target workout that would be replaced on confirm (MA12). */
+  replacedActivityHashId?: string | null;
+  replacedActivityName?: string | null;
+  /** Optimistic concurrency snapshot captured at proposal staging time (MA12). */
+  expectedWorkoutRevision?: number | null;
+  expectedWorkoutStatus?: string | null;
+  expectedWorkoutDate?: string | null;
 };
 
 export type ActivityPlanUnlinkProposalPayload = {

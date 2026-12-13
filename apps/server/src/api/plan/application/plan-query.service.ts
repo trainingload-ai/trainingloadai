@@ -1018,6 +1018,23 @@ export class PlanQueryService {
         name: true,
         sportType: true,
         scheduledDate: true,
+        status: true,
+        revision: true,
+        links: {
+          where: { unlinkedAt: null, role: 'PRIMARY' },
+          orderBy: [{ linkedAt: 'desc' }, { id: 'asc' }],
+          select: {
+            id: true,
+            source: true,
+            activityId: true,
+            activity: {
+              select: {
+                hashId: true,
+                activityName: true,
+              },
+            },
+          },
+        },
       },
     });
   }
@@ -1030,7 +1047,7 @@ export class PlanQueryService {
           userId: args.userId,
           status: { in: ['ACTIVE', 'PAUSED'] },
         },
-        status: { in: ['PLANNED', 'IN_PROGRESS', 'MOVED'] },
+        status: { in: ['PLANNED', 'IN_PROGRESS'] },
       },
       select: { id: true, planId: true },
     });
@@ -1310,7 +1327,9 @@ export class PlanQueryService {
       ...(bounded
         ? {
             workoutWindow: { from, through, bounded: true },
-            generationCoverage: generationCoverage(from, through, []),
+            generationCoverage: generationCoverage(from, through, [
+              { weekStart: from, from, through },
+            ]),
           }
         : {}),
     };

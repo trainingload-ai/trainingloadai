@@ -52,9 +52,9 @@ export function canProceedFromStep2(args: {
     return false;
   }
   if (maxHeartRate <= 0 || restHeartRate <= 0) return false;
-  if (maxHeartRate < restHeartRate) return false;
   if (maxHeartRate < 80 || maxHeartRate > 240) return false;
   if (restHeartRate < 30 || restHeartRate > 120) return false;
+  if (maxHeartRate - restHeartRate < 40) return false;
   return true;
 }
 

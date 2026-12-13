@@ -4086,7 +4086,8 @@
       "toAiConsent": "Continuer vers les choix IA",
       "uploadLater": "Télécharger plus tard",
       "applyEstimate": "Utiliser l'estimation",
-      "finish": "Commencer"
+      "finish": "Commencer",
+      "retry": "Réessayer"
     },
     "done": {
       "toast": "Configuration terminée"
@@ -4094,7 +4095,12 @@
     "errors": {
       "birthMonth": "Saisissez un mois de naissance valide.",
       "height": "Saisissez une taille valide.",
-      "save": "Impossible d'enregistrer. Veuillez réessayer."
+      "save": "Impossible d'enregistrer. Veuillez réessayer.",
+      "weight": "Saisissez un poids valide.",
+      "maxHR": "Saisissez une fréquence cardiaque maximale valide.",
+      "restHR": "Saisissez une fréquence cardiaque au repos valide.",
+      "heartRateGap": "La fréquence cardiaque maximale doit dépasser d’au moins 40 bpm celle au repos.",
+      "ftp": "Saisissez une FTP comprise entre 50 et 600."
     },
     "picker": {
       "confirm": "Confirmer",

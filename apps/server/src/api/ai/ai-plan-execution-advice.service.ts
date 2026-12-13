@@ -414,8 +414,8 @@ export class AiPlanExecutionAdviceService {
     const grounding = this.buildGrounding(executionContext);
     const weekday = new Intl.DateTimeFormat(localeTag, {
       weekday: 'short',
-      timeZone: timezone || 'UTC',
-    }).format(new Date(`${date}T12:00:00.000Z`));
+      timeZone: 'UTC',
+    }).format(new Date(`${date}T00:00:00.000Z`));
     const toSuggestionWorkout = (
       workout: (typeof executionContext.day.plannedWorkouts)[number],
     ) => ({
@@ -529,7 +529,17 @@ export class AiPlanExecutionAdviceService {
     context: PlanExecutionContext,
   ): PlanExecutionAdviceGrounding {
     const anchor = new Date(`${context.anchor.anchorDate}T00:00:00.000Z`);
-    const currentWeekElapsedDays = anchor.getUTCDay() || 7;
+    const weekStartYmd =
+      context.recentLoad.week?.currentWeek?.from ?? context.currentWeek?.from;
+    const currentWeekElapsedDays = (() => {
+      if (weekStartYmd && /^\d{4}-\d{2}-\d{2}$/.test(weekStartYmd)) {
+        const start = new Date(`${weekStartYmd}T00:00:00.000Z`);
+        const diff =
+          Math.round((anchor.getTime() - start.getTime()) / 86_400_000) + 1;
+        if (diff >= 1 && diff <= 7) return diff;
+      }
+      return anchor.getUTCDay() || 7;
+    })();
     const hasActiveCompetitionInfluence =
       context.competitionContext.activeInfluences.some((influence) =>
         Boolean(String(influence.phase ?? '').trim()),

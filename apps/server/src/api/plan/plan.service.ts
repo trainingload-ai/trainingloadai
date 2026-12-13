@@ -322,12 +322,14 @@ export class PlanService {
     reason: 'activity_link' | 'activity_unlink',
     workoutIds: string[] = [],
     planId: string | null = null,
+    affectedDays?: string[],
   ) {
     return this.activityLinks.notifyActivityLinkChanged(
       userId,
       reason,
       workoutIds,
       planId,
+      affectedDays,
     );
   }
 }

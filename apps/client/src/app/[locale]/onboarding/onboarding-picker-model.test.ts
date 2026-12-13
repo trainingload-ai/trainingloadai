@@ -28,10 +28,16 @@ describe("onboarding measurement choices", () => {
     );
   });
 
-  it("clamps scrolling at both ends", () => {
-    const ruler = measurementRuler("height", "175", "metric");
-    expect(measurementAtOffset(-100, ruler)).toBe(1);
-    expect(measurementAtOffset(1e9, ruler)).toBe(300);
+  it("clamps scrolling at both ends aligned with server body-metric bounds", () => {
+    const heightMetric = measurementRuler("height", "175", "metric");
+    expect(measurementAtOffset(-100, heightMetric)).toBe(80);
+    expect(measurementAtOffset(1e9, heightMetric)).toBe(260);
+    const weightMetric = measurementRuler("weight", "75", "metric");
+    expect(measurementAtOffset(-100, weightMetric)).toBe(20);
+    expect(measurementAtOffset(1e9, weightMetric)).toBe(300);
+    const weightImperial = measurementRuler("weight", "165.3", "imperial");
+    expect(measurementAtOffset(-100, weightImperial)).toBe(44.1);
+    expect(measurementAtOffset(1e9, weightImperial)).toBe(661.4);
   });
 
   it("retains existing precision and unusual values when merely opening", () => {

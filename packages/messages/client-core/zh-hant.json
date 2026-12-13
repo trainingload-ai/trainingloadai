@@ -4179,7 +4179,8 @@
       "toAiConsent": "繼續設定 AI",
       "uploadLater": "稍後上傳",
       "applyEstimate": "使用估算值",
-      "finish": "開始使用"
+      "finish": "開始使用",
+      "retry": "重試"
     },
     "done": {
       "toast": "設定完成"
@@ -4187,7 +4188,12 @@
     "errors": {
       "birthMonth": "請輸入有效的出生年月。",
       "height": "請輸入有效的身高。",
-      "save": "保存失敗，請稍後再試"
+      "save": "保存失敗，請稍後再試",
+      "weight": "請輸入有效的體重。",
+      "maxHR": "請輸入有效的最大心率。",
+      "restHR": "請輸入有效的靜息心率。",
+      "heartRateGap": "最大心率需至少高於靜息心率 40 bpm。",
+      "ftp": "請輸入 50 到 600 之間的 FTP。"
     },
     "picker": {
       "confirm": "確定",

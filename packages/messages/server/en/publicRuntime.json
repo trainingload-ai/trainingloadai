@@ -30,7 +30,7 @@
     "workout": "Workout",
     "independentWorkout": "Independent workout",
     "linkActivity": "Training is recorded; check its workout association",
-    "linkActivityBody": "This activity may correspond to {workouts}. It has not been automatically associated or used to mark a workout complete. Check the activity details and manually select the workout you completed; do not repeat training just because a workout is not checked off.",
+    "linkActivityBody": "This activity may correspond to {workouts}. It has not been automatically associated or used to mark a workout complete. Open the planned workout on your calendar to review and link the workout you completed; do not repeat training just because a workout is not checked off.",
     "unapplied": "The current schedule stands; the adjustment is not applied",
     "unappliedBody": "The proposed adjustment is not applied to your schedule. Follow the confirmed schedule without combining it with the alternative; accepting the adjustment will update the advice.",
     "followSchedule": "Follow today's scheduled workout",

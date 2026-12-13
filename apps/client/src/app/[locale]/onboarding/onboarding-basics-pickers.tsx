@@ -137,7 +137,112 @@ function PickerSheet({
   );
 }
 
-const WHEEL_ROW_HEIGHT = 44;
+const FALLBACK_WHEEL_ROW_HEIGHT = 44;
+
+function measureWheelRowHeight(
+  container: HTMLDivElement | null,
+  optionElements: Array<HTMLDivElement | null>,
+): number {
+  const firstOption = optionElements.find(Boolean);
+  if (firstOption) {
+    const rectHeight = firstOption.getBoundingClientRect().height;
+    if (rectHeight > 0) return rectHeight;
+    if (firstOption.offsetHeight > 0) return firstOption.offsetHeight;
+    if (typeof window !== "undefined") {
+      const computedHeight = Number.parseFloat(
+        window.getComputedStyle(firstOption).height,
+      );
+      if (Number.isFinite(computedHeight) && computedHeight > 0) {
+        return computedHeight;
+      }
+    }
+  }
+  if (container && typeof window !== "undefined") {
+    const rootFontSize = Number.parseFloat(
+      window.getComputedStyle(document.documentElement).fontSize,
+    );
+    if (Number.isFinite(rootFontSize) && rootFontSize > 0) {
+      return rootFontSize * 2.75;
+    }
+  }
+  return FALLBACK_WHEEL_ROW_HEIGHT;
+}
+
+function getWheelCenteredScrollTop(
+  container: HTMLDivElement,
+  optionElements: Array<HTMLDivElement | null>,
+  optionIndex: number,
+): number {
+  const option = optionElements[optionIndex];
+  if (option && container.clientHeight > 0 && option.offsetHeight > 0) {
+    return Math.max(
+      0,
+      option.offsetTop + option.offsetHeight / 2 - container.clientHeight / 2,
+    );
+  }
+  return optionIndex * measureWheelRowHeight(container, optionElements);
+}
+
+function resolveClosestWheelIndex(
+  container: HTMLDivElement,
+  optionElements: Array<HTMLDivElement | null>,
+  optionCount: number,
+): number {
+  if (optionCount <= 0) return 0;
+  const containerRect = container.getBoundingClientRect();
+  const firstOption = optionElements[0];
+  const firstRect = firstOption?.getBoundingClientRect();
+
+  // Primary geometric path: compare each option's visual center to the
+  // container's visual center (exact across any root font size / CSS scale).
+  if (containerRect.height > 0 && firstRect && firstRect.height > 0) {
+    const containerCenter = containerRect.top + containerRect.height / 2;
+    let bestIndex = 0;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < optionCount; i += 1) {
+      const el = optionElements[i];
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.height <= 0) continue;
+      const optionCenter = rect.top + rect.height / 2;
+      const distance = Math.abs(optionCenter - containerCenter);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestIndex = i;
+      }
+    }
+    if (Number.isFinite(bestDistance)) return bestIndex;
+  }
+
+  // Secondary layout-offset path (works when offsetTop/offsetHeight are populated).
+  if (
+    container.clientHeight > 0 &&
+    firstOption &&
+    firstOption.offsetHeight > 0
+  ) {
+    const containerCenter = container.scrollTop + container.clientHeight / 2;
+    let bestIndex = 0;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < optionCount; i += 1) {
+      const el = optionElements[i];
+      if (!el || el.offsetHeight <= 0) continue;
+      const optionCenter = el.offsetTop + el.offsetHeight / 2;
+      const distance = Math.abs(optionCenter - containerCenter);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestIndex = i;
+      }
+    }
+    if (Number.isFinite(bestDistance)) return bestIndex;
+  }
+
+  // Fallback for zero-layout test environments (jsdom).
+  const rowHeight = measureWheelRowHeight(container, optionElements);
+  return Math.max(
+    0,
+    Math.min(optionCount - 1, Math.round(container.scrollTop / rowHeight)),
+  );
+}
 
 function ScrollWheel({
   label,
@@ -152,33 +257,64 @@ function ScrollWheel({
 }) {
   const id = useId();
   const scroll = useRef<HTMLDivElement>(null);
-  const initialIndex = useRef(
-    Math.max(
-      0,
-      options.findIndex((option) => option.value === value),
-    ),
-  );
+  const optionRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const suppressScrollRef = useRef(false);
   const index = Math.max(
     0,
     options.findIndex((option) => option.value === value),
   );
+  const currentIndexRef = useRef(index);
+  currentIndexRef.current = index;
 
   useLayoutEffect(() => {
-    if (scroll.current)
-      scroll.current.scrollTop = initialIndex.current * WHEEL_ROW_HEIGHT;
-  }, []);
+    const container = scroll.current;
+    if (!container) return;
+    const alignToSelected = () => {
+      const targetTop = getWheelCenteredScrollTop(
+        container,
+        optionRefs.current,
+        currentIndexRef.current,
+      );
+      if (Math.abs(container.scrollTop - targetTop) < 0.5) return;
+      suppressScrollRef.current = true;
+      container.scrollTop = targetTop;
+      suppressScrollRef.current = false;
+    };
+    alignToSelected();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(alignToSelected);
+    observer.observe(container);
+    const firstOption = optionRefs.current[0];
+    if (firstOption) observer.observe(firstOption);
+    return () => observer.disconnect();
+  }, [options.length]);
 
   const choose = (nextIndex: number) => {
     const bounded = Math.max(0, Math.min(options.length - 1, nextIndex));
+    currentIndexRef.current = bounded;
     onChange(options[bounded].value);
-    scroll.current?.scrollTo({ top: bounded * WHEEL_ROW_HEIGHT });
+    const container = scroll.current;
+    if (container) {
+      const targetTop = getWheelCenteredScrollTop(
+        container,
+        optionRefs.current,
+        bounded,
+      );
+      suppressScrollRef.current = true;
+      if (typeof container.scrollTo === "function") {
+        container.scrollTo({ top: targetTop });
+      } else {
+        container.scrollTop = targetTop;
+      }
+      suppressScrollRef.current = false;
+    }
   };
 
   return (
     <div className="min-w-0 flex-1">
       <p className="mb-2 text-center text-sm text-muted-foreground">{label}</p>
       <div className="relative">
-        <div className="pointer-events-none absolute inset-x-0 top-[88px] h-11 rounded-control bg-muted" />
+        <div className="pointer-events-none absolute inset-x-0 top-[5.5rem] h-11 rounded-control bg-muted" />
         <div
           ref={scroll}
           role="listbox"
@@ -186,15 +322,15 @@ function ScrollWheel({
           aria-activedescendant={`${id}-${index}`}
           tabIndex={0}
           data-vaul-no-drag
-          className="relative h-[220px] snap-y snap-mandatory overflow-y-auto overscroll-contain py-[88px] outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-scrollbar]:hidden"
+          className="relative h-[13.75rem] snap-y snap-mandatory overflow-y-auto overscroll-contain py-[5.5rem] outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-scrollbar]:hidden"
           onScroll={(event) => {
-            const next = Math.max(
-              0,
-              Math.min(
-                options.length - 1,
-                Math.round(event.currentTarget.scrollTop / WHEEL_ROW_HEIGHT),
-              ),
+            if (suppressScrollRef.current) return;
+            const next = resolveClosestWheelIndex(
+              event.currentTarget,
+              optionRefs.current,
+              options.length,
             );
+            currentIndexRef.current = next;
             onChange(options[next].value);
           }}
           onKeyDown={(event) => {
@@ -220,6 +356,9 @@ function ScrollWheel({
           {options.map((option, optionIndex) => (
             <div
               key={option.value}
+              ref={(element) => {
+                optionRefs.current[optionIndex] = element;
+              }}
               id={`${id}-${optionIndex}`}
               role="option"
               aria-selected={option.value === value}

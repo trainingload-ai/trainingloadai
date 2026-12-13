@@ -192,12 +192,14 @@ export class PlanActivityLinkService implements OnModuleInit {
     reason: 'activity_link' | 'activity_unlink',
     workoutIds: string[] = [],
     planId: string | null = null,
+    affectedDays?: string[],
   ) {
     return this.write.notifyActivityLinkChanged(
       userId,
       reason,
       workoutIds,
       planId,
+      affectedDays,
     );
   }
 }

@@ -77,15 +77,15 @@ describe('PlanSummaryService.rollupForWorkouts', () => {
 
     expect(rollup).toEqual({
       workoutCount: 3,
-      doneCount: 2,
-      estimatedLoadTotal: 100,
+      doneCount: 1,
+      estimatedLoadTotal: 40,
       actualLoadTotal: 42,
-      sessionCompletionRate: 67,
-      complianceRate: 42,
+      sessionCompletionRate: 33,
+      complianceRate: 105,
     });
   });
 
-  it('ignores secondary links and returns null compliance without done estimated load', () => {
+  it('ignores secondary links and excludes MOVED placeholders from completion denominator (MA04)', () => {
     const { service } = createService();
     const actualMap = new Map<number, { actualLoad: number | null }>([
       [101, { actualLoad: 42 }],
@@ -103,16 +103,22 @@ describe('PlanSummaryService.rollupForWorkouts', () => {
             }),
           ],
         },
+        {
+          status: 'MOVED',
+          sportType: SportType.RUN,
+          estimatedLoad: 50,
+          links: [],
+        },
       ],
       actualMap,
     );
 
     expect(rollup).toEqual({
       workoutCount: 1,
-      doneCount: 1,
+      doneCount: 0,
       estimatedLoadTotal: 0,
       actualLoadTotal: 0,
-      sessionCompletionRate: 100,
+      sessionCompletionRate: 0,
       complianceRate: null,
     });
   });

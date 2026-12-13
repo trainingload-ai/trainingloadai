@@ -667,6 +667,14 @@ function ActivityPlanLinkProposalDrawer({
           {payload.previousWorkoutName || payload.previousWorkoutId}
         </div>
       ) : null}
+      {payload.replacedActivityName || payload.replacedActivityHashId ? (
+        <div className="rounded-control bg-surface p-3 text-caption text-muted-foreground">
+          {t.has("proposalReplacedActivity")
+            ? t("proposalReplacedActivity")
+            : t("proposalBefore")}
+          : {payload.replacedActivityName || payload.replacedActivityHashId}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -937,7 +945,10 @@ function summarizeProposal(
         : proposal.summary || actTitle;
       return {
         badge: t("badgeLink"),
-        tone: payload.previousWorkoutId ? "update" : "add",
+        tone:
+          payload.previousWorkoutId || payload.replacedActivityHashId
+            ? "update"
+            : "add",
         title,
         detail: [payload.activityDate, payload.sportType]
           .filter(Boolean)

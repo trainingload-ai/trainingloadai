@@ -4086,7 +4086,8 @@
       "toAiConsent": "Weiter zu den KI-Einstellungen",
       "uploadLater": "Später hochladen",
       "applyEstimate": "Schätzung verwenden",
-      "finish": "Start"
+      "finish": "Start",
+      "retry": "Erneut versuchen"
     },
     "done": {
       "toast": "Einrichtung abgeschlossen"
@@ -4094,7 +4095,12 @@
     "errors": {
       "birthMonth": "Geben Sie einen gültigen Geburtsmonat ein.",
       "height": "Geben Sie eine gültige Größe ein.",
-      "save": "Konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+      "save": "Konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+      "weight": "Gib ein gültiges Gewicht ein.",
+      "maxHR": "Gib eine gültige maximale Herzfrequenz ein.",
+      "restHR": "Gib eine gültige Ruheherzfrequenz ein.",
+      "heartRateGap": "Die maximale Herzfrequenz muss mindestens 40 bpm über der Ruheherzfrequenz liegen.",
+      "ftp": "Gib eine FTP zwischen 50 und 600 ein."
     },
     "picker": {
       "confirm": "Bestätigen",

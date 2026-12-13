@@ -139,9 +139,31 @@ export class PlanLinkMatcherService {
     return duration == null || duration <= 0 ? null : duration * 60;
   }
 
+  /**
+   * Matchable activities include READY activities and in-flight FINISHED activities,
+   * while explicitly excluding activities whose initial post-processing terminally
+   * failed (`processingStatus = 'FAILED'` and `readyAt = null`).
+   */
+  private matchableActivityStatusWhere(): Prisma.ActivityWhereInput {
+    return {
+      OR: [
+        { processingStatus: 'READY' },
+        {
+          status: 'FINISHED',
+          NOT: { processingStatus: 'FAILED', readyAt: null },
+        },
+      ],
+    };
+  }
+
   async tryAutoLinkForActivity(activityId: number): Promise<void> {
     const activity = await this.activityRead.findFirst({
-      where: { id: activityId, state: 1, mergedIntoActivityId: null },
+      where: {
+        id: activityId,
+        state: 1,
+        mergedIntoActivityId: null,
+        ...this.matchableActivityStatusWhere(),
+      },
       select: { userId: true, startTime: true, timezone: true },
     });
     if (!activity?.startTime) return;
@@ -230,7 +252,7 @@ export class PlanLinkMatcherService {
             state: 1,
             mergedIntoActivityId: null,
             startTime: { gte: from, lt: to },
-            OR: [{ status: 'FINISHED' }, { processingStatus: 'READY' }],
+            ...this.matchableActivityStatusWhere(),
           };
           let rows = await this.activityRead.activity(tx).findMany({
             where: activityWhere,
@@ -539,51 +561,71 @@ export class PlanLinkMatcherService {
   @OnEvent(PLAN_WORKOUTS_CHANGED_EVENT, { suppressErrors: false })
   async onWorkoutsChanged(event: PlanWorkoutsChangedEvent) {
     if (event.reason === 'automatic_matching') return;
-    const [workouts, states] = await Promise.all([
-      this.workouts.findMany({
-        where: {
-          userId: event.userId,
-          ...(event.workoutIds.length
-            ? { id: { in: event.workoutIds } }
-            : event.planId
-              ? { planId: event.planId }
-              : {}),
-        },
-        select: { scheduledDate: true },
-        take: 1000,
-      }),
-      this.links.findMatchStates({
-        where: {
-          userId: event.userId,
-          suppressedAt: null,
-          ...(event.workoutIds.length
-            ? { candidateWorkoutIds: { hasSome: event.workoutIds } }
-            : {}),
-        },
-        include: { activity: { select: { startTime: true, timezone: true } } },
-        take: 1000,
-      }),
-    ]);
-    const timezone = await this.timezone(event.userId);
-    const days = new Set(
-      workouts.flatMap((workout) =>
-        workout.scheduledDate
-          ? [workout.scheduledDate.toISOString().slice(0, 10)]
-          : [],
-      ),
+    const explicitDays = (event.affectedDays ?? []).filter(
+      (day): day is string => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day),
     );
-    for (const state of states) {
-      if (!state.activity.startTime) continue;
-      const day = resolveActivityCalendarDayStr(
-        state.activity.startTime,
-        state.activity.timezone,
-        null,
-        timezone,
-      );
-      if (day) days.add(day);
+    const hasScopedWorkouts = event.workoutIds.length > 0;
+    const hasExplicitDays = explicitDays.length > 0;
+
+    // Never fall back to a full-user scan on single link/unlink/failure notifications
+    // without an explicit scope.
+    if (
+      !hasScopedWorkouts &&
+      !hasExplicitDays &&
+      !event.planId
+    ) {
+      return;
+    }
+
+    const [workouts, states] = await Promise.all([
+      hasScopedWorkouts || (!hasExplicitDays && event.planId)
+        ? this.workouts.findMany({
+            where: {
+              userId: event.userId,
+              ...(hasScopedWorkouts
+                ? { id: { in: event.workoutIds } }
+                : { planId: event.planId! }),
+            },
+            select: { scheduledDate: true },
+            ...(!hasScopedWorkouts ? { orderBy: { scheduledDate: 'desc' }, take: 1000 } : {}),
+          })
+        : Promise.resolve([]),
+      hasScopedWorkouts
+        ? this.links.findMatchStates({
+            where: {
+              userId: event.userId,
+              suppressedAt: null,
+              candidateWorkoutIds: { hasSome: event.workoutIds },
+            },
+            include: { activity: { select: { startTime: true, timezone: true } } },
+          })
+        : Promise.resolve([]),
+    ]);
+    const days = new Set<string>(explicitDays);
+    for (const workout of workouts) {
+      if (workout.scheduledDate) {
+        days.add(workout.scheduledDate.toISOString().slice(0, 10));
+      }
+    }
+    if (states.length > 0) {
+      const timezone = await this.timezone(event.userId);
+      for (const state of states) {
+        if (!state.activity.startTime) continue;
+        const day = resolveActivityCalendarDayStr(
+          state.activity.startTime,
+          state.activity.timezone,
+          null,
+          timezone,
+        );
+        if (day) days.add(day);
+      }
     }
     for (const day of days)
-      await this.requestDay(event.userId, day, event.reason === 'garmin_schedule_import');
+      await this.requestDay(
+        event.userId,
+        day,
+        event.reason === 'garmin_schedule_import',
+      );
   }
 
   /** Repairs missed wakeups for tracked matches and recently available activities. */
@@ -596,7 +638,7 @@ export class PlanLinkMatcherService {
         state: 1,
         mergedIntoActivityId: null,
         startTime: { not: null },
-        OR: [{ status: 'FINISHED' }, { processingStatus: 'READY' }],
+        ...this.matchableActivityStatusWhere(),
         planWorkoutLinks: {
           none: {
             unlinkedAt: null,
@@ -649,7 +691,11 @@ export class PlanLinkMatcherService {
           planWorkoutLinks: { none: { unlinkedAt: null } },
           OR: [
             { processingStatus: 'READY', processingUpdatedAt: { gte: cutoff } },
-            { status: 'FINISHED', startTime: { gte: cutoff } },
+            {
+              status: 'FINISHED',
+              startTime: { gte: cutoff },
+              NOT: { processingStatus: 'FAILED', readyAt: null },
+            },
           ],
         },
         orderBy: { id: 'asc' },

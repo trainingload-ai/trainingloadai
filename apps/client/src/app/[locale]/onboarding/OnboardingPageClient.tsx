@@ -34,7 +34,7 @@ import {
   replaceUserFitnessMetricManualHistory,
   updateUserProfile,
 } from "@/api/settings";
-import { useChangeIsNewUser } from "@/api/use-user";
+import { useChangeIsNewUser, useIsNewUser } from "@/api/use-user";
 import {
   fetchAiDataConsentStatus,
   useAiDataConsent,
@@ -180,9 +180,44 @@ const ONBOARDING_STEPS_BY_SLUG: Record<string, OnboardingStep> = {
   ai_data_consent: 8,
   "ai-provider": 8,
   ai_provider: 8,
-  "operation-analytics-consent": 9,
-  operation_analytics_consent: 9,
+  "operation-analytics-consent": 8,
+  operation_analytics_consent: 8,
 };
+
+function isLegacyRemovedStepParam(value: string | null) {
+  if (!value) return false;
+  const normalized = value.trim().toLowerCase();
+  return (
+    normalized === "operation-analytics-consent" ||
+    normalized === "operation_analytics_consent" ||
+    normalized === "9"
+  );
+}
+
+function getLocalTodayDateString(tz?: string) {
+  const now = new Date();
+  if (tz?.trim()) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: tz.trim(),
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(now);
+      const y = parts.find((part) => part.type === "year")?.value;
+      const m = parts.find((part) => part.type === "month")?.value;
+      const d = parts.find((part) => part.type === "day")?.value;
+      if (y && m && d) return `${y}-${m}-${d}`;
+    } catch {
+      // Fall back to UTC date below.
+    }
+  }
+  return now.toISOString().slice(0, 10);
+}
+
+function resolveOnboardingEffectiveDate(hasExistingValue: boolean, tz?: string) {
+  return hasExistingValue ? getLocalTodayDateString(tz) : FIRST_EFFECTIVE_DATE;
+}
 
 function getOnboardingStepProperties(
   step: OnboardingStep,
@@ -748,6 +783,7 @@ function SportStep({
 function BasicsStep({
   birthMonth,
   height,
+  measurementsDisabled,
   setBirthMonth,
   setHeight,
   setWeight,
@@ -757,6 +793,7 @@ function BasicsStep({
 }: {
   birthMonth: string;
   height: string;
+  measurementsDisabled: boolean;
   setBirthMonth: (value: string) => void;
   setHeight: (value: string) => void;
   setWeight: (value: string) => void;
@@ -830,20 +867,24 @@ function BasicsStep({
           description={t("fields.weight.help")}
         >
           {isMobile ? (
-            <OnboardingMeasurementPicker
-              kind="weight"
-              label={t("fields.weight.label")}
-              description={t("fields.weight.help")}
-              unitSystem={unitSystem}
-              value={weight}
-              onChange={setWeight}
-            />
+            <div className={cn(measurementsDisabled && "pointer-events-none opacity-50")}>
+              <OnboardingMeasurementPicker
+                kind="weight"
+                label={t("fields.weight.label")}
+                description={t("fields.weight.help")}
+                unitSystem={unitSystem}
+                value={weight}
+                onChange={setWeight}
+              />
+            </div>
           ) : (
             <div className="relative">
               <Input
                 className="pr-14"
+                disabled={measurementsDisabled}
                 inputMode="decimal"
-                min={1}
+                min={unitSystem === "metric" ? 20 : 44.1}
+                max={unitSystem === "metric" ? 300 : 661.4}
                 type="number"
                 value={weight}
                 onChange={(event) => setWeight(event.target.value)}
@@ -864,20 +905,24 @@ function BasicsStep({
           description={t("fields.height.help")}
         >
           {isMobile ? (
-            <OnboardingMeasurementPicker
-              kind="height"
-              label={t("fields.height.label")}
-              description={t("fields.height.help")}
-              unitSystem={unitSystem}
-              value={height}
-              onChange={setHeight}
-            />
+            <div className={cn(measurementsDisabled && "pointer-events-none opacity-50")}>
+              <OnboardingMeasurementPicker
+                kind="height"
+                label={t("fields.height.label")}
+                description={t("fields.height.help")}
+                unitSystem={unitSystem}
+                value={height}
+                onChange={setHeight}
+              />
+            </div>
           ) : (
             <div className="relative">
               <Input
                 className="pr-14"
+                disabled={measurementsDisabled}
                 inputMode="decimal"
-                min={1}
+                min={unitSystem === "metric" ? 80 : 31.5}
+                max={unitSystem === "metric" ? 260 : 102.4}
                 type="number"
                 value={height}
                 onChange={(event) => setHeight(event.target.value)}
@@ -1200,21 +1245,29 @@ export function OnboardingPageClient() {
   const [step, setStep] = useState<OnboardingStep>(
     readOnboardingStepFromLocation,
   );
+  const isNewUserQuery = useIsNewUser();
   const { mutateAsync: markNotNew } = useChangeIsNewUser(false);
   const aiConsent = useAiDataConsent({ enabled: !isSelfHost });
   const updateAiConsent = useUpdateAiDataConsent();
-  const { data: profile } = useUserProfile(undefined, step >= 2);
-  const { data: runProfile } = useUserProfile(ApiSportType.RUN, step >= 6);
+  const onboardingAllowed = isNewUserQuery.data !== false;
+  const { data: profile } = useUserProfile(
+    undefined,
+    onboardingAllowed && step >= 2,
+  );
+  const { data: runProfile } = useUserProfile(
+    ApiSportType.RUN,
+    onboardingAllowed && step >= 6,
+  );
   const { data: cyclingProfile } = useUserProfile(
     ApiSportType.CYCLING,
-    step >= 6,
+    onboardingAllowed && step >= 6,
   );
   const settingsQuery = useQuery({
     queryKey: queryKeys.user.settings(),
     queryFn: getUserSettings,
     staleTime: USER_SETTINGS_QUERY_STALE_TIME_MS,
     gcTime: USER_SETTINGS_QUERY_GC_TIME_MS,
-    enabled: step >= 3,
+    enabled: onboardingAllowed && step >= 3,
   });
   const {
     setActivitiesSportType,
@@ -1252,12 +1305,27 @@ export function OnboardingPageClient() {
   const hasTrackedStartedRef = useRef(false);
   const hasTrackedAiConsentStepRef = useRef(false);
   const hasHydratedSettingsRef = useRef(false);
+  const hasHydratedPreferredSportsRef = useRef(false);
   const hasHydratedProfileRef = useRef(false);
   const hasHydratedRunProfileRef = useRef(false);
   const hasHydratedCyclingProfileRef = useRef(false);
+  const hasCompletedInSessionRef = useRef(false);
   const aiConsentDecisionInFlightRef = useRef(false);
   const hasContinuedRef = useRef(false);
   const scrollRegionRef = useRef<HTMLElement | null>(null);
+  const dirtyFieldsRef = useRef({
+    preferredSports: false,
+    unitSystem: false,
+    powerUnit: false,
+    timeFormat: false,
+    birthMonth: false,
+    weight: false,
+    height: false,
+    maxHR: false,
+    restHR: false,
+    runFtp: false,
+    cyclingFtp: false,
+  });
 
   useSetPageTitle(t("intro.title"));
 
@@ -1297,9 +1365,32 @@ export function OnboardingPageClient() {
   }, [aiConsent.data, isSelfHost, step]);
 
   useEffect(() => {
-    if (runtimeCapabilities.isLoading || isSelfHost || step !== 9) return;
-    setStep(8);
-    replaceOnboardingStepUrl(8, false);
+    if (
+      isNewUserQuery.isSuccess &&
+      isNewUserQuery.data === false &&
+      !hasCompletedInSessionRef.current &&
+      completionPayload === undefined &&
+      !isSaving
+    ) {
+      router.replace("/account");
+    }
+  }, [
+    completionPayload,
+    isNewUserQuery.data,
+    isNewUserQuery.isSuccess,
+    isSaving,
+    router,
+  ]);
+
+  useEffect(() => {
+    if (runtimeCapabilities.isLoading || typeof window === "undefined") return;
+    const rawStep = new URLSearchParams(window.location.search).get(
+      ONBOARDING_STEP_QUERY_PARAM,
+    );
+    if (step === 9 || isLegacyRemovedStepParam(rawStep)) {
+      setStep(8);
+      replaceOnboardingStepUrl(8, isSelfHost);
+    }
   }, [isSelfHost, runtimeCapabilities.isLoading, step]);
 
   useEffect(() => {
@@ -1312,61 +1403,101 @@ export function OnboardingPageClient() {
   }, []);
 
   useEffect(() => {
-    if (!settingsQuery.isFetched || hasHydratedSettingsRef.current) return;
+    if (!settingsQuery.isSuccess || hasHydratedSettingsRef.current) return;
 
     hasHydratedSettingsRef.current = true;
-    setUnitSystem(resolveOnboardingUnitSystem(settingsQuery.data?.UNIT_SYSTEM));
-    setPowerUnit(resolveOnboardingPowerUnit(settingsQuery.data?.POWER_UNIT));
-    setTimeFormat(resolveOnboardingTimeFormat(settingsQuery.data?.TIME_FORMAT));
+    const nextUnitSystem = resolveOnboardingUnitSystem(
+      settingsQuery.data?.UNIT_SYSTEM,
+    );
+    const nextPowerUnit = resolveOnboardingPowerUnit(
+      settingsQuery.data?.POWER_UNIT,
+    );
+    const nextTimeFormat = resolveOnboardingTimeFormat(
+      settingsQuery.data?.TIME_FORMAT,
+    );
+    if (
+      !dirtyFieldsRef.current.unitSystem &&
+      !dirtyFieldsRef.current.weight &&
+      !dirtyFieldsRef.current.height
+    ) {
+      setUnitSystem(nextUnitSystem);
+    }
+    if (!dirtyFieldsRef.current.powerUnit) {
+      setPowerUnit(nextPowerUnit);
+    }
+    if (!dirtyFieldsRef.current.timeFormat) {
+      setTimeFormat(nextTimeFormat);
+    }
     setSettingsHydrated(true);
-  }, [settingsQuery.data, settingsQuery.isFetched]);
+  }, [settingsQuery.data, settingsQuery.isSuccess]);
+
+  useEffect(() => {
+    if (!profile || hasHydratedPreferredSportsRef.current) return;
+    hasHydratedPreferredSportsRef.current = true;
+    if (!dirtyFieldsRef.current.preferredSports) {
+      setPreferredSports((current) =>
+        current.length || !profile.preferredSports?.length
+          ? current
+          : profile.preferredSports,
+      );
+    }
+  }, [profile]);
 
   useEffect(() => {
     if (!profile || hasHydratedProfileRef.current) return;
     if (!settingsHydrated) return;
 
     hasHydratedProfileRef.current = true;
-    setPreferredSports((current) =>
-      current.length || !profile.preferredSports?.length
-        ? current
-        : profile.preferredSports,
-    );
-    setBirthMonth((current) => birthDateToMonth(profile.birthDate) || current);
-    setWeight(
-      (current) =>
-        current ||
-        (profile.weight != null
-          ? weightInputFromKilograms(profile.weight, unitSystem)
-          : ""),
-    );
-    setHeight(
-      (current) =>
-        current ||
-        (profile.height != null
-          ? heightInputFromCentimeters(profile.height, unitSystem)
-          : ""),
-    );
+    if (!dirtyFieldsRef.current.birthMonth) {
+      setBirthMonth((current) => birthDateToMonth(profile.birthDate) || current);
+    }
+    if (!dirtyFieldsRef.current.weight) {
+      setWeight(
+        (current) =>
+          current ||
+          (profile.weight != null
+            ? weightInputFromKilograms(profile.weight, unitSystem)
+            : ""),
+      );
+    }
+    if (!dirtyFieldsRef.current.height) {
+      setHeight(
+        (current) =>
+          current ||
+          (profile.height != null
+            ? heightInputFromCentimeters(profile.height, unitSystem)
+            : ""),
+      );
+    }
     setTimezone(profile.timezone || defaultTimezone());
-    setMaxHR((current) => current || formatIntegerInput(profile.maxHeartRate));
-    setRestHR(
-      (current) => current || formatIntegerInput(profile.restingHeartRate),
-    );
+    if (!dirtyFieldsRef.current.maxHR) {
+      setMaxHR((current) => current || formatIntegerInput(profile.maxHeartRate));
+    }
+    if (!dirtyFieldsRef.current.restHR) {
+      setRestHR(
+        (current) => current || formatIntegerInput(profile.restingHeartRate),
+      );
+    }
   }, [profile, settingsHydrated, unitSystem]);
 
   useEffect(() => {
     if (!runProfile || hasHydratedRunProfileRef.current) return;
 
     hasHydratedRunProfileRef.current = true;
-    setRunFtp((current) => current || formatIntegerInput(runProfile.ftp));
+    if (!dirtyFieldsRef.current.runFtp) {
+      setRunFtp((current) => current || formatIntegerInput(runProfile.ftp));
+    }
   }, [runProfile]);
 
   useEffect(() => {
     if (!cyclingProfile || hasHydratedCyclingProfileRef.current) return;
 
     hasHydratedCyclingProfileRef.current = true;
-    setCyclingFtp(
-      (current) => current || formatIntegerInput(cyclingProfile.ftp),
-    );
+    if (!dirtyFieldsRef.current.cyclingFtp) {
+      setCyclingFtp(
+        (current) => current || formatIntegerInput(cyclingProfile.ftp),
+      );
+    }
   }, [cyclingProfile]);
 
   const goToStep = (nextStep: OnboardingStep) => {
@@ -1381,7 +1512,13 @@ export function OnboardingPageClient() {
     router.replace(getOnboardingNextPathFromLocation());
   }, [router]);
 
+  const handlePreferredSportsChange = (nextSports: PreferredSport[]) => {
+    dirtyFieldsRef.current.preferredSports = true;
+    setPreferredSports(nextSports);
+  };
+
   const handleUnitSystemChange = (nextUnitSystem: UnitSystem) => {
+    dirtyFieldsRef.current.unitSystem = true;
     if (nextUnitSystem === unitSystem) return;
     setWeight((current) =>
       convertWeightInput(current, unitSystem, nextUnitSystem),
@@ -1392,11 +1529,56 @@ export function OnboardingPageClient() {
     setUnitSystem(nextUnitSystem);
   };
 
+  const handlePowerUnitChange = (nextPowerUnit: PowerUnit) => {
+    dirtyFieldsRef.current.powerUnit = true;
+    setPowerUnit(nextPowerUnit);
+  };
+
+  const handleTimeFormatChange = (nextTimeFormat: TimeFormat) => {
+    dirtyFieldsRef.current.timeFormat = true;
+    setTimeFormat(nextTimeFormat);
+  };
+
+  const handleBirthMonthChange = (nextValue: string) => {
+    dirtyFieldsRef.current.birthMonth = true;
+    setBirthMonth(nextValue);
+  };
+
+  const handleWeightChange = (nextValue: string) => {
+    dirtyFieldsRef.current.weight = true;
+    setWeight(nextValue);
+  };
+
+  const handleHeightChange = (nextValue: string) => {
+    dirtyFieldsRef.current.height = true;
+    setHeight(nextValue);
+  };
+
+  const handleMaxHRChange = (nextValue: string) => {
+    dirtyFieldsRef.current.maxHR = true;
+    setMaxHR(nextValue);
+  };
+
+  const handleRestHRChange = (nextValue: string) => {
+    dirtyFieldsRef.current.restHR = true;
+    setRestHR(nextValue);
+  };
+
+  const handleRunFtpChange = (nextValue: string) => {
+    dirtyFieldsRef.current.runFtp = true;
+    setRunFtp(nextValue);
+  };
+
+  const handleCyclingFtpChange = (nextValue: string) => {
+    dirtyFieldsRef.current.cyclingFtp = true;
+    setCyclingFtp(nextValue);
+  };
+
   const canNext = useMemo(() => {
     if (step === 1) return true;
     if (step === 2) return preferredSports.length > 0;
     if (step === 3) return settingsHydrated;
-    if (step === 4) return true;
+    if (step === 4) return settingsHydrated;
     if (step === 5) return canProceedFromStep2({ maxHR, restHR });
     if (step === 6) return true;
     return false;
@@ -1408,6 +1590,7 @@ export function OnboardingPageClient() {
     try {
       setIsSaving(true);
       const result = await markNotNew();
+      hasCompletedInSessionRef.current = true;
       queryClient.invalidateQueries({ queryKey: queryKeys.root.userProfile });
       track("onboarding_completed", {
         ...getOnboardingStepProperties(totalSteps, totalSteps),
@@ -1511,7 +1694,18 @@ export function OnboardingPageClient() {
   };
 
   const saveBasics = async () => {
-    const promises: Array<Promise<unknown>> = [];
+    const shouldSaveBirthMonth =
+      Boolean(birthMonth) &&
+      (dirtyFieldsRef.current.birthMonth || !profile?.birthDate);
+    const weightRaw = weight.trim();
+    const heightRaw = height.trim();
+    const shouldSaveWeight =
+      Boolean(weightRaw) &&
+      (dirtyFieldsRef.current.weight || profile?.weight == null);
+    const shouldSaveHeight =
+      Boolean(heightRaw) &&
+      (dirtyFieldsRef.current.height || profile?.height == null);
+
     const enteredWeight = safeNumber(weight);
     const enteredHeight = safeNumber(height);
     const weightNum =
@@ -1526,41 +1720,78 @@ export function OnboardingPageClient() {
         : unitSystem === "imperial"
           ? enteredHeight * CENTIMETERS_PER_INCH
           : enteredHeight;
-    if (birthMonth) {
+
+    // Validate every submitted field before issuing any write (OB02).
+    if (shouldSaveBirthMonth) {
       const age = birthMonthToAge(birthMonth);
       if (age == null || age < 8 || age > 100) {
         throw new Error(t("errors.birthMonth"));
       }
-      promises.push(
-        replaceUserBodyMetrics(BodyMetricTypes.BIRTHDAY, [
-          {
-            effectiveDate: FIRST_EFFECTIVE_DATE,
-            value: birthMonthToDate(birthMonth),
-          },
-        ]),
-      );
     }
-    if (weightNum != null && weightNum > 0) {
-      promises.push(
-        replaceUserBodyMetrics(BodyMetricTypes.WEIGHT, [
-          { effectiveDate: FIRST_EFFECTIVE_DATE, value: String(weightNum) },
-        ]),
-      );
+    if (weightRaw) {
+      if (weightNum == null || weightNum < 20 || weightNum > 300) {
+        throw new Error(t("errors.weight"));
+      }
     }
-    if (heightNum != null) {
-      if (heightNum < 80 || heightNum > 260) {
+    if (heightRaw) {
+      if (heightNum == null || heightNum < 80 || heightNum > 260) {
         throw new Error(t("errors.height"));
       }
+    }
+
+    const promises: Array<Promise<unknown>> = [];
+    if (shouldSaveBirthMonth) {
       promises.push(
-        replaceUserBodyMetrics(BodyMetricTypes.HEIGHT, [
-          {
-            effectiveDate: FIRST_EFFECTIVE_DATE,
-            value: String(Number(heightNum.toFixed(2))),
-          },
-        ]),
+        replaceUserBodyMetrics(
+          BodyMetricTypes.BIRTHDAY,
+          [
+            {
+              effectiveDate: resolveOnboardingEffectiveDate(
+                Boolean(profile?.birthDate),
+                timezone,
+              ),
+              value: birthMonthToDate(birthMonth),
+            },
+          ],
+          { preserveOtherDates: true },
+        ),
       );
     }
-    if (timezone.trim()) {
+    if (shouldSaveWeight && weightNum != null) {
+      promises.push(
+        replaceUserBodyMetrics(
+          BodyMetricTypes.WEIGHT,
+          [
+            {
+              effectiveDate: resolveOnboardingEffectiveDate(
+                profile?.weight != null,
+                timezone,
+              ),
+              value: String(Number(weightNum.toFixed(2))),
+            },
+          ],
+          { preserveOtherDates: true },
+        ),
+      );
+    }
+    if (shouldSaveHeight && heightNum != null) {
+      promises.push(
+        replaceUserBodyMetrics(
+          BodyMetricTypes.HEIGHT,
+          [
+            {
+              effectiveDate: resolveOnboardingEffectiveDate(
+                profile?.height != null,
+                timezone,
+              ),
+              value: String(Number(heightNum.toFixed(2))),
+            },
+          ],
+          { preserveOtherDates: true },
+        ),
+      );
+    }
+    if (!profile?.timezone && timezone.trim()) {
       promises.push(updateUserProfile({ timezone: timezone.trim() }));
     }
     await Promise.all(promises);
@@ -1578,49 +1809,122 @@ export function OnboardingPageClient() {
   };
 
   const saveHeartRate = async () => {
-    await Promise.all([
-      replaceUserFitnessMetricManualHistory(
-        "MAX_HR",
-        [{ effectiveDate: FIRST_EFFECTIVE_DATE, value: String(Number(maxHR)) }],
-        ApiSportType.UNKNOWN,
-      ),
-      replaceUserFitnessMetricManualHistory(
-        "RESTING_HR",
-        [
-          {
-            effectiveDate: FIRST_EFFECTIVE_DATE,
-            value: String(Number(restHR)),
-          },
-        ],
-        ApiSportType.UNKNOWN,
-      ),
-    ]);
-  };
+    const maxNum = safeNumber(maxHR);
+    const restNum = safeNumber(restHR);
+    if (maxNum == null || maxNum < 80 || maxNum > 240) {
+      throw new Error(t("errors.maxHR"));
+    }
+    if (restNum == null || restNum < 30 || restNum > 120) {
+      throw new Error(t("errors.restHR"));
+    }
+    if (maxNum - restNum < 40) {
+      throw new Error(t("errors.heartRateGap"));
+    }
 
-  const saveThresholds = async () => {
+    const shouldSaveMax =
+      dirtyFieldsRef.current.maxHR || profile?.maxHeartRate == null;
+    const shouldSaveRest =
+      dirtyFieldsRef.current.restHR || profile?.restingHeartRate == null;
     const promises: Array<Promise<unknown>> = [];
-    const runFtpNum = safeNumber(runFtp);
-    const cyclingFtpNum = safeNumber(cyclingFtp);
-    if (runFtpNum != null && runFtpNum >= 50 && runFtpNum <= 600) {
+    if (shouldSaveMax) {
       promises.push(
         replaceUserFitnessMetricManualHistory(
-          "FTP",
-          [{ effectiveDate: FIRST_EFFECTIVE_DATE, value: String(runFtpNum) }],
-          ApiSportType.RUN,
+          "MAX_HR",
+          [
+            {
+              effectiveDate: resolveOnboardingEffectiveDate(
+                profile?.maxHeartRate != null,
+                timezone,
+              ),
+              value: String(maxNum),
+            },
+          ],
+          ApiSportType.UNKNOWN,
+          { preserveOtherDates: true },
         ),
       );
     }
-    if (cyclingFtpNum != null && cyclingFtpNum >= 50 && cyclingFtpNum <= 600) {
+    if (shouldSaveRest) {
+      promises.push(
+        replaceUserFitnessMetricManualHistory(
+          "RESTING_HR",
+          [
+            {
+              effectiveDate: resolveOnboardingEffectiveDate(
+                profile?.restingHeartRate != null,
+                timezone,
+              ),
+              value: String(restNum),
+            },
+          ],
+          ApiSportType.UNKNOWN,
+          { preserveOtherDates: true },
+        ),
+      );
+    }
+    await Promise.all(promises);
+  };
+
+  const saveThresholds = async () => {
+    const runFtpRaw = runFtp.trim();
+    const cyclingFtpRaw = cyclingFtp.trim();
+    const runFtpNum = safeNumber(runFtp);
+    const cyclingFtpNum = safeNumber(cyclingFtp);
+
+    // Reject invalid non-empty optional FTP instead of silently skipping (OB02).
+    if (runFtpRaw && (runFtpNum == null || runFtpNum < 50 || runFtpNum > 600)) {
+      throw new Error(t("errors.ftp"));
+    }
+    if (
+      cyclingFtpRaw &&
+      (cyclingFtpNum == null || cyclingFtpNum < 50 || cyclingFtpNum > 600)
+    ) {
+      throw new Error(t("errors.ftp"));
+    }
+
+    const shouldSaveRunFtp =
+      Boolean(runFtpRaw) &&
+      runFtpNum != null &&
+      (dirtyFieldsRef.current.runFtp || runProfile?.ftp == null);
+    const shouldSaveCyclingFtp =
+      Boolean(cyclingFtpRaw) &&
+      cyclingFtpNum != null &&
+      (dirtyFieldsRef.current.cyclingFtp || cyclingProfile?.ftp == null);
+
+    const promises: Array<Promise<unknown>> = [];
+    if (shouldSaveRunFtp) {
       promises.push(
         replaceUserFitnessMetricManualHistory(
           "FTP",
           [
             {
-              effectiveDate: FIRST_EFFECTIVE_DATE,
+              effectiveDate: resolveOnboardingEffectiveDate(
+                runProfile?.ftp != null,
+                timezone,
+              ),
+              value: String(runFtpNum),
+            },
+          ],
+          ApiSportType.RUN,
+          { preserveOtherDates: true },
+        ),
+      );
+    }
+    if (shouldSaveCyclingFtp) {
+      promises.push(
+        replaceUserFitnessMetricManualHistory(
+          "FTP",
+          [
+            {
+              effectiveDate: resolveOnboardingEffectiveDate(
+                cyclingProfile?.ftp != null,
+                timezone,
+              ),
               value: String(cyclingFtpNum),
             },
           ],
           ApiSportType.CYCLING,
+          { preserveOtherDates: true },
         ),
       );
     }
@@ -1741,6 +2045,15 @@ export function OnboardingPageClient() {
       />
     ) : null;
 
+  if (
+    isNewUserQuery.isSuccess &&
+    isNewUserQuery.data === false &&
+    !hasCompletedInSessionRef.current &&
+    completionPayload === undefined
+  ) {
+    return null;
+  }
+
   return (
     <div className="flex h-dvh-safe flex-col overflow-hidden bg-background text-foreground tablet:block tablet:h-auto tablet:min-h-dvh-safe tablet:overflow-visible">
       <TopBar hideAccountControls />
@@ -1786,7 +2099,7 @@ export function OnboardingPageClient() {
                 {step === 2 ? (
                   <SportStep
                     preferredSports={preferredSports}
-                    setPreferredSports={setPreferredSports}
+                    setPreferredSports={handlePreferredSportsChange}
                     t={t}
                   />
                 ) : null}
@@ -1795,8 +2108,8 @@ export function OnboardingPageClient() {
                     disabled={!settingsHydrated}
                     powerUnit={powerUnit}
                     settingsT={settingsT}
-                    setPowerUnit={setPowerUnit}
-                    setTimeFormat={setTimeFormat}
+                    setPowerUnit={handlePowerUnitChange}
+                    setTimeFormat={handleTimeFormatChange}
                     setUnitSystem={handleUnitSystemChange}
                     t={t}
                     timeFormat={timeFormat}
@@ -1808,21 +2121,38 @@ export function OnboardingPageClient() {
                   <BasicsStep
                     birthMonth={birthMonth}
                     height={height}
-                    setBirthMonth={setBirthMonth}
-                    setHeight={setHeight}
-                    setWeight={setWeight}
+                    measurementsDisabled={!settingsHydrated}
+                    setBirthMonth={handleBirthMonthChange}
+                    setHeight={handleHeightChange}
+                    setWeight={handleWeightChange}
                     t={t}
                     unitSystem={unitSystem}
                     weight={weight}
                   />
+                ) : null}
+                {(step === 3 || step === 4) && settingsQuery.isError ? (
+                  <div
+                    role="alert"
+                    className="mt-3 flex items-center justify-between gap-3 rounded-control-lg bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                  >
+                    <span>{t("errors.save")}</span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void settingsQuery.refetch()}
+                    >
+                      {t("buttons.retry")}
+                    </Button>
+                  </div>
                 ) : null}
                 {step === 5 ? (
                   <HeartRateStep
                     birthMonth={birthMonth}
                     maxHR={maxHR}
                     restHR={restHR}
-                    setMaxHR={setMaxHR}
-                    setRestHR={setRestHR}
+                    setMaxHR={handleMaxHRChange}
+                    setRestHR={handleRestHRChange}
                     t={t}
                   />
                 ) : null}
@@ -1830,8 +2160,8 @@ export function OnboardingPageClient() {
                   <ThresholdStep
                     cyclingFtp={cyclingFtp}
                     runFtp={runFtp}
-                    setCyclingFtp={setCyclingFtp}
-                    setRunFtp={setRunFtp}
+                    setCyclingFtp={handleCyclingFtpChange}
+                    setRunFtp={handleRunFtpChange}
                     t={t}
                   />
                 ) : null}

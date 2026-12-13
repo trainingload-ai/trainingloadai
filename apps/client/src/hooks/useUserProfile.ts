@@ -9,6 +9,7 @@ import {
   getUserBodyMetrics,
   replaceUserBodyMetrics,
   BodyMetricType,
+  BodyMetricTypes,
 } from "@/api/settings";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -110,6 +111,12 @@ export function useReplaceUserBodyMetrics() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.user.bodyMetrics(payload.type),
       });
+      if (payload.type === BodyMetricTypes.WEIGHT) {
+        queryClient.invalidateQueries({ queryKey: ["health-data"] });
+        queryClient.invalidateQueries({ queryKey: ["threshold-historical-max"] });
+        queryClient.invalidateQueries({ queryKey: ["metric-history-weight"] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.home.v2() });
+      }
       toast.success(t("updateSuccess"));
     },
     onError: (error) => {

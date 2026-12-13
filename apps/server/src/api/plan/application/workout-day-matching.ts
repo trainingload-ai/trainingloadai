@@ -166,12 +166,35 @@ export function matchWorkoutDay(
   );
   const retained = new Map<number, string>();
   const occupied = new Set<string>();
-  // An existing link reserves both endpoints while its evidence remains compatible.
+  // An existing inferred link reserves both endpoints only while its evidence still supports
+  // automatic matching (no exercise conflict and still supported, or unambiguous 1:1 strength fallback).
+  const isRetainedEdgeStillValid = (
+    activity: MatchingActivity,
+    linked: MatchingWorkout,
+  ): boolean => {
+    const edge = matchEdge(activity, linked);
+    if (!edge || edge.strengthConflict) return false;
+    if (edge.supported) return true;
+    if (sport(activity) === 'STRENGTH' && sport(linked) === 'STRENGTH') {
+      const activityCandidateCount = workoutInput.filter(
+        (workout) => matchEdge(activity, workout) != null,
+      ).length;
+      const workoutCandidateCount = activityInput.filter(
+        (candidate) => matchEdge(candidate, linked) != null,
+      ).length;
+      return activityCandidateCount === 1 && workoutCandidateCount === 1;
+    }
+    return false;
+  };
   for (const activity of activityInput) {
     const linked = activity.linkedWorkoutId
       ? workoutsById.get(activity.linkedWorkoutId)
       : undefined;
-    if (linked && !occupied.has(linked.id) && matchEdge(activity, linked)) {
+    if (
+      linked &&
+      !occupied.has(linked.id) &&
+      isRetainedEdgeStillValid(activity, linked)
+    ) {
       retained.set(activity.id, linked.id);
       occupied.add(linked.id);
     }

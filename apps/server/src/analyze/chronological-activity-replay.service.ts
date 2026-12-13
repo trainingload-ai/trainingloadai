@@ -227,6 +227,17 @@ function timelineSport(sport: SportType): FitnessTimelineSport {
     : 'UNKNOWN';
 }
 
+function isMonthlyBaselineAutoRow(
+  row: Pick<UserFitnessMetric, 'source' | 'type' | 'originExternalId'>,
+): boolean {
+  if (row.source !== MetricSource.AUTO) return false;
+  if (row.type === UserFitnessMetricType.RESTING_HR) return true;
+  return (
+    typeof row.originExternalId === 'string' &&
+    row.originExternalId.startsWith('monthly-health-baseline:')
+  );
+}
+
 function supportedMetric(type: UserFitnessMetricType) {
   const supported: readonly UserFitnessMetricType[] = [
     UserFitnessMetricType.FTP,
@@ -509,7 +520,8 @@ export class ChronologicalActivityReplayService {
         .filter(
           (row) =>
             supportedMetric(row.type) &&
-            row.source === MetricSource.MANUAL &&
+            (row.source === MetricSource.MANUAL ||
+              isMonthlyBaselineAutoRow(row)) &&
             row.recordedAt >= request.effectiveFrom &&
             row.recordedAt <= effectiveReplayTo,
         )
@@ -657,9 +669,20 @@ export class ChronologicalActivityReplayService {
         group.push(events[index]);
         index += 1;
       }
-      for (const event of group) {
-        if (event.kind === 'EXTERNAL_METRIC')
-          projector.applyExternal(event.metric);
+      // Apply AUTO monthly-baseline metrics before MANUAL metrics at the exact same instant
+      // so same-timestamp MANUAL values always take precedence (MB01).
+      const externalEvents = group
+        .filter(
+          (event): event is Extract<ReplayEvent, { kind: 'EXTERNAL_METRIC' }> =>
+            event.kind === 'EXTERNAL_METRIC',
+        )
+        .sort((left, right) => {
+          const leftRank = left.metric.origin === 'MANUAL' ? 1 : 0;
+          const rightRank = right.metric.origin === 'MANUAL' ? 1 : 0;
+          return leftRank - rightRank;
+        });
+      for (const event of externalEvents) {
+        projector.applyExternal(event.metric);
       }
 
       const newlyEligibleActivityIds: number[] = [];

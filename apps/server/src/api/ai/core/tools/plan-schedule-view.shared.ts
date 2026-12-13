@@ -284,6 +284,7 @@ export function buildProjectedScheduleWorkouts(args: {
             : null,
         status: 'PENDING_ADD',
         linkedActivityCount: 0,
+        hasPrimaryLink: false,
         durationMinutes,
       });
     }

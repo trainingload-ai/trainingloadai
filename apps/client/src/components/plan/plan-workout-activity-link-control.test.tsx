@@ -214,6 +214,7 @@ describe("PlanWorkoutActivityLinkControl", () => {
       expect(replaceActivityPlanLink).toHaveBeenCalledWith(
         "free-run",
         "workout-one",
+        expect.objectContaining({ expectedScheduledDate: "2026-12-05" }),
       ),
     );
     await waitFor(() =>

@@ -49,5 +49,6 @@ export class PlanWorkoutsChangedEvent {
     public readonly workoutIds: string[] = [],
     public readonly planId: string | null = null,
     public readonly calendarAdjustmentVersionId?: string,
+    public readonly affectedDays?: string[],
   ) {}
 }

@@ -899,6 +899,8 @@ export class HealthDataQueryService {
             select: {
               effectiveDate: true,
               value: true,
+              changeSource: true,
+              originExternalId: true,
             },
           })
         : Promise.resolve([]),
@@ -928,6 +930,13 @@ export class HealthDataQueryService {
     for (const row of bodyRows) {
       const numeric = Number(row.value);
       if (!Number.isFinite(numeric) || numeric <= 0) continue;
+      // Monthly baseline SYSTEM_CALCULATED rows are profile baselines, not manual
+      // weigh-ins; never label them MANUAL or overwrite same-day measured HEALTH data (MB04).
+      const isMonthlyAutoBaseline =
+        row.changeSource === 'SYSTEM_CALCULATED' ||
+        (typeof row.originExternalId === 'string' &&
+          row.originExternalId.startsWith('monthly-health-baseline:'));
+      if (isMonthlyAutoBaseline) continue;
       const day =
         activityCalendarYmdInZone(row.effectiveDate, timezone) ??
         dateKey(row.effectiveDate);
@@ -967,6 +976,10 @@ export class HealthDataQueryService {
           userId,
           type: BodyMetricType.WEIGHT,
           effectiveDate: { lt: before },
+          OR: [
+            { changeSource: null },
+            { changeSource: { not: 'SYSTEM_CALCULATED' } },
+          ],
         },
         orderBy: [
           { effectiveDate: 'desc' },

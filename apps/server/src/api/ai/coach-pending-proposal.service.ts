@@ -192,6 +192,34 @@ export class CoachPendingProposalService {
         args.userId,
       );
 
+      if (args.payload.kind === 'activity_plan_link') {
+        const targetWorkoutId = args.payload.workoutId;
+        const sourceHashId = args.payload.hashId;
+        const existingLinks = await tx.coachDecision.findMany({
+          where: {
+            contextId,
+            decisionType: { in: categoryDecisionTypes },
+            state: CoachDecisionState.PROPOSED,
+          },
+          select: { id: true, payload: true },
+        });
+        const competing = existingLinks.find((item) => {
+          const parsed = parseEnvelope(item.payload);
+          return (
+            parsed?.payload.kind === 'activity_plan_link' &&
+            parsed.payload.workoutId === targetWorkoutId &&
+            parsed.payload.hashId !== sourceHashId
+          );
+        });
+        if (competing) {
+          throw new ConflictException({
+            code: 'TARGET_WORKOUT_CONFLICT',
+            message:
+              'Another pending proposal already links a different activity to this workout. Choose one and withdraw the other before confirming.',
+          });
+        }
+      }
+
       const created = await tx.coachDecision.create({
         data: {
           branchId,
@@ -381,9 +409,101 @@ export class CoachPendingProposalService {
     const results: ConfirmPendingProposalItemResult[] = [];
     const failed: ConfirmPendingEntityProposalsResponse['failed'] = [];
 
+    // Pre-scan same-batch activity_plan_link proposals to catch duplicate target
+    // workouts before mutating anything (MA12).
+    const conflictingLinkProposalIds = new Set<string>();
+    const batchSwapReleasedByWorkout = new Map<string, Set<string>>();
+    if (requestedIds.length > 1) {
+      const batchRows = await this.prisma.coachDecision.findMany({
+        where: {
+          id: { in: requestedIds },
+          state: CoachDecisionState.PROPOSED,
+          decisionType: { in: [...ALL_ENTITY_PROPOSAL_DECISION_TYPES] },
+          context: { userId },
+        },
+        select: {
+          id: true,
+          decisionType: true,
+          state: true,
+          rationale: true,
+          payload: true,
+          createdAt: true,
+        },
+      });
+      const linksByTargetWorkout = new Map<
+        string,
+        Array<{ id: string; hashId: string }>
+      >();
+      for (const row of batchRows) {
+        const dto = this.toDto(row);
+        if (!dto) continue;
+        if (dto.payload.kind === 'activity_plan_link') {
+          const list = linksByTargetWorkout.get(dto.payload.workoutId) ?? [];
+          list.push({ id: dto.id, hashId: dto.payload.hashId });
+          linksByTargetWorkout.set(dto.payload.workoutId, list);
+          if (
+            dto.payload.previousWorkoutId &&
+            dto.payload.previousWorkoutId !== dto.payload.workoutId
+          ) {
+            const released =
+              batchSwapReleasedByWorkout.get(dto.payload.previousWorkoutId) ??
+              new Set<string>();
+            released.add(dto.payload.hashId);
+            batchSwapReleasedByWorkout.set(
+              dto.payload.previousWorkoutId,
+              released,
+            );
+          }
+        } else if (dto.payload.kind === 'activity_plan_unlink') {
+          for (const linked of dto.payload.linkedWorkouts ?? []) {
+            const released =
+              batchSwapReleasedByWorkout.get(linked.workoutId) ??
+              new Set<string>();
+            released.add(dto.payload.hashId);
+            batchSwapReleasedByWorkout.set(linked.workoutId, released);
+          }
+        }
+      }
+      for (const [, entries] of linksByTargetWorkout) {
+        const distinctHashes = new Set(entries.map((entry) => entry.hashId));
+        if (distinctHashes.size > 1) {
+          for (const entry of entries) {
+            conflictingLinkProposalIds.add(entry.id);
+          }
+        }
+      }
+    }
+
+    const batchState = {
+      detachedFromWorkout: new Map<string, Set<string>>(),
+      batchSwapReleasedByWorkout,
+    };
+
     for (const proposalId of requestedIds) {
+      if (conflictingLinkProposalIds.has(proposalId)) {
+        const message =
+          'Multiple activities in this confirmation batch target the same workout. Choose one and withdraw the other before confirming.';
+        results.push({
+          id: proposalId,
+          category: 'activities',
+          status: 'CONFLICT',
+          code: 'TARGET_WORKOUT_CONFLICT',
+          message,
+        });
+        failed.push({
+          id: proposalId,
+          category: 'activities',
+          code: 'TARGET_WORKOUT_CONFLICT',
+          message,
+        });
+        continue;
+      }
       try {
-        const outcome = await this.applySingleProposalById(userId, proposalId);
+        const outcome = await this.applySingleProposalById(
+          userId,
+          proposalId,
+          batchState,
+        );
         results.push(outcome);
         if (outcome.status === 'APPLIED') {
           appliedIds.push(proposalId);
@@ -434,6 +554,10 @@ export class CoachPendingProposalService {
   private async applySingleProposalById(
     userId: string,
     proposalId: string,
+    batchState?: {
+      detachedFromWorkout: Map<string, Set<string>>;
+      batchSwapReleasedByWorkout: Map<string, Set<string>>;
+    },
   ): Promise<ConfirmPendingProposalItemResult> {
     const postCommitCallbacks: Array<() => Promise<void>> = [];
     let resolvedCategory: PendingProposalCategory | undefined;
@@ -621,6 +745,7 @@ export class CoachPendingProposalService {
               userId,
               proposal.id,
               proposal.payload,
+              batchState,
             );
             if (cb) postCommitCallbacks.push(cb);
             break;
@@ -630,6 +755,7 @@ export class CoachPendingProposalService {
               tx,
               userId,
               proposal.payload,
+              batchState,
             );
             if (cb) postCommitCallbacks.push(cb);
             break;
@@ -1005,11 +1131,57 @@ export class CoachPendingProposalService {
     userId: string,
     proposalId: string,
     payload: ActivityPlanLinkProposalPayload,
+    batchState?: {
+      detachedFromWorkout: Map<string, Set<string>>;
+      batchSwapReleasedByWorkout: Map<string, Set<string>>;
+    },
   ): Promise<(() => Promise<void>) | undefined> {
+    const alreadyDetachedOnTarget = batchState?.detachedFromWorkout.get(
+      payload.workoutId,
+    );
+    const expectedTargetActivityHashId =
+      payload.replacedActivityHashId !== undefined
+        ? payload.replacedActivityHashId &&
+          alreadyDetachedOnTarget?.has(payload.replacedActivityHashId)
+          ? null
+          : payload.replacedActivityHashId
+        : undefined;
+    const expectedCurrentWorkoutId =
+      payload.previousWorkoutId !== undefined
+        ? payload.previousWorkoutId &&
+          batchState?.detachedFromWorkout
+            .get(payload.previousWorkoutId)
+            ?.has(payload.hashId)
+          ? null
+          : payload.previousWorkoutId
+        : undefined;
+    const targetIsSwappedInBatch = Boolean(
+      payload.replacedActivityHashId &&
+        (alreadyDetachedOnTarget?.has(payload.replacedActivityHashId) ||
+          batchState?.batchSwapReleasedByWorkout
+            .get(payload.workoutId)
+            ?.has(payload.replacedActivityHashId)),
+    );
+
     const linked = await this.planService.replaceActivityPlanLinkByHash(
       userId,
       payload.hashId,
-      { workoutId: payload.workoutId },
+      {
+        workoutId: payload.workoutId,
+        ...(payload.expectedWorkoutDate
+          ? { expectedScheduledDate: payload.expectedWorkoutDate }
+          : {}),
+        ...(!targetIsSwappedInBatch &&
+        typeof payload.expectedWorkoutRevision === 'number'
+          ? { expectedWorkoutRevision: payload.expectedWorkoutRevision }
+          : {}),
+        ...(expectedCurrentWorkoutId !== undefined
+          ? { expectedCurrentWorkoutId }
+          : {}),
+        ...(expectedTargetActivityHashId !== undefined
+          ? { expectedTargetActivityHashId }
+          : {}),
+      },
       {
         source: 'ai',
         action: 'activity_plan_link',
@@ -1018,14 +1190,40 @@ export class CoachPendingProposalService {
       undefined,
       { tx },
     );
-    const linkedPlanId = linked?.linkedPlanWorkout?.planId ?? payload.planId ?? null;
-    if (typeof this.planService.notifyActivityLinkChanged === 'function') {
+    if (batchState && payload.previousWorkoutId) {
+      const set =
+        batchState.detachedFromWorkout.get(payload.previousWorkoutId) ??
+        new Set<string>();
+      set.add(payload.hashId);
+      batchState.detachedFromWorkout.set(payload.previousWorkoutId, set);
+    }
+    if (batchState && payload.replacedActivityHashId) {
+      const set =
+        batchState.detachedFromWorkout.get(payload.workoutId) ??
+        new Set<string>();
+      set.add(payload.replacedActivityHashId);
+      batchState.detachedFromWorkout.set(payload.workoutId, set);
+    }
+    const linkedPlanId =
+      linked?.linkedPlanWorkout?.planId ?? payload.planId ?? null;
+    const affectedWorkoutIds = Array.from(
+      new Set([
+        ...(linked?.affectedWorkoutIds ?? [payload.workoutId]),
+        ...(payload.previousWorkoutId ? [payload.previousWorkoutId] : []),
+      ]),
+    );
+    const affectedDays = linked?.affectedDays ?? [];
+    if (
+      typeof this.planService.notifyActivityLinkChanged === 'function' &&
+      (affectedWorkoutIds.length > 0 || affectedDays.length > 0)
+    ) {
       return () =>
         this.planService.notifyActivityLinkChanged(
           userId,
           'activity_link',
-          [payload.workoutId],
+          affectedWorkoutIds,
           linkedPlanId,
+          affectedDays.length > 0 ? affectedDays : undefined,
         );
     }
     return undefined;
@@ -1035,6 +1233,10 @@ export class CoachPendingProposalService {
     tx: PrismaTx,
     userId: string,
     payload: ActivityPlanUnlinkProposalPayload,
+    batchState?: {
+      detachedFromWorkout: Map<string, Set<string>>;
+      batchSwapReleasedByWorkout: Map<string, Set<string>>;
+    },
   ): Promise<(() => Promise<void>) | undefined> {
     const expectedLinks = payload.linkedWorkouts?.length
       ? payload.linkedWorkouts.map((item) => ({
@@ -1042,14 +1244,51 @@ export class CoachPendingProposalService {
           workoutId: item.workoutId,
         }))
       : undefined;
-    await this.planService.removeActivityPlanLinkByHash(
+    const removed = await this.planService.removeActivityPlanLinkByHash(
       userId,
       payload.hashId,
       expectedLinks ? { tx, expectedLinks } : { tx },
     );
-    if (typeof this.planService.notifyActivityLinkChanged === 'function') {
+    const affectedWorkoutIds = Array.from(
+      new Set([
+        ...(removed?.affectedWorkoutIds ?? []),
+        ...(payload.linkedWorkouts?.map((item) => item.workoutId) ?? []),
+      ]),
+    );
+    const affectedDays = Array.from(
+      new Set([
+        ...(removed?.affectedDays ?? []),
+        ...(payload.linkedWorkouts
+          ?.map((item) => item.workoutDate)
+          .filter((d): d is string => Boolean(d)) ?? []),
+        ...(payload.activityDate ? [payload.activityDate] : []),
+      ]),
+    );
+    const affectedPlanId =
+      removed?.affectedPlanId ??
+      (payload.linkedWorkouts?.length === 1
+        ? (payload.linkedWorkouts[0].planId ?? null)
+        : null);
+    if (batchState) {
+      for (const wid of affectedWorkoutIds) {
+        const set =
+          batchState.detachedFromWorkout.get(wid) ?? new Set<string>();
+        set.add(payload.hashId);
+        batchState.detachedFromWorkout.set(wid, set);
+      }
+    }
+    if (
+      typeof this.planService.notifyActivityLinkChanged === 'function' &&
+      (affectedWorkoutIds.length > 0 || affectedDays.length > 0)
+    ) {
       return () =>
-        this.planService.notifyActivityLinkChanged(userId, 'activity_unlink');
+        this.planService.notifyActivityLinkChanged(
+          userId,
+          'activity_unlink',
+          affectedWorkoutIds,
+          affectedPlanId,
+          affectedDays.length > 0 ? affectedDays : undefined,
+        );
     }
     return undefined;
   }

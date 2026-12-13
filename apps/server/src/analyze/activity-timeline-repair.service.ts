@@ -269,6 +269,11 @@ export class ActivityTimelineRepairService {
           MIN(m.recorded_at) AS effective_from
         FROM t_user_fitness_metric m
         WHERE m.source = 'AUTO'
+          AND m.type <> 'RESTING_HR'
+          AND (
+            m.origin_external_id IS NULL
+            OR m.origin_external_id NOT LIKE 'monthly-health-baseline:%'
+          )
           AND (
             m.projection_version IS NULL
             OR m.projection_fingerprint IS NULL

@@ -428,6 +428,8 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
                 workoutId={workoutId}
                 sportType={detail.sportType}
                 scheduledDateKey={detail.scheduledDate?.slice(0, 10) ?? null}
+                status={detail.status}
+                revision={detail.revision}
                 links={detail.links}
                 buttonSize="sm"
               />
