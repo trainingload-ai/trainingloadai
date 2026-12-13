@@ -12,14 +12,14 @@ keywords:
 
 # Painel
 
-O painel é a forma mais rápida de entender seu padrão recente de treinos. Ele reúne cartões de resumo, status de condicionamento e métricas de visão geral configuráveis.
+Na Web, as seções do painel ficam diretamente no **Início** (`/` — o caminho legado `/dashboard` redireciona para cá). O Início é a forma mais rápida de entender seu padrão recente de treinos, reunindo o contexto de hoje do plano principal, cartões de status de condicionamento, métricas configuráveis de visão geral e seções de análise aprofundada (`PMC`, `Potência`, `Ritmo` e `Frequência cardíaca`).
 
 Use-o quando quiser responder:
 
 - Quanto eu treinei recentemente?
 - Minha carga de treino está subindo, estável ou caindo?
 - Qual esporte está puxando essa tendência?
-- Preciso olhar mais a fundo atividades, PMC, potência, ritmo ou frequência cardíaca?
+- Preciso olhar mais a fundo atividades, registros de saúde 24×7 (`/health`), PMC, potência, ritmo ou frequência cardíaca?
 
 ## Antes de começar
 
@@ -38,8 +38,8 @@ Use-o quando quiser responder:
 <DocsScreenshot
   id="dashboard-trend-review"
   title="Revisão de tendências no painel"
-  description="Confirme filtros de período e esporte antes de comparar status de condicionamento e cartões de visão geral com as atividades que os originaram."
-  route="Início → Painel"
+  description="Confirme filtros de período e esporte no Início antes de comparar status de condicionamento e cartões de visão geral com as atividades que os originaram."
+  route="Início"
 />
 
 ## Filtros
@@ -72,13 +72,14 @@ Para conhecer o modelo por trás desses valores, leia:
 
 Os cartões de visão geral resumem o volume de atividades e métricas relacionadas ao desempenho. Conforme seus dados, eles podem mostrar distância, duração, elevação, frequência cardíaca, potência, cadência e outros campos de treino.
 
-Use os cartões de visão geral para notar variações e depois abra a página correspondente para investigar em detalhes:
+Use os cartões de visão geral para notar variações e depois abra a seção ou página correspondente para investigar em detalhes:
 
-- **Atividades** para ver os treinos por trás dos números.
-- **PMC** para a tendência de carga.
-- **Potência** para contexto de FTP, CP, NP, VI e curva de potência.
-- **Ritmo** para pace de corrida, GAP, NGP e melhores distâncias.
-- **Frequência cardíaca** para resposta cardíaca, zonas, EF e desacoplamento.
+- **Atividades** (`/activities`) para ver os treinos por trás dos números.
+- **Saúde** (`/health`) para fases do sono 24×7, VFC, frequência cardíaca de repouso, estresse, Body Battery, SpO2 e passos.
+- **PMC** (`/?section=pmc`) para a tendência de carga e previsão.
+- **Potência** (`/?section=power`) para contexto de FTP, CP, NP, VI e curva de potência.
+- **Ritmo** (`/?section=pace`) para pace de corrida, GAP, NGP e melhores distâncias (`/pace/best-distance`).
+- **Frequência cardíaca** (`/?section=hr`) para resposta cardíaca, zonas, EF e desacoplamento.
 
 ## Editar layout
 
@@ -99,7 +100,7 @@ Não reaja de forma exagerada a uma mudança isolada em um único dia. Um fluxo 
 1. Confirme se o filtro de período e esporte está correto.
 2. Abra as atividades recentes que explicam a variação.
 3. Compare a carga com sua fadiga subjetiva.
-4. Use o Treinador de IA quando quiser uma interpretação considerando o plano.
+4. Abra o painel lateral direito do **Treinador IA** (ou `/ai-coach`) quando quiser uma interpretação considerando o plano ao lado da visualização atual.
 
 O painel é o ponto de partida. A decisão ainda deve considerar o plano, os treinos recentes e como você se sente.
 

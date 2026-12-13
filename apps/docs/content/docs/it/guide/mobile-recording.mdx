@@ -1,86 +1,103 @@
 ---
-title: Registrazione mobile
-description: Prepara i permessi, registra un allenamento in sicurezza, recupera le sessioni interrotte e verifica che l'attività mobile si sia sincronizzata su Trainingload.ai.
+title: Registrazione mobile, sensori BLE e Apple Watch
+description: Configura i permessi di Posizione e Salute, abbina sensori cardio BLE, sincronizza e registra allenamenti strutturati con Apple Watch WorkoutKit e verifica le attività caricate da mobile.
 keywords:
-  ["registrazione allenamento mobile", "registrazione Trainingload.ai", "app allenamento GPS"]
+  [
+    "registrazione allenamento mobile",
+    "sensore frequenza cardiaca BLE iOS",
+    "registrazione Apple Watch WorkoutKit",
+    "registrazione Trainingload.ai",
+    "app allenamento GPS",
+  ]
 ---
 
-# Registrazione mobile
+# Registrazione mobile, sensori BLE e Apple Watch
 
-Questa guida ti porta fino a un allenamento registrato da mobile, salvato correttamente e visibile nello storico attività di Trainingload.ai.
+Registra allenamenti di resistenza strutturati o liberi direttamente da iPhone — con sensori Bluetooth Low Energy (BLE) opzionali e pianificazione e mirroring nativi Apple Watch WorkoutKit — e verifica che la seduta completata arrivi correttamente nello storico di Trainingload.ai.
 
 ## Prima di iniziare
 
-- Accedi all'app mobile con lo stesso account che usi sul web.
-- Attiva il permesso di localizzazione per la registrazione GPS outdoor.
-- Consenti la posizione in background quando il sistema operativo la propone e prevedi di bloccare lo schermo durante l'allenamento.
-- Disattiva eventuali restrizioni batteria aggressive per Trainingload.ai se il dispositivo mette in pausa le app in background.
-- Assicurati che il telefono abbia batteria e spazio di archiviazione sufficienti per la durata prevista.
+- Accedi all’app mobile con lo stesso account Trainingload.ai usato sul web.
+- Consenti il permesso **Posizione** (e posizione in background quando richiesto) per il tracciamento GPS all’aperto, e il permesso **Bluetooth** se abbini un sensore BLE esterno.
+- Disattiva risparmi energetici aggressivi se il dispositivo sospende la registrazione in background.
+- Verifica che iPhone (e l’eventuale Apple Watch abbinato) abbia batteria e spazio di archiviazione sufficienti.
 
-## 1. Controlla i permessi
+## 1. Controlla autorizzazioni e sensori BLE
 
-Apri **Profilo → Menu → Autorizzazione dati** e verifica i permessi di posizione o dati salute prima di iniziare. Il permesso verso un provider e il permesso GPS del telefono sono due cose diverse: collegare un provider non autorizza il telefono a registrare la posizione.
+1. Apri **Profilo → Menu → Autorizzazione dati** e verifica i permessi **Posizione** e **Salute**. Collegare una piattaforma cloud di terze parti non concede i permessi GPS o HealthKit del telefono: sono stati separati.
+2. Se indossi una **fascia cardio BLE** standard (o un sensore BLE supportato), apri **Profilo → Menu → Sensori** (`account/sensors`, quando il supporto sensori Bluetooth è abilitato nella tua versione):
+   - Esegui la scansione e abbina il tuo sensore cardio BLE standard preferito (solo CoreBluetooth BLE Central; ANT+ e protocolli proprietari non sono supportati).
+   - L’app ricorda il sensore preferito e lo preconnette automaticamente prima dell’avvio, ma un sensore disconnesso non ti impedisce mai di premere avvia.
+   - Se la fascia BLE si scollega brevemente durante la seduta, l’app si riconnette automaticamente e registra i dati in arrivo in un diario locale persistente prima di fonderli nella timeline FIT multisensore. Scollegare o dissociare manualmente un sensore impedisce la riconnessione automatica finché non lo ricolleghi.
 
-## 2. Apri il registratore
+## 2. Sincronizza e registra con Apple Watch (WorkoutKit)
 
-In **Oggi**, apri l'allenamento programmato, controlla sport e struttura, poi seleziona **Inizia allenamento di oggi**. Puoi aprire la sessione anche dal tuo piano attivo. Controlla il permesso di posizione prima di una sessione outdoor.
+Trainingload.ai utilizza **WorkoutKit** nativo di iOS (`WorkoutScheduler`) per trasferire gli allenamenti strutturati di resistenza del tuo piano principale unico direttamente sull’Apple Watch abbinato (Apple non fornisce un’API cloud per l’invio di allenamenti).
+
+- Apri l’app iPhone mentre sei online così le prossime sedute strutturate vengono programmate automaticamente su Apple Watch (vedi [Sincronizza gli allenamenti pianificati su orologi e ciclocomputer](/it/docs/guide/workout-sync-to-devices)).
+- Quando registri su Apple Watch, l’app iPhone supporta il **mirroring registrazione Watch** (`record/watch`) e **Live Activity** per monitorare metriche in tempo reale, mappa del percorso e fase della sessione (`preparing`, `recording`, `paused`, `interrupted` o `ended`) senza avviare una registrazione duplicata su iPhone.
+
+## 3. Apri il registratore e controlla l’intestazione di preparazione
+
+Da **Panoramica (Oggi)** o dalla scheda **Piano**, apri l’allenamento programmato di oggi per controllarne fasi e obiettivi, poi seleziona **Avvia allenamento di oggi** (oppure avvia una registrazione libera dall’ingresso del registratore).
+
+La nuova intestazione mostra chiaramente in alto stato GPS, stato del sensore BLE connesso e indicatori di sincronizzazione/mirroring Apple Watch prima di partire.
 
 <DocsScreenshot
   id="mobile-recording-ready"
-  title="Avvia la registrazione dall'allenamento di oggi"
-  description="Controlla la struttura della sessione di oggi, poi usa Inizia allenamento di oggi in fondo alla schermata."
-  route="Oggi → Allenamento programmato → Inizia allenamento di oggi"
+  title="Avvia la registrazione dall’allenamento di oggi"
+  description="Controlla la struttura dell’allenamento di oggi, verifica prontezza GPS, sensori e Watch nell’intestazione di registrazione e avvia la seduta."
+  route="Oggi → Allenamento pianificato → Avvia allenamento di oggi"
   platform="mobile"
 />
 
-## 3. Avvia e monitora l'allenamento
+## 4. Avvia, monitora e ripristina in sicurezza
 
-1. Seleziona una sola volta **Inizia allenamento di oggi**, segui gli avvisi di preparazione e attendi il conto alla rovescia.
-2. Verifica che il tempo trascorso inizi a scorrere.
-3. Per le sessioni outdoor, controlla che distanza o percorso inizino ad aggiornarsi.
-4. Blocca lo schermo solo dopo aver verificato che la sessione è chiaramente avviata.
+1. Tocca avvia una volta e attendi la fine del conto alla rovescia.
+2. Verifica che il tempo trascorso avanzi e — nelle sedute all’aperto — che distanza/passo si aggiornino e che la frequenza cardiaca BLE venga letta dal vivo se abbinata.
+3. Blocca lo schermo solo dopo aver visto la registrazione avviata (Live Activity mantiene accessibili i dati chiave sulla schermata di blocco).
 
-Se l'app torna in primo piano dopo una sospensione, attendi che ripristini la sessione attiva. Non avviare una seconda registrazione mentre il recupero è in corso.
+Se l’app torna in primo piano dopo un’interruzione o una sospensione del sistema operativo, lascia che il ripristino locale SQLite recuperi la seduta attiva. Non avviare mai una seconda registrazione durante il recupero.
 
-## 4. Termina e salva
+## 5. Termina, salva e carica
 
-Quando hai finito la sessione:
-
-1. Ferma la registrazione.
-2. Controlla durata, distanza e sport.
-3. Salva l'allenamento.
-4. Mantieni l'app online finché il caricamento o il trasferimento dell'importazione non si conclude.
-
-L'app mobile conserva localmente i dati durante la sessione e dispone di un flusso di recupero per le registrazioni interrotte. Un salvataggio locale riuscito non significa che tutti i grafici lato server siano subito pronti: l'analisi prosegue dopo il caricamento.
+1. Ferma la registrazione e controlla durata, distanza, sport e riepilogo sensori.
+2. Salva l’allenamento e mantieni l’app online finché il caricamento del file FIT non è completato.
+3. I grafici di analisi e il carico derivato si completano in modo asincrono sul server dopo la comparsa della voce iniziale di attività.
 
 ## Verifica il risultato
 
-Apri **Profilo → Attività** oppure il giorno corrispondente nel calendario. Verifica che:
+Apri **Profilo → Attività** o il giorno corrispondente nel calendario e conferma che:
 
-- Esista una sola attività per la sessione.
-- Orario di inizio, sport, durata e distanza siano coerenti.
-- Per un allenamento GPS compaia la mappa.
-- I grafici basati sui sensori compaiano solo se la registrazione conteneva quei dati.
-- L'attività possa essere collegata all'allenamento pianificato previsto.
+- Esiste esattamente una sola attività per la seduta (nessun duplicato tra telefono e Apple Watch/HealthKit).
+- Orario di inizio, sport, durata e distanza sono coerenti.
+- Le uscite GPS all’aperto mostrano la mappa del percorso e le sedute con sensore BLE mostrano un flusso cardio continuo (escludendo le pause dalle medie attive).
+- L’attività completata è collegata correttamente all’allenamento pianificato nel [Calendario](/it/docs/guide/calendar).
 
 ## Risoluzione dei problemi
 
 ### Il tempo scorre ma la distanza resta a zero
 
-Controlla il permesso di posizione, il segnale GPS e verifica che lo sport selezionato preveda la distanza outdoor. Spostati in un'area aperta e attendi il aggancio del segnale.
+Controlla il permesso **Posizione**, l’aggancio GPS e verifica che lo sport selezionato preveda distanza GPS esterna. Spostati in un’area aperta prima di avviare.
 
-### La registrazione si interrompe quando blocco lo schermo
+### La fascia cardio BLE non si collega o perde il segnale
 
-Attiva la posizione in background e rimuovi l'ottimizzazione batteria per l'app. Le impostazioni del sistema operativo possono prevalere sullo stato del permesso nell'app.
+Verifica che il Bluetooth sia abilitato per Trainingload.ai nelle Impostazioni iOS, riattiva la fascia (inumidisci gli elettrodi) e controlla che nessun’altra app o orologio mantenga una connessione esclusiva. Sono supportati solo sensori BLE Central standard (non ANT+).
 
-### L'attività compare due volte
+### Apple Watch non mostra l’allenamento strutturato di oggi
 
-Non ricaricare manualmente il file registrato localmente mentre la sincronizzazione è ancora in corso. Confronta orario di inizio e durata, poi elimina solo il duplicato confermato.
+Apri l’app Trainingload.ai su iPhone mentre sei online così WorkoutKit può aggiornare le sedute pianificate, e controlla la connessione di Apple Watch e i permessi Salute.
 
-### L'attività c'è ma mancano i grafici
+### La registrazione si interrompe quando lo schermo si blocca
 
-Attendi la fine dell'elaborazione e aggiorna la pagina. L'assenza di frequenza cardiaca, potenza o cadenza può anche indicare che la registrazione non conteneva quei flussi.
+Abilita il permesso di posizione in background per Trainingload.ai e disattiva il risparmio energetico restrittivo.
 
-## Prossimo passo
+### L’attività compare due volte
 
-Apri [Dettaglio attività](/it/docs/guide/activity-detail), poi collega il risultato seguendo [Gestire un piano attivo](/it/docs/guide/manage-active-plan) se si trattava di una sessione pianificata.
+Non caricare manualmente un file locale mentre il caricamento mobile o l’importazione HealthKit è ancora in sospeso. Confronta orario di inizio e badge di origine, poi elimina solo il duplicato confermato.
+
+## Passi successivi
+
+- Esamina parziali, zone e spiegazioni AI su richiesta in [Dettaglio attività](/it/docs/guide/activity-detail).
+- Consulta le regole di sincronizzazione sugli orologi delle 6 piattaforme in [Sincronizza gli allenamenti pianificati su orologi e ciclocomputer](/it/docs/guide/workout-sync-to-devices).
+- Collega le sedute completate al tuo piano principale in [Gestisci il tuo piano principale](/it/docs/guide/manage-active-plan).

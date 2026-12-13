@@ -1,112 +1,85 @@
 ---
-title: Gerenciar Status do Plano e Importações
-description: Ative, pause, conclua ou cancele um plano de treino e gerencie seu histórico de treinos.
+title: Ciclo de vida do plano principal e importações
+description: Entenda o ciclo de vida completo do seu plano principal único — linha do tempo sempre ativa, rascunhos PlanCalendarDraft, confirmação explícita, Marcadores de dia, vínculos de atividades e anexação leve de modelos ou links VDOT legados.
+seoTitle: "Ciclo de vida do plano principal: rascunhos, confirmação e importações"
+seoDescription: Saiba como o plano principal único do Trainingload.ai evolui de rascunhos de trabalho para treinos publicados confirmados, protege o histórico concluído e anexa modelos ou links VDOT.
 keywords:
   [
-    "status do plano de treino",
-    "ativar plano de treino",
-    "importar plano de treino",
-    "plano de treino VDOT",
+    "ciclo de vida plano principal",
+    "rascunho PlanCalendarDraft",
+    "confirmar alterações do plano",
+    "anexar modelo oficial",
+    "importação plano VDOT",
   ]
 ---
 
-# Gerenciar Status do Plano e Importações
+# Ciclo de vida do plano principal e importações
 
-O status do plano diferencia um rascunho que você está editando, o plano que está seguindo, um cronograma pausado e um bloco de treino finalizado. Verifique o status e as datas antes de importar ou ativar um plano.
+Cada conta do Trainingload.ai mantém um único **plano principal de treino contínuo** sempre ativo no Calendário. A antiga criação de rascunhos multi-plano, ativação separada, pausa e troca entre planos foram aposentadas. Em vez disso, as alterações seguem um único ciclo limpo: **Rascunho de trabalho (`PlanCalendarDraft`) → Confirmação explícita na interface → Plano principal publicado → Execução, vínculo de atividades e ajuste**.
 
-## Antes de alterar o estado do plano
+## Antes de começar
 
-- Abra o plano desejado e confirme o nome, objetivo, datas e status atual.
-- Salve ou descarte qualquer edição de treino ainda aberta em outro dispositivo.
-- Revise treinos concluídos, pulados e vinculados antes de encerrar ou excluir um plano.
-- Prefira alterar o status do plano em vez de excluí-lo quando ele contiver histórico relevante.
+- Abra o [Calendário](/pt-BR/docs/guide/calendar) (web) ou a aba **Plano** (celular) para conferir as próximas sessões publicadas.
+- Verifique se já existe um rascunho de trabalho não confirmado aberto no Treinador IA ou no Calendário em outro dispositivo para não editar sobre um estado desatualizado.
+- Lembre-se de que treinos concluídos e vinculados a atividades são protegidos contra sobrescritas silenciosas em lote.
+
+## 1. Plano principal sempre ativo (sem pausar nem alternar planos)
+
+Seu plano principal é inicializado automaticamente e permanece ativo indefinidamente:
+
+- **Sem fluxo separado de ativar/pausar**: você nunca precisa ativar um rascunho nem pausar um ciclo quando a rotina aperta.
+- **Use Marcadores de dia para pausas**: marque doença (`SICK`), lesão (`INJURED`), viagem (`VACATION`) ou folgas (`REST`) diretamente no Calendário e reagende ou reduza os próximos treinos mantendo intactas as atividades concluídas e seus vínculos.
+
+## 2. De rascunhos de trabalho (`PlanCalendarDraft`) a treinos publicados [#activate]
+
+Sempre que o Treinador IA propõe edições de agenda (`ADD`, `MOVE`, `UPDATE`, `DELETE`) ou você agrupa várias movimentações no Calendário, as alterações ficam em um único **rascunho de trabalho** compartilhado (`PlanCalendarDraft`) que convive visualmente com a agenda publicada até a confirmação:
+
+- **Validação automática**: cada edição do rascunho passa imediatamente pela validação no servidor, resultando em **`READY`** (confirmável, com selos em âmbar caso alguma data coincida com um Marcador de dia ou competição) ou **`NEEDS_ATTENTION`** (bloqueado até você descartar ou corrigir o item inválido).
+- **Confirmação somente pela interface**: os treinos só são publicados no plano principal quando você clica em **Confirmar alterações** na barra Alterações pendentes (ou **Confirmar alterações do plano** no Calendário). Digitar confirmação no chat nunca publica um rascunho.
+- **Controle por linha e expiração automática**: remova qualquer item individual com `×` ou descarte o rascunho inteiro quando quiser. Como o rascunho é compartilhado entre sessões e dispositivos, itens com datas que já passaram expiram automaticamente após a meia-noite para não manter propostas obsoletas.
 
 <DocsScreenshot
-  id="plan-active-summary"
-  title="Resumo do plano ativo"
-  description="Status, estrutura semanal, conclusão de treinos e carga esperada versus real ficam reunidos na página de detalhes do plano."
-  route="Plano → Plano atual"
+  id="primary-plan-lifecycle-flow"
+  title="Treinos publicados do plano principal ao lado de um rascunho não confirmado"
+  description="O Calendário exibe treinos publicados (sólidos) e propostas pendentes do rascunho de IA no mesmo horizonte de duas semanas até você confirmar ou descartar."
+  imageAlt="Visão de duas semanas do Calendário mostrando treinos publicados do plano principal ao lado de sessões pendentes aguardando confirmação"
+  route="Calendário → Plano principal e rascunho de trabalho"
+  demoLabel="Explorar Calendário na Demo"
 />
 
-## Rascunho
+## 3. Execução publicada, vínculo de atividades e sincronização com dispositivos
 
-Use um rascunho enquanto constrói, importa ou revisa o plano. Treinos em rascunho podem ser editados sem que o plano apareça como o cronograma atual do atleta.
+Depois de publicados no plano principal:
 
-Antes de ativar, verifique:
+- **Envio de treinos para dispositivos**: se você ativou a sincronização de treinos planejados (`exportPlannedWorkouts`) em **Configurações** (`/account`), as sessões na janela móvel de 7 dias entram automaticamente na fila para suas plataformas conectadas.
+- **Estados de execução fiéis**: treinos individuais acompanham `Planejado`, `Em andamento`, `Concluído` ou `Movido`, enquanto o **vínculo plano-atividade** registra separadamente a evidência da atividade real.
+- **Histórico protegido**: sessões passadas concluídas ou vinculadas a atividades ficam travadas contra reagendamentos silenciosos em lote para manter confiáveis os registros históricos de planejado vs. real.
 
-- Objetivo e intervalo de datas.
-- Data de início e alinhamento das semanas.
-- Ritmo semanal e espaçamento de recuperação.
-- Modalidade e estrutura dos treinos.
-- Metas que dependem de limiares.
-- Se a primeira semana é realista para o seu condicionamento atual.
+## 4. Anexação de modelos oficiais e limites de links VDOT legados
 
-## Ativar [#activate]
+- **Modelos oficiais de corrida (`/plans/templates`)**: anexação leve pura — escolha data de início e dias de treino, veja a prévia grátis e anexe todas as sessões diretamente ao seu plano principal com **zero créditos de IA**. Treinos existentes em datas coincidentes são preservados sem sobrescrita e você pode ajustar semanas específicas depois com o Treinador IA.
+- **Links de importação VDOT existentes**: o gerador público de planos VDOT não é mais oferecido. Se você ainda tiver um token de importação válido e não utilizado (`/plans/import/[token]`), confira primeiro datas e ritmos-alvo; confirmar anexa essas sessões diretamente ao plano principal preservando treinos já existentes nas mesmas datas. Se um link expirou, agende por modelos oficiais, entrada manual ou Treinador IA em [Monte seu plano de treino](/pt-BR/docs/guide/create-training-plan).
 
-Ativar um plano distribui seus treinos nas datas do calendário e nas telas diárias. A partir daí, você pode vincular atividades concluídas, comparar a carga de treino e pedir ao Treinador de IA para revisar o progresso.
+## 5. Edições simultâneas e verificação otimista de versão
 
-1. Abra a página de detalhes do plano.
-2. Selecione **Iniciar** e escolha a data de início desejada.
-3. Selecione **Revisar com o treinador**.
-4. Confira na prévia do calendário as datas, os treinos e o espaçamento de recuperação.
-5. Confirme o cronograma proposto para iniciar o plano.
+Tanto edições no Calendário quanto confirmações de rascunho aplicam verificação de versão (`revision`). Se outra aba do navegador, dispositivo móvel ou ação do Treinador IA alterar seu plano principal depois que a tela carregou, o servidor bloqueia a gravação desatualizada (conflito de versão `409`) em vez de sobrescrever silenciosamente decisões mais novas. Atualize para conferir a agenda atual antes de reaplicar as alterações restantes.
 
-**Verifique:** o status do plano está como Ativo e seus treinos aparecem nos dias esperados do calendário.
+## Verifique o estado do ciclo de vida
 
-## Pausar e retomar
-
-Pause quando o plano precisar deixar de orientar temporariamente o dia a dia, mas continuar disponível. Motivos comuns incluem doença, viagem, avaliação de lesão ou pausa planejada.
-
-Pausar não apaga atividades concluídas nem vínculos de treinos. Antes de retomar, avalie se as datas restantes e a carga ainda fazem sentido; ajuste o plano em vez de tentar compensar cada treino perdido na intensidade original.
-
-## Concluir
-
-Conclua um plano quando o bloco previsto tiver terminado. Revise a taxa de conclusão, a carga real versus esperada, os vínculos das atividades-chave e o que deve seguir para o próximo bloco.
-
-Concluir é diferente de cancelar: concluir indica que o plano atingiu um encerramento intencional, mesmo que algumas sessões tenham sido puladas.
-
-## Cancelar
-
-Cancele quando o plano não dever mais ser executado nem representado como concluído. Adicione contexto no plano ou no registro com o treinador quando o motivo for relevante para decisões futuras.
-
-## Links existentes de planos VDOT
-
-O gerador público de planos VDOT não está mais disponível. Se você já possui um link de importação, confira na prévia as datas, metas de ritmo e o cronograma antes de salvar como rascunho. Se o link antigo tiver expirado, use [Criar um Plano de Treino](/pt-BR/docs/guide/create-training-plan) para escolher um método disponível atualmente.
-
-## Excluir
-
-Excluir é mais destrutivo do que mudar o status do plano. Prefira concluir ou cancelar quando o plano fizer parte de um histórico de treino relevante. Exclua apenas quando se tratar de um rascunho acidental ou descartável e a confirmação identificar claramente o registro desejado.
-
-## Estados de execução dos treinos
-
-Treinos planejados individuais podem ser marcados como concluídos, pulados ou atualizados de acordo com o fluxo do plano ativo. O vínculo com uma atividade concluída é uma evidência separada: o status registra a decisão no plano; o vínculo registra qual atividade real cumpriu a sessão.
-
-## Edições simultâneas
-
-Os registros de plano usam atualizações com controle de versão. Se outro dispositivo ou uma ação da IA alterou o plano depois que sua página carregou, atualize a página e revise a nova versão antes de tentar novamente. Isso evita que uma edição antiga sobrescreva silenciosamente uma decisão mais recente.
-
-## Verifique a mudança de estado
-
-- Os detalhes do plano exibem o novo status desejado.
-- As telas de plano ativo, Hoje e Calendário refletem o mesmo estado de execução.
-- Conclusões de treinos e vínculos de atividades existentes permanecem intactos.
-- Pausar ou cancelar interrompe a orientação diária do plano sem reescrever o histórico.
-- Concluir preserva o plano como um bloco finalizado intencionalmente.
-- Um plano recém-ativado posiciona sua primeira semana nas datas esperadas do calendário.
-- Um plano importado gerado via VDOT aparece como um Rascunho separado antes da ativação.
+- Treinos publicados aparecem de forma idêntica no **Início**, no **Calendário** e na aba **Plano** do celular.
+- Rascunhos confirmados são limpos da barra **Alterações pendentes** e viram sessões publicadas sólidas no Calendário.
+- Treinos concluídos existentes, vínculos de atividades e Marcadores de dia permanecem intactos após anexar modelos ou reagendar o futuro.
 
 ## Solução de problemas
 
-- **O botão Iniciar está indisponível:** preencha os campos obrigatórios do plano, verifique o intervalo de datas e confirme se nenhuma outra regra de estado impede a ativação.
-- **Os treinos aparecem em datas inesperadas:** compare a data de início da ativação, os deslocamentos relativos de dias do plano, o fuso horário da conta e a data no calendário.
-- **O plano errado aparece como atual:** volte à lista de planos, compare os status e ative apenas o registro desejado.
-- **Pausar ou retomar não aparece em outro dispositivo:** atualize as telas Hoje, Calendário e detalhes do plano no outro aparelho.
-- **Uma atualização relata conflito de versão:** recarregue o plano e aplique novamente a decisão sobre a versão mais recente.
-- **Um link de importação VDOT falha:** confira se você copiou o link completo. Se tiver expirado, crie um novo rascunho usando um modelo oficial, o editor manual ou o Treinador de IA.
-- **Excluir está bloqueado ou arriscado:** use Cancelar ou Concluir quando o histórico precisar ser mantido. Exclua apenas o rascunho descartável identificado na confirmação.
+- **Treinos caíram em datas inesperadas após importação ou confirmação de rascunho:** confira data de início escolhida, fuso horário da conta e data local no Calendário antes de arrastar ou reagendar.
+- **A confirmação falha com conflito de versão (`409`):** recarregue a versão mais recente da agenda ou rascunho, confira quais edições ainda se aplicam e confirme novamente.
+- **O rascunho mostra `NEEDS_ATTENTION`:** leia a mensagem de validação no topo da barra Alterações pendentes, remova o item bloqueado com `×` ou peça ao Treinador IA para corrigir a estrutura e verifique novamente.
+- **Um item antigo do rascunho sumiu durante a noite:** itens não confirmados agendados para datas que já passaram expiram automaticamente à meia-noite para evitar aplicar propostas antigas por acidente.
+- **Um link legado de importação VDOT falha:** confira se a URL completa está intacta; se expirou ou já foi resgatado, use um modelo oficial, entrada manual ou o Treinador IA.
 
 ## Próximos passos
 
-- Continue em [Gerenciar um Plano Ativo](/pt-BR/docs/guide/manage-active-plan) para vincular atividades e comparar carga esperada versus real.
-- Use o [Calendário](/pt-BR/docs/guide/calendar) para conferir as datas agendadas.
-- Leia [Treinador de IA](/pt-BR/docs/guide/ai-coach) antes de aplicar ajustes com base no plano.
+- Acompanhe a execução diária e a comparação de carga em [Gerencie seu plano principal](/pt-BR/docs/guide/manage-active-plan).
+- Domine Marcadores de dia e edição em lote no [Calendário](/pt-BR/docs/guide/calendar).
+- Revise o fluxo unificado de confirmação em 6 grupos em [Treinador IA](/pt-BR/docs/guide/ai-coach).

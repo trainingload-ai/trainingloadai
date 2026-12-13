@@ -1,123 +1,121 @@
 ---
 title: Ajustes de plano de maratona com IA
-description: Um método conservador para usar ajustes de treinos de maratona gerados por IA com confirmação explícita.
+description: Use o painel lateral do Treinador IA ou o espaço /ai-coach, a barra agrupada Alterações pendentes e os diálogos de confirmação de conflito para fazer ajustes conservadores de polimento (taper) e meio de bloco na maratona.
+seoTitle: "Ajustes de plano de maratona com IA: polimento seguro e revisão de rascunho"
+seoDescription: Faça ajustes conservadores em planos de maratona e meia maratona usando Marcadores de dia, a barra agrupada Alterações pendentes do Treinador IA e diálogos secundários de confirmação de conflito.
 keywords:
   [
-    "plano de maratona com IA",
-    "ajustes de treino de maratona",
-    "plano adaptativo de maratona",
-    "Treinador de IA",
+    "ajustes plano maratona IA",
+    "ajuste polimento maratona",
+    "alterações pendentes Treinador IA",
+    "diálogo confirmação de conflito",
+    "treino adaptativo maratona",
   ]
 ---
 
 # Ajustes de plano de maratona com IA
 
-O Treinador de IA consegue conectar o contexto do plano, das atividades e da carga de treino para elaborar um rascunho de ajuste. Ele não deve reescrever um bloco de maratona silenciosamente. Use-o para produzir uma proposta explícita e conservadora que você inspeciona antes de confirmar.
+Durante um ciclo de maratona ou meia maratona — especialmente no pico de volume ou no polimento (taper) da semana de prova —, viagens, fadiga inesperada ou incômodos leves podem desequilibrar uma semana cuidadosamente distribuída. Use o Treinador IA para avaliar as evidências e preparar **um único rascunho conservador e revisável** no seu plano principal único, em vez de reescrever o bloco inteiro de uma vez.
 
 ## Antes de começar
 
-- Abra o plano ativo correto e confirme datas, objetivo e semana atual.
-- Aguarde o processamento das atividades recentes e vincule-as aos treinos planejados.
-- Revise a janela relevante do PMC e, quando útil, a tendência de VO2max efetivo / VDOT.
-- Informe restrições reais: dias disponíveis, queixas de dor ou doença, viagens, equipamentos e qual sessão-chave é mais importante.
-- Escolha uma única decisão. Exemplos: manter ou mover o treino de ritmo de maratona de amanhã, simplificar os próximos sete dias ou reagir a um longão perdido.
-- Não peça liberação médica nem diagnóstico de lesão ao Treinador de IA.
+- Confirme que sua prova-alvo está salva em [Competições](/pt-BR/docs/guide/competitions) e que os próximos treinos aparecem no [Calendário](/pt-BR/docs/guide/calendar).
+- Aguarde as atividades recentes atingirem o status **Pronto** e vincule as sessões concluídas aos treinos planejados.
+- Verifique as tendências recentes de PMC (`CTL`, `ATL`, `TSB`) em [PMC para ajustes de maratona](/pt-BR/docs/guide/pmc-marathon-adjustment) e os sinais recentes de sono/VFC 24/7 em `/health`.
+- Marque folgas conhecidas, doença, lesão ou viagens com **Marcadores de dia** (`REST`, `SICK`, `INJURED`, `VACATION`) no Calendário — ou peça ao Treinador IA para preparar o Marcador de dia e a edição do treino juntos no mesmo turno.
+- Defina **uma única pergunta concreta** (por exemplo, ajustar um treino em ritmo de maratona no meio da semana ou enxugar o volume do polimento). Não peça ao Treinador IA liberação médica nem diagnóstico de lesão.
 
-## 1. Comece com o contexto do plano
+## 1. Abra o Treinador IA no contêiner certo
 
-Abra o Treinador de IA a partir do plano ativo ou informe o nome exato do plano e a semana-alvo em uma nova conversa. Entrar pelo plano reduz o risco de discutir o cronograma errado.
+- **Use o painel lateral do Calendário** quando quiser enxergar a semana da prova e as sessões vizinhas enquanto ajusta um ou dois treinos: clicar em qualquer linha pendente rola e destaca brevemente a data-alvo no Calendário.
+- **Use `/ai-coach` em página inteira** quando quiser comparar PMC, distribuição de zonas e cartões de saúde 24/7 lado a lado no painel de pré-visualização à direita antes de decidir o polimento.
 
-Monte um prompt em quatro partes:
+Escreva um pedido em quatro partes:
 
-1. **Decisão:** a única pergunta que você precisa responder.
-2. **Evidências:** sessões concluídas e perdidas, comportamento do PMC, tendência de resposta e estado subjetivo.
-3. **Restrições:** datas e treinos que não podem mudar.
-4. **Saída:** um rascunho conservador mais um ponto de revisão.
+1. **Decisão**: a pergunta única que você precisa responder.
+2. **Evidência**: execução recente, tendência de PMC, sono/VFC e percepção de esforço.
+3. **Restrições**: treinos protegidos (dia da prova, longão de domingo, dias fixos de descanso) e Marcadores de dia.
+4. **Escopo**: limite o ajuste a no máximo uma mudança conservadora nos próximos 7–14 dias.
 
 Exemplo:
 
-> Revise a semana 7 do meu plano ativo de maratona. A sessão de limiar de terça-feira foi mais dura do que o planejado, o ATL subiu após o fim de semana e o longão de sábado precisa ser mantido. Elabore no máximo uma alteração para os próximos sete dias. Preserve a frequência semanal e explique as evidências, a mudança exata no treino e o próximo ponto de revisão. Ainda não aplique.
+> «Revise esta semana do meu ciclo de maratona comparando meu plano principal com o PMC e o sono/VFC recentes. O treino de limiar de terça-feira pareceu bem mais pesado que o esperado e vou viajar na quinta. Marque quinta como férias, mantenha o longão de sábado intacto e proponha no máximo um ajuste conservador para os próximos 7 dias.»
 
-## 2. Inspecione as evidências utilizadas
+## 2. Verifique as evidências antes de olhar o rascunho
 
-Antes de discutir qualquer mudança, confirme que a resposta cita:
+Confirme que o Treinador IA citou corretamente:
 
-- O plano, a semana e o esporte corretos.
-- Os treinos concluídos ou perdidos corretos.
-- Um intervalo de datas relevante para CTL, ATL e TSB.
-- A próxima sessão-chave real.
-- As restrições que você informou.
+- As datas, as sessões do plano principal e a contagem regressiva até a prova-alvo.
+- Os treinos realmente concluídos ou perdidos e as atividades vinculadas.
+- A janela de datas correspondente para PMC e sinais de saúde 24/7.
+- Todas as restrições e Marcadores de dia informados.
 
-Se qualquer referência estiver errada, pare e corrija. Nunca confirme uma recomendação aparentemente razoável construída sobre o registro errado.
+Se algum dado de base estiver incorreto, não confirme o rascunho: corrija primeiro as datas ou atividades de referência.
 
-## 3. Peça a menor mudança possível
+## 3. Siga a escada de ajustes conservadores
 
-Siga esta ordem de ajuste:
+Peça ao Treinador IA para permanecer o mais perto possível do topo desta escada, conforme a evidência permitir:
 
-1. Manter o plano inalterado quando as evidências não forem suficientes.
-2. Mover um treino sem alterar seu objetivo.
-3. Encurtar um treino preservando sua estrutura.
-4. Substituir um estímulo de qualidade não essencial por trabalho aeróbico leve ou descanso.
-5. Alterar volume ou intensidade mais amplos da semana apenas quando as opções menores não resolvem o problema.
+1. **Manter inalterado** quando a oscilação for pequena ou os dados estiverem incompletos.
+2. **Mudar a data** sem alterar o objetivo do treino.
+3. **Encurtar a duração** preservando estrutura e ritmo.
+4. **Reduzir a intensidade** substituindo uma sessão secundária de qualidade por corrida aeróbica leve ou descanso.
+5. **Reestruturar volume semanal ou polimento** apenas quando ajustes menores não resolverem fadiga acumulada ou dias comprometidos.
 
-Evite mudar ao mesmo tempo frequência, volume, intensidade e posição das sessões-chave. Isso dificulta atribuir o efeito e reverter a decisão.
+Evite alterar frequência, duração, intensidade e espaçamento das sessões-chave tudo ao mesmo tempo — isso impede interpretar a resposta fisiológica.
 
 <DocsScreenshot
   id="ai-adjustment-confirmation"
-  title="Revise um ajuste de treino proposto pela IA"
-  description="A proposta deve identificar suas evidências, mostrar uma alteração exata em um treino futuro, preservar restrições e permanecer sem confirmação até ser revisada."
-  route="Treinador → Ver calendário de treinos"
+  title="Revise alterações agrupadas de polimento e agenda antes de confirmar"
+  description="Os ajustes propostos para os treinos de maratona e os Marcadores de dia associados se reúnem na barra unificada Alterações pendentes logo acima do campo de texto até você clicar em Confirmar alterações."
+  imageAlt="Conversa do Treinador IA mostrando uma proposta de ajuste de maratona na barra expandida Alterações pendentes acima do campo de entrada"
+  route="Treinador IA → Alterações pendentes"
 />
 
-## 4. Revise a proposta antes de confirmar
+## 4. Inspecione a barra agrupada Alterações pendentes e trate conflitos
 
-Selecione **Ver calendário de treinos** na conversa com o treinador. Compare as sessões originais e propostas na pré-visualização.
+Toda edição de alto impacto proposta pelo Treinador IA aparece na barra unificada **Alterações pendentes** logo acima do campo de entrada — nunca é aplicada pelo texto da conversa:
+
+- **Revisão agrupada em coluna única**: se o pedido combinou um Marcador de dia (como `VACATION` ou `INJURED`) com um deslocamento de treino ou redução de polimento, ambos aparecem organizados sob **Alterações na agenda** e **Marcadores de dia**, com botões individuais `×` para retirar cada linha.
+- **Inspeção no local**: no painel lateral, clique em qualquer linha de treino para destacar a data no Calendário; em `/ai-coach`, clique na linha para inspecionar o antes e depois sem sair da conversa.
+- **Verifique cada linha**:
 
 | Verificação | Pergunta |
 | --- | --- |
-| Alvo | Este é o treino futuro e a data pretendidos? |
-| Escopo | Apenas uma variável principal está mudando? |
-| Objetivo | O treino ainda cumpre o propósito do bloco de maratona? |
-| Restrições | O longão protegido, a prova, o dia de descanso e a disponibilidade continuam intactos? |
-| Evidências | A explicação separa dados observados de interpretação? |
-| Revisão | O próximo ponto de checagem está explícito? |
+| Alvo | Apenas o treino futuro e a data pretendidos estão mudando? |
+| Escopo | No máximo uma variável principal muda por sessão afetada? |
+| Objetivo de prova | A mudança protege a intenção do bloco de maratona ou do polimento? |
+| Restrições | Dia da prova, longões protegidos e Marcadores de dia estão respeitados? |
+| Evidências | Dados observados e interpretação estão claramente separados? |
 
-Rejeite ou revise o rascunho se ele alterar histórico concluído, o plano errado, vários treinos sem relação ou uma restrição protegida.
+- **Diálogo secundário de confirmação de conflito**: se um treino proposto cair em uma data marcada como `REST`, `SICK`, `INJURED`, `VACATION` ou prova-alvo, a linha exibe um alerta âmbar de conflito. Clicar em **Confirmar alterações** abre um diálogo listando cada data afetada e o motivo, permitindo ajustar o rascunho ou confirmar conscientemente a sobreposição.
 
-## 5. Confirme e depois confira o plano
+## 5. Confirme pela interface e verifique o Calendário
 
-Selecione **Confirmar alterações do plano** após revisar o cronograma. Em seguida:
+Clique em **Confirmar alterações** somente depois que todas as linhas restantes passarem pela sua revisão (digitar «confirmar» no chat nunca envia alterações). Em seguida:
 
-1. Reabra o plano ativo ou o calendário.
-2. Confirme a data, o esporte, a duração e a estrutura do treino ajustado.
-3. Verifique se os treinos vizinhos não mudaram inesperadamente.
-4. Registre a justificativa no plano ou no contexto de revisão quando disponível.
-5. Defina um ponto de checagem após a próxima sessão-chave comparável.
+1. Abra o [Calendário](/pt-BR/docs/guide/calendar) e confirme as datas atualizadas, a estrutura dos treinos e os Marcadores de dia.
+2. Verifique que os treinos vizinhos e o histórico concluído/vinculado permaneceram intactos.
+3. Defina seu próximo ponto de checagem (normalmente a próxima sessão-chave em ritmo de maratona ou o longão) para avaliar se o ajuste de polimento ou recuperação funcionou.
 
-Se a opção Desfazer estiver disponível e o resultado aplicado estiver errado, use-a imediatamente. Caso contrário, edite diretamente o treino futuro afetado após conferir a versão atual do plano.
+## Verifique o ajuste
 
-## Confirme o ajuste
-
-- O Treinador de IA usou o plano, a semana, as atividades e o intervalo de datas corretos.
-- A proposta mostrou o efeito exato de antes e depois antes da confirmação.
-- Apenas o treino futuro pretendido foi alterado.
-- O histórico de sessões concluídas, puladas e vinculadas permaneceu intacto.
-- As restrições protegidas e o objetivo do bloco de maratona foram preservados.
-- O plano ativo e o calendário exibem o mesmo treino atualizado.
-- Um próximo ponto de revisão específico foi registrado.
+- O Treinador IA baseou o raciocínio no seu plano principal real, atividades processadas, janela de PMC e sinais de recuperação 24/7.
+- Treinos propostos e Marcadores de dia foram revisados na barra **Alterações pendentes** e confirmados pelo botão da interface.
+- Qualquer conflito com Marcador de dia ou competição passou explicitamente pelo diálogo secundário de conflito.
+- Apenas os treinos futuros pretendidos mudaram; o histórico concluído e vinculado permaneceu intacto.
+- Calendário, Início e a aba Plano no mobile exibem exatamente a mesma programação atualizada.
 
 ## Solução de problemas
 
-- **A resposta está genérica:** comece pela página do plano, informe a semana e o treino exatos e forneça evidências e restrições relevantes.
-- **Atividade ou plano errado foi citado:** não confirme. Abra o registro correto ou inicie uma nova conversa a partir do contexto do plano.
-- **A proposta reescreve demais:** peça uma única mudança, uma variável principal, restrições protegidas e escopo máximo de sete dias.
-- **A ação falha com conflito de versão:** recarregue o plano ativo, compare a versão mais recente e peça ou aplique novamente a menor mudança possível.
-- **O treino aplicado ficou inesperado:** use Desfazer imediatamente se disponível; caso contrário, inspecione o plano e corrija manualmente apenas o treino futuro.
-- **Evidências ainda estão processando ou faltam dados:** mantenha o plano inalterado, conclua o processamento ou a vinculação dos dados e retorne quando o contexto estiver completo.
-- **Dor, doença ou sintomas incomuns motivam a dúvida:** busque orientação médica ou de um treinador qualificado; o Treinador de IA não diagnostica nem libera treinos.
+- **O Treinador IA não aplicou mudanças quando respondi «ótimo, confirma»:** alterações de nível 1 na agenda e nos Marcadores de dia exigem clicar em **Confirmar alterações** na barra acima do campo de texto.
+- **O rascunho propõe alterar treinos demais:** retire linhas extras com `×` ou peça ao Treinador para limitar as mudanças a uma única variável principal nos próximos 7 dias.
+- **Um diálogo de conflito aparece ao clicar em Confirmar alterações:** leia o Marcador de dia ou a competição listados; cancele para mover a sessão para uma data livre ou confirme explicitamente se a sobreposição for intencional.
+- **A confirmação falha com conflito de versão (`409`):** outra aba ou dispositivo atualizou o Calendário primeiro; atualize a página, confira o estado mais recente do rascunho e confirme sobre a agenda atual.
+- **Dor, doença ou sintomas incomuns motivaram a dúvida:** marque os dias afetados como `INJURED` ou `SICK` e consulte um profissional de saúde ou treinador qualificado — o Treinador IA não diagnostica nem libera para correr provas.
 
 ## Próximos passos
 
-- Conheça o modelo completo de interação e desfazer do [Treinador de IA](/pt-BR/docs/guide/ai-coach).
-- Avalie a pressão de carga em [PMC para ajustes na maratona](/pt-BR/docs/guide/pmc-marathon-adjustment).
-- Continue executando e verificando os resultados em [Gerencie um plano ativo](/pt-BR/docs/guide/manage-active-plan).
+- Domine todos os recursos de duplo contêiner e confirmação em [Treinador IA](/pt-BR/docs/guide/ai-coach).
+- Avalie as curvas de carga do polimento em [PMC para ajustes de maratona](/pt-BR/docs/guide/pmc-marathon-adjustment).
+- Acompanhe a execução diária e o vínculo de atividades em [Gerenciar seu plano principal](/pt-BR/docs/guide/manage-active-plan).

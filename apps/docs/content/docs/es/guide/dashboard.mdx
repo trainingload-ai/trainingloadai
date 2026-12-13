@@ -12,14 +12,14 @@ keywords:
 
 # Panel de control
 
-El panel de control es la forma más rápida de entender tu patrón reciente de entrenamiento. Combina tarjetas de resumen, estado de fitness y métricas generales configurables.
+En la Web, las secciones del panel de control viven directamente en **Inicio** (`/` — la ruta heredada `/dashboard` redirige aquí). Inicio es la forma más rápida de entender tu patrón reciente de entrenamiento, combinando el contexto de hoy de tu plan principal, tarjetas de estado de fitness, métricas generales configurables y secciones de análisis profundo (`PMC`, `Potencia`, `Ritmo` y `Frecuencia cardíaca`).
 
 Úsalo cuando quieras responder:
 
 - ¿Cuánto he entrenado últimamente?
 - ¿Mi carga de entrenamiento está subiendo, estable o bajando?
 - ¿Qué deporte está impulsando la tendencia?
-- ¿Necesito profundizar en actividades, PMC, potencia, ritmo o frecuencia cardíaca?
+- ¿Necesito profundizar en actividades, registros de salud 24×7 (`/health`), PMC, potencia, ritmo o frecuencia cardíaca?
 
 ## Antes de empezar
 
@@ -38,8 +38,8 @@ El panel de control es la forma más rápida de entender tu patrón reciente de 
 <DocsScreenshot
   id="dashboard-trend-review"
   title="Revisión de tendencias en el panel de control"
-  description="Confirma los filtros de fecha y deporte antes de comparar el estado de fitness y las tarjetas generales con las actividades que las respaldan."
-  route="Inicio → Panel de control"
+  description="Confirma los filtros de fecha y deporte en Inicio antes de comparar el estado de fitness y las tarjetas generales con las actividades que las respaldan."
+  route="Inicio"
 />
 
 ## Filtros
@@ -72,13 +72,14 @@ Para conocer el modelo subyacente, lee:
 
 Las tarjetas de resumen sintetizan el volumen de actividad y métricas ligadas al rendimiento. Según tus datos, pueden incluir distancia, duración, desnivel, frecuencia cardíaca, potencia, cadencia y otros campos de entrenamiento.
 
-Usa las tarjetas de resumen para detectar cambios y luego abre la página correspondiente para entrar en detalle:
+Usa las tarjetas de resumen para detectar cambios y luego abre la sección o página correspondiente para entrar en detalle:
 
-- **Actividades** para las sesiones que originan los números.
-- **PMC** para la tendencia de carga.
-- **Potencia** para FTP, CP, NP, VI y curva de potencia.
-- **Ritmo** para ritmo de carrera, GAP, NGP y mejores distancias.
-- **Frecuencia cardíaca** para respuesta cardíaca, zonas, EF y desacoplamiento.
+- **Actividades** (`/activities`) para las sesiones que originan los números.
+- **Salud** (`/health`) para fases del sueño 24×7, VFC, frecuencia cardíaca en reposo, estrés, Body Battery, SpO2 y pasos.
+- **PMC** (`/?section=pmc`) para la tendencia de carga y proyección.
+- **Potencia** (`/?section=power`) para FTP, CP, NP, VI y curva de potencia.
+- **Ritmo** (`/?section=pace`) para ritmo de carrera, GAP, NGP y vistas de mejores distancias (`/pace/best-distance`).
+- **Frecuencia cardíaca** (`/?section=hr`) para respuesta cardíaca, zonas, EF y desacoplamiento.
 
 ## Editar el diseño
 
@@ -99,7 +100,7 @@ No sobrerreacciones porque una tarjeta cambie en un solo día. Un flujo mejor es
 1. Comprobar si el rango de fechas y el filtro de deporte son correctos.
 2. Abrir las actividades recientes detrás del cambio.
 3. Comparar la carga con la fatiga subjetiva.
-4. Usar el Entrenador con IA si quieres una interpretación integrada con tu plan.
+4. Abre el panel lateral derecho del **Entrenador IA** (o `/ai-coach`) si quieres una interpretación integrada con tu plan junto a tu vista actual.
 
 El panel de control es tu punto de partida. La decisión final siempre debe tener en cuenta el plan, las sesiones recientes y cómo te sientes.
 

@@ -1,55 +1,70 @@
 ---
-title: Conclua Seu Primeiro Treino e Revisão
-description: "Complete o menor fluxo útil do Trainingload.ai: calibre a conta, importe uma atividade, ative um plano, concilie planejado e realizado e revise a próxima decisão."
-seoTitle: "Configuração do Trainingload.ai: Primeiro Ciclo de Treino"
-seoDescription: Configure seu perfil de atleta, conecte dados de atividades, ative um plano de treino, compare planejado e realizado e tome sua primeira decisão de treino.
-keywords: ["configuração Trainingload.ai", "primeiro ciclo de treino", "conectar dados de treino", "configurar plano de treino"]
+title: Conclua seu primeiro ciclo de treino
+description: "Complete a configuração de ponta a ponta mais curta no Trainingload.ai: calibre limiares e memória do atleta, importe uma atividade, preencha seu plano principal único, concilie no Calendário e confirme o próximo passo."
+seoTitle: "Guia do primeiro ciclo de treino | Trainingload.ai"
+seoDescription: Calibre limiares e memória do atleta, importe sua primeira atividade, adicione treinos ao plano principal único via modelo ou rascunho do Treinador IA e valide sua primeira revisão.
+keywords:
+  [
+    "configuração Trainingload.ai",
+    "primeiro ciclo de treino",
+    "configuração plano principal único",
+    "configuração memória do atleta",
+    "conectar dados de treino",
+  ]
 ---
 
-# Conclua Seu Primeiro Treino e Revisão
+# Conclua seu primeiro ciclo de treino
 
 ## Resultado esperado
 
-Terminar com um perfil de atleta confiável, uma atividade no estado Pronto, um plano ativo ou revisado e uma decisão clara para o próximo treino.
+Você termina com perfil de atleta e memória `athlete.md` calibrados, pelo menos uma atividade processada (**Pronto**), próximas sessões agendadas no seu **plano principal único de treino**, vínculos precisos de planejado vs. real no Calendário e uma decisão clara para o próximo treino.
 
 ## Antes de começar
 
-- Use seus próprios registros de atividade. Verifique se não há credenciais de conta ou endereços residenciais antes de compartilhar capturas de tela ou arquivos.
-- Escolha um caminho principal de importação antes de ativar várias integrações bidirecionais.
-- Tenha um arquivo FIT, TCX ou GPX recente à mão caso ainda não haja uma plataforma conectada.
+- Use seus próprios registros de atividade. Revise capturas ou arquivos compartilhados para ocultar dados de conta ou localização GPS da sua residência antes de compartilhar.
+- Escolha uma única plataforma principal de sincronização antes de conectar múltiplas integrações para evitar duplicidades.
+- Deixe um arquivo `.fit`, `.tcx` ou `.gpx` recente à mão se preferir fazer um primeiro envio manual.
 
-## 1. Calibre o perfil de atleta
+## 1. Calibre limiares e memória do atleta
 
-Siga [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones). Confirme o fuso horário, as unidades, os limiares específicos de cada modalidade e a fonte de carga preferida.
+Abra [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones) e confirme fuso horário, unidades de exibição, limiares por modalidade (ritmo, LTHR, FTP ou CSS), comprimento padrão de piscina e prioridade da fonte de carga.
+
+Se pretende usar o Treinador IA, abra **Configurações → Memória do atleta** (`/account/athlete-memory`) e revise ou anote suas restrições recorrentes — dias disponíveis para treinar, duração típica das sessões, equipamentos e limites por lesão. O Treinador IA lê `athlete.md` antes de agendar para que você não precise repetir as mesmas preferências nem preencher questionários estáticos toda vez. Verifique também sua escolha de consentimento em **Configurações → Privacidade e IA** (`/account/privacy-ai`).
 
 ## 2. Importe uma atividade concluída
 
-Use [Conectar dados](/pt-BR/docs/guide/connect-data) para sincronização contínua ou [Enviar arquivos de atividade](/pt-BR/docs/guide/upload-activity-files) para uma primeira importação controlada.
+Conecte uma plataforma compatível em [Conectar dados](/pt-BR/docs/guide/connect-data) para sincronização contínua (e envio opcional de 7 dias de treinos planejados para relógios ou ciclocomputadores compatíveis), ou envie um arquivo único por [Enviar arquivos de atividade](/pt-BR/docs/guide/upload-activity-files).
 
-Aguarde até que a atividade esteja no estado Pronto. O card visível na lista por si só não garante que os gráficos e a carga de treino terminaram de ser processados.
+Aguarde a atividade atingir o status **Pronto**. Ver uma linha no feed significa apenas que a ingestão começou; gráficos e carga de treino ficam prontos quando o processamento termina.
 
-## 3. Confira o registro da atividade
+## 3. Verifique as evidências da atividade
 
-Abra [Detalhes da atividade](/pt-BR/docs/guide/activity-detail). Verifique fonte, horário de início, duração, distância, disponibilidade de frequência cardíaca ou potência, voltas e carga de treino. Dados de sensores ausentes devem permanecer ausentes, em vez de serem inferidos como se tivessem sido medidos.
+Abra [Detalhes da atividade](/pt-BR/docs/guide/activity-detail) e confira origem, horário de início, duração, distância, voltas, sensores disponíveis e carga calculada. Se um sensor não foi usado, esse fluxo permanece em branco em vez de ser inventado. Se quiser uma análise por IA da sessão, acione **Revisão de IA** sob demanda na página da atividade — importar uma atividade não roda revisões automáticas em segundo plano.
 
-## 4. Crie ou selecione o plano
+## 4. Preencha seu plano principal único de treino
 
-Use [Criar um plano de treino](/pt-BR/docs/guide/create-training-plan), revise o cronograma e só ative o plano quando objetivo, datas, modalidades e volume fizerem sentido.
+Cada conta já possui um único plano principal contínuo — não existe rascunho multi-plano para salvar à parte ou ativar depois. Adicione seu primeiro bloco de treinos usando a opção que melhor se encaixa:
 
-## 5. Concilie planejado e realizado
+- **Modelo oficial de corrida (zero créditos de IA)**: abra **Calendário → Modelos oficiais** (`/plans/templates`), pré-visualize um dos 12 modelos revisados de 5K, 10K, meia maratona ou maratona, escolha data de início e dias de treino e clique em **Adicionar ao plano de treino**. Treinos existentes em datas coincidentes são preservados.
+- **Rascunho de 2 semanas do Treinador IA**: abra o painel direito **Trainingload AI** (ou `/ai-coach`) e informe sua meta e contexto imediato. O Treinador IA lê `athlete.md` e seu calendário, depois prepara novas sessões nas datas livres da janela padrão (de hoje até o fim da próxima semana, 8 a 14 dias) sem sobrescrever treinos existentes. Revise a barra unificada **Alterações pendentes** acima do campo de mensagem e clique em **Confirmar alterações** para publicar no plano principal.
+- **Entrada manual**: clique em qualquer data do **Calendário** para adicionar diretamente uma sessão de resistência ou força.
 
-Abra o [Calendário](/pt-BR/docs/guide/calendar). Vincule a atividade concluída ao treino planejado correspondente quando ambos representarem a mesma sessão. Mantenha atividades sem relação ou não planejadas separadas.
+Veja [Monte seu plano de treino](/pt-BR/docs/guide/create-training-plan) para detalhes completos sobre os três caminhos.
 
-## 6. Decida o que fazer em seguida
+## 5. Concilie planejado e real no Calendário
 
-Abra [Hoje e estado atual](/pt-BR/docs/guide/today-and-current-state) e faça uma pergunta objetiva ao [Treinador de IA](/pt-BR/docs/guide/ai-coach). Inclua a decisão em aberto, o período, as restrições e as evidências que deseja analisar.
+Abra o [Calendário](/pt-BR/docs/guide/calendar). Após concluir uma sessão, confirme que a atividade importada está vinculada ao treino planejado correspondente quando representarem a mesma sessão. Deixe atividades extras ou não planejadas desvinculadas para manter um histórico fiel. Se tiver dias de descanso, viagens, doença ou provas próximas, adicione **Marcadores de dia** diretamente no calendário para que você e o Treinador IA vejam essas restrições.
+
+## 6. Confira o Início e tome uma decisão para o próximo passo
+
+Abra [Hoje e estado atual](/pt-BR/docs/guide/today-and-current-state) no Início para conferir o treino agendado de hoje, a carga semanal e o cartão de orientação pura de hoje. Se quiser ajustar hoje ou os próximos dias, clique em **Perguntar ao Trainingload AI** para abrir o painel direito no mesmo lugar com o contexto de hoje já anexado. Faça uma pergunta objetiva e confirme qualquer rascunho preparado somente após revisar datas e detalhes.
 
 ## Verifique o ciclo
 
-- O perfil de atleta usa as unidades, o fuso horário e os limiares corretos.
-- Uma atividade está no estado Pronto e exibe os dados efetivamente fornecidos pela origem.
-- O plano atual e o treino de hoje estão visíveis.
-- Planejado e realizado estão vinculados apenas quando representam a mesma sessão.
-- Qualquer mudança futura está explícita e continua revisável.
+- Unidades, fuso horário, limiares e restrições em `athlete.md` batem com sua rotina real.
+- Pelo menos uma atividade está em **Pronto** com métricas de origem e carga precisas.
+- Próximos treinos aparecem no plano principal único em **Início**, **Calendário** e na aba **Plano** do celular.
+- Vínculos plano-atividade conectam apenas sessões correspondentes e marcadores de dia refletem restrições reais.
+- Toda edição proposta pela IA permaneceu na barra de confirmação pendente até você clicar em confirmar.
 
-Em seguida, faça a [revisão semanal](/pt-BR/docs/workflow/weekly-review).
+Em seguida, faça sua primeira [revisão semanal de treino](/pt-BR/docs/workflow/weekly-review).

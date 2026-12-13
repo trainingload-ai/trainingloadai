@@ -1,137 +1,122 @@
 ---
-title: Utiliser le conseil du jour et l’état actuel
-description: Lisez la recommandation du jour et ses éléments justificatifs, ouvrez la séance concernée, vérifiez les activités enregistrées et utilisez les actions Coach, séance et rappel de manière réfléchie.
-seoTitle: "Conseils du jour et état d’entraînement | Trainingload.ai"
-seoDescription: "Découvrez comment lire le conseil du jour, consulter ses éléments justificatifs, ouvrir une séance planifiée, programmer un rappel et vérifier vos activités."
-keywords: ["conseil d’entraînement du jour", "flux d’entraînement quotidien", "recommandation de séance", "état d’entraînement actuel", "guide Trainingload.ai"]
+title: Aujourd’hui et état actuel sur l’Accueil
+description: Utilisez l’espace Accueil sur le web ou Vue d’ensemble sur mobile pour consulter la séance du jour de votre plan principal, lire la carte de conseil pur du jour, ouvrir le panneau latéral Coach IA avec Demander à Trainingload AI et suivre votre charge actuelle.
+seoTitle: "Guide de l’Accueil et Suggestion du jour | Trainingload.ai"
+seoDescription: Apprenez à utiliser les préréglages sportifs de l’Accueil, prévisualiser la séance du jour du plan principal, lire la Suggestion du jour, lancer Demander à Trainingload AI dans le panneau latéral et vérifier votre état quotidien.
+keywords:
+  [
+    "suggestion entraînement aujourd'hui",
+    "préréglages Accueil",
+    "Demander à Trainingload AI",
+    "flux quotidien entraînement",
+    "état d'entraînement actuel",
+  ]
 ---
 
-# Utiliser le conseil du jour et l’état actuel
+# Aujourd’hui et état actuel sur l’Accueil
 
-Utilisez **Accueil** sur le Web ou **Aujourd’hui** dans l’application mobile pour orienter votre journée. Lisez la recommandation en parallèle de votre plan actif, de vos activités enregistrées et de votre charge d’entraînement, puis choisissez l’action adaptée à votre situation réelle.
+Utilisez **Accueil** (`/`) sur le web ou **Vue d’ensemble** dans l’app mobile pour orienter chaque journée d’entraînement. L’Accueil réunit la séance du jour de votre plan principal unique, une carte concise de conseil pur, les totaux de charge hebdomadaire, vos activités récentes et des préréglages analytiques par sport — le tout dans un seul espace.
 
-[Ouvrir la page d’accueil de la Démo](https://demo.trainingload.ai/en). La Démo permet la consultation ; les actions enregistrant des séances, des rappels ou des modifications de plan nécessitent votre propre compte. Les captures d’écran sont des exemples illustratifs issus de l’application Web réelle. Le mobile dispose de ses propres feuilles et commandes d’enregistrement.
+[Ouvrez la page d’Accueil de la Démo](https://demo.trainingload.ai/en) pour parcourir des données d’exemple. Enregistrer des séances, des Marqueurs de jour ou des changements du Coach IA requiert votre propre compte.
 
 ## Avant de commencer
 
-Vérifiez le fuseau horaire du compte, le plan actif et le fait que vos activités récentes ont terminé leur traitement. Pour les fonctions IA, contrôlez vos préférences de partage de données ainsi que la configuration ou l’accès IA de votre déploiement. Un plan actif fournit un contexte utile ; une journée sans séance programmée part d’un autre point de départ.
+- Confirmez le fuseau horaire et les seuils de votre compte dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
+- Attendez que vos activités récentes synchronisées ou téléversées atteignent l’état **Prêt** afin que les conseils du jour reflètent le travail effectué.
+- Vérifiez votre consentement aux données IA dans **Paramètres → Confidentialité et IA** (`/account/privacy-ai`) si vous souhaitez activer la Suggestion du jour et **Demander à Trainingload AI**.
 
-## 1. Lire la journée avant d’agir
+## 1. Orienter votre journée avec l’espace Accueil
 
-Sur Accueil, vérifiez la date et le plan actif. Repérez les séances prévues aujourd’hui, l’activité récente et la section d’état actuel ou de charge hebdomadaire. Une séance listée pour aujourd’hui représente l’intention ; une activité enregistrée atteste de l’entraînement réellement effectué.
+L’Accueil s’adapte automatiquement à vos disciplines favorites grâce à cinq préréglages intégrés — **Course à pied**, **Cyclisme**, **Natation**, **Musculation** et **Triathlon / Multisport** — et vous permet de personnaliser ou réinitialiser les cartes affichées.
 
-Si l’activité ne s’est pas encore synchronisée, réglez d’abord ce point avant d’interpréter une recommandation qui semble l’ignorer. Suivez [Connecter les données d’entraînement](/fr/docs/guide/connect-data) si besoin.
+Avant de démarrer une séance, examinez quatre signaux ensemble :
+
+1. **Séance du jour du plan principal** : la séance prévue dans votre programme continu pour la date locale du jour.
+2. **Carte Suggestion du jour** : une recommandation concise d’entraînement ou de récupération fondée sur votre agenda, vos activités récentes, votre charge, vos signaux santé 24×7, vos Marqueurs de jour et la météo lorsqu’elle est disponible.
+3. **Cartes de charge hebdomadaire et d’état de forme** : la progression de la semaine en cours aux côtés de CTL, ATL, TSB ou d’indicateurs propres à votre sport (vous pouvez aussi déplier les sections approfondies `PMC`, `Puissance`, `Allure` et `Fréquence cardiaque` directement sur l’Accueil).
+4. **Activités récentes** : vérifiez que la séance d’hier a bien été synchronisée et traitée avant d’évaluer votre fraîcheur du jour.
 
 <DocsScreenshot
   id="today-execution-overview"
-  title="Réunir conseil, entraînement planifié et activité enregistrée"
-  description="Exemple Web synthétique. Lisez le plan actif et la séance prévue aux côtés de la recommandation et du contexte de charge, puis ouvrez l’élément précis à examiner."
-  imageAlt="Page d’accueil affichant le conseil du jour, une séance programmée et l’état d’entraînement actuel"
+  title="Consulter ensemble séance, conseil et charge du jour sur l’Accueil"
+  description="L’Accueil réunit la séance du jour du plan principal, la Suggestion du jour avec Demander à Trainingload AI, le résumé de charge hebdomadaire et les widgets sportifs personnalisables."
+  imageAlt="Espace Accueil affichant la séance du jour du plan principal, la carte Suggestion du jour et la charge hebdomadaire"
   route="Accueil"
-  demoLabel="Explorer ce flux dans la Démo"
+  demoLabel="Explorer l’Accueil dans la Démo"
 />
 
-## 2. Ouvrir le conseil et examiner ses éléments justificatifs
+## 2. Lire la Suggestion du jour et lancer Demander à Trainingload AI
 
-Sélectionnez la carte de conseil pour ouvrir sa feuille de détail. Lisez la recommandation complète, les réserves éventuelles et la section **Pourquoi cette recommandation** lorsqu’elle est affichée. Les boutons disponibles dépendent de la recommandation et du programme du jour.
+La Suggestion du jour est strictement une **carte de conseil pur**. Elle met en avant la recommandation, les badges de preuve (sommeil, VFC, charge récente, Marqueurs de jour ou météo) et les éventuelles incertitudes — elle ne crée jamais de séance hors plan séparée et ne programme pas de rappels en arrière-plan.
 
-- Une séance planifiée existante peut proposer un bouton pour l’ouvrir directement.
-- Une situation de données manquantes peut proposer un accès vers une connexion, une importation ou la vérification des activités.
-- Une question ou un arbitrage peut ouvrir le flux correspondant dans le Coach IA.
-- Une proposition de séance indépendante ou de rappel n’apparaît que lorsqu’elle est offerte pour cette suggestion.
+Sélectionnez la carte de suggestion pour lire le raisonnement complet, puis utilisez son unique bouton principal — **Demander à Trainingload AI** — lorsque vous souhaitez discuter ou ajuster le plan :
+
+- **Sur web bureau** : cliquer sur **Demander à Trainingload AI** ouvre le **panneau latéral Coach** à droite directement sur l’Accueil avec le contexte de la suggestion du jour déjà attaché (en reprenant le fil du jour s’il existe déjà, sans quitter l’Accueil).
+- **Sur écrans web étroits** : ouvre le même panneau latéral en tiroir plein écran.
+- **Sur mobile** : ouvre l’onglet **Coach** préchargé avec le contexte du jour pour poser des questions de suivi ou préparer une modification de calendrier.
+
+Si vous décidez de modifier la séance du jour ou de la semaine suite au conseil, le Coach IA place la proposition dans la barre unifiée **Modifications en attente** de votre plan principal unique afin que vous la relisiez et la confirmiez explicitement.
 
 <DocsScreenshot
   id="today-suggestion-details"
-  title="Lire la justification avant de choisir la suite"
-  description="Exemple Web synthétique. La feuille de détail affiche le conseil complet et son contexte, avec des actions explicites vers la séance prévue et le Coach IA."
-  imageAlt="Feuille de détail du conseil du jour montrant la recommandation, les justifications et les actions suivantes"
-  route="Accueil → Détails du conseil"
-  demoLabel="Parcourir la page d’accueil de la Démo"
+  title="Inspecter le conseil du jour et ouvrir Demander à Trainingload AI"
+  description="La vue développée de la Suggestion du jour affiche la recommandation complète, les étiquettes de preuve et le bouton unique Demander à Trainingload AI qui ouvre le panneau latéral sur place."
+  imageAlt="Carte Suggestion du jour développée avec étiquettes de preuve et bouton Demander à Trainingload AI"
+  route="Accueil → Suggestion du jour"
+  demoLabel="Explorer l’Accueil dans la Démo"
 />
 
-Ouvrir la feuille ne crée aucune séance et n’applique aucun changement au plan. Si le conseil est remplacé après l’arrivée d’une nouvelle activité ou d’une mise à jour du plan, lisez la version actualisée avant d’agir.
+### Actualisation automatique avec les Marqueurs de jour et les brouillons
 
-## 3. Choisir l’action adaptée à la situation
+La Suggestion du jour reste synchronisée avec la réalité de votre calendrier :
 
-### Ouvrir une séance existante
+- Ajouter ou modifier un **Marqueur de jour** (`REST`, `SICK`, `INJURED`, `VACATION` ou `NOTE`) pour aujourd’hui ou demain invalide automatiquement le conseil en cache et actualise la recommandation.
+- Préparer ou confirmer un changement dans votre brouillon de travail partagé (`PlanCalendarDraft`) pour aujourd’hui ou demain déclenche la même actualisation.
+- Les jours marqués `REST`, `SICK`, `INJURED` ou `VACATION`, des garde-fous stricts empêchent la Suggestion du jour de recommander un effort intense et orientent le conseil vers le repos, la récupération ou l’adaptation du plan avec le Coach IA.
 
-Utilisez l’action proposée pour ouvrir la séance, puis vérifiez sa date, son sport, sa structure, ses notes et son statut. Pour une séance effectuée, contrôlez son association à une activité plutôt que de vous fier uniquement au libellé d’achèvement.
+## 3. Prévisualiser la séance du jour du plan principal
 
-Dans l’application mobile, les séances planifiées prises en charge permettent de démarrer l’enregistrement endurance ou l’exécution musculation. Consultez [Enregistrement mobile](/fr/docs/guide/mobile-recording) ou [Plans mobiles et musculation](/fr/docs/guide/mobile-plans-and-strength) pour le déroulement correspondant.
+Sélectionnez la carte de la séance prévue aujourd’hui pour ouvrir son aperçu structuré avant de partir ou de l’envoyer sur votre appareil. Vérifiez :
 
-### Examiner une séance indépendante proposée
+- Le sport, la durée ou distance totale et la charge prévue (lorsque vos seuils le permettent).
+- Les barres d’étapes d’échauffement, corps de séance, récupération et retour au calme avec cibles d’intensité et notes de coaching.
+- Si la séance est déjà associée à une activité réalisée aujourd’hui.
 
-Lorsque la feuille inclut **Séance suggérée**, ouvrez son aperçu et vérifiez le sport, la durée, l’intensité et la structure. Si vous choisissez de l’ajouter ou de la programmer, cela crée une séance indépendante pour aujourd’hui. Vérifiez la vue des séances du jour qui en résulte : le plan d’entraînement existant reste un calendrier distinct.
-
-Il peut être impossible d’ajouter la séance si la suggestion a expiré, si une séance est déjà programmée ou si la fenêtre disponible est dépassée. Actualisez la suggestion et vérifiez le programme du jour avant de réessayer.
+Sur mobile, toucher une séance planifiée compatible permet de lancer l’enregistrement natif d’endurance (ou l’exécution Apple Watch WorkoutKit) ou de démarrer une séance de musculation guidée. Voir [Enregistrement mobile](/fr/docs/guide/mobile-recording) et [Plans et musculation sur mobile](/fr/docs/guide/mobile-plans-and-strength).
 
 <DocsScreenshot
   id="today-workout-preview"
-  title="Inspecter la séance proposée avant de l’ajouter"
-  description="Exemple Web synthétique pour un jour sans séance programmée. L’aperçu montre la structure de la séance et une action explicite pour ajouter la séance indépendante du jour."
-  imageAlt="Aperçu de séance suggérée avec sa structure, son explication de séance indépendante et le bouton d’ajout"
-  route="Accueil → Conseil → Aperçu de la séance"
-  demoLabel="Parcourir la page d’accueil de la Démo"
+  title="Prévisualiser la structure de la séance planifiée du jour avant de partir"
+  description="Cliquer sur la séance du jour du plan principal ouvre l’aperçu structuré avec barres d’intensité, cibles et notes."
+  imageAlt="Tiroir d’aperçu structuré de la séance du jour du plan principal montrant échauffement, intervalles principaux et retour au calme"
+  route="Accueil → Aperçu de la séance du jour"
+  demoLabel="Explorer l’Accueil dans la Démo"
 />
 
-### Programmer un rappel proposé
+## 4. Enregistrer ce qui s’est passé et synchroniser entre appareils
 
-Sur le Web, sélectionnez l’action de rappel, choisissez **Me le rappeler à**, puis **Programmer**. Utilisez un horaire compris dans la plage acceptée par l’interface et attendez la confirmation. Un rappel invite à refaire le point plus tard ; il ne valide pas l’entraînement.
+Une fois la séance terminée, synchronisez depuis votre montre/plateforme ou terminez l’enregistrement mobile, attendez que le traitement passe à **Prêt**, puis vérifiez dans le [Calendrier](/fr/docs/guide/calendar) que l’activité est bien associée à la séance prévue de votre plan principal.
 
-Le mobile propose des délais de rappel pris en charge. La réception de la notification dépend aussi des réglages de notifications de l’application et de l’appareil. Vérifiez les options disponibles plutôt que de supposer que chaque journée propose les mêmes horaires.
+- Dans **Vue d’ensemble** sur mobile, tirez vers le bas pour actualiser après une modification sur le web, et personnalisez vos cartes d’**État actuel** pour garder vos métriques favorites sous les yeux.
+- Pour les courbes de charge et prévisions sur plusieurs semaines, dépliez la vue PMC intégrée sur l’Accueil ou consultez [Prévisions PMC](/fr/docs/guide/pmc-forecast) et [VO2max effective](/fr/docs/guide/effective-vo2max-for-endurance).
 
-### Interroger le Coach IA ou examiner une décision en attente
+## Vérifier votre vue quotidienne
 
-Sélectionnez **Coach** pour discuter de la recommandation. Vérifiez la question et les activités référencées avant d’envoyer. Ouvrez un ajustement ou un bilan en attente pour voir quelle séance est concernée, quelles informations sont nécessaires et quel sera l’effet d’une confirmation.
+- L’Accueil affiche la bonne date locale et la séance du jour du plan principal (identique au Calendrier et à l’onglet Plan sur mobile).
+- La Suggestion du jour reflète vos dernières activités traitées, vos Marqueurs de jour et tout brouillon de travail en attente.
+- Cliquer sur **Demander à Trainingload AI** sur le web ouvre le panneau latéral sur place avec le contexte du jour chargé.
+- Ouvrir l’aperçu de la séance du jour affiche les étapes, cibles et notes attendues avant exécution.
 
-Ouvrir une activité ou un plan relève de la simple navigation. Créer une séance, enregistrer un rappel ou confirmer un ajustement proposé modifie l’état de votre compte. Vérifiez séparément le résultat de chaque action.
+## Dépannage
 
-## 4. Enregistrer ce qui s’est réellement passé
+- **La Suggestion du jour est absente ou Demander à Trainingload AI est masqué :** vérifiez le consentement aux données IA dans **Paramètres → Confidentialité et IA** (`/account/privacy-ai`) et confirmez que l’accès IA est activé sur votre compte ou instance auto-hébergée.
+- **La Suggestion du jour ignore une séance que je viens de finir :** vérifiez que l’activité a terminé sa synchronisation et atteint l’état **Prêt**, contrôlez votre fuseau horaire et vérifiez son association à la séance du jour le cas échéant.
+- **La Suggestion du jour a changé de façon inattendue :** toute nouvelle activité traitée, mise à jour de Marqueur de jour ou modification du brouillon partagé actualise automatiquement la carte. Relisez le texte le plus récent avant d’agir.
+- **Je veux transformer le conseil du jour en séance du calendrier :** cliquez sur **Demander à Trainingload AI**, demandez au Coach de préparer la séance dans votre plan principal, puis confirmez dans la barre **Modifications en attente**.
+- **Les widgets de l’Accueil ne correspondent pas à mon sport principal :** changez ou personnalisez le préréglage de l’Accueil selon votre discipline principale ou multisport.
 
-Après l’entraînement, synchronisez ou importez l’activité, attendez la fin du traitement et associez-la à la séance programmée correspondante. Comparez le contenu prévu avec la durée, la distance, l’intensité et la charge disponibles.
+## Prochaines étapes
 
-Si une séance a été déplacée, raccourcie, ignorée ou réalisée hors plan, conservez ce contexte. Utilisez le [guide du calendrier](/fr/docs/guide/calendar) et [Gérer un plan actif](/fr/docs/guide/manage-active-plan) pour mettre à jour l’enregistrement concerné.
-
-## 5. Utiliser les retours mobiles et les cartes d’état actuel
-
-Sur mobile, la feuille de conseil peut proposer des retours rapides tels que repos aujourd’hui, entraînement ailleurs, synchronisation en attente ou revoir plus tard. Cela enrichit le contexte du conseil, mais une activité terminée doit toujours être enregistrée et synchronisée par la voie habituelle.
-
-Pour personnaliser l’état actuel sur mobile, ouvrez l’icône de réglage à côté d’**État actuel**, ajoutez ou retirez les indicateurs pris en charge, réorganisez les cartes choisies puis terminez l’édition. Ouvrez une carte pour afficher son détail et son lien de documentation.
-
-Pour suivre l’historique de charge et de capacité, poursuivez avec le [PMC](/fr/docs/guide/pmc-forecast) et la [VO2max effective](/fr/docs/guide/effective-vo2max-for-endurance). Une carte instantanée, un point historique et une projection future reposent sur des informations différentes.
-
-## 6. Actualiser après modification
-
-La vue Aujourd’hui sur mobile prend en charge le glisser-vers-le-bas pour actualiser. Après avoir importé une activité ou modifié un plan sur un autre appareil, actualisez et vérifiez la date, le statut et l’association avant de poursuivre une édition. La vue Web peut aussi se mettre à jour à votre retour sur l’onglet ; vérifiez toujours le contenu le plus récent affiché.
-
-## Vérifier le résultat
-
-Vous devez pouvoir identifier clairement la séance prévue du jour, l’activité enregistrée, les justifications du conseil et l’effet de l’action choisie. Confirmez qu’une séance ajoutée, une association ou un rappel apparaît bien à l’endroit attendu.
-
-## Questions fréquentes
-
-### Pourquoi le conseil du jour est-il absent ou indisponible ?
-
-Vérifiez vos préférences de partage de données, la configuration ou l’accès IA, l’état de la requête et les données d’entraînement disponibles. Fiez-vous à un état d’erreur ou de nouvelle tentative explicite plutôt que d’interpréter un chargement ou un affichage de secours comme une recommandation fraîchement générée.
-
-### Pourquoi le conseil a-t-il changé ?
-
-Une nouvelle activité, une modification du plan, un contexte mis à jour ou une expiration peuvent déclencher son actualisation. Relisez la version actuelle avant d’appliquer une proposition antérieure.
-
-### Pourquoi n’y a-t-il pas d’action vers une séance ?
-
-Les actions dépendent de la suggestion et des données actuelles. Vérifiez le plan actif, la date programmée et le statut de la séance, puis utilisez le calendrier ou le plan pour localiser la séance voulue.
-
-### Pourquoi la recommandation ignore-t-elle une séance que j’ai terminée ?
-
-Vérifiez la synchronisation, le traitement de l’activité, la date locale et l’association au plan. Sur mobile, indiquez le retour adapté pendant que l’enregistrement manquant est en cours de résolution.
-
-### Puis-je utiliser le conseil comme modification automatique de mon plan ?
-
-Lisez l’action proposée et vérifiez son résultat. Une recommandation, une séance indépendante et un ajustement de plan proposé ont des effets distincts. Suivez [Coach IA](/fr/docs/guide/ai-coach) pour la relecture et la confirmation.
-
-## Continuer
-
-- [Calendrier](/fr/docs/guide/calendar)
-- [Connecter les données d’entraînement](/fr/docs/guide/connect-data)
-- [Gérer un plan actif](/fr/docs/guide/manage-active-plan)
+- Gérez Marqueurs de jour, liaisons d’activités et semaines complètes dans le [Calendrier](/fr/docs/guide/calendar).
+- Découvrez le fonctionnement du panneau latéral et de la barre unifiée de confirmation dans [Coach IA](/fr/docs/guide/ai-coach).
+- Suivez l’exécution quotidienne dans [Gérer votre plan principal](/fr/docs/guide/manage-active-plan).

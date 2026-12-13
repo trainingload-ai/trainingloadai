@@ -5,6 +5,12 @@ description: Alterações públicas de compatibilidade e capacidades do Training
 
 # Registro de alterações do MCP
 
+## 2026-12 — Janelas de leitura do plano principal contínuo e isolamento do DTO de prévia
+
+- Alinhados `list_training_plans`, `get_training_plan` e `get_plan_summary` ao modelo de plano principal contínuo único do Trainingload.ai: planos contínuos retornam `null` em `periodWeeks` e `endDate`, expõem `generatedThrough` como a data publicada mais recente e restringem explicitamente os totais de `get_plan_summary` a `workoutWindow` em vez de totais acumulados.
+- Isolado o DTO de prévia de plano do Managed MCP (`McpPlanPreviewDraft`) do runtime principal de plano único para manter prévias interativas desacopladas do calendário real do atleta até a confirmação explícita.
+- Mantido verificado o contrato público do catálogo somente leitura em relação a `tools.mdx` (25 ferramentas somente leitura) e `resources-and-prompts.mdx` (3 recursos, 3 prompts).
+
 ## 2026-10-15 — Superfície completa de treino somente leitura
 
 - Catálogo expandido de 17 para 24 ferramentas.

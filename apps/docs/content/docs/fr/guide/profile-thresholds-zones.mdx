@@ -1,187 +1,149 @@
 ---
 title: Profil, seuils et zones
-description: Configurez les valeurs de votre profil athlète, vos seuils, la priorité des sources de charge et vos zones d’entraînement pour que Trainingload.ai interprète plus finement vos séances, vos plans et le contexte du Coach IA.
+description: Configurez les bases du profil athlète, la longueur de bassin par défaut, les seuils, les zones orientées allure avec garde-fous, la priorité de source de charge et la calibration mensuelle de référence.
 keywords:
   [
     "profil athlète",
-    "seuils d’entraînement",
-    "zones d’entraînement",
-    "priorité des sources de charge",
+    "seuils d'entraînement",
+    "zones d'entraînement",
+    "priorité source de charge",
+    "longueur de bassin par défaut",
     "paramètres Trainingload.ai",
   ]
 ---
 
 # Profil, seuils et zones
 
-Configurez votre profil, vos seuils et vos zones d’entraînement afin que les estimations de charge, les graphiques de zones et les conseils de coaching reflètent votre réalité. L’entraînement à la puissance nécessite par exemple une FTP adaptée, tandis que les zones de fréquence cardiaque dépendent de la valeur de référence et du modèle choisis.
+Configurez votre profil, vos seuils, votre longueur de bassin par défaut et vos zones par sport afin que la charge d’entraînement, les séances structurées, la synchronisation montre et le contexte du Coach IA reflètent vos capacités réelles.
 
-Vous n’avez pas besoin de remplir chaque champ dès le premier jour. Commencez par les valeurs auxquelles vous faites confiance, puis affinez-les après des tests, des courses ou plusieurs semaines de données régulières.
+Vous n’avez pas besoin de tout renseigner dès le premier jour. Commencez par les valeurs fiables, puis affinez-les après des tests, des courses ou des blocs réguliers. Sur le web, accédez directement aux zones via **Compte → Zones** (`/account#zones`), ou ouvrez **Moi → Menu → Compte → Personnel / Zones** sur mobile.
 
 ## Avant de commencer
 
-- Utilisez des valeurs actuelles issues d’un test fiable récent, d’une course, d’un appareil ou de votre entraîneur.
-- Identifiez les sports et les capteurs que vous utilisez réellement.
+- Utilisez des valeurs actuelles issues d’un test fiable récent, d’une course, d’un appareil ou d’un entraîneur.
+- Sachez quels sports, capteurs et longueur de bassin (`25m`, `50m` ou `25yd`) vous utilisez réellement.
 - Ne copiez pas les seuils ni les zones d’un autre athlète.
-- Notez la date et la méthode utilisées pour une valeur lorsque son historique compte.
+- Notez la date et la méthode derrière une valeur lorsque son historique compte.
 
 ## Parcours de calibration
 
-1. Configurez le fuseau horaire, les unités et les informations de base du profil.
-2. Ajoutez uniquement les seuils actuels appuyés par des éléments concrets.
-3. Choisissez la priorité des sources de charge selon la fiabilité de vos capteurs.
-4. Sélectionnez ou définissez vos zones séparément pour chaque sport concerné.
-5. Enregistrez, puis ouvrez une activité récente à l’état Prête pour vérifier les unités, les zones et le contexte de charge.
+1. Réglez le fuseau horaire, le système d’unités (`metric` ou `imperial`), la longueur de bassin par défaut et les informations de base du profil.
+2. Ajoutez uniquement des seuils actuels étayés par des données.
+3. Choisissez la priorité de source de charge selon la fiabilité de vos capteurs.
+4. Sélectionnez ou définissez les zones séparément pour chaque sport pertinent dans `/account#zones`.
+5. Enregistrez, puis examinez une activité récente terminée pour vérifier unités, zones et contexte de charge.
 
 <DocsScreenshot
   id="profile-thresholds-calibration"
   title="Calibration du profil et des seuils"
-  description="Configurez d’abord le fuseau horaire et les unités, puis vos seuils actuels, la priorité des sources de charge et vos zones par sport."
+  description="Configurez fuseau horaire, unités, longueur de bassin par défaut, seuils, calibration mensuelle de référence et zones par sport dans Compte."
   route="Compte → Profil et zones"
 />
 
-## Profil de base
+## Profil de base et longueur de bassin par défaut
 
-Les informations de base du profil influencent l’affichage, la logique du calendrier et certains calculs physiologiques.
+Les valeurs de base du profil gouvernent les dates du calendrier, les unités affichées et la précision des exports de séances :
 
-Vérifiez :
+- **Fuseau horaire** : contrôle les jours locaux du calendrier, la fenêtre glissante de 7 jours de synchronisation appareil et les bornes des bilans.
+- **Système d’unités** : bascule entre métrique (`km`, `kg`, `m`, `min/km`) et impérial (`mi`, `lb`, `yd`, `min/mi`).
+- **Longueur de bassin par défaut (`25m`, `50m` ou `25yd`)** : utilisée automatiquement lors de la création ou de la génération IA de séances de natation en bassin et lors de leur envoi vers des montres comme Garmin. Chaque étape de nage hors récupération doit être un multiple entier de la longueur du bassin (par exemple, multiples de 50 m en bassin de 50 m).
+- **Poids corporel** : utilisé pour la puissance relative (`W/kg`) et les métriques liées au poids.
+- **Taille, date de naissance et sexe** : utilisés lorsque le contexte d’âge ou démographique s’applique.
+- **Sport principal** : oriente les réglages par défaut propres au sport.
 
-- **Fuseau horaire** : utilisé pour les jours du calendrier, les fenêtres de bilan et les vues d’entraînement par date.
-- **Système d’unités** : détermine l’affichage des distances, allures, dénivelés et valeurs associées.
-- **Poids corporel** : utile pour la puissance relative et les indicateurs liés au poids.
-- **Taille, date de naissance et sexe** : utilisés lorsque l’âge, la morphologie ou des plages de référence démographiques interviennent.
-- **Sport principal** : aide à choisir les valeurs par défaut et l’affichage propres à votre discipline.
-
-Si votre fuseau horaire est incorrect, une séance peut apparaître sur le mauvais jour d’entraînement. Corrigez toujours le fuseau horaire avant d’interpréter le calendrier ou les résumés de bilan.
+Si votre fuseau horaire est erroné, une séance peut apparaître sur le mauvais jour. Corrigez-le avant d’évaluer l’alignement du calendrier ou vos bilans.
 
 ## Seuils clés
 
-Les seuils transforment les données brutes de séance en intensité et en charge d’entraînement.
+Les seuils transforment les flux bruts d’activité en zones d’intensité, cibles structurées et charge d’entraînement :
 
-Les champs courants incluent :
+- **FTP** : puissance au seuil fonctionnel, principalement pour les zones et la charge de puissance à vélo.
+- **CP, W' (W Prime) et Pmax** : puissance critique, capacité anaérobie au-dessus de CP et puissance maximale pour le profilage de puissance.
+- **LTHR et FC max** : fréquence cardiaque au seuil lactique et fréquence cardiaque maximale pour les zones cardiaques.
+- **Fréquence cardiaque au repos** : utilisée avec la FC max pour les calculs de fréquence cardiaque de réserve.
+- **CS et TP** : vitesse critique et allure au seuil (`min/km` ou `min/mi` en course ; `min/100m` ou `min/100yd` en natation).
 
-- **FTP** : puissance au seuil fonctionnel, principalement utilisée pour l’intensité en puissance et la charge basée sur la puissance à vélo.
-- **CP** : puissance critique, utile pour les analyses puissance-durée et basées sur la puissance critique.
-- **W' / W Prime** : capacité de travail finie au-dessus de la puissance critique.
-- **Pmax** : puissance maximale de pointe pour le profil de puissance.
-- **LTHR** : fréquence cardiaque au seuil lactique, utile pour les zones de fréquence cardiaque et l’analyse au seuil.
-- **Fréquence cardiaque maximale** : utilisée par les zones basées sur la FC max et certaines comparaisons cardiaques.
-- **Fréquence cardiaque au repos** : utilisée avec la FC max pour calculer la fréquence cardiaque de réserve.
-- **CS** : vitesse critique, utilisée pour les repères d’allure ou de vitesse.
-- **TP** : allure au seuil ou vitesse au seuil, selon le sport et le mode d’affichage.
+Saisissez votre repère fiable **actuel** plutôt qu’un record personnel ancien. Vous pouvez aussi demander au Coach IA de proposer une mise à jour de seuil : toute mise à jour est placée dans le groupe **Métriques de forme** de la barre de confirmation et ne recalcule les zones qu’après validation.
 
-Utilisez la valeur fiable la plus récente, pas votre meilleur record absolu. Les seuils doivent refléter ce que vous êtes actuellement capable de soutenir pour guider vos décisions d’entraînement.
+## Calibration mensuelle de la FC au repos et du poids de référence
 
-## Priorité des sources de charge
+Lorsque les données de santé 24/7 sont connectées (voir [Dossiers de santé et métriques de récupération 24/7](/fr/docs/guide/health-records)), Trainingload.ai peut calibrer automatiquement vos valeurs de référence de **fréquence cardiaque au repos** et de **poids corporel** une fois par cycle mensuel :
 
-Trainingload.ai peut dériver la charge d’une activité à partir de différents signaux. La priorité des sources de charge indique au système quel signal privilégier lorsque plusieurs sont disponibles.
+- Évalue les échantillons quotidiens valides récents et écarte les valeurs statistiques aberrantes.
+- Exclut les jours marqués **Malade** dans vos Marqueurs de jour afin que les pics liés à une maladie ne faussent pas la FC au repos de référence.
+- Respecte un délai de temporisation après une saisie manuelle pour ne pas écraser immédiatement une valeur que vous venez d’ajuster.
+- Préserve les mesures de santé du jour même aux côtés des calibrations mensuelles calculées par le système.
 
-Les sources disponibles sont :
+## Priorité de source de charge
 
-- **Puissance**.
-- **Fréquence cardiaque**.
-- **Allure**.
-- **RPE de séance**.
+Lorsqu’une activité contient plusieurs flux de capteurs, la priorité de source de charge indique quel signal pilote d’abord le calcul :
 
-En pratique, placez d’abord le capteur le plus fiable :
+- **Puissance**
+- **Fréquence cardiaque**
+- **Allure**
+- **RPE de séance**
 
-- Cyclisme avec capteur de puissance fiable : puissance en premier.
-- Course à pied sans puissance : allure ou fréquence cardiaque en premier, selon le relief et la qualité des données.
-- Séances en intérieur ou avec capteurs limités : fréquence cardiaque ou RPE de séance souvent plus pertinents.
+Placez votre signal le plus fiable en tête :
 
-Modifier la priorité des sources de charge peut changer l’interprétation historique de la charge. Effectuez ce réglage lorsque la qualité de vos données ou votre matériel évolue, et non pour embellir une séance isolée.
+- Cyclisme avec capteur de puissance calibré : **Puissance** en premier.
+- Course à pied sans puissance de course : **Allure** ou **Fréquence cardiaque** en premier, selon le terrain et la fiabilité GPS.
+- Séances en intérieur ou avec peu de capteurs : **Fréquence cardiaque** ou **RPE de séance**.
 
-## Modèles de zones
+Modifier cette priorité peut changer l’interprétation de la charge historique : ne la changez que lorsque votre équipement de mesure évolue réellement.
 
-Les zones d’entraînement regroupent l’intensité en plages exploitables dans les graphiques, les cibles de séances et les bilans.
+## Modèles de zones et stratégie axée sur l’allure
 
-Trainingload.ai prend en charge les zones basées sur un modèle et les zones personnalisées :
+Trainingload.ai prend en charge des zones par modèle ou personnalisées par sport dans **Compte → Zones** (`/account#zones`) :
 
-- **Zones de fréquence cardiaque** : basées sur la FC max, la fréquence cardiaque de réserve, la LTHR ou des valeurs personnalisées.
-- **Zones de puissance** : basées sur la FTP, la CP ou des valeurs personnalisées.
-- **Zones d’allure** : basées sur la CS ou des valeurs personnalisées.
+- **Zones de fréquence cardiaque** : FC max, FC de réserve, LTHR ou plages personnalisées en `bpm`.
+- **Zones de puissance** : FTP, CP ou plages personnalisées en watts.
+- **Zones d’allure** : CS/TP ou plages personnalisées d’allure (course par `km`/`mi`, natation par `100m`/`100yd`).
 
-Les modèles de zones sont des repères pratiques, pas une vérité absolue. Si votre entraîneur utilise un modèle précis, alignez-vous dessus. Si vous disposez de zones issues d’un test en laboratoire ou sur le terrain, les zones personnalisées constituent souvent un meilleur choix.
+**Stratégie d’entraînement axée sur l’allure** : en course à pied et en natation, Trainingload.ai ancre d’abord les cibles structurées sur l’allure. Si vos zones d’allure sont valides, les séances se résolvent proprement en cibles d’allure ; si elles ne sont pas définies, le Coach IA prescrit des plages d’allure fixes concrètes (par exemple `6:30–7:00/km` ou `1:55–2:05/100m`) plutôt qu’un texte vague d’effort.
 
-## Zones par sport
+### Protection en trois couches contre les zones d’allure invalides
 
-Les zones varient selon la discipline. La course à pied, le cyclisme et la natation ne doivent pas partager systématiquement la même interprétation.
+Des pourcentages de zones d’allure corrompus ou inversés (bornes croisées, vitesses impossibles) risqueraient d’envoyer des cibles dangereuses sur la montre. Trainingload.ai protège les zones d’allure sur trois niveaux :
 
-Exemples :
-
-- Les zones de puissance à vélo dépendent des repères de puissance cycliste.
-- Les zones d’allure en course à pied dépendent des repères de vitesse ou d’allure de course.
-- Les zones d’allure en natation sont généralement exprimées par 100 m.
-- La réponse cardiaque diffère entre la course à pied, le cyclisme et la natation.
-
-Configurez des zones pour les sports que vous pratiquez réellement. L’absence de zones ne bloque pas l’importation d’activités, mais les graphiques, cibles de séances et explications du Coach IA seront moins précis.
+1. **Validation dans l’éditeur** : bloque les bornes min/max inversées et les unités incorrectes lors de l’édition dans `/account#zones`.
+2. **Validation à l’écriture** : rejette les plages de pourcentages mal formées à l’enregistrement (`INVALID_ZONE_PERCENT_RANGE`).
+3. **Disjoncteur d’analyse et d’export** : vérifie les vitesses résolues par rapport à des bornes physiologiques (`0.8–8.5 m/s` en course, `0.25–3.0 m/s` en natation) et déclenche le garde-fou `DIRTY_ZONE_CONFIG` plutôt que d’envoyer des vitesses aberrantes vers votre montre ou vos séances IA.
 
 ## Zones personnalisées
 
-Utilisez des zones personnalisées lorsque :
+Utilisez des zones personnalisées lorsque votre entraîneur, un test en laboratoire ou un test terrain fournit des bornes exactes. Saisissez des valeurs absolues :
 
-- Votre entraîneur a déjà défini vos zones.
-- Vous avez effectué un test en laboratoire ou selon un protocole fiable.
-- Les zones générées par modèle ne correspondent pas à votre réalité d’entraînement.
-- Vous avez besoin de plages spécifiques à un sport que le modèle par défaut ne couvre pas.
+- Puissance en watts (`W`)
+- Fréquence cardiaque en `bpm`
+- Allure de course en secondes par km (ou unité d’allure configurée)
+- Allure de natation en secondes par 100 m (ou 100 yd)
 
-Les zones personnalisées se saisissent en valeurs absolues :
+Gardez des libellés courts et ordonnés pour que graphiques, cibles sur montre et explications du Coach IA restent lisibles.
 
-- Puissance en watts.
-- Fréquence cardiaque en bpm.
-- Allure en course à pied en secondes par kilomètre.
-- Allure en natation en secondes par 100 m.
+## Quand mettre à jour les seuils
 
-Choisissez des noms de zones courts et ordonnés. Des libellés clairs rendent les graphiques et le contexte du Coach IA plus faciles à lire.
+Mettez à jour vos seuils uniquement lorsque des preuves durables montrent un changement de niveau : test terrain ou laboratoire crédible, course représentative, tendance constante sur plusieurs semaines, changement de capteur ou retour de maladie/blessure. Évitez de réagir à une seule séance exceptionnellement bonne ou mauvaise.
 
-## Quand mettre à jour vos seuils
+## Vérifiez la configuration
 
-Mettez à jour vos seuils dès que vous disposez de suffisamment d’éléments montrant que vos réglages actuels ne sont plus représentatifs.
-
-Bonnes raisons :
-
-- Un test récent a donné une nouvelle valeur crédible.
-- Une performance en course modifie nettement votre niveau de référence actuel.
-- Plusieurs semaines de séances montrent une progression ou une baisse durable.
-- Un appareil ou une méthode de mesure a changé.
-- Vous reprenez après une longue coupure, une maladie ou une blessure.
-
-Évitez de modifier vos seuils après une seule journée exceptionnellement bonne ou mauvaise. Une mise à jour doit traduire une tendance, pas du bruit ponctuel.
-
-## Impact sur le Coach IA
-
-Le Coach IA s’appuie sur votre profil, vos seuils, vos zones et la priorité des sources de charge comme contexte.
-
-Une configuration précise aide le Coach IA à déterminer :
-
-- Si une séance correspondait à l’intensité visée.
-- Si la charge augmente trop rapidement.
-- Si une séance planifiée reste appropriée après une fatigue récente.
-- Si une cible d’allure, de fréquence cardiaque ou de puissance est réaliste.
-
-Si des valeurs clés manquent, le Coach IA peut tout de même vous aider, mais il restera plus prudent et pourra vous poser des questions complémentaires.
-
-## Vérifier la configuration
-
-- Les dates du calendrier correspondent bien à votre journée d’entraînement locale.
-- La distance, l’allure, le poids et le dénivelé utilisent les unités voulues.
-- Les graphiques de zones s’appuient sur le sport et le repère choisis.
-- La source de charge d’une activité récente correspond à la priorité configurée lorsque les données requises existent.
-- Les seuils ou zones mentionnés dans une réponse du Coach IA correspondent à vos paramètres enregistrés.
+- Les dates du calendrier correspondent à votre journée locale d’entraînement.
+- Distance, allure, longueur de bassin (`25m`/`50m`/`25yd`) et poids utilisent les unités attendues.
+- L’ouverture de `/account#zones` affiche des zones ordonnées par sport sans avertissement de borne.
+- La source de charge d’une activité récente correspond à votre ordre de priorité dès que les données capteur sont présentes.
+- Lorsque vous interrogez le Coach IA sur vos zones ou seuils, il cite exactement les valeurs enregistrées.
 
 ## Dépannage
 
-- **Une activité s’est déplacée sur un autre jour :** corrigez le fuseau horaire du compte, puis revérifiez son heure de début d’origine et le fuseau horaire source.
-- **Les zones paraissent trop faciles ou trop difficiles :** vérifiez le repère, le modèle, le sport et les unités avant de modifier chaque borne manuellement.
-- **La charge a changé après une modification des réglages :** identifiez quel seuil ou quelle priorité de source a changé ; l’interprétation historique peut s’actualiser même si l’activité n’a pas bougé.
-- **L’allure de natation semble erronée :** vérifiez que la valeur est exprimée en secondes par 100 m et non en unités d’allure de course à pied.
-- **Un champ est inconnu :** laissez-le vide tant que vous n’avez pas de donnée fiable plutôt que de saisir une estimation approximative.
+- **Une activité s’est déplacée sur un autre jour :** corrigez le fuseau horaire du compte, puis vérifiez l’heure de début d’origine de l’activité.
+- **Les zones d’allure refusent de s’enregistrer ou affichent une alerte :** vérifiez que les bornes plus lentes ne sont pas inversées par rapport aux bornes plus rapides et que les unités course et natation ne sont pas mélangées (`min/km` vs `min/100m`).
+- **Une séance de natation est rejetée par la validation de bassin :** définissez votre **longueur de bassin par défaut** (`25m`, `50m` ou `25yd`) et veillez à ce que chaque étape nagée hors repos soit un multiple entier de cette longueur.
+- **La charge a changé après modification des seuils :** modifier un seuil ou la priorité de source modifie l’interprétation de l’intensité ; notez la date du changement avant de comparer deux blocs.
+- **La FC au repos ou le poids ne se sont pas calibrés automatiquement :** vérifiez que la synchronisation santé 24/7 dispose d’assez d’échantillons quotidiens valides et que vous n’êtes pas dans le délai de temporisation après une saisie manuelle.
 
 ## Étapes suivantes
 
-- [Calculateur gratuit de fréquence cardiaque maximale](/fr/max-heart-rate-calculator)
-- [Importer votre première activité](/fr/docs/guide/getting-started)
-- [Connecter les données d’entraînement](/fr/docs/guide/connect-data)
-- [Détail de l’activité](/fr/docs/guide/activity-detail)
-- [Créer un plan d’entraînement](/fr/docs/guide/create-training-plan)
+- [Dossiers de santé et métriques de récupération 24/7](/fr/docs/guide/health-records)
+- [Synchroniser les séances planifiées vers vos montres et compteurs](/fr/docs/guide/workout-sync-to-devices)
+- [Compte, autorisations, exports et utilisation IA](/fr/docs/guide/account-permissions-and-usage)
 - [Coach IA](/fr/docs/guide/ai-coach)
-- [Charge d’entraînement](/fr/docs/metrics/training-load)
+- [Calculateur gratuit de fréquence cardiaque maximale](/fr/max-heart-rate-calculator)

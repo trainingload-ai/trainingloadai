@@ -1,165 +1,106 @@
 ---
-title: Gestionar un plan activo
-description: Ejecuta un plan de entrenamiento activo en Trainingload.ai, actualiza el estado de las sesiones, vincula actividades, compara carga estimada y real y pide seguimiento al Entrenador con IA.
+title: Gestiona tu plan principal
+description: "Ejecuta día a día tu plan principal único en el Calendario web y en la pestaña Plan móvil: vincula actividades completadas, compara carga esperada frente a real, gestiona imprevistos y colabora con el Entrenador IA."
+seoTitle: "Gestiona tu plan principal único: ejecución y sincronización de carga"
+seoDescription: "Gestiona tu plan principal único entre el Calendario web y la pestaña Plan móvil: vincula actividades, compara carga esperada frente a real, resuelve imprevistos y revisa con el Entrenador IA."
 keywords:
   [
-    "plan de entrenamiento activo",
-    "ejecución del plan",
-    "estado de sesión",
-    "cumplimiento del plan de entrenamiento",
+    "gestionar plan principal de entrenamiento",
+    "ejecución plan principal único",
+    "carga esperada frente a real",
+    "vincular actividad sesión",
+    "pestaña plan móvil",
   ]
 ---
 
-# Gestionar un plan activo
+# Gestiona tu plan principal
 
-Tu plan activo es el calendario que has activado y estás siguiendo. Úsalo para consultar sesiones, vincular actividades completadas, comparar la carga de entrenamiento y continuar una conversación con el Entrenador con IA.
-
-Ábrelo desde el área principal de **Plan** o selecciona un plan concreto en la lista de planes.
+Como cada cuenta funciona con un único **plan principal de entrenamiento continuo**, la ejecución diaria ocurre directamente en el **Calendario** (`/calendar`) en la web y en la pestaña **Plan** en el móvil —sin gestionar borradores o planes pausados por separado ni alternar entre listas de planes. (Las rutas antiguas `/plan` y `/plans` ahora redirigen automáticamente a Inicio y Calendario.)
 
 ## Antes de empezar
 
-- Activa el plan previsto con la fecha de inicio correcta.
-- Confirma la zona horaria del perfil y tus umbrales actuales.
-- Deja que las actividades completadas terminen de procesarse antes de vincularlas.
-- Revisa la semana en curso en lugar de dar por hecho que el borrador original sigue reflejando tu realidad.
+- Confirma la zona horaria de tu cuenta y los umbrales deportivos en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones).
+- Deja que las actividades recién sincronizadas o subidas terminen de procesarse (**Lista**) antes de vincularlas a sesiones planificadas.
+- Si envías sesiones planificadas a un reloj o ciclocomputador, confirma que `exportPlannedWorkouts` está activado para tu plataforma en **Ajustes** (`/account`).
 
-## Flujo diario de ejecución
+## 1. Sigue el ciclo diario de ejecución
 
-1. Abre el plan actual y localiza la sesión planificada para hoy.
-2. Lee su estructura y notas antes de entrenar.
-3. Después de entrenar, abre la actividad completada y confirma su identidad.
-4. Vincúlala a la sesión planificada y actualiza su estado con honestidad.
-5. Compara la carga prevista y la real en contexto, y decide si conviene ajustar alguna sesión futura.
+1. **Revisa la sesión de hoy**: abre **Inicio** o **Calendario** (web) o la pestaña **Resumen** / **Plan** (móvil) para consultar estructura, objetivos de intensidad y notas de hoy.
+2. **Ejecuta o sincroniza con tu dispositivo**: realiza la sesión directamente desde tu reloj/ciclocomputador sincronizado (las plataformas compatibles reciben automáticamente una ventana móvil de 7 días) o graba con la app móvil.
+3. **Verifica la actividad procesada**: una vez subida o sincronizada, espera a que la actividad alcance estado **Lista** en [Actividades](/es/docs/guide/activity-feed-search).
+4. **Vincula plan y real con honestidad**: confirma que la actividad completada quede vinculada a la sesión planificada que cumplió; mantén sin vincular las sesiones extra o no planificadas.
+5. **Compara carga esperada frente a real**: revisa la barra de progreso semanal y la carga de sesión lado a lado antes de decidir si conviene modificar próximas sesiones.
 
 <DocsScreenshot
-  id="active-plan-execution"
-  title="Ejecución de un plan activo"
-  description="Mantén juntos el estado de la sesión, la actividad vinculada y la carga prevista frente a la real antes de modificar el resto del calendario."
-  route="Planes → Plan actual"
+  id="primary-plan-calendar-execution"
+  title="Sigue la ejecución semanal en tu plan principal único"
+  description="El Calendario muestra el progreso semanal de carga planificada frente a real, actividades completadas vinculadas, próximas sesiones y el panel de ejecución junto a la pestaña Plan del móvil."
+  imageAlt="Vista semanal del plan principal único en el Calendario con progreso de carga planificada frente a real, actividades vinculadas y próximas sesiones"
+  route="Calendario → Ejecución semanal"
+  demoLabel="Explorar Calendario en la Demo"
 />
 
-## Estado del plan
+## 2. Comprende los estados de ejecución de cada sesión
 
-Los planes pueden tener estos estados:
+Tu plan principal se mantiene continuamente activo; el seguimiento de ejecución vive a nivel de cada sesión:
 
-- **Borrador**: guardado, pero aún no iniciado.
-- **Activo**: en ejecución actualmente.
-- **En pausa**: detenido temporalmente, pero aún disponible para ajustes de calendario.
-- **Completado**: finalizado.
-- **Cancelado**: terminado antes de completarse.
+- **Planificada**: programada en una fecha sin resultado final de ejecución todavía.
+- **En curso**: actualmente en marcha o registrada parcialmente.
+- **Hecha**: completada, normalmente vinculada a una actividad grabada real.
+- **Movida**: desplazada a otra fecha conservando su intención de entrenamiento.
 
-Por lo general, solo un plan funciona como calendario activo vigente. Los planes en borrador y completados siguen siendo útiles para consulta, pero no son la vista de ejecución actual.
+Mantén estados honestos. Dejar sin completar una sesión pasada omitida (con un Marcador de día o una nota que explique por qué) cuenta una historia más clara en la revisión semanal que forzar una actividad no relacionada en ese hueco.
 
-## Estado de la sesión
+## 3. Vincula y desvincula actividades completadas
 
-Cada sesión planificada tiene su propio estado:
+Vincular conecta una grabación real con la sesión planificada que cumplió para que Trainingload.ai pueda comparar:
 
-- **Planificada**: programada pero sin iniciar.
-- **En curso**: actualmente en realización o completada parcialmente.
-- **Hecha**: completada.
-- **Omitida**: no realizada de forma intencionada.
-- **Movida**: reprogramada.
+- Estructura planificada frente a duración, distancia e intensidad reales.
+- Carga esperada frente a carga real.
+- Progreso de cumplimiento semanal y adherencia de carga.
+- Contexto fiable para las revisiones semanales y ajustes del Entrenador IA.
 
-Usa los cambios de estado para mantener un registro fiel. Una sesión omitida es distinta de una sesión completada con poca carga, y ambas deben reflejarse claramente.
+Algunas grabaciones se vinculan automáticamente cuando fecha y deporte coinciden con claridad, y puedes vincular o desvincular manualmente desde el panel de sesión en el Calendario (o pedir al Entrenador IA que prepare una propuesta de vínculo/desvinculación dentro del grupo **Actividades** de la barra de Cambios pendientes). Quitar un vínculo solo separa la sesión de la actividad; nunca borra la actividad grabada.
 
-## Vincula actividades completadas
+## 4. Compara carga esperada frente a carga real
 
-Vincula las actividades reales con las sesiones planificadas cuando correspondan entre sí.
+En el Calendario y en la pestaña **Plan** del móvil, compara:
 
-Los vínculos con actividades permiten comparar:
+- **Carga esperada**: estrés estimado derivado de la estructura de la sesión planificada y tus umbrales guardados.
+- **Carga real**: carga calculada de la actividad completada vinculada según tu prioridad de fuentes de carga.
 
-- Sesión planificada frente a sesión completada.
-- Carga estimada frente a carga real.
-- Tasa de cumplimiento de sesiones.
-- Cumplimiento de carga.
-- Seguimiento del plan con el Entrenador con IA.
+Esta comparación es más precisa cuando ambas cifras se apoyan en señales compatibles (por ejemplo, objetivos por potencia con una grabación de potenciómetro). Trata la variación de un solo día como información y no como una nota: busca derivas de varios días o semanas antes de editar sesiones futuras.
 
-Trainingload.ai puede sugerir o crear vínculos automáticamente en algunos casos, pero siempre puedes vincular o desvincular manualmente si se enlazó la actividad equivocada.
+## 5. Gestiona imprevistos y colabora con el Entrenador IA
 
-## Carga estimada frente a carga real
+Cuando viajes, enfermedad, fatiga o compromisos alteran los próximos días:
 
-La vista del plan puede comparar:
+- **Etiqueta primero las restricciones**: añade un **Marcador de día** (`REST`, `SICK`, `INJURED`, `VACATION` o `NOTE`) en el [Calendario](/es/docs/guide/calendar) en lugar de intentar detener el plan.
+- **Reprograma directamente**: arrastra una próxima sesión a otra fecha, edita su estructura en el sitio o agrupa varios cambios en un borrador del Calendario. Las sesiones completadas y vinculadas a actividades permanecen protegidas frente a sobrescrituras masivas silenciosas.
+- **Trabaja con el panel lateral del Entrenador IA**: abre **Trainingload AI** junto al Calendario y plantea preguntas concretas:
+  - *«Compara la carga real de esta semana con mi plan principal y dime si conviene mover la sesión de calidad de mañana.»*
+  - *«Viajo jueves y viernes. Marca ambos días como vacaciones y pasa la sesión del jueves a la próxima semana.»*
+  - *«Mi carga real lleva dos semanas por encima de lo planificado; propón un ajuste conservador para los próximos siete días.»*
 
-- **Carga estimada**: estimación de trabajo planificado para la sesión.
-- **Carga real**: carga obtenida de la actividad principal completada.
+Cada cambio de agenda o Marcador de día que propone el Entrenador IA espera en la barra unificada **Cambios pendientes** encima del cuadro de texto hasta que verifiques las fechas resaltadas en el Calendario y pulses **Confirmar cambios**.
 
-Esta comparación resulta más útil cuando la carga estimada y la real se basan en señales compatibles. Por ejemplo, una carga planificada por potencia y una carga real por potencia se comparan mejor que estimaciones de fuentes distintas.
+## Verifica el estado de tu plan principal
 
-Usa esta comparación como señal de planificación, no como una nota. Una sesión puede ser intencionadamente más ligera o más dura de lo previsto; lo importante es el patrón a lo largo de días y semanas.
-
-## Vista de plan actual
-
-La vista de plan actual está pensada para el día a día. Úsala para:
-
-- Ver las sesiones programadas para hoy.
-- Revisar la semana actual.
-- Abrir el detalle de cada sesión.
-- Vincular actividades completadas.
-- Marcar una sesión como hecha u omitida.
-- Mover sesiones cuando cambie tu agenda.
-- Comparar la carga semanal planificada y completada.
-
-Usa el [Calendario](/es/docs/guide/calendar) cuando quieras ver los mismos datos de plan y actividades en una vista más amplia por fechas.
-
-Cuando el plan está activo o en pausa, puedes aplicar cambios de calendario a sesiones no finalizadas. Las sesiones completadas u omitidas conviene conservarlas como registro histórico.
-
-Para cambiar varias sesiones próximas a la vez, abre **Calendario**, haz clic derecho en una fecha y elige **Ajustar calendario**. Revisa los cambios en un solo borrador antes de confirmar. Consulta los [pasos de ajuste en el calendario](/es/docs/guide/calendar#adjust-upcoming-workouts).
-
-## Vista de detalle del plan
-
-La página de detalle del plan es mejor para revisar todo el ciclo. Úsala para:
-
-- Comprobar los metadatos y el estado del plan.
-- Activar un borrador.
-- Revisar la estructura semana a semana.
-- Inspeccionar gráficas o descripciones de las sesiones.
-- Ver resúmenes de ejecución.
-- Pedir al Entrenador con IA que revise el trabajo restante.
-
-Desde la página de detalle del plan, el seguimiento con el Entrenador con IA incluye el contexto del plan y el número de sesiones aún pendientes.
-
-## Cuándo ajustar el plan
-
-Ajusta el plan cuando la programación y la realidad se hayan separado con claridad.
-
-Motivos habituales:
-
-- Se acumulan sesiones omitidas.
-- La carga real supera repetidamente lo planificado.
-- La fatiga sube más rápido que el fitness.
-- Una carrera, un viaje o una necesidad de recuperación cambian la próxima semana.
-- Completaste una sesión clave, pero la respuesta fue muy distinta a la esperada.
-
-Evita modificar el plan ante cada pequeña variación. El objetivo es mantener el plan alineado con tu realidad sin perder el propósito del entrenamiento.
-
-## Pregunta al Entrenador con IA
-
-Preguntas útiles:
-
-- «Revisa el progreso y la carga de mi plan actual.»
-- «¿Qué sesiones pendientes importan más esta semana?»
-- «¿Debería mover la sesión de mañana tras el entrenamiento duro de hoy?»
-- «Mi carga real lleva dos semanas por encima del plan. ¿Qué debería cambiar?»
-- «Ayúdame a ajustar los próximos siete días sin perder el objetivo principal.»
-
-## Verifica el estado actual
-
-- La fecha de inicio del plan sitúa las sesiones en los días previstos del calendario.
-- La sesión de hoy tiene el estado y las notas correctos.
-- La actividad vinculada es realmente la grabación que cumplió la sesión.
-- La carga estimada y la carga real conservan sus orígenes y significados por separado.
-- El historial completado u omitido permanece intacto cuando mueves sesiones pendientes.
+- **Inicio**, **Calendario** y la pestaña **Plan** móvil muestran exactamente las mismas próximas sesiones y fechas locales.
+- Las actividades completadas están vinculadas solo a las sesiones planificadas que representaron de verdad.
+- Las cifras semanales de carga esperada y real se mantienen claramente diferenciadas, y los valores ausentes siguen visibles en lugar de mostrarse como cero.
+- Las sesiones pasadas completadas o vinculadas permanecieron intactas al mover sesiones futuras.
 
 ## Solución de problemas
 
-- **No aparece ningún plan actual:** confirma que el plan previsto está en estado Activo y no en Borrador, En pausa, Completado o Cancelado.
-- **Una actividad no se puede vincular:** comprueba el rango de fechas, la compatibilidad del deporte, el estado de procesamiento y si ya está vinculada a otra sesión.
-- **Se vinculó automáticamente la actividad equivocada:** desvincúlala y elige manualmente la actividad correcta tras verificar hora de inicio y deporte.
-- **Conflicto al editar el plan:** otro dispositivo o una acción de IA modificó la versión; actualiza y revisa el plan más reciente antes de reintentarlo.
-- **No está disponible la carga real:** revisa la actividad completada y su fuente de carga en lugar de editar la estimación planificada.
+- **No encuentro la antigua lista de planes ni el botón de pausa:** Trainingload.ai utiliza ahora un único plan principal siempre activo en el Calendario; marca días libres o pausas con **Marcadores de día** en lugar de pausar un plan.
+- **Una actividad no se vincula a una sesión:** verifica que la actividad alcanzó estado **Lista**, comprueba su fecha local y compatibilidad deportiva y confirma que no esté ya vinculada a otra sesión.
+- **Se vinculó automáticamente una actividad equivocada:** abre la sesión planificada, selecciona **Quitar vínculo**, verifica la hora de inicio y duración de la grabación correcta y vincula la actividad adecuada.
+- **Una edición de agenda devuelve conflicto de versión (`409`):** otra pestaña, un dispositivo móvil o una confirmación del Entrenador IA actualizó antes el plan principal; recarga para ver el último estado y reintenta solo los cambios restantes.
+- **Falta la carga real en una sesión vinculada:** revisa los flujos de sensores y umbrales de la actividad completada en [Detalle de actividad](/es/docs/guide/activity-detail) en lugar de alterar la estimación planificada.
 
 ## Próximos pasos
 
-- [Calendario](/es/docs/guide/calendar)
-- [Detalle de actividad](/es/docs/guide/activity-detail)
-- [Entrenador con IA](/es/docs/guide/ai-coach)
+- Profundiza en Marcadores de día y edición arrastrando y soltando en [Calendario](/es/docs/guide/calendar).
+- Consulta estados de borrador de trabajo e importaciones en [Ciclo de vida del plan principal](/es/docs/planning/plan-lifecycle).
+- Haz una revisión proactiva en [Revisión semanal de entrenamiento](/es/docs/workflow/weekly-review) o [Entrenador IA](/es/docs/guide/ai-coach).

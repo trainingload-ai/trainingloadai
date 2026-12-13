@@ -1,166 +1,101 @@
 ---
-title: Creare un piano di allenamento
-description: Crea un piano da un modello ufficiale, con il Coach AI o manualmente in Trainingload.ai; rivedi la bozza e attivalo quando sei pronto.
+title: Costruisci il tuo piano di allenamento
+description: Popola il tuo piano principale unico in Trainingload.ai attraverso tre percorsi — template ufficiali di corsa (zero crediti AI), programmazione manuale diretta sul Calendario o bozze di due settimane del Coach AI.
+seoTitle: "Costruisci il tuo piano principale: template, manuale e AI"
+seoDescription: Scopri i tre modi per aggiungere allenamenti al tuo piano principale unico in Trainingload.ai usando template ufficiali, Calendario manuale o bozze del Coach AI.
 keywords:
   [
-    "creare piano di allenamento",
-    "piano di allenamento AI",
-    "piano di allenamento manuale",
-    "piano Trainingload.ai",
+    "piano principale unico allenamento",
+    "template ufficiali corsa",
+    "bozza piano allenamento AI",
+    "programmazione calendario allenamenti",
+    "guida piano Trainingload.ai",
   ]
 ---
 
-# Creare un piano di allenamento
+# Costruisci il tuo piano di allenamento
 
-Trainingload.ai supporta quattro modalità di creazione di un piano di allenamento:
+Trainingload.ai offre a ogni atleta un unico **piano principale di allenamento continuo** direttamente sul Calendario. Il vecchio salvataggio di bozze multi-piano, i passaggi separati di attivazione e i questionari statici iniziali sono stati ritirati. Costruisci ed evolvi invece il programma attraverso tre percorsi diretti:
 
-- **Piano di allenamento continuo**: definisci una direzione di lungo periodo e genera il programma imminente per fasi successive.
-- **Modello ufficiale**: guarda l'anteprima di un piano verificato, adattalo al tuo calendario e crea una bozza senza consumare crediti AI.
-- **Piano manuale**: costruisci il piano settimana per settimana.
-- **Piano assistito da AI**: fornisci un brief e il Coach AI prepara una bozza di piano da revisionare.
+- **Template ufficiali di corsa (zero crediti AI)**: visualizza in anteprima 12 piani verificati, scegli data di inizio e giorni di allenamento e aggiungi le sessioni direttamente al piano principale senza sovrascrivere gli allenamenti esistenti.
+- **Programmazione manuale diretta sul Calendario**: clicca su qualsiasi data del Calendario (web o mobile) per aggiungere sessioni strutturate di endurance o forza sul posto.
+- **Bozze di lavoro del Coach AI**: apri il pannello laterale o `/ai-coach` per preparare un blocco predefinito di due settimane solo in aggiunta (o un orizzonte personalizzato) nella barra **Modifiche in sospeso**, poi conferma esplicitamente.
 
-Ogni percorso salva una bozza di piano di allenamento. Controlla sempre distribuzione settimanale, sport delle sessioni, contenuti e note prima di decidere se attivarlo.
+## Prima di iniziare
 
-## Prima di creare un piano
+Verifica queste basi affinché le stime del carico e il contesto di coaching partano da dati solidi:
 
-Controlla prima questi elementi:
+- Unità, fuso orario, soglie per sport e lunghezza vasca predefinita impostati in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones).
+- Attività recenti sincronizzate o caricate già nello stato **Ready**.
+- Giorni abituali di allenamento, durata delle sessioni, attrezzatura e infortuni annotati in **Impostazioni → Memoria atleta** (`/account/athlete-memory`) se prevedi di usare il Coach AI.
+- Giorni di riposo, viaggi o gare noti aggiunti in [Calendario](/it/docs/guide/calendar) o [Gare](/it/docs/guide/competitions).
 
-- Profilo e soglie sono aggiornati.
-- Le attività recenti hanno terminato l'elaborazione.
-- Il tuo obiettivo di allenamento è abbastanza specifico da guidare la programmazione.
-- Giorni disponibili e durata delle sessioni sono realistici.
+## 1. Aggiungi un template ufficiale di corsa (zero crediti AI)
 
-Soglie e storico recente aiutano Trainingload.ai a stimare il carico del piano e offrono al Coach AI un contesto più preciso. Se questi dati mancano, puoi comunque creare il piano, ma stime di carico e suggerimenti potrebbero essere meno accurati.
+Usa un template ufficiale quando una progressione strutturata e verificata corrisponde già alla tua distanza obiettivo e al tuo ritmo settimanale. La libreria copre **12 template verificati**: tre piani 5K più i livelli Finisci, Migliora e Obiettivo per [10K](/it/10k-training-plan), [mezza maratona](/it/half-marathon-training-plan) e [maratona](/it/marathon-training-plan).
 
-## Scegli un percorso di creazione
+1. Apri **Calendario → Template ufficiali** (`/plans/templates`) sul web oppure apri i template dalla scheda **Piano** su mobile.
+2. Seleziona distanza e livello per ispezionare gratis l’intero programma settimana per settimana.
+3. Scegli la data di inizio e i giorni di allenamento preferiti. Quando esistono dati recenti affidabili di corsa o gara, i passi target si calibrano automaticamente; i template Finisci e Migliora usano RPE e test del parlato anziché inventare passi, mentre i template Obiettivo richiedono una gara obiettivo corrispondente e una base compatibile.
+4. Clicca **Aggiungi al piano di allenamento**.
 
-1. Apri **Piani** e seleziona l'azione di creazione.
-2. Scegli Modelli ufficiali quando un piano già verificato rispecchia obiettivo e livello attuale.
-3. Scegli Manuale quando conosci già il programma da seguire.
-4. Scegli Assistito da AI quando hai chiari obiettivo e vincoli ma vuoi una bozza di struttura settimanale.
-5. Scegli Piano continuo se vuoi allenarti per blocchi successivi.
-6. Rivedi la bozza prima di [avviare il piano](/it/docs/planning/plan-lifecycle#activate).
+L’importazione dei template è intenzionalmente una **pura aggiunta leggera**: scrive le sessioni del template direttamente nel tuo piano principale unico, preserva eventuali allenamenti già presenti nelle stesse date, consuma **zero crediti AI** e ti porta subito su `/calendar`. Se poi vuoi adattare settimane specifiche per viaggi o fatica, apri il pannello destro **Trainingload AI** direttamente sul Calendario.
 
 <DocsScreenshot
-  id="plan-create-paths"
-  title="Descrivi un obiettivo di allenamento al Coach AI"
-  description="Il modulo del piano AI raccoglie sport, obiettivo, ciclo e preferenze di forza prima che il Coach generi una bozza."
-  route="Piano → Crea → AI"
+  id="plan-templates-lightweight-import"
+  title="Visualizza in anteprima e aggiungi un template ufficiale di corsa"
+  description="I template ufficiali consentono di ispezionare l’intero calendario, scegliere data di inizio e giorni di allenamento e aggiungere tutte le sessioni al piano principale con zero crediti AI."
+  imageAlt="Anteprima di un template ufficiale di mezza maratona con selettore data di inizio, giorni di allenamento e pulsante Aggiungi al piano di allenamento"
+  route="Calendario → Template ufficiali"
+  demoLabel="Esplora i template nella Demo"
 />
 
-## Piano di allenamento continuo
+## 2. Aggiungi allenamenti manualmente sul Calendario
 
-Scegli un piano continuo quando punti a un obiettivo di lungo periodo e vuoi generare il programma imminente per fasi. Rivedi sempre la finestra di allenamento attuale prima di aprire la successiva.
+Quando hai già la tabella di un allenatore o vuoi costruire singole sessioni da solo, programmale direttamente sul [Calendario](/it/docs/guide/calendar) — non esiste più una procedura guidata separata per creare piani manuali:
 
-## Modelli ufficiali
+1. Clicca **+ Aggiungi allenamento** su qualsiasi data (oppure apri il menu data sul web, o aggiungi dalla scheda **Piano** / **Settimana** su mobile).
+2. Scegli endurance (`RUN`, `CYCLING`, `SWIM` o `STRETCHING`) oppure `STRENGTH`.
+3. Costruisci intervalli strutturati visivamente o passa alle regole DSL testuali, aggiungi note e salva direttamente nel piano principale.
 
-Usa un modello ufficiale quando i requisiti di ingresso e la frequenza settimanale corrispondono già al risultato che cerchi. La libreria di corsa include tre piani 5K e piani Finish, Improve e Target per [10K](/it/10k-training-plan), [mezza maratona](/it/half-marathon-training-plan) e [maratona](/it/marathon-training-plan), per un totale di 12 modelli verificati.
+Vedi [Editor manuale allenamenti](/it/docs/planning/manual-workout-editor) e [Allenamenti di forza](/it/docs/planning/strength-workouts) per tutte le regole di modifica e DSL.
 
-L'anteprima completa del modello è gratuita. Scegli data di inizio e giorni di allenamento prima di creare la bozza; per crearla è richiesto un piano PLUS o PRO. Anteprima e creazione non invocano alcun modello AI e non consumano crediti AI.
+## 3. Prepara allenamenti con il Coach AI
 
-Quando usi un modello ufficiale:
+Quando desideri una programmazione adattiva costruita attorno a carico recente, recupero, Marcatori giornalieri e obiettivi, lavora direttamente con il [Coach AI](/it/docs/guide/ai-coach):
 
-1. I modelli ufficiali sono preparati e verificati prima della pubblicazione: visualizzi in anteprima un piano consolidato anziché chiedere all'AI di generarne uno da zero.
-2. L'anteprima distribuisce le sessioni in base a data di inizio e giorni scelti, utilizzando corse recenti, metriche di fitness salvate ed eventuale risultato di gara per impostare target di passo quando possibile. I piani Finish e Improve usano RPE e talk test se mancano dati di passo affidabili. I piani Target richiedono anche una gara obiettivo salvata e un riferimento affidabile della tua capacità attuale.
-3. Dopo la creazione, il Coach AI può confrontare lavoro pianificato e svolto, spiegare carico e recupero e proporre modifiche verificabili. Rivedi sempre quelle proposte prima di applicarle al piano.
+1. Apri il pannello laterale destro **Trainingload AI** dal Calendario (o la pagina completa `/ai-coach`).
+2. Condividi il tuo obiettivo immediato ed eventuali nuovi vincoli: il Coach AI legge prima la tua memoria `athlete.md`, le soglie, le gare in arrivo e i Marcatori giornalieri, ponendo al massimo 1–2 domande rapide se manca un dato critico.
+3. Per impostazione predefinita, il Coach AI prepara le sessioni nella **finestra predefinita di 2 settimane** (da oggi fino al termine della settimana di calendario completa successiva, 8–14 giorni) con strategia **solo aggiunta** sulle date libere affinché gli allenamenti già pubblicati restino intatti. Se richiedi esplicitamente un orizzonte più lungo (come 4 settimane) o di riorganizzare sessioni esistenti, il Coach segue la tua richiesta esplicita.
+4. Esamina ogni allenamento proposto nella barra unificata **Modifiche in sospeso** sopra la casella di testo: cliccare una riga evidenzia in modo pulsante la data di destinazione sul Calendario. Rimuovi singole voci con `×` se serve, poi clicca **Conferma modifiche** per pubblicarle nel piano principale.
 
-## Piano manuale
+### Cosa controllare prima di confermare una bozza AI
 
-Usa il flusso manuale quando conosci già la struttura che desideri.
+- Le sessioni impegnative sono separate da adeguati giorni facili o di recupero.
+- I target di intensità riflettono le tue soglie attuali e non un passo ideale desiderato.
+- I Marcatori giornalieri di riposo, infortunio, malattia o vacanza sono rispettati (ogni sovrapposizione genera un avviso esplicito di conflitto).
+- Durata settimanale e progressione del carico sono realistiche rispetto alla tua agenda reale.
 
-Di norma prevede tre passaggi:
+## Stime del carico atteso
 
-- Inserire nome, durata e descrizione del piano.
-- Aggiungere gli allenamenti al calendario settimanale.
-- Controllare l'anteprima del piano e salvarlo.
+Trainingload.ai stima il **carico atteso** ogniqualvolta un allenamento ha una struttura a fasi supportata e hai salvato la soglia dello sport corrispondente. Il carico atteso è una stima di pianificazione — non una garanzia di come percepirai la sessione — e resta vuoto anziché essere inventato quando mancano le soglie. Vedi [Carico di allenamento](/it/docs/metrics/training-load).
 
-Ogni allenamento può includere:
+## Verifica il tuo programma
 
-- Tipo di sport.
-- Settimana, giorno e ordine della sessione.
-- Testo/struttura dell'allenamento.
-- Nome dell'allenamento.
-- Note.
-
-I piani manuali sono ideali quando un allenatore ha già scritto la tabella oppure quando trasferisci un piano da un'altra fonte per tracciarne l'esecuzione in Trainingload.ai.
-
-## Piano assistito da AI
-
-Usa il flusso AI quando vuoi che Trainingload.ai ti aiuti a impostare la struttura iniziale.
-
-Il brief del piano può includere:
-
-- Sport principale o sport praticati.
-- Intento dell'allenamento, come preparazione gara, costruzione fitness, focus tecnico, ripresa dell'allenamento o salute e dimagrimento.
-- Durata del piano.
-- Giorni di allenamento a settimana.
-- Tempo tipico disponibile al giorno.
-- Disciplina e distanza della gara quando pertinente.
-
-Dopo l'invio del brief, il Coach AI riceve la richiesta e può generare una bozza. Esamina sempre la bozza prima di salvarla come piano.
-
-## Rivedi la bozza
-
-Prima di salvare o attivare un piano, verifica:
-
-- Il ritmo settimanale è compatibile con i tuoi impegni reali?
-- Le giornate impegnative sono abbastanza distanziate tra loro?
-- I giorni facili o di recupero sono davvero leggeri?
-- Il piano parte dalla tua fitness attuale e non da quella obiettivo?
-- Sport e descrizioni degli allenamenti sono corretti?
-- Il volume totale è realistico per le prossime settimane?
-
-Se qualcosa non torna, modifica il piano prima di attivarlo.
-
-## Salvare vs attivare
-
-Un piano salvato può restare in stato Bozza, utile per revisioni, modifiche o confronti.
-
-Attiva il piano quando sei pronto a seguirlo. L'attivazione assegna al piano una data di inizio e permette a Trainingload.ai di considerare i suoi allenamenti come il programma attuale.
-
-Dopo l'attivazione, il piano si collega a:
-
-- Calendario e viste del piano corrente.
-- Attività completate.
-- Confronto tra carico previsto e carico effettivo.
-- Follow-up del Coach AI.
-
-## Carico previsto
-
-Trainingload.ai può stimare il carico previsto degli allenamenti pianificati quando la struttura della sessione e le tue soglie forniscono informazioni sufficienti.
-
-In generale:
-
-- I piani in bozza possono non avere istantanee definitive del carico previsto.
-- I piani attivi o in pausa possono usare il carico previsto durante la revisione dell'esecuzione.
-- Il carico previsto è una stima, non una garanzia di come percepirai la sessione.
-
-Leggi [Carico di allenamento](/it/docs/metrics/training-load) per il contesto della metrica.
-
-## Verifica il piano
-
-Apri la pagina di dettaglio del piano e controlla:
-
-- Stato del piano.
-- Data di inizio.
-- Struttura settimana per settimana.
-- Numero di allenamenti.
-- Riepilogo di completamento e carico.
-
-Poi usa [Gestire un piano attivo](/it/docs/guide/manage-active-plan) per seguire il piano giorno per giorno.
+- Gli allenamenti aggiunti tramite template, manualmente o confermati dal Coach AI compaiono nelle date locali previste in **Calendario**, **Home** e scheda **Piano** su mobile.
+- Gli allenamenti già esistenti nelle stesse date sono stati preservati salvo modifica o eliminazione esplicita.
+- Se la sincronizzazione automatica su 7 giorni verso i dispositivi è attiva in **Impostazioni** (`/account`), le sessioni nei prossimi 7 giorni entrano in coda verso la piattaforma collegata.
 
 ## Risoluzione dei problemi
 
-- **Manca il carico previsto:** controlla che l'allenamento abbia una struttura supportata e che l'atleta disponga della soglia richiesta; non inventare una soglia solo per ottenere una stima.
-- **Un allenamento è nel giorno sbagliato:** controlla settimana, giorno, ordine della sessione, durata del piano ed eventuale data di inizio dell'attivazione.
-- **La bozza AI è troppo generica:** fornisci baseline recente, disponibilità, attrezzatura, dati della gara e vincoli, poi chiedi una bozza rivista anziché salvarla così com'è.
-- **Un'anteprima Improve non mostra target di passo:** salva una gara recente affidabile o una metrica supportata della capacità di corsa. Senza un riferimento idoneo, il modello usa intenzionalmente RPE e talk test invece di inventare un passo.
-- **Impossibile creare un'anteprima Target:** verifica che sia salvata una gara di corsa corrispondente con tempo obiettivo, che il giorno di gara rientri nei giorni di allenamento scelti, che l'intera durata del piano preceda la gara e che la capacità attuale supporti l'obiettivo.
-- **Il piano non si salva:** risolvi il primo messaggio di validazione, inclusi allenamenti vuoti, strutture non valide o sessioni fuori dalla durata del piano.
-- **L'attivazione assegna date inattese:** annulla la conferma, correggi data di inizio o fuso orario e ricontrolla la mappatura.
+- **Il carico atteso è vuoto:** verifica che l’allenamento abbia step strutturati e che la soglia dello sport sia salvata in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones); non inventare mai soglie solo per forzare un numero.
+- **L’anteprima di un template Migliora usa RPE invece del passo:** salva un risultato recente di gara o una metrica affidabile di corsa; senza un riferimento valido, i template evitano intenzionalmente di inventare passi target.
+- **Impossibile generare l’anteprima di un template Obiettivo:** verifica che in [Gare](/it/docs/guide/competitions) esista una gara di corsa corrispondente con tempo obiettivo, che il giorno di gara sia selezionato come giorno di allenamento, che l’intero template entri prima della gara e che la tua base supporti l’obiettivo.
+- **Il Coach AI ha preparato solo due settimane invece dell’intero ciclo gara:** due settimane (da oggi alla fine del fine settimana successivo) è la finestra predefinita solo aggiunta; specifica esplicitamente la durata desiderata (ad esempio «prepara le prossime 4 settimane») per un blocco più lungo.
+- **Gli allenamenti aggiunti sono finiti nelle date sbagliate:** verifica il fuso orario dell’account e la data di inizio scelta prima di aggiungere un altro blocco, oppure trascina/sposta le date sul [Calendario](/it/docs/guide/calendar).
 
 ## Prossimi passi
 
-- [Guida all'editor manuale degli allenamenti](/it/docs/planning/manual-workout-editor)
-- [Gestire lo stato del piano](/it/docs/planning/plan-lifecycle)
-- [Gestire un piano attivo](/it/docs/guide/manage-active-plan)
+- Approfondisci bozze di lavoro, Marcatori giornalieri e regole sulle modifiche concorrenti in [Ciclo di vita del piano principale](/it/docs/planning/plan-lifecycle).
+- Segui l’esecuzione quotidiana e il collegamento delle attività in [Gestisci il tuo piano principale](/it/docs/guide/manage-active-plan).
+- Padroneggia l’editing visuale e DSL in [Editor manuale allenamenti](/it/docs/planning/manual-workout-editor).

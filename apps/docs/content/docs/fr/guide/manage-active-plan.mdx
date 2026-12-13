@@ -1,165 +1,106 @@
 ---
-title: Gérer un plan actif
-description: Exécutez un plan d’entraînement actif dans Trainingload.ai, mettez à jour le statut des séances, associez vos activités, comparez charge prévue et charge réelle et sollicitez le Coach IA pour le suivi.
+title: Gérer votre plan principal
+description: Exécutez votre plan principal unique au quotidien sur le Calendrier web et l’onglet Plan mobile — associez vos activités réalisées, comparez charge prévue et réelle, gérez les imprévus et collaborez avec le Coach IA.
+seoTitle: "Gérer votre plan principal unique : exécution et suivi de charge"
+seoDescription: Pilotez votre plan principal unique sur le Calendrier web et l’onglet Plan mobile — associez activités, comparez charge prévue et réelle, gérez les aléas et faites le point avec le Coach IA.
 keywords:
   [
-    "plan d’entraînement actif",
-    "exécution du plan",
-    "statut de séance",
-    "suivi du plan d’entraînement",
+    "gérer plan principal d'entraînement",
+    "exécution plan principal unique",
+    "charge prévue vs réelle",
+    "associer activité séance",
+    "onglet plan mobile",
   ]
 ---
 
-# Gérer un plan actif
+# Gérer votre plan principal
 
-Votre plan actif correspond au programme que vous avez activé et que vous suivez actuellement. Utilisez-le pour consulter vos séances, associer vos activités terminées, comparer la charge d’entraînement et poursuivre le dialogue avec le Coach IA.
-
-Ouvrez-le depuis la section principale **Plan**, ou ouvrez un plan précis depuis la liste des plans.
+Parce que chaque compte repose sur un **plan principal d’entraînement continu unique**, l’exécution quotidienne s’effectue directement sur le **Calendrier** (`/calendar`) sur le web et dans l’onglet **Plan** sur mobile — sans gérer séparément des brouillons ou plans en pause ni basculer entre des listes de plans. (Les anciennes routes `/plan` et `/plans` redirigent désormais automatiquement vers l’Accueil et le Calendrier.)
 
 ## Avant de commencer
 
-- Activez le plan voulu avec la bonne date de début.
-- Vérifiez le fuseau horaire du profil et vos seuils actuels.
-- Laissez les activités terminées achever leur traitement avant de les associer.
-- Passez en revue la semaine en cours plutôt que de supposer que le brouillon initial correspond encore à votre réalité.
+- Confirmez le fuseau horaire et les seuils sportifs de votre compte dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
+- Laissez les activités récemment synchronisées ou téléversées atteindre l’état **Prêt** avant de les associer à des séances planifiées.
+- Si vous envoyez des séances planifiées vers une montre ou un compteur vélo, vérifiez que `exportPlannedWorkouts` est activé pour votre plateforme dans **Paramètres** (`/account`).
 
-## Flux d’exécution quotidien
+## 1. Suivre la boucle d’exécution quotidienne
 
-1. Ouvrez le plan en cours et repérez la séance planifiée du jour.
-2. Lisez sa structure et ses notes avant de vous entraîner.
-3. Après l’entraînement, ouvrez l’activité terminée et vérifiez son identité.
-4. Associez-la à la séance planifiée et mettez à jour son statut avec exactitude.
-5. Comparez charge prévue et charge réelle dans leur contexte, puis décidez s’il convient d’ajuster une séance future.
+1. **Consulter la séance du jour** : ouvrez **Accueil** ou **Calendrier** (web) ou **Vue d’ensemble** / **Plan** (mobile) pour lire la structure, les cibles d’intensité et les notes du jour.
+2. **Exécuter ou synchroniser sur appareil** : suivez la séance directement sur votre montre/compteur synchronisé (les plateformes compatibles reçoivent automatiquement une fenêtre glissante de 7 jours) ou enregistrez avec l’application mobile.
+3. **Vérifier l’activité traitée** : une fois téléversée ou synchronisée, attendez que l’activité passe à **Prêt** dans [Activités](/fr/docs/guide/activity-feed-search).
+4. **Associer fidèlement prévu et réalisé** : confirmez que l’activité terminée est liée à la séance planifiée qu’elle a accomplie ; laissez sans lien les séances bonus ou imprévues.
+5. **Comparer charge prévue et charge réelle** : consultez côte à côte la barre d’avancement hebdomadaire et la charge de la séance avant de décider d’ajuster les prochaines séances.
 
 <DocsScreenshot
-  id="active-plan-execution"
-  title="Exécution du plan actif"
-  description="Gardez ensemble statut de séance, activité associée et comparaison charge prévue / charge réelle avant de modifier la suite du programme."
-  route="Plans → Plan en cours"
+  id="primary-plan-calendar-execution"
+  title="Suivre l’exécution hebdomadaire dans votre plan principal unique"
+  description="Le Calendrier affiche l’avancement hebdomadaire de la charge prévue vs réelle, les activités terminées associées, les prochaines séances et le tiroir d’exécution aux côtés de l’onglet Plan mobile."
+  imageAlt="Vue hebdomadaire du plan principal unique sur le Calendrier montrant la charge prévue vs réelle, les activités liées et les séances à venir"
+  route="Calendrier → Exécution hebdomadaire"
+  demoLabel="Explorer le Calendrier dans la Démo"
 />
 
-## Statut du plan
+## 2. Comprendre les états d’exécution des séances
 
-Un plan peut prendre les statuts suivants :
+Votre plan principal reste actif en continu ; le suivi d’exécution s’opère au niveau de chaque séance :
 
-- **Brouillon** : enregistré, mais pas encore démarré.
-- **Actif** : en cours d’exécution.
-- **En pause** : suspendu temporairement, tout en restant disponible pour des modifications de programme.
-- **Terminé** : achevé.
-- **Annulé** : interrompu avant son terme.
+- **Planifiée** : programmée à une date sans résultat final pour l’instant.
+- **En cours** : en déroulement ou partiellement enregistrée.
+- **Effectuée** : terminée, généralement associée à une activité réelle enregistrée.
+- **Déplacée** : reportée à une autre date tout en conservant son intention d’entraînement.
 
-En règle générale, un seul plan est considéré comme le programme actif du moment. Les plans en brouillon et terminés restent utiles à consulter, mais ne constituent pas la surface d’exécution active.
+Gardez des états honnêtes. Laisser une séance manquée non effectuée (avec un Marqueur de jour ou une note explicative) raconte une histoire bien plus fiable lors du bilan hebdomadaire que de forcer une activité sans rapport dans ce créneau.
 
-## Statut de la séance
+## 3. Associer et dissocier les activités réalisées
 
-Chaque séance planifiée possède son propre statut :
+L’association relie un enregistrement réel à la séance planifiée qu’il a remplie afin que Trainingload.ai puisse comparer :
 
-- **Planifiée** : programmée, mais pas encore commencée.
-- **En cours** : en cours de réalisation ou partiellement effectuée.
-- **Terminée** : réalisée.
-- **Ignorée** : volontairement non effectuée.
-- **Déplacée** : reprogrammée.
+- La structure prévue par rapport à la durée, la distance et l’intensité réelles.
+- La charge prévue par rapport à la charge réelle.
+- L’avancement hebdomadaire et le respect de la charge.
+- Un contexte exact pour les bilans hebdomadaires et ajustements du Coach IA.
 
-Appuyez-vous sur ces statuts pour garder un plan fidèle à la réalité. Une séance ignorée diffère d’une séance réalisée à faible charge, et les deux situations doivent rester clairement lisibles.
+Certains enregistrements s’associent automatiquement lorsque date et sport correspondent nettement, et vous pouvez associer ou dissocier manuellement depuis le tiroir de séance dans le Calendrier (ou demander au Coach IA de préparer une proposition de lien/dissociation dans le groupe **Activités** de la barre Modifications en attente). Retirer un lien sépare uniquement la séance de l’activité ; cela ne supprime jamais l’activité enregistrée.
 
-## Associer des activités terminées
+## 4. Comparer charge prévue et charge réelle
 
-Associez vos activités réelles aux séances planifiées lorsqu’elles correspondent.
+Sur le Calendrier et dans l’onglet **Plan** mobile, comparez :
 
-Ces associations rendent possibles :
+- **Charge prévue** : stress estimé issu de la structure de la séance planifiée et de vos seuils enregistrés.
+- **Charge réelle** : charge calculée à partir de l’activité réalisée liée, selon votre priorité de sources de charge.
 
-- La comparaison entre séance prévue et séance réalisée.
-- La comparaison entre charge prévue et charge réelle.
-- Le taux de réalisation des séances.
-- Le respect de la charge planifiée.
-- Le suivi du plan par le Coach IA.
+La comparaison est la plus fine lorsque les deux valeurs reposent sur des signaux compatibles (par exemple des cibles de puissance comparées à un capteur de puissance). Considérez l’écart d’une journée comme une information plutôt qu’une note : recherchez une dérive sur plusieurs jours ou semaines avant de retoucher les séances futures.
 
-Trainingload.ai peut parfois suggérer ou créer des associations automatiquement, mais vous pouvez toujours associer ou dissocier manuellement une activité si la mauvaise séance a été reliée.
+## 5. Gérer les imprévus et collaborer avec le Coach IA
 
-## Charge prévue vs charge réelle
+Lorsque voyages, maladie, fatigue ou contraintes bousculent les jours à venir :
 
-La vue du plan permet de comparer :
+- **Marquez d’abord les contraintes** : ajoutez un **Marqueur de jour** (`REST`, `SICK`, `INJURED`, `VACATION` ou `NOTE`) sur le [Calendrier](/fr/docs/guide/calendar) plutôt que de chercher à stopper le plan.
+- **Replanifiez directement** : glissez une séance future vers une autre date, modifiez sa structure sur place ou groupez plusieurs changements dans un brouillon du Calendrier. Les séances terminées ou liées à une activité restent protégées contre les écrasements en masse silencieux.
+- **Travaillez avec le panneau latéral Coach IA** : ouvrez **Trainingload AI** à côté du Calendrier et posez des questions précises :
+  - *« Compare la charge réelle de cette semaine à mon plan principal et dis-moi s’il faut déplacer la séance clé de demain. »*
+  - *« Je suis en déplacement jeudi et vendredi. Marque ces deux jours en vacances et décale la séance de jeudi à la semaine prochaine. »*
+  - *« Ma charge réelle dépasse le prévu depuis deux semaines — propose un ajustement prudent pour les sept prochains jours. »*
 
-- **Charge prévue** : l’estimation de charge planifiée pour la séance.
-- **Charge réelle** : la charge issue de l’activité principale réalisée.
+Chaque changement de calendrier ou Marqueur de jour proposé par le Coach IA attend dans la barre unifiée **Modifications en attente** au-dessus du champ de saisie jusqu’à ce que vous vérifiiez les dates mises en surbrillance sur le Calendrier et cliquiez sur **Confirmer les modifications**.
 
-Cette comparaison est la plus pertinente lorsque charge prévue et charge réelle reposent sur des signaux compatibles. Par exemple, une charge planifiée basée sur la puissance se compare bien plus aisément à une activité mesurée en puissance qu’à des estimations de sources mixtes.
+## Vérifier l’état de votre plan principal
 
-Utilisez cette comparaison comme un repère de pilotage, pas comme une note. Une séance peut volontairement être plus légère ou plus exigeante que prévu ; c’est la tendance sur plusieurs jours et semaines qui compte le plus.
-
-## Vue du plan en cours
-
-La vue du plan en cours est conçue pour l’exécution quotidienne. Elle permet de :
-
-- Voir les séances programmées aujourd’hui.
-- Examiner la semaine en cours.
-- Ouvrir le détail des séances.
-- Associer des activités terminées.
-- Marquer une séance comme terminée ou ignorée.
-- Déplacer des séances lorsque votre emploi du temps évolue.
-- Comparer la charge hebdomadaire prévue et réalisée.
-
-Utilisez le [Calendrier](/fr/docs/guide/calendar) lorsque vous souhaitez afficher ces mêmes données de plan et d’activités dans une vue calendaire plus large.
-
-Lorsque le plan est actif ou en pause, les modifications de calendrier s’appliquent aux séances non terminées. Les séances terminées ou ignorées doivent en principe rester des archives historiques.
-
-Pour modifier plusieurs séances à venir en une seule fois, ouvrez **Calendrier**, faites un clic droit sur une date et choisissez **Ajuster le programme**. Vérifiez les changements dans un même brouillon avant de confirmer. Consultez les [étapes d’ajustement du calendrier](/fr/docs/guide/calendar#adjust-upcoming-workouts).
-
-## Vue détaillée du plan
-
-La page de détail du plan convient mieux à l’analyse de l’ensemble du cycle. Elle permet de :
-
-- Vérifier les métadonnées et le statut du plan.
-- Activer un brouillon.
-- Parcourir la structure semaine par semaine.
-- Inspecter les graphiques ou descriptions des séances.
-- Consulter les résumés d’exécution.
-- Demander au Coach IA d’analyser le travail restant.
-
-Depuis une page de détail de plan, le suivi du Coach IA inclut automatiquement le contexte du plan et le nombre de séances restantes.
-
-## Quand ajuster le plan
-
-Ajustez le plan lorsque le programme et votre réalité divergent nettement.
-
-Raisons courantes :
-
-- Les séances manquées s’accumulent.
-- La charge réelle dépasse durablement la charge prévue.
-- La fatigue augmente plus vite que la forme.
-- Une course, un déplacement ou un besoin de récupération modifie la semaine suivante.
-- Une séance clé a été réalisée, mais la réponse physiologique a été très différente de celle attendue.
-
-Évitez de retoucher le plan après chaque petite variation. L’objectif est de maintenir le plan en phase avec la réalité sans perdre le fil conducteur de l’entraînement.
-
-## Demander au Coach IA
-
-Exemples de questions utiles :
-
-- « Fais le point sur l’avancement et la charge de mon plan actif. »
-- « Quelles séances non terminées comptent le plus cette semaine ? »
-- « Dois-je déplacer la séance de demain après la séance exigeante d’aujourd’hui ? »
-- « Ma charge réelle dépasse le plan depuis deux semaines. Que faut-il adapter ? »
-- « Aide-moi à ajuster les sept prochains jours sans compromettre l’objectif principal. »
-
-## Vérifier l’état actuel
-
-- La date de début du plan place les séances sur les bons jours du calendrier.
-- La séance du jour porte le statut et les notes exacts.
-- L’activité associée correspond bien à la séance réellement effectuée.
-- Charge prévue et charge réelle conservent chacune leur source et leur signification.
-- L’historique des séances terminées ou ignorées reste intact lorsque des séances à venir sont déplacées.
+- **Accueil**, **Calendrier** et l’onglet **Plan** mobile affichent exactement les mêmes prochaines séances et dates locales.
+- Les activités terminées ne sont associées qu’aux séances planifiées qu’elles ont réellement accomplies.
+- Les chiffres hebdomadaires de charge prévue et réelle restent distincts, et les valeurs absentes restent visibles au lieu d’être mises à zéro.
+- Les séances passées terminées ou liées sont restées intactes lors du déplacement de séances futures.
 
 ## Dépannage
 
-- **Aucun plan en cours n’apparaît :** vérifiez que le plan voulu a bien le statut Actif, et non Brouillon, En pause, Terminé ou Annulé.
-- **Impossible d’associer une activité :** vérifiez la plage de dates, la compatibilité du sport, l’état de traitement et vérifiez qu’elle n’est pas déjà associée ailleurs.
-- **La mauvaise activité s’est associée automatiquement :** dissociez-la puis sélectionnez manuellement la bonne activité après avoir vérifié l’heure de début et le sport.
-- **Une modification du plan échoue par conflit :** un autre appareil ou une action IA a mis à jour la version ; actualisez et consultez la dernière version du plan avant de réessayer.
-- **La charge réelle est indisponible :** inspectez l’activité terminée et sa source de charge plutôt que de modifier l’estimation planifiée.
+- **Je ne trouve plus l’ancienne liste de plans ni le bouton pause :** Trainingload.ai utilise désormais un plan principal unique toujours actif sur le Calendrier ; signalez vos jours de repos ou coupures avec des **Marqueurs de jour** au lieu de mettre un plan en pause.
+- **Une activité ne s’associe pas à une séance :** vérifiez que l’activité est à l’état **Prêt**, contrôlez sa date locale et sa compatibilité sportive, et vérifiez qu’elle n’est pas déjà liée à une autre séance.
+- **La mauvaise activité s’est associée automatiquement :** ouvrez la séance planifiée, choisissez **Supprimer le lien**, vérifiez l’heure de début et la durée du bon enregistrement puis associez l’activité voulue.
+- **Une modification renvoie un conflit de version (`409`) :** un autre onglet, un appareil mobile ou une confirmation du Coach IA a mis à jour le plan principal entre-temps ; actualisez pour charger le dernier état puis relancez uniquement les modifications restantes.
+- **La charge réelle manque sur une séance associée :** examinez les flux de capteurs et seuils de l’activité terminée dans [Détail de l’activité](/fr/docs/guide/activity-detail) au lieu de modifier l’estimation prévue.
 
-## Étapes suivantes
+## Prochaines étapes
 
-- [Calendrier](/fr/docs/guide/calendar)
-- [Détail de l’activité](/fr/docs/guide/activity-detail)
-- [Coach IA](/fr/docs/guide/ai-coach)
+- Approfondissez Marqueurs de jour et édition par glisser-déposer dans le [Calendrier](/fr/docs/guide/calendar).
+- Consultez les états des brouillons et les imports dans [Cycle de vie du plan principal](/fr/docs/planning/plan-lifecycle).
+- Effectuez un point proactif avec [Bilan d’entraînement hebdomadaire](/fr/docs/workflow/weekly-review) ou [Coach IA](/fr/docs/guide/ai-coach).

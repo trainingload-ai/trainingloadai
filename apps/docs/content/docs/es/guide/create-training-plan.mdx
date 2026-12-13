@@ -1,166 +1,101 @@
 ---
-title: Crear un plan de entrenamiento
-description: Crea un plan a partir de una plantilla oficial, con el Entrenador con IA o de forma manual en Trainingload.ai; revisa el borrador y actívalo cuando estés listo.
+title: Construye tu plan de entrenamiento
+description: "Llena tu plan principal único en Trainingload.ai por tres vías: plantillas oficiales de carrera (cero créditos de IA), programación manual directa en el Calendario o borradores de dos semanas del Entrenador IA."
+seoTitle: "Construye tu plan principal: plantillas, manual e IA"
+seoDescription: Aprende las tres formas de añadir sesiones a tu plan principal único en Trainingload.ai mediante plantillas oficiales, programación manual en el Calendario o borradores del Entrenador IA.
 keywords:
   [
-    "crear plan de entrenamiento",
-    "plan de entrenamiento con IA",
-    "plan de entrenamiento manual",
-    "plan en Trainingload.ai",
+    "plan principal único de entrenamiento",
+    "plantillas oficiales de carrera",
+    "borrador plan entrenamiento IA",
+    "programación calendario sesiones",
+    "guía plan Trainingload.ai",
   ]
 ---
 
-# Crear un plan de entrenamiento
+# Construye tu plan de entrenamiento
 
-Trainingload.ai ofrece cuatro vías para crear un plan de entrenamiento:
+Trainingload.ai ofrece a cada atleta un único **plan principal de entrenamiento continuo** directamente sobre el Calendario. El antiguo guardado de borradores multi-plan, los pasos separados de activación y los cuestionarios estáticos previos han sido retirados. En su lugar, construyes y evolucionas tu agenda por tres vías directas:
 
-- **Plan de entrenamiento continuo**: fija una dirección a largo plazo y genera el calendario próximo por etapas.
-- **Plantilla oficial**: previsualiza un plan revisado, ajústalo a tu calendario y crea un borrador sin consumir créditos de IA.
-- **Plan manual**: construyes el plan semana a semana.
-- **Plan asistido por IA**: aportas un resumen inicial y el Entrenador con IA redacta un borrador para que lo revises.
+- **Plantillas oficiales de carrera (cero créditos de IA)**: previsualiza 12 planes revisados, elige tu fecha de inicio y días de entrenamiento y añade las sesiones directamente a tu plan principal sin sobrescribir las existentes.
+- **Programación manual directa en el Calendario**: haz clic en cualquier fecha del Calendario (web o móvil) para añadir sesiones estructuradas de resistencia o fuerza en el sitio.
+- **Borradores de trabajo del Entrenador IA**: abre el panel lateral o `/ai-coach` para preparar un bloque predeterminado de dos semanas de solo incorporación (o un horizonte personalizado) en la barra **Cambios pendientes** y confirmar explícitamente.
 
-Cada vía guarda un borrador de plan de entrenamiento. Revisa su calendario semanal, deportes, contenido de las sesiones y notas antes de decidir si lo activas.
+## Antes de empezar
 
-## Antes de crear un plan
+Confirma estos básicos para que las estimaciones de carga y el contexto de entrenamiento partan sobre terreno firme:
 
-Comprueba primero estos puntos:
+- Unidades, zona horaria, umbrales por deporte y longitud de piscina predeterminada configurados en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones).
+- Actividades recientes sincronizadas o subidas ya en estado **Lista**.
+- Días habituales de entrenamiento, duración de sesiones, material y lesiones anotados en **Ajustes → Memoria del atleta** (`/account/athlete-memory`) si vas a usar el Entrenador IA.
+- Días de descanso, viajes o carreras conocidos añadidos en [Calendario](/es/docs/guide/calendar) o [Competiciones](/es/docs/guide/competitions).
 
-- Tu perfil y tus umbrales están actualizados.
-- Tus actividades recientes han terminado de procesarse.
-- Tu objetivo de entrenamiento es lo bastante concreto como para guiar la programación.
-- Tus días disponibles y la duración de cada sesión son realistas.
+## 1. Añade una plantilla oficial de carrera (cero créditos de IA)
 
-Los umbrales y el historial reciente de actividades ayudan a Trainingload.ai a estimar la carga del plan y ofrecen mejor contexto al Entrenador con IA. Si faltan esos datos, el plan puede crearse igualmente, pero las estimaciones de carga y las recomendaciones serán menos precisas.
+Usa una plantilla oficial cuando una progresión estructurada y revisada ya encaja con tu distancia objetivo y tu ritmo semanal. La biblioteca incluye **12 plantillas revisadas**: tres planes de 5K más los niveles Terminar, Mejorar y Objetivo para [10K](/es/10k-training-plan), [media maratón](/es/half-marathon-training-plan) y [maratón](/es/marathon-training-plan).
 
-## Elige una vía de creación
+1. Abre **Calendario → Plantillas oficiales** (`/plans/templates`) en la web o abre las plantillas desde la pestaña **Plan** en el móvil.
+2. Selecciona una distancia y un nivel para inspeccionar gratis el programa completo semana a semana.
+3. Elige tu fecha de inicio y días de entrenamiento preferidos. Cuando hay datos fiables recientes de carrera o competición, los ritmos objetivo se calibran automáticamente; las plantillas Terminar y Mejorar recurren a RPE y test del habla en lugar de inventar ritmos, mientras que las plantillas Objetivo exigen una carrera objetivo coincidente y una línea base compatible.
+4. Haz clic en **Añadir al plan de entrenamiento**.
 
-1. Abre **Planes** y selecciona la acción de crear.
-2. Elige Plantillas oficiales cuando un plan revisado ya encaje con tu objetivo y nivel actual.
-3. Elige Manual cuando ya conozcas la estructura exacta del calendario.
-4. Elige Asistido por IA cuando tengas claros el objetivo y las restricciones, pero necesites un borrador de la estructura semanal.
-5. Elige un plan continuo cuando quieras entrenar por bloques sucesivos.
-6. Revisa el borrador antes de [activar el plan](/es/docs/planning/plan-lifecycle#activate).
+La importación de plantillas es intencionadamente una **incorporación ligera pura**: escribe las sesiones de la plantilla directamente en tu plan principal único, conserva cualquier sesión existente en fechas coincidentes, consume **cero créditos de IA** y te lleva directo a `/calendar`. Si después quieres adaptar semanas concretas por viajes o fatiga, abre el panel derecho **Trainingload AI** sobre el propio Calendario.
 
 <DocsScreenshot
-  id="plan-create-paths"
-  title="Describe un objetivo de entrenamiento para el Entrenador con IA"
-  description="El formulario del plan con IA recoge tu deporte, objetivo, ciclo y preferencias de fuerza antes de que el Entrenador genere un borrador."
-  route="Plan → Crear → IA"
+  id="plan-templates-lightweight-import"
+  title="Previsualiza y añade una plantilla oficial de carrera"
+  description="Las plantillas oficiales permiten inspeccionar la agenda completa, elegir fecha de inicio y días de entrenamiento y añadir todas las sesiones a tu plan principal con cero créditos de IA."
+  imageAlt="Vista previa de plantilla oficial de media maratón con selector de fecha de inicio, días de entrenamiento y botón Añadir al plan de entrenamiento"
+  route="Calendario → Plantillas oficiales"
+  demoLabel="Explorar plantillas en la Demo"
 />
 
-## Plan de entrenamiento continuo
+## 2. Añade sesiones manualmente en el Calendario
 
-Elige un plan continuo cuando quieras avanzar hacia una meta a largo plazo y generar la programación próxima por etapas. Revisa la ventana de entrenamiento actual antes de abrir la siguiente.
+Cuando ya tienes la prescripción de un entrenador o quieres diseñar sesiones individuales por tu cuenta, prográmalas directamente en el [Calendario](/es/docs/guide/calendar) —no existe un asistente aparte de construcción manual de planes:
 
-## Plantillas oficiales
+1. Haz clic en **+ Añadir sesión** en cualquier celda de fecha (o abre el menú de fecha en la web, o añade desde las pestañas **Plan** / **Semana** en el móvil).
+2. Elige resistencia (`RUN`, `CYCLING`, `SWIM` o `STRETCHING`) o `STRENGTH`.
+3. Construye intervalos estructurados visualmente o cambia a reglas DSL de texto, añade notas y guarda directamente en tu plan principal.
 
-Usa una plantilla oficial cuando sus requisitos de entrada y su frecuencia semanal ya encajen con el resultado que buscas. La biblioteca de carrera incluye tres planes de 5K y planes Acabar (Finish), Mejorar (Improve) y Objetivo (Target) para [10K](/es/10k-training-plan), [media maratón](/es/half-marathon-training-plan) y [maratón](/es/marathon-training-plan), hasta un total de 12 plantillas revisadas.
+Consulta [Editor manual de sesiones](/es/docs/planning/manual-workout-editor) y [Sesiones de fuerza](/es/docs/planning/strength-workouts) para todas las reglas del editor y del DSL.
 
-La vista previa completa de la plantilla es gratuita. Elige fecha de inicio y días de entrenamiento antes de crear un borrador; se requiere PLUS o PRO para crearlo. Ni la vista previa ni la creación invocan modelos de IA ni consumen créditos de IA.
+## 3. Prepara sesiones con el Entrenador IA
 
-Al usar una plantilla oficial:
+Cuando buscas programación adaptativa construida en torno a tu carga reciente, recuperación, Marcadores de día y objetivos, trabaja directamente con el [Entrenador IA](/es/docs/guide/ai-coach):
 
-1. Las plantillas oficiales se preparan y revisan antes de publicarse. Estás previsualizando una plantilla existente en lugar de pedirle a la IA que genere una desde cero.
-2. La vista previa programa las sesiones alrededor de tu fecha de inicio y días de entrenamiento, usando tu historial reciente de carrera, métricas de fitness guardadas y un resultado opcional de competición para fijar ritmos objetivo cuando es posible. Los planes Acabar y Mejorar recurren al RPE y a la prueba del habla cuando faltan datos fiables de ritmo. Los planes Objetivo requieren además una carrera objetivo guardada y un registro fiable de tu capacidad actual.
-3. Una vez creado, el Entrenador con IA puede comparar el trabajo planificado y el completado, explicar carga y recuperación y proponer ajustes revisables. Revisa esos cambios antes de aplicarlos al plan.
+1. Abre el panel lateral derecho **Trainingload AI** desde el Calendario (o la página completa `/ai-coach`).
+2. Comparte tu objetivo inmediato y cualquier nueva restricción: el Entrenador IA lee primero tu memoria `athlete.md`, umbrales, próximas competiciones y Marcadores de día, y hace como máximo 1 o 2 preguntas breves si falta un dato crítico.
+3. Por defecto, el Entrenador IA prepara sesiones dentro de la **ventana predeterminada de 2 semanas** (desde hoy hasta el final de la siguiente semana natural completa, 8–14 días) con estrategia de **solo incorporación** en fechas libres para dejar intactas tus sesiones ya publicadas. Si pides explícitamente un horizonte más largo (como 4 semanas) o reorganizar sesiones existentes, el Entrenador sigue ese alcance explícito.
+4. Revisa cada sesión propuesta en la barra unificada **Cambios pendientes** encima del cuadro de texto: hacer clic en cualquier fila aplica un resaltado pulsante en la fecha destino del Calendario. Retira elementos individuales con `×` si lo necesitas y pulsa **Confirmar cambios** para publicarlos en tu plan principal.
 
-## Plan manual
+### Qué revisar antes de confirmar un borrador de IA
 
-Usa el flujo manual cuando ya sabes qué estructura quieres seguir.
+- Las sesiones duras quedan separadas por días suaves o de recuperación suficientes.
+- Los objetivos de intensidad reflejan tus umbrales actuales y no un ritmo objetivo aspiracional.
+- Se respetan los Marcadores de día de descanso, lesión, enfermedad o vacaciones (cualquier solapamiento dispara una alerta explícita de conflicto).
+- La duración semanal y la progresión de carga resultan realistas junto a tu agenda real.
 
-El flujo manual suele constar de tres pasos:
+## Estimaciones de carga esperada
 
-- Introducir el nombre del plan, duración y descripción.
-- Añadir sesiones al calendario semanal.
-- Revisar la vista previa del plan y guardarlo.
+Trainingload.ai estima la **carga esperada** siempre que una sesión tiene una estructura de pasos compatible y tienes guardado el umbral correspondiente del deporte. La carga esperada es una estimación de planificación —no una garantía de cómo se sentirá la sesión— y permanece en blanco en lugar de inventarse cuando faltan umbrales. Consulta [Carga de entrenamiento](/es/docs/metrics/training-load).
 
-Cada sesión puede incluir:
+## Verifica tu agenda
 
-- Tipo de deporte.
-- Semana, día y orden de la sesión.
-- Texto del entrenamiento.
-- Nombre de la sesión.
-- Notas.
-
-Los planes manuales son útiles cuando un entrenador ya escribió tu programación o cuando copias un plan de otra fuente y quieres seguir su ejecución en Trainingload.ai.
-
-## Plan asistido por IA
-
-Usa el flujo con IA cuando quieras que Trainingload.ai te ayude a redactar la estructura.
-
-El resumen del plan puede incluir:
-
-- Deporte o deportes principales.
-- Objetivo de entrenamiento, como preparación de carrera, mejora del fitness, técnica, vuelta al entrenamiento o salud y pérdida de grasa.
-- Duración del plan.
-- Días de entrenamiento por semana.
-- Tiempo diario habitual de entrenamiento.
-- Disciplina y distancia de competición cuando proceda.
-
-Tras enviar el resumen, el Entrenador con IA recibe la solicitud y puede generar un borrador. Revisa el borrador antes de guardarlo como plan.
-
-## Revisa el borrador
-
-Antes de guardar o activar un plan, comprueba:
-
-- ¿Encaja el ritmo semanal con tu horario real?
-- ¿Están los días exigentes lo bastante separados entre sí?
-- ¿Son realmente suaves los días suaves o de recuperación?
-- ¿Parte el plan de tu fitness actual y no de tu fitness objetivo?
-- ¿Son correctos los deportes y las descripciones de cada sesión?
-- ¿Resulta viable el volumen total para las próximas semanas?
-
-Si algo no cuadra, edita el plan antes de activarlo.
-
-## Guardar frente a activar
-
-Un plan guardado puede permanecer como borrador. Un borrador sirve para revisarlo, editarlo o compararlo.
-
-Activa el plan cuando estés listo para ejecutarlo. La activación asigna una fecha de inicio y permite que Trainingload.ai trate sus sesiones como tu calendario vigente.
-
-Tras la activación, el plan queda conectado con:
-
-- Calendario y vistas del plan actual.
-- Actividades completadas.
-- Carga prevista frente a carga real.
-- Seguimiento del Entrenador con IA.
-
-## Carga estimada
-
-Trainingload.ai puede estimar la carga prevista de las sesiones planificadas cuando la estructura de la sesión y tus umbrales aportan señal suficiente.
-
-En general:
-
-- Los planes en borrador pueden no incluir instantáneas definitivas de carga estimada.
-- Los planes activos o en pausa pueden usar la carga estimada durante la revisión de ejecución.
-- La carga estimada es una aproximación, no una garantía de cómo se sentirá la sesión.
-
-Lee [Carga de entrenamiento](/es/docs/metrics/training-load) para conocer la base de esta métrica.
-
-## Verifica el plan
-
-Abre la página de detalle del plan y confirma:
-
-- Estado del plan.
-- Fecha de inicio.
-- Estructura semana a semana.
-- Número de sesiones.
-- Resumen de cumplimiento y carga.
-
-Después usa [Gestionar un plan activo](/es/docs/guide/manage-active-plan) para seguir el plan día a día.
+- Las sesiones añadidas por plantilla, manualmente o confirmadas desde el Entrenador IA aparecen en las fechas locales esperadas en **Calendario**, **Inicio** y la pestaña **Plan** del móvil.
+- Las sesiones existentes en fechas coincidentes se conservaron salvo que las editaras o eliminaras explícitamente.
+- Si la sincronización automática de sesiones a 7 días está activada en **Ajustes** (`/account`), las próximas sesiones dentro de los 7 días siguientes se ponen en cola correctamente hacia tu plataforma conectada.
 
 ## Solución de problemas
 
-- **Falta la carga estimada:** confirma que la sesión tiene una estructura compatible y que tu perfil tiene el umbral necesario; no inventes un umbral solo para forzar una estimación.
-- **Una sesión cae en el día equivocado:** revisa la semana, el día, el orden de la sesión, la duración del plan y la fecha de inicio elegida al activar.
-- **El borrador con IA es demasiado genérico:** aporta tu nivel reciente, disponibilidad, equipamiento, datos de competición y limitaciones, y pide un borrador revisado en lugar de guardarlo tal cual.
-- **Una vista previa de Mejorar no muestra ritmo objetivo:** guarda una marca de carrera reciente fiable o una métrica compatible de capacidad en carrera. Sin una referencia válida, la plantilla usa intencionadamente RPE y prueba del habla en lugar de inventar ritmos.
-- **No se puede crear una vista previa de Objetivo:** confirma que hay una carrera a pie coincidente con tiempo objetivo guardada, que el día de carrera figura entre tus días de entrenamiento seleccionados, que todo el periodo del plan cabe antes de la carrera y que tu capacidad actual respalda la meta.
-- **El plan no se puede guardar:** corrige el primer aviso de validación, como sesiones vacías, estructura inválida o una sesión fuera del periodo del plan.
-- **La activación asigna fechas inesperadas:** cancela la confirmación, corrige la fecha de inicio o la zona horaria y revisa de nuevo la asignación.
+- **La carga esperada aparece en blanco:** verifica que la sesión tenga pasos estructurados y que el umbral del deporte correspondiente esté guardado en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones); nunca inventes umbrales solo para forzar una cifra.
+- **La vista previa de una plantilla Mejorar usa RPE en vez de ritmo:** guarda un resultado reciente de carrera o una métrica fiable de capacidad en carrera; sin un ancla válida, las plantillas evitan deliberadamente fabricar ritmos objetivo.
+- **No se puede generar la vista previa de una plantilla Objetivo:** confirma que tienes una carrera de running coincidente con tiempo objetivo guardada en [Competiciones](/es/docs/guide/competitions), que el día de la carrera está marcado como día de entrenamiento, que toda la plantilla cabe antes de la prueba y que tu línea base respalda el objetivo.
+- **El Entrenador IA solo propuso dos semanas en lugar de todo el ciclo de carrera:** dos semanas (hoy hasta el siguiente fin de semana) es la ventana predeterminada de solo incorporación; indica explícitamente la duración deseada (por ejemplo, «planifica las próximas 4 semanas») si prefieres un bloque más largo.
+- **Las sesiones añadidas cayeron en fechas equivocadas:** verifica la zona horaria de tu cuenta y la fecha de inicio elegida antes de añadir otro bloque, o arrastra/ajusta las fechas en el [Calendario](/es/docs/guide/calendar).
 
 ## Próximos pasos
 
-- [Guía del editor manual de sesiones](/es/docs/planning/manual-workout-editor)
-- [Gestionar el estado del plan](/es/docs/planning/plan-lifecycle)
-- [Gestionar un plan activo](/es/docs/guide/manage-active-plan)
+- Comprende los borradores de trabajo, los Marcadores de día y las reglas de edición simultánea en [Ciclo de vida del plan principal](/es/docs/planning/plan-lifecycle).
+- Sigue la ejecución diaria y la vinculación de actividades en [Gestiona tu plan principal](/es/docs/guide/manage-active-plan).
+- Domina la edición visual y en DSL en [Editor manual de sesiones](/es/docs/planning/manual-workout-editor).

@@ -12,14 +12,14 @@ keywords:
 
 # Tableau de bord
 
-Le tableau de bord constitue le moyen le plus rapide de saisir votre dynamique d’entraînement récente. Il réunit cartes récapitulatives, état de forme et indicateurs de synthèse configurables.
+Sur le Web, les sections du tableau de bord vivent directement sur **Accueil** (`/` — l’ancienne route `/dashboard` redirige ici). L’Accueil est le moyen le plus rapide de saisir votre dynamique d’entraînement récente en réunissant le contexte du jour de votre plan principal, les cartes d’état de forme, des indicateurs de synthèse configurables et des sections d’analyse approfondie (`PMC`, `Puissance`, `Allure` et `Fréquence cardiaque`).
 
 Utilisez-le pour répondre aux questions suivantes :
 
 - Quelle quantité d’entraînement ai-je réalisée récemment ?
 - Ma charge d’entraînement est-elle en hausse, stable ou en baisse ?
 - Quel sport tire la tendance ?
-- Dois-je examiner plus en détail les activités, le PMC, la puissance, l’allure ou la fréquence cardiaque ?
+- Dois-je examiner plus en détail les activités, les dossiers de santé 24×7 (`/health`), le PMC, la puissance, l’allure ou la fréquence cardiaque ?
 
 ## Avant de commencer
 
@@ -38,8 +38,8 @@ Utilisez-le pour répondre aux questions suivantes :
 <DocsScreenshot
   id="dashboard-trend-review"
   title="Revue des tendances sur le tableau de bord"
-  description="Vérifiez les filtres de période et de sport avant de rapprocher l’état de forme et les cartes de synthèse des activités sous-jacentes."
-  route="Accueil → Tableau de bord"
+  description="Vérifiez les filtres de période et de sport sur l’Accueil avant de rapprocher l’état de forme et les cartes de synthèse des activités sous-jacentes."
+  route="Accueil"
 />
 
 ## Filtres
@@ -72,13 +72,14 @@ Pour comprendre le modèle sous-jacent, consultez :
 
 Les cartes de synthèse résument le volume d’activités et les indicateurs liés à la performance. Selon vos données, elles peuvent inclure distance, durée, dénivelé, fréquence cardiaque, puissance, cadence et d’autres champs d’entraînement.
 
-Servez-vous des cartes de synthèse pour repérer un changement, puis ouvrez la page correspondante pour approfondir :
+Servez-vous des cartes de synthèse pour repérer un changement, puis ouvrez la section ou la page correspondante pour approfondir :
 
-- **Activités** pour consulter les séances derrière les chiffres.
-- **PMC** pour la tendance de charge.
-- **Puissance** pour FTP, CP, NP, VI et la courbe de puissance.
-- **Allure** pour l’allure en course, GAP, NGP et les meilleures distances.
-- **Fréquence cardiaque** pour la réponse cardiaque, les zones, l’EF et le découplage.
+- **Activités** (`/activities`) pour consulter les séances derrière les chiffres.
+- **Santé** (`/health`) pour les phases de sommeil 24×7, la VFC, la FC au repos, le stress, la Body Battery, la SpO2 et les pas.
+- **PMC** (`/?section=pmc`) pour la tendance de charge et la projection.
+- **Puissance** (`/?section=power`) pour FTP, CP, NP, VI et la courbe de puissance.
+- **Allure** (`/?section=pace`) pour l’allure en course, GAP, NGP et les meilleures distances (`/pace/best-distance`).
+- **Fréquence cardiaque** (`/?section=hr`) pour la réponse cardiaque, les zones, l’EF et le découplage.
 
 ## Modifier la disposition
 
@@ -99,7 +100,7 @@ Ne surréagissez pas à l’évolution d’une carte sur une seule journée. Pr�
 1. Vérifiez que la période et le filtre de sport sont bien ceux voulus.
 2. Ouvrez les activités récentes qui expliquent la variation.
 3. Confrontez la charge d’entraînement à votre fatigue ressentie.
-4. Sollicitez le Coach IA si vous souhaitez une interprétation tenant compte du plan.
+4. Ouvrez le panneau latéral droit du **Coach IA** (ou `/ai-coach`) si vous souhaitez une interprétation tenant compte du plan à côté de votre vue actuelle.
 
 Le tableau de bord sert de point de départ. Votre décision doit toujours intégrer le plan, les séances récentes et vos sensations réelles.
 

@@ -22,8 +22,8 @@ Choisissez le Cloud pour commencer à utiliser Trainingload.ai immédiatement. C
 | --- | --- | --- |
 | Démarrage | Ouvrez l’application et créez un compte | Téléchargez un paquet de version et suivez le guide d’installation sur votre propre machine |
 | Emplacement des données | Service Cloud Trainingload.ai | Votre appareil, y compris les activités, les plans et les fichiers téléversés |
-| Importation des séances | Connectez une plateforme prise en charge ou téléversez des fichiers d’activité | Téléversez des fichiers d’activité, ou connectez Intervals.icu et Garmin Personal API avec vos propres clés |
-| Utilisation du Coach IA | Utilisez le quota IA inclus dans votre forfait | Désactivé par défaut ; configurez votre propre service d’IA et réglez directement ce fournisseur |
+| Importer les séances et envoyer les entraînements | Connectez les plateformes compatibles (OAuth) pour la synchro activités/santé et l’envoi des séances planifiées sur 7 jours vers 6 plateformes (Garmin, Intervals.icu, Wahoo, COROS, Suunto et Apple Watch WorkoutKit via iOS), ou téléversez des fichiers d’activité | Téléversez des fichiers FIT/GPX/TCX, connectez **Intervals.icu** (clé API personnelle, incluant la synchro des séances planifiées) ou connectez **Garmin Personal API** (activités et santé en lecture seule) |
+| Utilisation du Coach IA | Coach IA à double conteneur (panneau latéral + `/ai-coach`), mémoire `athlete.md` et analyse IA à la demande des activités inclus dans votre forfait | Désactivé par défaut ; configurez votre propre fournisseur BYOK compatible OpenAI pour débloquer le même Coach IA à double conteneur, la mémoire `athlete.md` et l’analyse IA à la demande |
 | Comptes | Utilisez votre compte Cloud | Une seule personne par instance auto-hébergée |
 | Sauvegardes et restauration | Trainingload.ai gère la continuité du service Cloud | Vous réalisez vos sauvegardes et les restaurez en cas de besoin |
 | Mises à jour logicielles | Trainingload.ai met le service à jour | Vous suivez le guide de mise à niveau pour installer chaque nouvelle version |
@@ -39,12 +39,12 @@ Choisissez le Cloud pour commencer à utiliser Trainingload.ai immédiatement. C
 L’auto-hébergement prend actuellement en charge :
 
 - le téléversement de fichiers d’activité **FIT, GPX et TCX** ;
-- la connexion à **Intervals.icu** avec une clé API personnelle ;
-- la connexion à **Garmin Personal API** avec une clé API personnelle.
+- la connexion à **Intervals.icu** avec une clé API personnelle (activités, bien-être et synchronisation des séances planifiées) ;
+- la connexion à **Garmin Personal API** avec une clé API personnelle (activités réalisées en lecture seule et métriques santé/récupération 24×7 affichées sur `/health` ; n’envoie pas de séances planifiées vers Garmin).
 
-Si vous dépendez d’une plateforme d’entraînement spécifique, consultez d’abord [Connecter des données](/fr/docs/guide/connect-data) et les [paramètres de connexion en auto-hébergement](/fr/docs/self-host/configuration#connect-intervalsicu). Le Cloud et l’auto-hébergement proposent des méthodes de connexion différentes. Si une autre plateforme permet d’exporter un fichier d’activité dans un format pris en charge, vous pouvez téléverser ce fichier.
+Si vous dépendez d’une plateforme d’entraînement spécifique — en particulier l’envoi de séances planifiées via OAuth uniquement vers Garmin, Wahoo, COROS ou Suunto —, consultez d’abord [Connecter des données](/fr/docs/guide/connect-data) et les [paramètres de connexion en auto-hébergement](/fr/docs/self-host/configuration#connect-intervalsicu). Le Cloud et l’auto-hébergement proposent des méthodes de connexion différentes. Si une autre plateforme permet d’exporter un fichier d’activité dans un format pris en charge, vous pouvez téléverser ce fichier.
 
-**Trainingload.ai ne propose pas actuellement d’application Apple Watch.**
+**L’auto-hébergement est uniquement web/bureau et n’inclut pas d’application Apple Watch autonome.** Sur Cloud, l’application mobile iOS prend en charge la synchronisation des séances planifiées vers l’Apple Watch via WorkoutKit.
 
 ## Fonctionnement et coût de l’IA
 

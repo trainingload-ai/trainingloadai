@@ -15,8 +15,8 @@ Le DSL de renforcement est la forme textuelle de l’éditeur de séances de ren
 
 ## Avant de commencer
 
-- Ouvrez une séance modifiable et choisissez **Renforcement musculaire** comme sport.
-- Sélectionnez l’onglet **Règles**. L’onglet **Manuel** édite exactement la même structure de manière visuelle.
+- Ouvrez le **Calendrier** (`/calendar`), sélectionnez **+ Ajouter une séance** à la date voulue (ou modifiez une séance existante dans votre plan principal) et choisissez **Renforcement musculaire** comme sport.
+- Sélectionnez l’onglet **Règles**. L’onglet **Manuel** édite exactement la même structure de manière visuelle et permet de piocher des exercices dans votre bibliothèque d’exercices.
 - Déterminez quelles charges sont connues. Utilisez `open` au lieu d’inventer un poids ou un pourcentage.
 - Gardez vos consignes de coaching dans les notes de la séance. Le DSL décrit la prescription, pas de la prose libre.
 
@@ -42,17 +42,10 @@ Cliquez ensuite sur **Valider la saisie**. Cet exemple signifie :
 Toute séance valide requiert au moins un exercice. Chaque exercice exige un nom non vide entre guillemets et au moins une ligne `work`.
 
 <DocsScreenshot
-  id="manual-plan-location"
-  title="Ouvrir l’éditeur depuis le calendrier du plan"
-  description="Dans le créateur de plan manuel, passez à la sélection des dates, puis cliquez sur + Séance le jour souhaité."
-  route="Plans → Créateur de plan manuel → Sélection des dates → + Séance"
-/>
-
-<DocsScreenshot
   id="strength-dsl-rules-input"
   title="DSL de renforcement en mode Règles"
-  description="Une séance valide de deux exercices après validation, avec la structure enregistrée visible dans l’aperçu renforcement."
-  route="Plans → Séance manuelle → Renforcement musculaire → Règles"
+  description="Une séance valide de deux exercices ouverte depuis le Calendrier après validation, avec la structure enregistrée visible dans l’aperçu renforcement."
+  route="Calendrier → + Ajouter une séance → Renforcement musculaire → Règles"
 />
 
 ## Comprendre la structure du document
@@ -234,7 +227,7 @@ Cette séance produit trois exercices : un exercice chargé en répétitions, un
 3. Comparez l’aperçu renforcement avec le nombre d’exercices et de séries de travail attendu.
 4. Basculez sur **Manuel** si vous souhaitez vérifier visuellement les champs interprétés.
 5. Revenez dans **Règles** et vérifiez que le DSL normalisé conserve exactement le même sens.
-6. Sélectionnez **Enregistrer le brouillon**, rouvrez la séance et contrôlez-la à nouveau.
+6. Enregistrez la séance dans votre calendrier, rouvrez-la et contrôlez-la à nouveau.
 
 La normalisation peut passer en minuscules les mots-clés, codes d’équipement et unités, ou insérer un `open` explicite. Ces ajustements ne changent pas le sens de la séance. Une modification d’exercice, de nombre de séries, de prescription, de charge, d’effort ou de repos, en revanche, le modifie.
 

@@ -1,86 +1,103 @@
 ---
-title: Enregistrement mobile
-description: Préparez les autorisations, enregistrez une séance en toute sécurité, récupérez les sessions interrompues et vérifiez la synchronisation d’une activité mobile vers Trainingload.ai.
+title: Enregistrement mobile, capteurs BLE et Apple Watch
+description: Configurez les autorisations Localisation et Santé, appairez des capteurs cardiaques BLE, synchronisez et enregistrez vos séances structurées avec Apple Watch WorkoutKit et vérifiez vos activités importées depuis mobile.
 keywords:
-  ["enregistrement séance mobile", "enregistrement Trainingload.ai", "application séance GPS"]
+  [
+    "enregistrement séance mobile",
+    "capteur fréquence cardiaque BLE iOS",
+    "enregistrement Apple Watch WorkoutKit",
+    "enregistrement Trainingload.ai",
+    "application GPS entraînement",
+  ]
 ---
 
-# Enregistrement mobile
+# Enregistrement mobile, capteurs BLE et Apple Watch
 
-Ce tutoriel aboutit à une séance mobile sauvegardée qui apparaît dans votre historique d’activités Trainingload.ai.
+Enregistrez vos séances d’endurance structurées ou libres directement depuis l’iPhone — avec capteurs Bluetooth Low Energy (BLE) optionnels ainsi que programmation et miroir en direct Apple Watch WorkoutKit natifs — puis vérifiez que la séance terminée arrive proprement dans votre historique Trainingload.ai.
 
 ## Avant de commencer
 
-- Connectez-vous à l’application mobile avec le même compte que sur le Web.
-- Activez l’autorisation de localisation pour l’enregistrement GPS en extérieur.
-- Autorisez la localisation en arrière-plan lorsque votre système la propose et que vous prévoyez de verrouiller l’écran pendant la séance.
-- Désactivez les restrictions d’économie de batterie agressives pour Trainingload.ai si votre téléphone met en pause les applications en arrière-plan.
-- Assurez-vous que votre téléphone dispose de suffisamment de batterie et d’espace de stockage pour la durée prévue.
+- Connectez-vous dans l’application mobile avec le même compte Trainingload.ai que sur le web.
+- Autorisez la **Localisation** (y compris en arrière-plan si proposé) pour le suivi GPS en extérieur, ainsi que **Bluetooth** si vous appairez un capteur BLE externe.
+- Désactivez les restrictions d’économie d’énergie agressives susceptibles d’interrompre l’enregistrement en arrière-plan.
+- Assurez-vous que votre iPhone (et votre Apple Watch jumelée, le cas échéant) dispose d’assez de batterie et d’espace libre.
 
-## 1. Vérifier les autorisations
+## 1. Vérifiez les autorisations et les capteurs BLE
 
-Ouvrez **Moi → Menu → Autorisation des données** et vérifiez les autorisations de localisation ou de données de santé avant la séance. Une autorisation de plateforme tierce et l’autorisation GPS du téléphone sont différentes : connecter une plateforme n’accorde pas au téléphone le droit d’enregistrer votre position.
+1. Ouvrez **Moi → Menu → Autorisation des données** et vérifiez les permissions **Localisation** et **Santé**. Connecter une plateforme cloud tierce n’accorde pas l’accès GPS ou HealthKit du téléphone : ce sont deux états distincts.
+2. Si vous portez une **ceinture cardio BLE** standard (ou un capteur BLE pris en charge), ouvrez **Moi → Menu → Capteurs** (`account/sensors`, lorsque la gestion des capteurs Bluetooth est activée sur votre version) :
+   - Recherchez et appairez votre capteur de fréquence cardiaque BLE standard préféré (CoreBluetooth BLE Central uniquement ; ANT+ et protocoles propriétaires non pris en charge).
+   - L’application mémorise votre capteur favori et le pré-connecte automatiquement avant le départ, mais un capteur déconnecté ne vous empêche jamais de lancer la séance.
+   - En cas de coupure brève d’une ceinture BLE en cours de séance, l’application se reconnecte automatiquement et consigne les mesures reçues dans un journal local durable avant de les fusionner dans la chronologie FIT multi-capteurs. Déconnecter ou oublier manuellement un capteur empêche toute reconnexion automatique jusqu’à ce que vous le reconnectiez.
 
-## 2. Ouvrir l’enregistreur
+## 2. Synchronisez et enregistrez avec Apple Watch (WorkoutKit)
 
-Dans **Aujourd’hui**, ouvrez la séance programmée, vérifiez son sport et sa structure, puis sélectionnez **Démarrer la séance du jour**. Vous pouvez aussi ouvrir la séance depuis votre plan actif. Vérifiez l’autorisation de localisation avant une sortie en extérieur.
+Trainingload.ai utilise **WorkoutKit** natif d’iOS (`WorkoutScheduler`) pour transférer les séances d’endurance structurées de votre plan principal unique directement vers votre Apple Watch jumelée (Apple ne propose pas d’API cloud pour envoyer des séances).
+
+- Ouvrez l’app iPhone avec une connexion internet afin que les prochaines séances structurées se planifient automatiquement sur l’Apple Watch (voir [Synchroniser les séances planifiées vers vos montres et compteurs](/fr/docs/guide/workout-sync-to-devices)).
+- Lors d’un enregistrement sur Apple Watch, l’app iPhone offre un **miroir d’enregistrement Watch** (`record/watch`) et une **Live Activity** pour suivre en direct métriques, carte et phase de séance (`preparing`, `recording`, `paused`, `interrupted` ou `ended`) sans démarrer un second enregistrement sur iPhone.
+
+## 3. Ouvrez l’enregistreur et vérifiez l’en-tête de préparation
+
+Depuis **Vue d’ensemble (Aujourd’hui)** ou l’onglet **Plan**, ouvrez la séance planifiée du jour pour consulter ses étapes et cibles, puis sélectionnez **Démarrer la séance du jour** (ou lancez un enregistrement libre depuis l’entrée d’enregistrement).
+
+L’en-tête d’enregistrement repensé affiche clairement en haut l’état du GPS, le statut du capteur BLE connecté et les indicateurs de synchronisation/miroir Apple Watch avant le départ.
 
 <DocsScreenshot
   id="mobile-recording-ready"
   title="Démarrer l’enregistrement depuis la séance du jour"
-  description="Vérifiez la structure de la séance du jour, puis appuyez sur Démarrer la séance du jour en bas de l’écran."
-  route="Aujourd’hui → Séance programmée → Démarrer la séance du jour"
+  description="Vérifiez la structure de la séance du jour, contrôlez l’état du GPS, des capteurs et de la Watch dans l’en-tête d’enregistrement, puis lancez la séance."
+  route="Aujourd’hui → Séance planifiée → Démarrer la séance du jour"
   platform="mobile"
 />
 
-## 3. Démarrer et suivre la séance
+## 4. Démarrez, suivez et récupérez en toute sécurité
 
-1. Sélectionnez **Démarrer la séance du jour** une seule fois, suivez les indications de préparation et attendez le compte à rebours.
-2. Vérifiez que le temps écoulé augmente.
-3. Pour une sortie en extérieur, assurez-vous que la distance ou le tracé commence à se mettre à jour.
-4. Ne verrouillez l’écran qu’une fois la séance clairement démarrée.
+1. Appuyez une fois sur démarrer et attendez la fin du compte à rebours.
+2. Vérifiez que le temps écoulé augmente et — en extérieur — que distance/allure s’actualisent, ainsi que la fréquence cardiaque BLE en direct si un capteur est appairé.
+3. Ne verrouillez l’écran qu’une fois l’enregistrement visiblement lancé (Live Activity garde les données clés accessibles sur l’écran verrouillé).
 
-Si l’application revient au premier plan après avoir été suspendue, attendez qu’elle restaure la session en cours. Ne lancez pas un second enregistrement pendant que la récupération s’exécute.
+Si l’application revient au premier plan après une interruption ou une mise en veille du système, laissez la récupération SQLite locale restaurer la séance active. Ne lancez jamais un deuxième enregistrement pendant la récupération.
 
-## 4. Terminer et enregistrer
+## 5. Terminez, enregistrez et téléversez
 
-Lorsque la séance est terminée :
+1. Arrêtez l’enregistrement et vérifiez durée, distance, sport et résumé des capteurs.
+2. Enregistrez la séance et gardez l’application connectée jusqu’à la fin de l’envoi du fichier FIT.
+3. Les graphiques d’analyse et la charge d’entraînement dérivée se calculent de manière asynchrone côté serveur après l’apparition de l’activité initiale.
 
-1. Arrêtez l’enregistrement.
-2. Vérifiez la durée, la distance et le sport.
-3. Enregistrez la séance.
-4. Gardez l’application connectée jusqu’à la fin du téléversement ou du transfert d’importation.
+## Vérifiez le résultat
 
-L’application mobile conserve les données localement pendant la séance et dispose d’un mécanisme de récupération pour les enregistrements interrompus. Une sauvegarde locale réussie ne signifie pas que tous les graphiques serveur sont immédiatement prêts : l’analyse se poursuit après le téléversement.
+Ouvrez **Moi → Activités** ou le jour correspondant dans le calendrier et vérifiez que :
 
-## Vérifier le résultat
-
-Ouvrez **Moi → Activités** ou le jour correspondant dans le calendrier. Vérifiez que :
-
-- Une seule activité existe pour la séance.
+- Une seule activité existe pour cette séance (aucun doublon entre téléphone et Apple Watch/HealthKit).
 - L’heure de début, le sport, la durée et la distance sont cohérents.
-- La carte apparaît pour une séance GPS.
-- Les graphiques issus des capteurs n’apparaissent que lorsque l’enregistrement contenait ces données.
-- L’activité peut être associée à la séance planifiée correspondante.
+- Les sorties GPS extérieures affichent leur trace sur carte et les séances avec capteur BLE présentent une courbe cardiaque continue (pauses exclues des moyennes actives).
+- L’activité terminée est bien liée à votre séance planifiée dans le [Calendrier](/fr/docs/guide/calendar).
 
 ## Dépannage
 
-### Le temps avance mais la distance reste à zéro
+### Le chrono avance mais la distance reste à zéro
 
-Vérifiez l’autorisation de localisation, la réception GPS et le fait que le sport sélectionné attend bien une distance extérieure. Placez-vous dans un espace dégagé et attendez l’acquisition du signal.
+Vérifiez l’autorisation de **Localisation**, l’accroche GPS et si le sport choisi attend une distance GPS en extérieur. Placez-vous dans une zone dégagée avant de démarrer.
 
-### L’enregistrement s’arrête lorsque l’écran se verrouille
+### La ceinture cardio BLE ne se connecte pas ou se coupe
 
-Activez la localisation en arrière-plan et désactivez l’optimisation de batterie pour l’application. Les réglages du système d’exploitation peuvent outrepasser l’état affiché dans l’application.
+Assurez-vous que Bluetooth est activé pour Trainingload.ai dans les Réglages iOS, réveillez la ceinture (humidifiez les électrodes) et vérifiez qu’aucune autre app ou montre ne détient une connexion exclusive. Seuls les capteurs BLE Central standard sont pris en charge (pas ANT+).
 
-### L’activité apparaît deux fois
+### L’Apple Watch n’affiche pas la séance structurée du jour
 
-Ne téléversez pas de nouveau le fichier enregistré localement tant que la synchronisation est encore en attente. Comparez l’heure de début et la durée, puis ne supprimez que le doublon confirmé.
+Ouvrez l’application Trainingload.ai sur iPhone en ligne afin que WorkoutKit actualise les séances planifiées, puis vérifiez la connexion de l’Apple Watch et les permissions Santé.
 
-### L’activité existe mais les graphiques manquent
+### L’enregistrement s’arrête au verrouillage de l’écran
 
-Attendez la fin de l’analyse puis actualisez. L’absence de fréquence cardiaque, de puissance ou de cadence peut aussi signifier que l’enregistrement ne contenait pas ces flux.
+Autorisez la localisation en arrière-plan pour Trainingload.ai et désactivez les modes d’économie d’énergie restrictifs.
 
-## Étape suivante
+### L’activité apparaît en double
 
-Ouvrez le [détail de l’activité](/fr/docs/guide/activity-detail), puis associez le résultat via [Gérer un plan actif](/fr/docs/guide/manage-active-plan) s’il s’agissait d’une séance planifiée.
+N’importez pas manuellement un fichier local tant que l’envoi mobile ou l’import HealthKit est en attente. Comparez l’heure de début et le badge source, puis supprimez uniquement le doublon confirmé.
+
+## Étapes suivantes
+
+- Examinez les temps intermédiaires, zones et explications IA à la demande dans [Détail de l’activité](/fr/docs/guide/activity-detail).
+- Consultez les règles de synchronisation montre des 6 plateformes dans [Synchroniser les séances planifiées vers vos montres et compteurs](/fr/docs/guide/workout-sync-to-devices).
+- Liez vos séances effectuées à votre plan principal dans [Gérer votre plan principal](/fr/docs/guide/manage-active-plan).

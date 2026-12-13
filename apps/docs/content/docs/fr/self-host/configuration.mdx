@@ -86,7 +86,7 @@ Pour connecter Intervals.icu :
 
 1. Ouvrez les [paramètres Intervals.icu](https://intervals.icu/settings) et copiez votre clé API personnelle en bas de page. Le bouton **Obtenir une clé API** de la boîte de connexion du Client ouvre directement cette page.
 2. Choisissez **Intervals.icu** lors de l’étape d’importation d’activité de l’accueil initial, ou ouvrez plus tard **Compte → Connexions tierces → Intervals.icu**.
-3. Saisissez la clé API, sélectionnez les sens de synchronisation souhaités pour les activités, les séances planifiées, les données de bien-être et les réglages sportifs, puis enregistrez.
+3. Saisissez la clé API, sélectionnez les sens de synchronisation souhaités pour les activités, les séances planifiées (`exportPlannedWorkouts`, couvrant une fenêtre glissante de 7 jours), les données de bien-être et les réglages sportifs, puis enregistrez.
 4. Lancez une synchronisation manuelle et vérifiez l’heure de dernière synchronisation ainsi que les éléments importés.
 
 La [documentation Open API d’Intervals.icu](https://www.intervals.icu/features/open-api/) précise que chaque utilisateur peut appeler l’API REST avec sa clé API personnelle, notamment pour l’envoi/téléchargement d’activités, les données de bien-être et les séances planifiées. La clé n’est transmise qu’à votre Server local. Celui-ci la chiffre en AES-256-GCM à l’aide d’un secret d’intégration dédié généré lors de l’installation, stocke le texte chiffré dans PostgreSQL et ne renvoie jamais la clé en clair dans les réponses API ultérieures.
@@ -103,7 +103,7 @@ L’IA est désactivée par défaut. La dernière étape de l’accueil initial 
 2. Ouvrez **Configurer votre service d’IA** pendant l’accueil initial, ou plus tard dans **Paramètres → IA auto-hébergée**.
 3. Sélectionnez OpenAI, DeepSeek, OpenRouter, DashScope ou **Personnalisé compatible OpenAI**.
 4. Saisissez la clé API du fournisseur lors de la configuration initiale ou d’un changement de fournisseur, puis renseignez le modèle standard et le modèle de raisonnement. L’URL de base peut rester vide pour les fournisseurs intégrés afin d’utiliser leur point de terminaison par défaut, mais elle est obligatoire pour un fournisseur personnalisé compatible OpenAI.
-5. Enregistrez, puis ouvrez une fonctionnalité IA pour vérifier qu’une requête aboutit.
+5. Enregistrez, puis ouvrez le panneau latéral du Coach IA, `/ai-coach` ou une analyse IA à la demande d’une activité pour vérifier qu’une requête aboutit. (Une fois l’IA BYOK configurée, les deux conteneurs du Coach IA, la mémoire `athlete.md` et les analyses d’activité à la demande utilisent le fournisseur choisi ; aucun worker automatique planifié de bilan en arrière-plan n’est utilisé.)
 
 Utilisez des identifiants de modèles réellement pris en charge par votre fournisseur. Les URL de base distantes doivent utiliser HTTPS. Un point de terminaison local sur réseau LAN ne doit utiliser HTTP que si vous maîtrisez et contrôlez ce trajet réseau.
 

@@ -7,7 +7,7 @@ description: Escribe y valida pasos de sesiones de resistencia, objetivos, repet
 
 Usa este DSL para describir una sesión estructurada de resistencia en modo **Rules** (Reglas). Un plan de entrenamiento puede contener muchas sesiones; cada sesión se analiza y valida por separado. **Una línea representa un paso**, y los pasos se ejecutan de arriba abajo.
 
-Esta página cubre pasos de resistencia de carrera, ciclismo y natación. Para ejercicios y series, usa la estructura de [Sesiones de fuerza](/es/docs/planning/strength-workouts).
+Esta página cubre pasos de resistencia de carrera, ciclismo, natación y estiramientos/movilidad. Para sesiones de ejercicios y series, usa la estructura de [Sesiones de fuerza](/es/docs/planning/strength-workouts).
 
 ## Antes de empezar
 
@@ -28,7 +28,7 @@ Cada línea contiene hasta tres partes separadas por espacios en este orden:
 | ② Cuánto dura / cómo termina | **Solo un** «número + unidad» primero: tiempo, distancia, kJ o regla de FC | `5m`, `3km`, `500kj`, `hr<150bpm` |
 | ③ A qué apuntar (opcional) | Ritmo, potencia, FC, cadencia… | `pace …`, `power …`, `hr …` |
 
-Usa **como máximo un objetivo** en ③. Un paso puede apuntar a ritmo, potencia, frecuencia cardíaca, cadencia o pendiente, pero no a varios a la vez. Divide objetivos múltiples en pasos separados o deja las indicaciones secundarias en las notas de la sesión. `work: 20m` y `work 20m` son equivalentes; los dos puntos son opcionales.
+Usa **como máximo un objetivo** en ③ para carrera, natación y otros deportes que no sean ciclismo. **Ciclismo (`CYCLING`)** admite de forma exclusiva un doble objetivo que combina `power` principal con `cadence` secundaria en el mismo paso (por ejemplo, `work 10m power 180-210W cadence 85-95rpm`). En el resto de deportes, divide objetivos múltiples en pasos separados o deja las indicaciones secundarias en las notas de la sesión. `work: 20m` y `work 20m` son equivalentes; los dos puntos son opcionales.
 
 ---
 
@@ -55,8 +55,8 @@ Esto determina **cuándo termina el paso**: por tiempo, distancia, energía o co
 
 | Forma | En esencia |
 | --- | --- |
-| `30s`, `5m`, `25min`, `1h` | Tiempo de reloj |
-| `5km`, `400m` | Distancia (`3km` son tres kilómetros, no tres segundos) |
+| `30s`, `5m`, `25min`, `1h` | Tiempo de reloj (`50m` son 50 minutos, no 50 metros) |
+| `5km`, `5mi`, `400meters`, `100yd` | Distancia (`3km` son tres kilómetros; usa `meters` o `yd` para distancias cortas y natación) |
 | `500kj` | Kilojulios en bicicleta |
 | `hr<150bpm`, `power>250W`, etc. | Termina este bloque cuando la FC o la potencia cumpla la regla |
 
@@ -126,7 +126,7 @@ repeat until cadence<80rpm {
 }
 ```
 
-`repeat until` admite condiciones de tiempo, distancia, calorías, frecuencia cardíaca, potencia y cadencia. Las repeticiones anidadas se rechazan de forma deliberada. Una integración que no pueda representar una condición debe informar de que no es compatible o de que se degrada explícitamente, en lugar de cambiar la sesión en silencio.
+`repeat until` admite condiciones de tiempo, distancia, calorías, frecuencia cardíaca, potencia y cadencia. Las repeticiones anidadas se rechazan de forma deliberada. Mantén el **número de pasos expandidos ≤ 60** (límite estricto de **100** pasos sumando todas las repeticiones expandidas), el título ≤ 160 caracteres y las notas ≤ 800 caracteres. Una integración que no pueda representar una condición o que supere los límites del dispositivo lo informa como `UNSUPPORTED` o explícitamente `DEGRADED` en lugar de cambiar la sesión en silencio.
 
 ---
 
@@ -150,21 +150,37 @@ De arriba abajo = orden de la sesión.
 
 ---
 
-## Ejemplo 2: ciclismo
+## Ejemplo 2: ciclismo (con doble objetivo de potencia + cadencia)
 
 ```text
-work 8m power 220-250W
+work 10m power 180-210W cadence 85-95rpm
 recovery 2m
 work 5m hr 150-160bpm
 ```
 
-- Línea 1: ocho minutos a 220–250 W.
+- Línea 1: diez minutos a 180–210 W con objetivo de cadencia de 85–95 rpm (los objetivos dobles `power` + `cadence` son compatibles en pasos de **Ciclismo**).
 - Línea 2: dos minutos suaves, sin objetivo adicional.
 - Línea 3: cinco minutos con FC de 150–160 bpm.
 
 ---
 
-## Ejemplo 3: cuatro intervalos
+## Ejemplo 3: natación en piscina (regla de múltiplo de longitud de piscina)
+
+```text
+warmup 200meters freestyle
+repeat 4 {
+  work 100meters freestyle pace 1:55-2:05 100m
+  recovery 20s
+}
+cooldown 100meters freestyle
+```
+
+- Escribe las distancias de natación con `meters` o `yd` (recuerda que `50m` significa 50 minutos, no 50 metros).
+- Toda distancia de paso de natación que no sea de descanso **debe ser un múltiplo entero exacto de la longitud de piscina configurada en la sesión** (por ejemplo, `50meters`, `100meters`, `150meters`, `200meters` en una piscina de `50m`, o `25yd`, `50yd`, `100yd` en una piscina de `25yd`). Los valores que no sean múltiplos fallan la validación de sincronización de sesiones de Garmin.
+
+---
+
+## Ejemplo 4: cuatro intervalos
 
 ```text
 repeat 4 {
@@ -191,9 +207,16 @@ El texto guardado puede normalizarse a palabras clave en minúsculas y unidades 
 
 ## Deportes y capacidades del DSL
 
-Las sesiones planificadas conservan un deporte exacto como carrera en ruta, trail running, cinta de correr, ciclismo de carretera, ciclismo de montaña, ciclismo indoor, natación en piscina o natación en aguas abiertas. Los deportes relacionados comparten las zonas y el análisis de carga de carrera, ciclismo o natación, mientras que las exportaciones a Suunto, Intervals.icu y COROS prefieren el mapeo de deporte exacto.
+Las sesiones planificadas conservan un deporte exacto como carrera en ruta, trail running, cinta de correr, ciclismo de carretera, ciclismo de montaña, ciclismo indoor, natación en piscina, natación en aguas abiertas y **estiramientos / movilidad (`STRETCHING`)**. Los deportes relacionados comparten las zonas y el análisis de carga de carrera, ciclismo o natación, mientras que las exportaciones a Garmin, Suunto, Intervals.icu, Wahoo, COROS y Apple Watch WorkoutKit prefieren el mapeo de deporte exacto.
 
-En la API, `sportType` es la familia general (como carrera, ciclismo o natación), mientras que `subSportType` es el subtipo canónico como `TRAIL_RUNNING` o `INDOOR_CYCLING`.
+En la API, `sportType` es la familia general (`RUN`, `CYCLING`, `SWIM`, `STRENGTH`, `STRETCHING`), mientras que `subSportType` es el subtipo canónico como `TRAIL_RUNNING` o `INDOOR_CYCLING`.
+
+### Límites de pasos y longitud
+
+- **Número de pasos expandidos**: mantén el total tras expandir repeticiones **≤ 60** (límite máximo **100** pasos).
+- **Sin repeticiones anidadas**: un bloque `repeat` no puede contener otro `repeat`.
+- **Longitud de piscina en natación**: las distancias de natación que no sean de descanso deben ser múltiplos enteros exactos de la longitud de piscina seleccionada (`25m`, `50m`, `25yd` o personalizada).
+- **Longitud de texto**: título de sesión ≤ 160 caracteres; notas de sesión ≤ 800 caracteres.
 
 Un deporte deshabilitado en el selector significa que el editor estructurado todavía no puede representarlo sin perder significado. Puede seguir utilizándose como tipo de actividad, y la app no convertirá silenciosamente una estructura no compatible en una sesión distinta.
 
@@ -202,7 +225,9 @@ Un deporte deshabilitado en el selector significa que el editor estructurado tod
 ## Verifica la sesión
 
 - Cada paso aparece en la vista previa en el orden en que lo introdujiste.
-- Cada línea tiene una condición principal de finalización y como máximo un objetivo.
+- Cada línea tiene una condición principal de finalización y como máximo un objetivo (o `power` principal + `cadence` secundaria en pasos de ciclismo).
+- El número de pasos expandidos se mantiene dentro de la recomendación de 60 pasos (máximo estricto 100) sin repeticiones anidadas.
+- En natación en piscina, cada distancia que no sea de descanso es un múltiplo entero de la longitud de piscina configurada.
 - Las referencias de zona se resuelven según el deporte y el perfil del atleta previstos.
 - Los bloques de repetición contienen los pasos esperados y el número o la condición de finalización correctos.
 - Al volver a abrir la sesión se conservan la misma estructura y el mismo subtipo de deporte.
@@ -211,7 +236,9 @@ Un deporte deshabilitado en el selector significa que el editor estructurado tod
 
 - **Una línea informa de una palabra clave desconocida:** usa un tipo de paso o nombre de objetivo compatible y elimina signos de puntuación que no figuren en la gramática.
 - **Una duración o distancia es incorrecta:** revisa la unidad y la posición. La primera medida tras el tipo de paso es la condición de finalización.
-- **El analizador rechaza varios objetivos:** deja un único objetivo por línea y mueve las indicaciones secundarias a las notas o a otro paso.
+- **El analizador rechaza varios objetivos:** solo **Ciclismo** admite `power` principal + `cadence` secundaria en una misma línea; para el resto de deportes o combinaciones, deja un único objetivo por línea y mueve las indicaciones secundarias a las notas o a otro paso.
+- **Distancia de natación rechazada o falla la sincronización con Garmin:** usa `meters` o `yd` (no `m`, que significa minutos) y asegúrate de que toda distancia no de descanso sea un múltiplo entero exacto de la longitud de piscina seleccionada.
+- **Demasiados pasos:** simplifica o acorta las repeticiones para mantener el número de pasos expandidos ≤ 60 (límite máximo 100).
 - **Una línea de duración por umbral rechaza un objetivo:** `work hr<150bpm` ya usa la frecuencia cardíaca como condición de finalización; usa `work 25m hr <150bpm` para un paso de duración fija con techo de FC.
 - **Falla una repetición:** cierra las llaves, evita repeticiones anidadas y verifica la condición de `repeat until`.
 - **La vista previa cambia tras cambiar de deporte:** el significado de zonas y unidades depende del deporte. Vuelve a seleccionar el deporte correcto y revisa cada objetivo.

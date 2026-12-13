@@ -1,187 +1,149 @@
 ---
 title: Perfil, umbrales y zonas
-description: Configura los valores del perfil del deportista, umbrales, prioridad de fuentes de carga y zonas de entrenamiento para que Trainingload.ai interprete con mayor precisión sesiones, planes y contexto del Entrenador con IA.
+description: Configura los datos básicos del atleta, la longitud de piscina predeterminada, los umbrales, las zonas priorizadas por ritmo con salvaguardas, la prioridad de fuente de carga y la calibración mensual de línea base.
 keywords:
   [
-    "perfil del deportista",
+    "perfil de atleta",
     "umbrales de entrenamiento",
     "zonas de entrenamiento",
-    "prioridad de fuentes de carga",
-    "ajustes de Trainingload.ai",
+    "prioridad de fuente de carga",
+    "longitud de piscina predeterminada",
+    "ajustes Trainingload.ai",
   ]
 ---
 
 # Perfil, umbrales y zonas
 
-Configura tu perfil, umbrales y zonas de entrenamiento para que las estimaciones de carga, las gráficas por zonas y las orientaciones del entrenador reflejen tu realidad. Por ejemplo, el entrenamiento por potencia necesita un FTP adecuado, mientras que las zonas de frecuencia cardíaca dependen del valor de referencia y del modelo que elijas.
+Configura tu perfil, tus umbrales, tu longitud de piscina predeterminada y tus zonas específicas por deporte para que la estimación de carga, los entrenamientos estructurados, la sincronización con relojes y el contexto del Entrenador IA reflejen tu nivel real.
 
-No necesitas rellenar todos los campos el primer día. Empieza con los valores en los que confías y afínalos después de tests, competiciones o semanas constantes de entrenamiento.
+No hace falta rellenar cada campo el primer día. Empieza con los valores en los que confías y afínalos después de tests, carreras o bloques constantes de entrenamiento. En la web puedes ir directamente a las zonas desde **Cuenta → Zonas** (`/account#zones`), o abrir **Yo → Menú → Cuenta → Personal / Zonas** en móvil.
 
 ## Antes de empezar
 
-- Utiliza valores actuales obtenidos de un test fiable reciente, una carrera, tu dispositivo o tu entrenador.
-- Ten claro qué deportes y sensores utilizas realmente.
-- No copies los umbrales ni las zonas de otro deportista.
-- Anota la fecha y el método detrás de cada valor cuando su historial sea relevante.
+- Usa valores actuales procedentes de un test fiable reciente, una carrera, un dispositivo o tu entrenador.
+- Ten claro qué deportes, sensores y longitud de piscina (`25m`, `50m` o `25yd`) utilizas realmente.
+- No copies los umbrales ni las zonas de otro atleta.
+- Anota la fecha y el método detrás de cada valor cuando su historial resulte relevante.
 
 ## Flujo de calibración
 
-1. Configura la zona horaria, las unidades y los datos básicos del perfil.
-2. Añade solo los umbrales actuales respaldados por evidencia.
-3. Elige la prioridad de fuentes de carga según la fiabilidad de tus sensores.
-4. Selecciona o define zonas por separado para cada deporte relevante.
-5. Guarda y revisa una actividad reciente en estado Lista para confirmar las unidades, zonas y contexto de carga resultantes.
+1. Configura la zona horaria, el sistema de unidades (`metric` o `imperial`), la longitud de piscina predeterminada y los datos básicos de perfil.
+2. Introduce únicamente umbrales actuales respaldados por evidencia.
+3. Elige la prioridad de fuente de carga según la fiabilidad de tus sensores.
+4. Selecciona o define las zonas por separado para cada deporte relevante en `/account#zones`.
+5. Guarda y revisa una actividad reciente completada para confirmar unidades, zonas y contexto de carga.
 
 <DocsScreenshot
   id="profile-thresholds-calibration"
   title="Calibración de perfil y umbrales"
-  description="Configura primero la zona horaria y las unidades, y después tus umbrales actuales, la prioridad de fuentes de carga y las zonas específicas por deporte."
+  description="Configura zona horaria, unidades, longitud de piscina predeterminada, umbrales, calibración mensual de línea base y zonas por deporte en Cuenta."
   route="Cuenta → Perfil y zonas"
 />
 
-## Perfil básico
+## Perfil básico y longitud de piscina predeterminada
 
-Los valores básicos del perfil influyen en la visualización, la lógica del calendario y algunos cálculos fisiológicos.
+Los datos básicos del perfil determinan las fechas del calendario, las unidades mostradas y la precisión al exportar entrenamientos:
 
-Revisa:
+- **Zona horaria**: controla los días locales del calendario, la ventana móvil de 7 días de sincronización con dispositivos y los límites de revisión.
+- **Sistema de unidades**: alterna entre métrico (`km`, `kg`, `m`, `min/km`) e imperial (`mi`, `lb`, `yd`, `min/mi`).
+- **Longitud de piscina predeterminada (`25m`, `50m` o `25yd`)**: se aplica automáticamente al crear o generar con IA sesiones de natación en piscina y al sincronizarlas con relojes como Garmin. Todo tramo de natación que no sea descanso debe ser múltiplo entero de tu longitud de piscina (por ejemplo, múltiplos de 50 m en piscina de 50 m).
+- **Peso corporal**: se utiliza para la potencia relativa (`W/kg`) y métricas dependientes del peso.
+- **Estatura, fecha de nacimiento y sexo**: se utilizan donde aplica el contexto demográfico o de edad.
+- **Deporte principal**: orienta los valores predeterminados por disciplina.
 
-- **Zona horaria**: se usa para los días del calendario, las ventanas de revisión y las vistas basadas en fechas.
-- **Sistema de unidades**: controla cómo se muestran distancia, ritmo, desnivel y valores relacionados.
-- **Peso corporal**: útil para potencia relativa y métricas dependientes del peso.
-- **Altura, fecha de nacimiento y género**: se utilizan cuando la edad, la complexión o los rangos de referencia demográficos son pertinentes.
-- **Deporte principal**: ayuda a elegir valores predeterminados y vistas específicas del deporte.
-
-Si tu zona horaria es incorrecta, una sesión puede aparecer en el día equivocado. Corrige siempre la zona horaria antes de evaluar el calendario o los resúmenes de revisión.
+Si tu zona horaria es incorrecta, un entrenamiento puede quedar registrado en el día equivocado. Corrígela antes de evaluar la alineación del calendario o los resúmenes de revisión.
 
 ## Umbrales clave
 
-Los umbrales convierten los datos brutos de una sesión en intensidad y carga de entrenamiento.
+Los umbrales traducen los flujos brutos del entrenamiento en zonas de intensidad, objetivos estructurados y carga de entrenamiento:
 
-Entre los campos habituales se incluyen:
+- **FTP**: potencia umbral funcional, sobre todo para zonas y carga de potencia en ciclismo.
+- **CP, W' (W Prime) y Pmax**: potencia crítica, capacidad de trabajo anaeróbico por encima de CP y potencia pico para el perfil de potencia.
+- **LTHR y FC máxima**: frecuencia cardiaca de umbral de lactato y frecuencia cardiaca máxima para zonas de pulso.
+- **Frecuencia cardiaca en reposo**: usada junto con la FC máxima en cálculos de frecuencia cardiaca de reserva.
+- **CS y TP**: velocidad crítica y ritmo umbral (`min/km` o `min/mi` en carrera; `min/100m` o `min/100yd` en natación).
 
-- **FTP**: potencia umbral funcional, usada principalmente para la intensidad en ciclismo y la carga basada en potencia.
-- **CP**: potencia crítica, útil para curvas de potencia-duración y análisis basado en potencia crítica.
-- **W' / W Prime**: capacidad finita de trabajo por encima de la potencia crítica.
-- **Pmax**: referencia de potencia pico para el perfil de potencia.
-- **LTHR**: frecuencia cardíaca de umbral de lactato, útil para zonas de pulso y análisis orientado al umbral.
-- **Frecuencia cardíaca máxima**: empleada en zonas basadas en FC máxima y en comparaciones de pulso.
-- **Frecuencia cardíaca en reposo**: usada junto con la FC máxima para calcular la frecuencia cardíaca de reserva.
-- **CS**: velocidad crítica, usada como referencia de ritmo o velocidad.
-- **TP**: ritmo umbral o velocidad umbral según deporte y visualización.
+Usa tu referencia fiable **actual**, no una mejor marca histórica. También puedes pedir al Entrenador IA que proponga actualizar un umbral: cualquier cambio aceptado pasa por el grupo **Métricas de condición física** en la barra de confirmación y recalcula las zonas solo después de confirmar.
 
-Usa el valor fiable más reciente, no la mejor marca histórica que hayas visto nunca. Los umbrales deben reflejar lo que realmente puedes sostener hoy en tus decisiones de entrenamiento.
+## Calibración mensual de línea base de FC en reposo y peso
 
-## Prioridad de fuentes de carga
+Cuando tienes conectados datos de salud 24/7 (consulta [Registros de salud y métricas de recuperación 24/7](/es/docs/guide/health-records)), Trainingload.ai puede calibrar automáticamente tus líneas base de **frecuencia cardiaca en reposo** y **peso corporal** una vez por ciclo mensual:
 
-Trainingload.ai puede calcular la carga de una actividad a partir de distintas señales. Tu prioridad de fuentes de carga indica al sistema qué señal preferir cuando hay más de una disponible.
+- Evalúa las muestras diarias válidas recientes y descarta valores atípicos estadísticos.
+- Excluye los días marcados como **Enfermo** en tus Marcadores de día del calendario para que los picos de enfermedad no eleven la línea base de FC en reposo.
+- Respeta un periodo de enfriamiento tras ediciones manuales para no sobrescribir de inmediato un valor introducido a mano.
+- Conserva las mediciones de salud del mismo día junto con las calibraciones mensuales calculadas por el sistema.
 
-Las fuentes disponibles incluyen:
+## Prioridad de fuente de carga
 
-- **Potencia**.
-- **Frecuencia cardíaca**.
-- **Ritmo**.
-- **RPE de la sesión**.
+Cuando una actividad incluye varios flujos de sensores, la prioridad de fuente de carga decide qué señal dirige primero el cálculo de carga:
 
-Un criterio práctico consiste en colocar primero el sensor más fiable:
+- **Potencia**
+- **Frecuencia cardiaca**
+- **Ritmo**
+- **RPE de la sesión**
 
-- Ciclismo con potenciómetro fiable: potencia primero.
-- Carrera sin potencia: ritmo o frecuencia cardíaca primero, según el terreno y la calidad de los datos.
-- Sesiones en interior o con pocos sensores: frecuencia cardíaca o RPE de la sesión suelen ser más útiles.
+Coloca en primer lugar tu señal más fiable:
 
-Cambiar la prioridad de fuentes de carga puede alterar la interpretación histórica de la carga. Hazlo cuando cambie la calidad de tus datos o tu equipamiento, no para que una sesión concreta «quede mejor».
+- Ciclismo con potenciómetro calibrado: **Potencia** primero.
+- Carrera sin potencia de carrera: **Ritmo** o **Frecuencia cardiaca** primero, según terreno y fiabilidad del GPS.
+- Sesiones indoor o con pocos sensores: **Frecuencia cardiaca** o **RPE de la sesión**.
 
-## Modelos de zonas
+Cambiar la prioridad de fuente de carga puede alterar cómo se interpreta la carga histórica; modifícala solo cuando tu configuración real de medición cambie.
 
-Las zonas de entrenamiento agrupan la intensidad en rangos que puedes usar en gráficas, objetivos de sesiones y revisiones.
+## Modelos de zonas y estrategia priorizada por ritmo
 
-Trainingload.ai admite zonas basadas en modelos y zonas personalizadas:
+Trainingload.ai admite zonas basadas en modelos y zonas personalizadas por deporte en **Cuenta → Zonas** (`/account#zones`):
 
-- **Zonas de frecuencia cardíaca**: pueden basarse en FC máxima, frecuencia cardíaca de reserva, LTHR o valores personalizados.
-- **Zonas de potencia**: pueden basarse en FTP, CP o valores personalizados.
-- **Zonas de ritmo**: pueden basarse en CS o valores personalizados.
+- **Zonas de frecuencia cardiaca**: FC máx, frecuencia cardiaca de reserva, LTHR o rangos personalizados en `bpm`.
+- **Zonas de potencia**: FTP, CP o rangos personalizados en vatios.
+- **Zonas de ritmo**: CS/TP o rangos personalizados de ritmo (carrera por `km`/`mi`, natación por `100m`/`100yd`).
 
-Los modelos de zonas son atajos útiles, no verdades universales. Si tu entrenador trabaja con un modelo concreto, usa ese mismo modelo. Si tienes zonas obtenidas en laboratorio o mediante pruebas de campo, las zonas personalizadas suelen ser mejor opción.
+**Estrategia de entrenamiento priorizada por ritmo**: en carrera y natación, Trainingload.ai fija primero los objetivos estructurados sobre el ritmo. Cuando tus zonas de ritmo son válidas, las sesiones se resuelven con precisión a objetivos de ritmo; si las zonas de ritmo no están configuradas, el Entrenador IA prescribe rangos fijos concretos de ritmo (por ejemplo, `6:30–7:00/km` o `1:55–2:05/100m`) en lugar de limitarse a texto vago de esfuerzo.
 
-## Zonas por deporte
+### Protección en tres capas contra zonas de ritmo corruptas
 
-Las zonas pueden variar según el deporte. Carrera, ciclismo y natación no siempre deben compartir la misma interpretación.
+Unos porcentajes de zona de ritmo dañados o mal escritos (por ejemplo, límites invertidos o velocidades imposibles) podrían generar objetivos inseguros en el reloj. Trainingload.ai protege las zonas de ritmo en tres capas:
 
-Ejemplos:
-
-- Las zonas de potencia en ciclismo dependen de referencias de potencia ciclista.
-- Las zonas de ritmo en carrera dependen de referencias de velocidad o ritmo corriendo.
-- Las zonas de ritmo en natación suelen expresarse por cada 100 m.
-- La respuesta de frecuencia cardíaca puede diferir entre carrera, ciclismo y natación.
-
-Configura zonas para los deportes que practicas realmente. Que falten zonas no bloquea la importación de actividades, pero las gráficas, los objetivos de sesiones y las explicaciones del Entrenador con IA serán menos precisos.
+1. **Validación en el editor**: bloquea límites mínimo/máximo invertidos y unidades no válidas al editar zonas en `/account#zones`.
+2. **Validación en escritura**: rechaza rangos porcentuales mal formados al guardar (`INVALID_ZONE_PERCENT_RANGE`).
+3. **Cortacircuitos de análisis y exportación**: comprueba que las velocidades resueltas estén dentro de márgenes fisiológicos (`0.8–8.5 m/s` en carrera, `0.25–3.0 m/s` en natación) y activa la salvaguarda `DIRTY_ZONE_CONFIG` en lugar de enviar velocidades absurdas a tu reloj o a sesiones IA.
 
 ## Zonas personalizadas
 
-Usa zonas personalizadas cuando:
+Usa zonas personalizadas cuando tu entrenador, una prueba de laboratorio o un test de campo te proporcionen límites exactos. Introduce valores absolutos:
 
-- Tu entrenador ya ha definido tus zonas.
-- Te hiciste una prueba de laboratorio o un protocolo de campo fiable.
-- Las zonas generadas por modelo no coinciden con tu realidad de entrenamiento.
-- Necesitas rangos específicos de un deporte que el modelo estándar no refleja.
+- Potencia en vatios (`W`)
+- Frecuencia cardiaca en `bpm`
+- Ritmo de carrera en segundos por km (o la unidad de ritmo configurada)
+- Ritmo de natación en segundos por 100 m (o 100 yd)
 
-Las zonas personalizadas se introducen como valores absolutos:
+Mantén las etiquetas de zona breves y ordenadas para que gráficos, objetivos en el reloj y explicaciones del Entrenador IA sigan siendo claros.
 
-- Potencia en vatios.
-- Frecuencia cardíaca en lpm.
-- Ritmo de carrera en segundos por kilómetro.
-- Ritmo de natación en segundos por 100 m.
+## Cuándo actualizar los umbrales
 
-Mantén nombres de zona cortos y ordenados. Unas etiquetas claras facilitan la lectura de gráficas y el contexto del Entrenador con IA.
-
-## Cuándo actualizar tus umbrales
-
-Actualiza tus umbrales cuando haya evidencia suficiente de que tus ajustes actuales ya no te representan.
-
-Buenos motivos:
-
-- Un test reciente arrojó un valor nuevo fiable.
-- Un rendimiento en carrera cambia claramente tu referencia actual.
-- Varias semanas de sesiones muestran una mejora o un descenso sostenidos.
-- Cambió un dispositivo o método de medición.
-- Vuelves tras un parón largo, enfermedad o lesión.
-
-Evita cambiar umbrales después de un único día muy bueno o muy malo. Los ajustes de umbral deben explicar una tendencia, no perseguir el ruido diario.
-
-## Cómo influye en el Entrenador con IA
-
-El Entrenador con IA puede usar como contexto los datos de tu perfil, umbrales, zonas y prioridad de fuentes de carga.
-
-Una buena configuración le ayuda a responder preguntas como:
-
-- Si una sesión encajó con la intensidad prevista.
-- Si la carga de entrenamiento está subiendo demasiado rápido.
-- Si una sesión planificada parece adecuada tras la fatiga reciente.
-- Si un objetivo de ritmo, pulso o potencia resulta realista.
-
-Si faltan valores clave, el Entrenador con IA puede ayudarte igualmente, pero será más prudente y es posible que te haga preguntas adicionales.
+Actualiza los umbrales solo cuando exista evidencia sostenida de que tu línea base cambió: un test fiable de campo o laboratorio, una carrera representativa, varias semanas de cambio constante en la tendencia, un cambio de sensor o el regreso tras enfermedad o lesión. Evita reaccionar a un único entrenamiento inusualmente bueno o malo.
 
 ## Verifica la configuración
 
 - Las fechas del calendario coinciden con tu día local de entrenamiento.
-- Distancia, ritmo, peso y desnivel usan las unidades previstas.
-- Las gráficas de zonas utilizan el deporte y la referencia elegidos.
-- La fuente de carga de una actividad reciente coincide con la prioridad configurada cuando los datos existen.
-- Los umbrales o zonas citados en una respuesta del Entrenador coinciden con tus ajustes guardados.
+- Distancia, ritmo, longitud de piscina (`25m`/`50m`/`25yd`) y peso usan las unidades previstas.
+- Al abrir `/account#zones` aparecen zonas ordenadas y válidas por deporte sin avisos de límites.
+- La fuente de carga de una actividad reciente coincide con tu prioridad cuando esos datos de sensor existen.
+- Al preguntar al Entrenador IA por tus zonas o umbrales, cita exactamente los mismos valores guardados.
 
 ## Solución de problemas
 
-- **Una actividad se movió a otro día:** corrige la zona horaria de tu cuenta y comprueba después la hora de inicio original y la zona horaria de origen.
-- **Las zonas parecen demasiado fáciles o demasiado duras:** verifica referencia, modelo, deporte y unidades antes de editar límites individuales.
-- **La carga cambió tras actualizar ajustes:** identifica qué umbral o prioridad de fuente cambió; la interpretación histórica puede recalcularse aunque la actividad no haya cambiado.
-- **El ritmo de natación parece incorrecto:** comprueba que el valor esté en segundos por 100 m y no en unidades de ritmo de carrera.
-- **Desconoces un campo:** déjalo sin configurar hasta tener evidencia fiable en lugar de adivinar.
+- **Una actividad se desplazó a otro día:** corrige la zona horaria de tu cuenta y revisa la hora de inicio original de la actividad.
+- **Las zonas de ritmo no se guardan o muestran un aviso:** comprueba que los límites más lentos no estén invertidos respecto a los más rápidos y que no hayas mezclado unidades de carrera y natación (`min/km` frente a `min/100m`).
+- **Un entrenamiento de natación es rechazado por la validación de piscina:** configura tu **longitud de piscina predeterminada** (`25m`, `50m` o `25yd`) y asegúrate de que cada tramo activo sea múltiplo entero de esa longitud.
+- **La carga cambió tras editar umbrales:** modificar un umbral o la prioridad de fuente cambia cómo se interpreta la intensidad; anota la fecha del cambio antes de comparar bloques antiguos y nuevos.
+- **La FC en reposo o el peso no se calibraron automáticamente:** verifica que la sincronización de salud 24/7 tenga suficientes muestras diarias válidas y que no estés dentro del periodo de enfriamiento tras una edición manual.
 
 ## Próximos pasos
 
-- [Calculadora gratuita de frecuencia cardíaca máxima](/es/max-heart-rate-calculator)
-- [Primeros pasos](/es/docs/guide/getting-started)
-- [Conectar datos](/es/docs/guide/connect-data)
-- [Detalle de actividad](/es/docs/guide/activity-detail)
-- [Crear un plan de entrenamiento](/es/docs/guide/create-training-plan)
-- [Entrenador con IA](/es/docs/guide/ai-coach)
-- [Carga de entrenamiento](/es/docs/metrics/training-load)
+- [Registros de salud y métricas de recuperación 24/7](/es/docs/guide/health-records)
+- [Sincronizar entrenamientos planificados con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices)
+- [Cuenta, permisos, exportaciones y uso de IA](/es/docs/guide/account-permissions-and-usage)
+- [Entrenador IA](/es/docs/guide/ai-coach)
+- [Calculadora gratuita de frecuencia cardiaca máxima](/es/max-heart-rate-calculator)

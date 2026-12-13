@@ -1,112 +1,85 @@
 ---
-title: Gestire lo stato del piano e le importazioni
-description: Attiva, metti in pausa, completa o annulla un piano di allenamento e gestisci il tuo storico di allenamento.
+title: Ciclo di vita del piano principale e importazioni
+description: Comprendi l’intero ciclo di vita del piano principale unico — linea temporale sempre attiva, bozze di lavoro PlanCalendarDraft, conferma esplicita, Marcatori giornalieri, collegamenti attività e importazioni leggere di template o link VDOT esistenti.
+seoTitle: "Ciclo di vita del piano principale: bozze, conferma e importazioni"
+seoDescription: Scopri come il piano principale unico di Trainingload.ai passa dalle bozze di lavoro agli allenamenti pubblicati confermati, protegge lo storico completato e aggiunge template o link VDOT.
 keywords:
   [
-    "stato piano di allenamento",
-    "attivare piano di allenamento",
-    "importare piano di allenamento",
-    "piano di allenamento VDOT",
+    "ciclo di vita piano principale",
+    "bozza di lavoro PlanCalendarDraft",
+    "conferma modifiche piano",
+    "aggiunta template ufficiale",
+    "importazione piano VDOT",
   ]
 ---
 
-# Gestire lo stato del piano e le importazioni
+# Ciclo di vita del piano principale e importazioni
 
-Lo stato del piano distingue una bozza che stai modificando, il piano che stai seguendo, un programma in pausa e un blocco di allenamento concluso. Controlla sempre stato e date prima di importare o attivare un piano.
+Ogni account Trainingload.ai mantiene un unico **piano principale di allenamento continuo** sempre attivo sul Calendario. La vecchia creazione di bozze multi-piano, l’attivazione separata, la messa in pausa e il cambio piano sono stati ritirati. Le modifiche seguono invece un unico ciclo pulito: **Bozza di lavoro (`PlanCalendarDraft`) → Conferma UI esplicita → Piano principale pubblicato → Esecuzione, collegamento attività e adattamento**.
 
-## Prima di cambiare lo stato di un piano
+## Prima di iniziare
 
-- Apri il piano interessato e verifica nome, obiettivo, date e stato attuale.
-- Salva o scarta eventuali modifiche agli allenamenti ancora aperte su un altro dispositivo.
-- Controlla gli allenamenti completati, saltati e collegati prima di chiudere o eliminare un piano.
-- Preferisci cambiare stato al piano piuttosto che eliminarlo quando contiene uno storico significativo.
+- Apri il [Calendario](/it/docs/guide/calendar) (web) o la scheda **Piano** (mobile) per controllare le prossime sessioni pubblicate.
+- Verifica se una bozza di lavoro non confermata è già aperta nel Coach AI o nel Calendario su un altro dispositivo per non lavorare su uno stato obsoleto.
+- Ricorda che gli allenamenti completati e collegati ad attività sono protetti da sovrascritture massive silenziose.
+
+## 1. Piano principale sempre attivo (senza pausa o cambio piano)
+
+Il tuo piano principale viene inizializzato automaticamente e resta attivo a tempo indeterminato:
+
+- **Nessun flusso separato di avvio/pausa**: non devi mai attivare una bozza o sospendere un ciclo quando gli impegni aumentano.
+- **Usa i Marcatori giornalieri per le pause**: segna malattia (`SICK`), infortunio (`INJURED`), viaggio (`VACATION`) o giorni di riposo (`REST`) direttamente sul Calendario, poi riprogramma o riduci i prossimi allenamenti mantenendo intatti attività completate e collegamenti.
+
+## 2. Dalle bozze di lavoro (`PlanCalendarDraft`) agli allenamenti pubblicati [#activate]
+
+Ogni volta che il Coach AI propone modifiche al programma (`ADD`, `MOVE`, `UPDATE`, `DELETE`) o raggruppi più spostamenti sul Calendario, le modifiche entrano in un’unica **bozza di lavoro** condivisa (`PlanCalendarDraft`) che convive visivamente con il programma pubblicato fino alla conferma:
+
+- **Validazione automatica**: ogni modifica della bozza viene validata subito dal server, passando a **`READY`** (confermabile, con badge ambra se una data coincide con un Marcatore giornaliero o una gara) oppure **`NEEDS_ATTENTION`** (bloccata finché non rimuovi o correggi la voce non valida).
+- **Conferma solo via UI**: gli allenamenti vengono pubblicati nel piano principale solo quando clicchi **Conferma modifiche** nella barra Modifiche in sospeso (o **Conferma modifiche al piano** nel Calendario). Scrivere una conferma in chat non pubblica mai una bozza.
+- **Controllo per riga e scadenza automatica**: rimuovi qualsiasi singola voce con `×` oppure scarta l’intera bozza in qualsiasi momento. Poiché la bozza è condivisa tra sessioni e dispositivi, le voci con data ormai passata vengono rimosse automaticamente dopo mezzanotte per evitare che restino proposte superate.
 
 <DocsScreenshot
-  id="plan-active-summary"
-  title="Riepilogo del piano attivo"
-  description="Stato, struttura settimanale, completamento degli allenamenti e confronto tra carico previsto ed effettivo restano insieme nella pagina di dettaglio del piano."
-  route="Piano → Piano attuale"
+  id="primary-plan-lifecycle-flow"
+  title="Allenamenti pubblicati del piano principale accanto a una bozza non confermata"
+  description="Il Calendario mostra gli allenamenti pubblicati (pieni) e le proposte della bozza AI in sospeso sullo stesso orizzonte di due settimane fino a conferma o scarto."
+  imageAlt="Vista di due settimane del Calendario con allenamenti pubblicati del piano principale accanto a sessioni in bozza in attesa di conferma"
+  route="Calendario → Piano principale e bozza di lavoro"
+  demoLabel="Esplora il Calendario nella Demo"
 />
 
-## Bozza
+## 3. Esecuzione pubblicata, collegamento attività e sync dispositivi
 
-Usa lo stato Bozza mentre costruisci, importi o rivedi il piano. Gli allenamenti in bozza possono essere modificati senza mostrare il piano come programma attivo corrente.
+Una volta pubblicati nel piano principale:
 
-Prima dell'attivazione, verifica:
+- **Invio allenamenti ai dispositivi**: se hai attivato la sincronizzazione degli allenamenti pianificati (`exportPlannedWorkouts`) in **Impostazioni** (`/account`), le sessioni nella finestra scorrevole di 7 giorni entrano automaticamente in coda verso le piattaforme collegate.
+- **Stati di esecuzione veritieri**: i singoli allenamenti tracciano `Pianificato`, `In corso`, `Completato` o `Spostato`, mentre il **collegamento piano-attività** registra separatamente l’evidenza dell’attività reale.
+- **Storico protetto**: le sessioni passate completate o collegate ad attività restano bloccate contro riprogrammazioni massive silenziose per mantenere affidabile lo storico piano vs reale.
 
-- Obiettivo e intervallo di date.
-- Data di inizio e allineamento delle settimane.
-- Ritmo settimanale e distribuzione dei recuperi.
-- Sport e struttura degli allenamenti.
-- Obiettivi dipendenti dalle soglie.
-- Se la prima settimana è realistica rispetto al tuo livello attuale di fitness.
+## 4. Aggiunta di template ufficiali e limiti dei link VDOT legacy
 
-## Attiva [#activate]
+- **Template ufficiali di corsa (`/plans/templates`)**: pura aggiunta leggera — scegli data di inizio e giorni di allenamento, guarda l’anteprima gratis e aggiungi tutte le sessioni direttamente al piano principale con **zero crediti AI**. Gli allenamenti già presenti sulle stesse date vengono preservati senza sovrascritture e puoi rifinire singole settimane in seguito con il Coach AI.
+- **Link di importazione VDOT esistenti**: il generatore pubblico di piani VDOT non è più offerto. Se possiedi ancora un token di importazione non scaduto e non usato (`/plans/import/[token]`), verifica prima date e passi target; la conferma aggiunge quelle sessioni direttamente al piano principale preservando gli allenamenti già presenti nelle stesse date. Se un link è scaduto, programma tramite template ufficiali, inserimento manuale o Coach AI in [Costruisci il tuo piano di allenamento](/it/docs/guide/create-training-plan).
 
-Attivare un piano posiziona i suoi allenamenti sulle date del calendario e nelle viste quotidiane. Da quel momento puoi collegare attività completate, confrontare il carico di allenamento e chiedere al Coach AI di analizzare i progressi.
+## 5. Modifiche concorrenti e controlli ottimistici di versione
 
-1. Apri la pagina di dettaglio del piano.
-2. Seleziona **Avvia** e scegli la data di inizio desiderata.
-3. Seleziona **Rivedi con il coach**.
-4. Controlla nell'anteprima calendario le date, gli allenamenti e la distribuzione dei recuperi.
-5. Conferma il programma proposto per avviare il piano.
+Sia le modifiche dal Calendario sia le conferme delle bozze applicano controlli di versione (`revision`). Se un’altra scheda del browser, un dispositivo mobile o un’azione del Coach AI modifica il piano principale dopo il caricamento della schermata, il server blocca la scrittura obsoleta (conflitto di versione `409`) invece di sovrascrivere silenziosamente decisioni più recenti. Aggiorna per vedere il programma più recente prima di riapplicare le modifiche rimaste.
 
-**Verifica:** lo stato del piano è Attivo e i suoi allenamenti compaiono nei giorni attesi del calendario.
+## Verifica lo stato del ciclo di vita
 
-## Pausa e ripresa
-
-Metti in pausa il piano quando deve smettere temporaneamente di guidare gli allenamenti quotidiani ma restare comunque disponibile. Casi tipici includono malattia, viaggi, valutazione di un infortunio o una pausa programmata.
-
-Mettere in pausa non cancella le attività completate né i collegamenti agli allenamenti. Prima di riprendere, valuta se le date residue e il volume hanno ancora senso: adatta il piano invece di cercare di recuperare tutte le sessioni saltate all'intensità originale.
-
-## Completa
-
-Completa un piano quando il blocco previsto è giunto al termine. Esamina tasso di completamento, carico effettivo rispetto a quello previsto, collegamenti alle attività chiave e cosa portare nel blocco successivo.
-
-Completare è diverso da annullare: il completamento indica che il piano ha raggiunto la fine prevista, anche se alcune sessioni sono state saltate.
-
-## Annulla
-
-Annulla un piano quando non deve più essere eseguito e non deve risultare completato. Aggiungi del contesto nel piano o nelle note di coaching quando la motivazione è utile per le decisioni future.
-
-## Link esistenti a piani VDOT
-
-Il generatore pubblico di piani VDOT non è più disponibile. Se hai già un link di importazione, controlla date, obiettivi di passo e programma nell'anteprima prima di salvare la bozza. Se il vecchio link è scaduto, usa [Creare un piano di allenamento](/it/docs/guide/create-training-plan) per scegliere uno dei metodi di creazione attualmente disponibili.
-
-## Elimina
-
-L'eliminazione è più distruttiva rispetto al cambio di stato del piano. Preferisci Completa o Annulla quando il piano fa parte di uno storico utile. Elimina solo quando si tratta di una bozza accidentale o temporanea e la finestra di conferma identifica chiaramente il record corretto.
-
-## Stati di esecuzione degli allenamenti
-
-I singoli allenamenti pianificati possono essere contrassegnati come completati, saltati o aggiornati secondo il flusso del piano attivo. Il collegamento a un'attività completata è un'evidenza separata: lo stato registra la decisione sul piano, mentre il collegamento registra quale attività reale ha soddisfatto la sessione.
-
-## Modifiche simultanee
-
-I record dei piani utilizzano aggiornamenti con controllo di versione. Se un altro dispositivo o un'azione del Coach AI ha modificato il piano dopo il caricamento della pagina, aggiorna e verifica la nuova versione prima di riprovare. Questo impedisce a una modifica obsoleta di sovrascrivere silenziosamente una decisione più recente.
-
-## Verifica il cambio di stato
-
-- Il dettaglio del piano mostra il nuovo stato previsto.
-- Le viste Piano attivo, Oggi e Calendario riflettono lo stesso stato di esecuzione.
-- I completamenti degli allenamenti e i collegamenti alle attività esistenti restano intatti.
-- Mettere in pausa o annullare interrompe la guida quotidiana del piano senza riscrivere lo storico.
-- Completare conserva il piano come blocco terminato intenzionalmente.
-- Un piano appena attivato mappa la prima settimana sulle date attese del calendario.
-- Un piano importato da un link VDOT compare come Bozza separata prima dell'attivazione.
+- Gli allenamenti pubblicati appaiono identici su **Home**, **Calendario** e scheda **Piano** mobile.
+- Le bozze confermate scompaiono dalla barra **Modifiche in sospeso** e diventano sessioni pubblicate solide sul Calendario.
+- Allenamenti completati esistenti, collegamenti attività e Marcatori giornalieri restano intatti dopo aggiunte di template o spostamenti futuri.
 
 ## Risoluzione dei problemi
 
-- **Avvia non è disponibile:** completa i campi obbligatori del piano, verifica l'intervallo di date e controlla che non ci siano altre regole di stato che impediscono l'attivazione.
-- **Gli allenamenti compaiono in date impreviste:** confronta data di inizio dell'attivazione, scostamento relativo dei giorni del piano, fuso orario dell'account e data del calendario.
-- **Compare come attivo il piano sbagliato:** torna all'elenco piani, confronta gli stati e attiva solo il record desiderato.
-- **Pausa o ripresa non compaiono altrove:** aggiorna Oggi, Calendario e il dettaglio del piano sull'altro dispositivo.
-- **Un aggiornamento segnala un conflitto di versione:** ricarica il piano e riapplica la decisione alla versione più recente.
-- **Un link di importazione VDOT fallisce:** verifica di aver copiato il link completo. Se è scaduto, crea una nuova bozza usando un modello ufficiale, l'editor manuale o il Coach AI.
-- **L'eliminazione è bloccata o rischiosa:** usa Annulla o Completa quando lo storico va conservato. Elimina solo la bozza temporanea indicata nella conferma.
+- **Gli allenamenti sono finiti in date impreviste dopo un’importazione o conferma di bozza:** controlla data di inizio scelta, fuso orario dell’account e data locale del Calendario prima di trascinarli o spostarli.
+- **La conferma fallisce con conflitto di versione (`409`):** ricarica l’ultima revisione del programma o della bozza, verifica quali modifiche restano valide e conferma di nuovo.
+- **La bozza mostra `NEEDS_ATTENTION`:** leggi il messaggio di validazione in cima alla barra Modifiche in sospeso, rimuovi la voce bloccata con `×` oppure chiedi al Coach AI di correggerne la struttura, poi riverifica.
+- **Una vecchia voce in bozza è scomparsa durante la notte:** le voci non confermate su date ormai passate scadono automaticamente a mezzanotte per evitare che proposte obsolete vengano applicate per errore.
+- **Un link legacy di importazione VDOT fallisce:** controlla che l’URL completo sia integro; se è scaduto o già riscattato, usa un template ufficiale, l’inserimento manuale o il Coach AI.
 
 ## Prossimi passi
 
-- Prosegui con [Gestire un piano attivo](/it/docs/guide/manage-active-plan) per collegare le attività e confrontare carico previsto ed effettivo.
-- Usa il [Calendario](/it/docs/guide/calendar) per verificare le date programmate.
-- Leggi [Coach AI](/it/docs/guide/ai-coach) prima di applicare modifiche basate sul piano.
+- Segui l’esecuzione giornaliera e il confronto del carico in [Gestisci il tuo piano principale](/it/docs/guide/manage-active-plan).
+- Padroneggia Marcatori giornalieri e modifiche in blocco in [Calendario](/it/docs/guide/calendar).
+- Rivedi il flusso unificato di conferma in 6 gruppi in [Coach AI](/it/docs/guide/ai-coach).

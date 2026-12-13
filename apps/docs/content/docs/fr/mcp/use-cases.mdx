@@ -43,7 +43,7 @@ Parcours attendu : `get_plan_adherence` + `list_planned_workouts`.
 
 `get_plan_adherence` s’appuie sur le statut des séances plutôt que de deviner si une activité correspond à un plan. Seul le statut `DONE` compte comme réalisé ; les séances futures au statut `PLANNED` restent incluses dans le dénominateur de la période sélectionnée.
 
-Pour un plan complet, utilisez `list_training_plans` afin de récupérer son identifiant opaque, puis `get_plan_summary` pour obtenir le taux de réalisation, la charge réelle par rapport à la charge estimée, la progression hebdomadaire et la répartition par sport.
+Pour le plan principal continu de l’athlète, utilisez `list_training_plans` afin de récupérer son identifiant opaque (les plans continus renvoient `null` pour `periodWeeks` et `endDate`, avec `generatedThrough` indiquant la date publiée la plus récente plutôt qu’une date de fin fixe), puis appelez `get_plan_summary` pour obtenir la réalisation sur la fenêtre, la charge réelle par rapport à la charge estimée, la progression hebdomadaire et la répartition par sport (totaux sur `workoutWindow` plutôt que totaux cumulatifs). Notez que les brouillons interactifs d’aperçu ChatGPT / MCP restent isolés dans le DTO d’aperçu MCP géré jusqu’à leur enregistrement explicite.
 
 ## Préparation de course
 

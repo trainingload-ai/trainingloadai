@@ -1,43 +1,68 @@
 ---
-title: Bilan hebdomadaire d’entraînement
-description: Comparez le prévu et le réalisé, vérifiez vos données de charge et de récupération, et prenez une décision fondée pour la semaine suivante.
-seoTitle: "Bilan hebdomadaire : prévu vs réalisé, charge et récupération"
-seoDescription: Réalisez un bilan hebdomadaire qui compare prévu et réalisé, vérifie la charge d’entraînement et la récupération, et débouche sur un ajustement concret.
-keywords: ["bilan hebdomadaire d’entraînement", "prévu vs réalisé", "analyse charge d’entraînement", "données de récupération"]
+title: Bilan d’entraînement hebdomadaire
+description: Menez un bilan hebdomadaire proactif avec le Coach IA, examinez la charge PMC, le volume hebdomadaire et les cartes santé 24×7, puis confirmez au plus un ajustement étayé pour la semaine suivante.
+seoTitle: "Bilan d’entraînement hebdomadaire : Coach IA, PMC et santé"
+seoDescription: Apprenez à lancer un bilan hebdomadaire proactif dans le Coach IA, vérifier charge prévue vs réelle et tendances santé 24×7, puis confirmer de petits ajustements pour la semaine suivante.
+keywords:
+  [
+    "bilan d'entraînement hebdomadaire",
+    "bilan hebdomadaire coach IA",
+    "planifié vs réalisé entraînement",
+    "revue charge PMC",
+    "bilan récupération santé 24x7",
+  ]
 ---
 
-# Bilan hebdomadaire d’entraînement
+# Bilan d’entraînement hebdomadaire
 
-## Objectif
+## Résultat attendu
 
-Boucler un bilan de 15 à 20 minutes avec une conclusion écrite, au maximum un ajustement principal, et une date ou une séance précise pour vérifier si la décision a porté ses fruits.
+Effectuez un bilan de 15 minutes aboutissant à une conclusion claire : soit **conserver** le programme de la semaine prochaine tel quel, soit confirmer **un petit ajustement étayé par vos données** dans votre plan principal unique, accompagné d’un point de contrôle précis la semaine suivante.
 
-## 1. Vérifier l’exhaustivité des données
+> Les bilans IA automatiques périodiques quotidiens, hebdomadaires et mensuels ont été retirés. Les bilans historiques existants restent consultables, et tout nouveau bilan est lancé proactivement par vous dans le Coach IA ou à la demande depuis une page de détail d’activité.
 
-Ouvrez [Activités](/fr/docs/guide/activity-feed-search). Corrigez les erreurs de traitement, les doublons et les associations involontaires au plan avant de lire les totaux hebdomadaires.
+## 1. Nettoyer d’abord vos données d’activités
 
-## 2. Comparer le prévu et le réalisé
+Ouvrez [Activités](/fr/docs/guide/activity-feed-search) et [Calendrier](/fr/docs/guide/calendar) avant de lire vos totaux :
 
-Utilisez le [Calendrier](/fr/docs/guide/calendar) et le plan actif. Comptez les séances réalisées, raccourcies, manquées, remplacées et imprévues. Ne résumez pas le bilan au seul pourcentage de réalisation.
+- Attendez que vos derniers imports ou synchronisations atteignent l’état **Prêt**.
+- Corrigez doublons ou imports manquants afin que volume et charge hebdomadaires soient fiables.
+- Associez les activités réalisées aux séances planifiées correspondantes de votre plan principal ; laissez à part les séances imprévues.
+- Vérifiez que tout jour de maladie, déplacement ou récupération porte un **Marqueur de jour** exact.
 
-## 3. Examiner la dose d’entraînement
+## 2. Lancer un bilan hebdomadaire proactif dans le Coach IA
 
-Ouvrez le [Tableau de bord](/fr/docs/guide/dashboard) et la page [Charge d’entraînement](/fr/docs/metrics/training-load). Conservez des filtres de sport et de période cohérents. Repérez les séances précises qui expliquent l’évolution, plutôt que de vous limiter au chiffre agrégé.
+Ouvrez `/ai-coach` pour une revue plein écran (ou le panneau droit **Trainingload AI** depuis le Calendrier) et demandez un bilan hebdomadaire sur une fenêtre claire, par exemple :
 
-## 4. Ajouter la réponse physiologique et le contexte
+> « Fais le bilan de mon entraînement cette semaine par rapport à mon plan principal, en incluant le volume hebdomadaire, la tendance de charge PMC ainsi que mon sommeil et ma VFC récents. Dis-moi s’il vaut mieux garder la semaine prochaine inchangée ou faire un ajustement prudent. »
 
-Examinez le sommeil, la VFC (HRV), la fréquence cardiaque au repos, le RPE de séance, les courbatures et la fatigue perçue lorsqu’ils sont disponibles. L’absence de données de récupération réduit le niveau de certitude : elle ne prouve ni que la récupération est bonne, ni qu’elle est mauvaise.
+Le Coach IA déclenche automatiquement son flux unifié de bilan hebdomadaire, combinant exécution du plan principal, volume réel et répartition d’intensité, courbe PMC, prochaines courses cibles et signaux de récupération 24×7.
 
-## 5. Décider de la prochaine action
+## 3. Lire les cartes métriques enrichies et les preuves associées
 
-Choisissez une seule option :
+Dans la conversation, le Coach IA peut afficher des cartes métriques intégrées reposant sur le même moteur de calcul que l’Accueil — comme une carte PMC double panneau (`CTL`, `ATL`, `TSB`), le volume hebdomadaire ou la répartition par zones, ainsi que les résumés santé 24×7 (phases de sommeil, VFC, FC au repos, stress, Body Battery, SpO2 et pas).
 
-- Conserver le plan tel quel.
-- Déplacer une séance.
-- Réduire un objectif de durée ou d’intensité.
-- Remplacer une séance par un travail de récupération.
-- Consulter un entraîneur humain ou un professionnel de santé si la situation dépasse le cadre d’un conseil d’entraînement.
+Vérifiez ces quatre points avant de valider toute conclusion :
+
+- **Fenêtre de dates et filtre sport** : confirmez que cartes et texte portent exactement sur la semaine et les sports demandés.
+- **Contexte prévu vs réalisé** : regardez au-delà du taux de réalisation ; distinguez un footing facile raccourci volontairement d’une séance clé manquée.
+- **Dose d’entraînement vs réponse** : comparez les tendances PMC dans [Tableau de bord](/fr/docs/guide/dashboard) et [Charge d’entraînement](/fr/docs/metrics/training-load) aux données de sommeil, VFC, FC au repos et ressenti. L’absence de données de santé diminue le niveau de confiance ; elle ne prouve ni bonne ni mauvaise récupération.
+- **Limites des indicateurs** : considérez `CTL`, `ATL` et `TSB` comme des résumés mathématiques de l’historique de charge, et non comme des mesures directes de votre forme biologique ou de votre fraîcheur.
+
+## 4. Décider : CONSERVER ou un petit AJUSTEMENT
+
+Un bon bilan hebdomadaire reste prudent. Choisissez une issue :
+
+- **Garder la semaine prochaine inchangée** lorsque réalisation, courbe de charge et signaux de récupération sont cohérents — ne modifiez pas le calendrier pour le plaisir de modifier.
+- **Préparer un seul petit ajustement** lorsque les données le justifient nettement : décaler la date d’une séance, réduire la durée en gardant la structure, ou transformer une séance intense en endurance facile ou repos.
+- **Consulter hors de l’application** lorsqu’une douleur persistante, une maladie ou une question médicale guide la décision ; le Coach IA ne diagnostique pas les blessures et ne délivre aucun feu vert médical.
+
+## 5. Relire et confirmer les changements préparés (le cas échéant)
+
+Si le Coach IA propose des ajustements pour la semaine suivante, ils apparaissent dans la barre unifiée **Modifications en attente** juste au-dessus du champ de saisie — jamais appliqués silencieusement. Vérifiez les dates touchées, contrôlez d’éventuelles alertes de conflit avec Marqueurs de jour ou courses, retirez des lignes individuelles si besoin et cliquez sur **Confirmer les modifications** uniquement lorsque la semaine révisée correspond à votre emploi du temps réel.
 
 ## Vérifier le bilan
 
-Notez les éléments factuels retenus, la décision prise, la séance future exacte concernée et le prochain point de contrôle. Si vous sollicitez le [Coach IA](/fr/docs/guide/ai-coach), vérifiez que sa réponse s’appuie bien sur la même période et les mêmes données.
+- Les totaux hebdomadaires reflètent des activités traitées, dédupliquées et correctement associées.
+- Le Coach IA a cité exactement la semaine, les séances du plan principal et le contexte de récupération que vous avez vérifiés.
+- Si vous avez appliqué une modification, seules les séances futures voulues ont changé sur le [Calendrier](/fr/docs/guide/calendar), et vous savez quelle séance de la semaine suivante vérifiera l’effet de l’ajustement.

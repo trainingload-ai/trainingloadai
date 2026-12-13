@@ -43,7 +43,7 @@ Percorso atteso: `get_plan_adherence` + `list_planned_workouts`.
 
 `get_plan_adherence` si basa sullo stato delle sessioni anziché indovinare se un'attività corrisponda a un piano. Solo `DONE` conta come completato; gli allenamenti futuri in stato `PLANNED` restano nel denominatore dell'intervallo selezionato.
 
-Per un intero piano, usa `list_training_plans` per recuperarne l'ID opaco, poi `get_plan_summary` per completamento, carico effettivo rispetto a quello stimato, andamento settimanale e distribuzione per sport.
+Per il piano principale continuo dell’atleta, usa `list_training_plans` per recuperarne l’ID opaco (i piani continui riportano `null` per `periodWeeks` e `endDate`, con `generatedThrough` che indica la data pubblicata più recente anziché una fine fissa del piano), poi chiama `get_plan_summary` per completamento sulla finestra, carico effettivo rispetto allo stimato, andamento settimanale e distribuzione per sport (totali `workoutWindow` anziché totali complessivi). Nota che le bozze interattive di anteprima piano ChatGPT / MCP restano isolate nel DTO di anteprima Managed MCP finché non vengono salvate esplicitamente.
 
 ## Preparazione gara
 

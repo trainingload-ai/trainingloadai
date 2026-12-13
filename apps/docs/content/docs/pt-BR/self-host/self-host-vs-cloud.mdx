@@ -22,8 +22,8 @@ Escolha a Nuvem se quiser começar a usar o Trainingload.ai diretamente. Escolha
 | --- | --- | --- |
 | Primeiros passos | Abra o aplicativo e crie uma conta | Baixe o pacote de lançamento e siga o guia de instalação no seu dispositivo |
 | Onde ficam seus dados | Serviço em nuvem do Trainingload.ai | Seu dispositivo, incluindo atividades, planos e arquivos enviados |
-| Importação de treinos | Conecte uma plataforma suportada ou envie arquivos de atividade | Envie arquivos de atividade ou conecte Intervals.icu e Garmin Personal API com chaves próprias |
-| Uso do Treinador de IA | Use a franquia de IA incluída no plano da sua conta | Desativada por padrão; configure seu próprio serviço de IA e pague diretamente ao provedor |
+| Importar treinos e enviar sessões | Conecte plataformas compatíveis (OAuth) para sync de atividades/saúde e envio de treinos planejados em 7 dias para 6 plataformas (Garmin, Intervals.icu, Wahoo, COROS, Suunto e Apple Watch WorkoutKit via iOS), ou envie arquivos de atividade | Envie arquivos FIT/GPX/TCX, conecte o **Intervals.icu** (chave de API pessoal, incluindo sync de treinos planejados) ou conecte a **Garmin Personal API** (atividades e dados de saúde somente leitura) |
+| Uso do Treinador IA | Treinador IA de contêiner duplo (painel lateral + `/ai-coach`), memória `athlete.md` e revisão de atividade por IA sob demanda incluídos no plano da sua conta | Desativada por padrão; configure seu próprio provedor BYOK compatível com OpenAI para liberar o mesmo Treinador IA de contêiner duplo, memória `athlete.md` e revisão de atividade sob demanda |
 | Contas | Use sua conta na Nuvem | Uma pessoa por instância auto-hospedada |
 | Backups e recuperação | O Trainingload.ai mantém o serviço em nuvem | Você salva os backups e faz a restauração quando necessário |
 | Atualizações do software | O Trainingload.ai atualiza o serviço | Você segue o guia de atualização para instalar uma nova versão |
@@ -39,12 +39,12 @@ Escolha a Nuvem se quiser começar a usar o Trainingload.ai diretamente. Escolha
 A auto-hospedagem atualmente suporta:
 
 - upload de arquivos de atividade **FIT, GPX e TCX**;
-- conexão com **Intervals.icu** usando uma chave de API pessoal;
-- conexão com **Garmin Personal API** usando uma chave de API pessoal.
+- conexão com **Intervals.icu** usando uma chave de API pessoal (atividades, bem-estar e sincronização de treinos planejados);
+- conexão com **Garmin Personal API** usando uma chave de API pessoal (atividades concluídas somente leitura e métricas de saúde/recuperação 24×7 exibidas em `/health`; não envia treinos planejados para o Garmin).
 
-Se você depende de uma plataforma específica, confira primeiro [Conectar dados](/pt-BR/docs/guide/connect-data) e as [configurações de conexão na auto-hospedagem](/pt-BR/docs/self-host/configuration#connect-intervalsicu). A Nuvem e a auto-hospedagem oferecem métodos de conexão diferentes. Se outra plataforma permitir exportar um arquivo de atividade suportado, você pode enviá-lo manualmente.
+Se você depende de uma plataforma específica — especialmente o envio de treinos planejados somente via OAuth para Garmin, Wahoo, COROS ou Suunto —, confira primeiro [Conectar dados](/pt-BR/docs/guide/connect-data) e as [configurações de conexão na auto-hospedagem](/pt-BR/docs/self-host/configuration#connect-intervalsicu). A Nuvem e a auto-hospedagem oferecem métodos de conexão diferentes. Se outra plataforma permitir exportar um arquivo de atividade suportado, você pode enviá-lo manualmente.
 
-**O Trainingload.ai atualmente não oferece suporte a um aplicativo para Apple Watch.**
+**A auto-hospedagem é apenas web/desktop e não inclui um aplicativo independente para Apple Watch.** Na Nuvem, o aplicativo móvel iOS oferece suporte à sincronização de treinos planejados para o Apple Watch via WorkoutKit.
 
 ## Como a IA funciona e quanto custa
 

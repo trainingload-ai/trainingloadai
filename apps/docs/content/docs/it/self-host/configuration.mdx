@@ -86,7 +86,7 @@ Per collegare Intervals.icu:
 
 1. Apri [Impostazioni di Intervals.icu](https://intervals.icu/settings) e copia la chiave API personale in fondo alla pagina. Il pulsante **Ottieni chiave API** nella finestra di connessione del Client apre direttamente questa pagina.
 2. Scegli **Intervals.icu** nel passaggio di importazione attività della configurazione iniziale, oppure apri in seguito **Account → Connessioni di terze parti → Intervals.icu**.
-3. Inserisci la chiave API, scegli le direzioni di sincronizzazione necessarie per attività, allenamenti pianificati, wellness e impostazioni sport, poi salva.
+3. Inserisci la chiave API, scegli le direzioni di sincronizzazione necessarie per attività, allenamenti pianificati (`exportPlannedWorkouts`, su una finestra scorrevole di 7 giorni), wellness e impostazioni sport, poi salva.
 4. Esegui una sincronizzazione manuale e verifica l'ora dell'ultima sincronizzazione e il risultato importato.
 
 La [documentazione Open API di Intervals.icu](https://www.intervals.icu/features/open-api/) indica che ogni utente può chiamare l'API REST con una chiave API personale, includendo caricamento/download di attività, dati wellness e allenamenti pianificati. La chiave viene inviata solo al tuo Server locale. Il Server la cifra con AES-256-GCM usando un secret di integrazione dedicato generato durante l'installazione, salva il testo cifrato in PostgreSQL e non restituisce mai la chiave in chiaro nelle risposte API successive.
@@ -103,7 +103,7 @@ L'AI è disattivata per impostazione predefinita. L'ultimo passaggio della confi
 2. Apri **Configura il tuo servizio AI** durante la configurazione iniziale, oppure in seguito **Impostazioni → AI self-hosted**.
 3. Scegli OpenAI, DeepSeek, OpenRouter, DashScope oppure **Custom OpenAI-compatible**.
 4. Inserisci la chiave API del provider quando configuri o cambi provider e compila sia il modello standard sia il modello di ragionamento. La Base URL può restare vuota per i provider integrati così da usare il loro endpoint predefinito, ma è obbligatoria per un provider custom OpenAI-compatible.
-5. Salva, poi apri una funzionalità AI e verifica una richiesta.
+5. Salva, poi apri il pannello laterale del Coach AI, `/ai-coach` oppure una Revisione AI on-demand dell’attività per verificare una richiesta. (Una volta configurata l’AI BYOK, entrambi i contenitori del Coach AI, la memoria `athlete.md` e le revisioni on-demand usano il provider scelto; non vengono usati worker automatici pianificati di revisione in background.)
 
 Usa identificativi di modello supportati dal tuo provider. Le Base URL remote devono usare HTTPS. Un endpoint locale in LAN può usare HTTP solo se conosci e controlli direttamente quel percorso di rete.
 

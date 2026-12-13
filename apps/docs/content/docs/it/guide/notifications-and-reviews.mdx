@@ -1,92 +1,90 @@
 ---
-title: Notifiche e automazione delle revisioni
-description: Gestisci le notifiche di Trainingload.ai e scegli quali revisioni di attività, giornaliere, settimanali, mensili e di piano l'AI può eseguire automaticamente.
+title: Notifiche e revisioni on-demand
+description: Gestisci la posta in arrivo delle notifiche di Trainingload.ai su web e mobile ed esegui spiegazioni AI on-demand delle attività o revisioni settimanali e mensili direttamente con il Coach AI.
 keywords:
-  ["revisione allenamento AI", "automazione revisioni", "notifiche Trainingload.ai"]
+  [
+    "notifiche Trainingload.ai",
+    "revisione allenamento on-demand",
+    "spiegazione AI attività",
+    "revisione settimanale allenamento",
+  ]
 ---
 
-# Notifiche e automazione delle revisioni
+# Notifiche e revisioni on-demand
 
-Usa le notifiche per controllare gli esiti delle importazioni e le revisioni completate. Con l'automazione delle revisioni attiva, le revisioni idonee — giornaliere, settimanali o mensili — possono essere generate senza doverle richiedere ogni volta manualmente.
+Usa **Notifiche** per seguire gli esiti delle importazioni in background, gli avvisi di sincronizzazione degli allenamenti sui dispositivi e gli aggiornamenti di sistema tra web e mobile. Le revisioni dell’allenamento sono ora **on-demand**: richiedi una spiegazione AI su qualsiasi attività completata oppure avvia una revisione giornaliera, settimanale o mensile direttamente nel **Coach AI** quando preferisci.
 
-## Prima di attivare l'automazione
+> **Nota di migrazione:** I job periodici programmati di revisione e la vecchia schermata `/review/schedules` sono stati ritirati. Le revisioni storiche esistenti restano leggibili, mentre le nuove revisioni vengono richieste su domanda così mantieni pieno controllo su tempistiche e consumo di crediti AI.
 
-- Imposta il fuso orario corretto per i confini giornalieri, settimanali e mensili.
-- Importa le attività con regolarità e mantieni aggiornato il piano attivo.
-- Collega le attività completate quando vuoi che venga revisionata l'esecuzione del piano.
-- Controlla piano di abbonamento e disponibilità di utilizzo AI.
+## Prima di iniziare
 
-## Tipi di notifiche
+- Conferma il fuso orario del tuo account in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones), perché le finestre di revisione giornaliera, settimanale e mensile seguono i tuoi confini locali di calendario.
+- Importa con regolarità le attività completate e collega le sessioni chiave al tuo piano principale unico nel [Calendario](/it/docs/guide/calendar).
+- Assicurati che il consenso ai dati AI sia attivo in [Memoria atleta e privacy dei dati AI](/it/docs/guide/athlete-memory-and-ai-privacy) e verifica i crediti AI disponibili in [Account, permessi, esportazioni e utilizzo AI](/it/docs/guide/account-permissions-and-usage) prima di richiedere revisioni AI.
 
-Le notifiche possono includere messaggi generali di sistema, aggiornamenti dei piani di allenamento continui e revisioni di allenamento completate. Le finestre di importazione possono anche avvisarti che arriverà una notifica al termine di un batch in background, così non devi tenere aperta la finestra.
+## 1. Apri e gestisci la posta in arrivo delle Notifiche
 
-Da Notifiche puoi:
+- **Web**: apri **Home → Notifiche** (`/notifications`) dalla navigazione superiore o dalla campanella delle notifiche.
+- **Mobile**: apri **Profilo → Notifiche** (`notifications`).
 
-- Aprire la revisione o la destinazione collegata.
-- Segnare una singola notifica come letta.
-- Segnare tutte le notifiche come lette.
+Dentro **Notifiche** puoi:
 
-Segnare una notifica come letta non elimina l'attività, il piano o la sessione del Coach AI sottostanti.
+- Passare tra le schede **Non lette** e **Tutte**.
+- Aprire qualsiasi notifica per ispezionarne i dettagli o saltare direttamente all’attività, all’esito di importazione o alla vista piano collegata.
+- Contrassegnare una singola notifica come letta oppure selezionare **Segna tutte come lette**.
 
-## Leggere una revisione dell'allenamento
-
-Le revisioni giornaliere elencano le attività del giorno precedente, le revisioni settimanali riassumono l'ultima settimana conclusa per sport e le revisioni mensili raggruppano l'ultimo mese solare completato per settimana. Quando disponibili, gli approfondimenti del Coach evidenziano cosa è andato bene, cosa tenere d'occhio e un focus per il periodo successivo. Seleziona un'attività citata per verificare il record originale.
-
-Le revisioni settimanali mostrano anche i giorni di allenamento, la durata media delle sessioni e il carico di allenamento quando disponibile. Più sessioni nello stesso giorno contano come un unico giorno di allenamento.
-
-Durata del sonno, HRV e frequenza cardiaca a riposo compaiono quando i record sono disponibili. Le revisioni giornaliere utilizzano i dati di recupero del giorno successivo e la tua baseline recente quando calcolabile. Le revisioni settimanali e mensili mostrano quanti giorni sono stati registrati e confrontano il periodo con quello precedente quando i valori sono comparabili.
-
-Sul web, barre appaiate confrontano i due periodi. Le tabelle conservano i valori numerici e mostrano la variazione percentuale per numero di sessioni, durata e metriche di recupero comparabili quando il valore precedente è superiore a zero.
-
-## Configurare l'automazione delle revisioni
-
-Apri **Account → Automazione revisioni AI** sul web oppure il pannello account equivalente su mobile.
+Contrassegnare una notifica come letta non elimina mai l’attività sottostante, l’allenamento del piano principale o la conversazione del Coach.
 
 <DocsScreenshot
-  id="review-automation-mobile"
-  title="Automazione revisioni AI"
-  description="Scegli quali revisioni idonee di attività, giornaliere, settimanali, mensili e di piano possono essere eseguite automaticamente."
-  route="Profilo → Automazione revisioni AI"
-  platform="mobile"
+  id="notifications-inbox-web"
+  title="Posta in arrivo Notifiche sul web"
+  description="Passa tra notifiche Non lette e Tutte, consulta avvisi di importazione o sincronizzazione in background e segna gli elementi come letti."
+  route="Home → Notifiche"
 />
 
-Gli interruttori disponibili possono includere:
+## 2. Cosa genera le notifiche
 
-- Revisione attività.
-- Revisione giornaliera.
-- Revisione settimanale.
-- Revisione mensile.
-- Revisione del piano.
+Le notifiche ti aggiornano sulle attività in background evitando di dover lasciare aperte le finestre di dialogo:
 
-La disponibilità dell'automazione dipende dal piano di abbonamento e dai limiti di utilizzo AI. Attivare un interruttore autorizza quella categoria di revisione, ma non garantisce un risultato utile se mancano i dati di attività o di piano necessari.
+- **Importazioni di attività e recuperi storici**: riepiloghi di completamento o errori parziali per caricamenti FIT/TCX/GPX e importazioni di archivi storici Garmin.
+- **Sincronizzazione allenamenti pianificati ed eventi account**: avvisi di sistema importanti e aggiornamenti dell’account.
+- **Revisioni storiche o completate**: link diretti ai record di revisione completati quando disponibili.
 
-## Assicurati che la revisione disponga dei tuoi dati
+## 3. Richiedi una spiegazione AI on-demand dell’attività
 
-Prima di affidarti all'automazione:
+Importare o ricalcolare un’attività non consuma automaticamente crediti AI. Quando desideri un riscontro tecnico su una sessione specifica:
 
-1. Controlla il fuso orario, perché i confini giornalieri e settimanali dipendono da esso.
-2. Importa con costanza le attività completate.
-3. Mantieni aggiornato il piano attivo.
-4. Collega le attività completate agli allenamenti pianificati.
-5. Aggiungi l'RPE di sessione o il contesto dello stato attuale quando utile.
+1. Apri la sessione completata in [Dettaglio attività](/it/docs/guide/activity-detail).
+2. Verifica che l’attività abbia terminato l’elaborazione e contenga i flussi dei sensori attesi (frequenza cardiaca, passo, potenza o serie di forza).
+3. Clicca l’azione on-demand **Spiegazione AI** nella pagina dell’attività per generare una revisione strutturata basata su parziali, zone e collegamento al piano di quella sessione.
 
-## Avviare manualmente una revisione
+Se le evidenze sottostanti non sono cambiate, Trainingload.ai riutilizza la spiegazione già fornita anziché rigenerarla inutilmente.
 
-Dove l'app espone i controlli manuali di revisione, puoi richiedere una revisione per l'ultimo giorno, settimana o mese completati senza cambiare la programmazione automatica. I job di revisione vengono eseguiti in background: attendi il completamento prima di inviare una nuova richiesta.
+## 4. Esegui revisioni giornaliere, settimanali o mensili nel Coach AI
 
-## Verifica il risultato
+Invece di attendere una pianificazione fissa, apri il **pannello laterale Coach** sul web, lo spazio completo `/ai-coach` oppure la scheda **Coach** su mobile ogni volta che concludi un blocco:
 
-- Gli interruttori salvati restano attivi alla riapertura delle impostazioni.
-- Una revisione completata genera una notifica o una voce nel Coach.
-- Aprire la notifica porta alla revisione attesa.
-- La revisione fa riferimento alla finestra temporale, al piano o all'attività corretti.
+- **Revisione settimanale**: chiedi *«Rivedi la mia settimana»* oppure *«Com’è andata la mia settimana rispetto al piano?»*. Il Coach AI confronta sessioni pianificate ed effettive, volume settimanale, carico (CTL/ATL/TSB) e trend di recupero 24/7, consigliando **MANTIENI** (proseguire come previsto) o preparando una piccola bozza **ADATTA** nella barra di conferma se fatica o giorni saltati giustificano un ritocco.
+- **Controllo giornaliero**: chiedi informazioni sulla sessione di ieri o sulla prontezza odierna accanto ai Marcatori giornalieri (`REST`, `SICK`, `INJURED`, `VACATION`, `NOTE`).
+- **Revisione su periodo esteso**: richiedi una revisione mensile o plurimensile combinando andamenti PMC, migliori sforzi e costanza del recupero.
+
+Tutte le modifiche al piano proposte durante una revisione restano nella barra di conferma finché non clicchi esplicitamente **Conferma modifiche**.
+
+## Verifica il flusso
+
+- Aprire **Home → Notifiche** sul web e **Profilo → Notifiche** su mobile mostra lo stesso stato letto/non letto dopo l’aggiornamento.
+- Contrassegnare le notifiche come lette azzera il badge non lette senza eliminare attività o sessioni.
+- Avviare una spiegazione on-demand su un’attività completata o chiedere una revisione settimanale al Coach AI cita le date locali, le attività e le sessioni del piano principale corrette.
 
 ## Risoluzione dei problemi
 
-Se una revisione non compare, verifica diritti dell'account, utilizzo AI, fuso orario, disponibilità dei dati e se il job in background è ancora in corso. Per errori legati alle azioni strutturate consulta [Risoluzione dei problemi](/it/docs/guide/troubleshooting).
+- **La posta Notifiche sembra vuota:** passa dalla scheda **Non lette** a **Tutte** per visualizzare le voci già lette.
+- **Un’attività non ha una revisione AI automatica dopo l’importazione:** è il comportamento previsto — le spiegazioni AI delle attività sono avviate su richiesta dall’utente in Dettaglio attività affinché le importazioni in background non spendano mai crediti AI inattesi.
+- **La revisione AI segnala che servono consenso o crediti:** attiva il consenso dati AI in [Memoria atleta e privacy dei dati AI](/it/docs/guide/athlete-memory-and-ai-privacy) e verifica il saldo residuo in [Account, permessi, esportazioni e utilizzo AI](/it/docs/guide/account-permissions-and-usage).
+- **Una revisione settimanale non include allenamenti recenti:** conferma che le attività abbiano completato l’importazione e verifica il fuso orario dell’account prima di chiedere nuovamente al Coach AI.
 
-Richiedere nuovamente la revisione non aggiunge attività mancanti e può consumare utilizzo AI. Assicurati che le attività siano state importate ed elaborate. Se una revisione è già in generazione, attendi il risultato.
+## Prossimi passi
 
-## Prossimo passo
-
-Leggi [Coach AI](/it/docs/guide/ai-coach) per capire sessioni di revisione, schede strutturate, bozze di piano e modifiche confermabili.
+- Scopri come funzionano il pannello laterale Coach, `/ai-coach` e la barra di conferma in 6 gruppi in [Coach AI](/it/docs/guide/ai-coach).
+- Segui la routine strutturata nel [Flusso di revisione settimanale](/it/docs/workflow/weekly-review).
+- Ispeziona parziali individuali e spiegazioni on-demand in [Dettaglio attività](/it/docs/guide/activity-detail).

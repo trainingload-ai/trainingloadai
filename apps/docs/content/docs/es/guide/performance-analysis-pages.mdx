@@ -1,134 +1,129 @@
 ---
-title: Páginas de análisis de rendimiento
-description: Elige la página de análisis adecuada en Trainingload.ai, mantén coherentes los filtros de deporte y fechas y rastrea las tendencias de potencia, ritmo, frecuencia cardíaca y carga hasta tus actividades reales.
+title: Vistas de análisis de rendimiento
+description: Abre PMC, Potencia, Ritmo, Frecuencia cardíaca, Registros de salud e historial de Métricas de forma desde la mesa analítica de Inicio o desde el móvil, mantén filtros coherentes y rastrea cada tendencia hasta actividades reales.
 keywords:
   [
-    "análisis de rendimiento de entrenamiento",
+    "análisis rendimiento entrenamiento",
     "curva de potencia",
     "curva de ritmo",
-    "zonas de frecuencia cardíaca",
-    "análisis en Trainingload.ai",
+    "zonas frecuencia cardíaca",
+    "análisis Trainingload.ai",
   ]
 ---
 
-# Páginas de análisis de rendimiento
+# Vistas de análisis de rendimiento
 
-Abre Análisis para elegir Potencia, Frecuencia cardíaca, Ritmo, PMC u otra vista de rendimiento y carga de entrenamiento. Usa las preguntas de abajo para ir directamente a la página adecuada.
+Trainingload.ai integra sus módulos centrales de rendimiento directamente dentro de la mesa analítica de **Inicio** en la web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`) junto a vistas dedicadas para **Registros de salud** (`/health`) e **Historial de métricas de forma** (`/dashboard/fitness-metric`). En el móvil, abre **Yo → Análisis** o toca cualquier tarjeta de métrica en **Resumen**.
+
+> **Nota de migración:** La antigua página independiente de directorio `/analysis` y la tarjeta provisional de Progresión han sido retiradas; visitar `/analysis` redirige a la mesa analítica de Inicio.
 
 ## Antes de empezar
 
-- Espera a que las actividades relevantes alcancen el estado Lista.
-- Revisa los umbrales de tu perfil y las zonas por deporte antes de interpretar distribuciones por zonas.
-- Elige un único deporte y una única ventana de decisión.
-- Confirma que las actividades incluyen el sensor que necesita la página: potencia, frecuencia cardíaca o distancia y tiempo válidos.
-- Usa el mismo sistema de unidades y la misma zona horaria al comparar valores entre páginas.
+- Espera a que las actividades relevantes terminen de procesarse para que sus gráficas y valores de carga estén completos.
+- Revisa tus umbrales y zonas por deporte en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones) antes de leer distribuciones de zonas.
+- Elige un deporte y una ventana de decisión antes de cambiar de pestaña.
+- Confirma que las actividades contengan el flujo de sensor requerido por la vista: potencia, frecuencia cardíaca o distancia y tiempo válidos.
+- Mantén el mismo sistema de unidades y zona horaria al comparar vistas entre web y móvil.
 
-## 1. Elige una página desde Análisis
+## 1. Elige la vista de análisis adecuada desde Inicio
 
-Abre **Análisis** y busca o selecciona una herramienta:
+Desde la mesa analítica de **Inicio** (o las subpáginas de ruta superior bajo **Inicio** y **Actividades**), elige la vista que responde a tu pregunta:
 
-| Pregunta                                                                 | Página                    | Qué muestra                                                                         |
-| ------------------------------------------------------------------------ | ------------------------- | ----------------------------------------------------------------------------------- |
-| ¿Cuánto y con qué frecuencia entrené?                                    | Estadísticas de actividad | Mapa de calor anual y tendencia de distancia, duración, pulso, recuento o calorías |
-| ¿Cómo ha cambiado la carga reciente?                                     | PMC                       | Contexto de carga CTL, ATL y TSB                                                    |
-| ¿Cuáles son mis mejores esfuerzos sostenidos?                            | Mejor distancia           | Rendimiento clasificado por distancia fija o tiempo fijo                            |
-| ¿Cómo ha cambiado mi capacidad de potencia?                              | Potencia                  | Curva, potencia máxima, distribución por zonas y perfil de potencia                 |
-| ¿Cómo ha evolucionado mi ritmo en un deporte?                            | Ritmo                     | Curva de ritmo y distribución por zonas de ritmo                                    |
-| ¿Qué esfuerzos de frecuencia cardíaca y tiempo en zonas muestran datos?  | Frecuencia cardíaca       | Curva de frecuencia cardíaca y distribución por zonas                               |
-
-**Progresión** aparece marcada como **Próximamente**. No la trates como un informe disponible ni esperes por ella para responder una pregunta que ya cubre otra página existente.
+| Pregunta | Vista y entrada web | Qué muestra |
+| --- | --- | --- |
+| ¿Cómo ha cambiado mi carga reciente? | **PMC** (`/?section=pmc`) | CTL, ATL, TSB, barras de carga diaria y proyección a 21 días del plan principal |
+| ¿Cómo ha cambiado mi capacidad de potencia? | **Potencia** (`/?section=power`) | Curva potencia-duración, potencia máxima, distribución en zonas de potencia y perfil de potencia |
+| ¿Cómo ha cambiado el ritmo en un deporte? | **Ritmo** (`/?section=pace`) | Curva de ritmo por distancias y distribución en zonas de ritmo |
+| ¿Qué esfuerzos cardíacos y tiempo en zonas aparecen? | **Frecuencia cardíaca** (`/?section=hr`) | Curva de frecuencia cardíaca sostenida y distribución en zonas cardíacas |
+| ¿Cómo evolucionan sueño, VFC y líneas base en reposo? | **Registros de salud** (`/health`, **Inicio → Salud**) | Métricas de recuperación 24/7, fases del sueño y observaciones de salud |
+| ¿Cómo evoluciona el VO2max efectivo u otra métrica de forma? | **Métricas de forma** (`/dashboard/fitness-metric`) | Series históricas de métricas (incluidas tendencias y proyección de VO2max efectivo) |
+| ¿Cuánto entrené y cuáles son mis mejores esfuerzos? | **Estadísticas de actividad** (`/activities/stats`), **Mejor distancia** (`/pace/best-distance`), **Mapa** (`/map`) | Mapa de calor anual, registros clasificados por distancia/tiempo y cobertura de rutas |
 
 <DocsScreenshot
   id="analysis-hub-tools"
-  title="Directorio de herramientas de análisis"
-  description="Elige un informe en los grupos de entrenamiento y rendimiento; la tarjeta de Progresión aparece claramente marcada como Próximamente."
-  route="Análisis"
+  title="Mesa de análisis profundo en Inicio"
+  description="Alterna entre PMC, Potencia, Ritmo y Frecuencia cardíaca directamente dentro de la mesa analítica de Inicio, o abre Registros de salud e historial de Métricas de forma."
+  route="Inicio → Análisis de rendimiento"
 />
 
-## 2. Ajusta los filtros antes de leer la gráfica
+## 2. Ajusta los filtros antes de leer una gráfica
 
-En Potencia, Ritmo y Frecuencia cardíaca, configura primero el deporte y el rango de fechas. Mantenlos sin cambios al moverte entre pestañas.
+Dentro de **Potencia**, **Ritmo** y **Frecuencia cardíaca**, fija primero deporte y rango de fechas y mantenlos constantes al cambiar de pestaña:
 
-- Usa un solo rango para responder una pregunta sobre tu estado actual.
-- Añade varios rangos solo cuando la página lo permita y la comparación tenga un propósito claro.
-- Ritmo exige seleccionar un deporte concreto; no ofrece una vista de todos los deportes.
-- Potencia y Frecuencia cardíaca permiten incluir todos los deportes, pero un resultado mezclado puede ser más difícil de interpretar.
-- Una gráfica vacía suele indicar que no hay datos de sensores válidos dentro del rango seleccionado.
-
-Anota siempre el deporte, la duración del esfuerzo y los rangos de fechas al comparar resultados. Por ejemplo, compara tu potencia en 5 minutos en ciclismo durante los últimos 90 días con los 90 días anteriores en lugar de fiarte de un único pico máximo.
+- Usa un solo rango de fechas para inspeccionar el estado actual.
+- Añade varios rangos solo al comparar dos bloques equivalentes (por ejemplo, los últimos 90 días frente a los 90 días anteriores).
+- **Ritmo** exige un deporte concreto (carrera, ciclismo o natación) y no ofrece vista de todos los deportes.
+- **Potencia** y **Frecuencia cardíaca** admiten vista de todos los deportes, aunque filtrar un solo deporte suele ser más claro.
+- Una gráfica vacía normalmente indica que no existe flujo de sensor válido dentro de la ventana seleccionada.
 
 ## 3. Usa las pestañas de Potencia
 
-La página de Potencia incluye cuatro vistas:
+El módulo **Potencia** (`/?section=power`) ofrece cuatro pestañas complementarias:
 
-- **Curva**: tabla y gráfica de mejor potencia sostenida por duraciones. Permite comparar varios rangos temporales.
-- **Máxima**: historial de potencia máxima para el contexto seleccionado.
-- **Zonas**: distribución del trabajo según tus zonas de potencia configuradas. Permite comparar varios rangos.
-- **Perfil**: contexto de perfil de potencia para el deporte y rango elegidos.
+- **Curva**: mejor potencia sostenida por duraciones, con comparación multipariodo.
+- **Máxima**: picos históricos de potencia para el deporte y ventana elegidos.
+- **Zonas**: distribución de tiempo o trabajo en tus zonas de potencia configuradas.
+- **Perfil**: contexto de perfil de potencia en esfuerzos cortos, medios y sostenidos.
 
-Usa Curva para la capacidad según duración, Zonas para ver cómo se repartió el trabajo y Perfil para situarlo en contexto. Responden preguntas distintas y no deben reducirse a un único juicio sobre tu «fitness».
+Usa **Curva** para capacidad por duración, **Zonas** para distribución del entrenamiento y **Perfil** para contexto de perfil, sin reducir todo a una única nota genérica.
 
 <DocsScreenshot
   id="power-analysis-tabs"
   title="Análisis de potencia con filtros coherentes"
-  description="Mantén fijo el deporte al alternar entre Curva, Máxima, Zonas y Perfil; añade varios rangos solo donde la página admite comparaciones."
-  route="Análisis → Potencia"
+  description="Mantén fijo el deporte al moverte entre Curva, Máxima, Zonas y Perfil dentro del módulo Potencia de Inicio."
+  route="Inicio → Potencia"
 />
 
 ## 4. Usa Ritmo y Frecuencia cardíaca
 
-La página de Ritmo contiene:
+El módulo **Ritmo** (`/?section=pace`) incluye:
 
-- **Curva**: tabla y gráfica de rendimiento de ritmo por distancias.
-- **Zonas**: distribución de tiempo o trabajo en las zonas de ritmo configuradas.
+- **Curva**: mejor ritmo sostenido en distancias estándar.
+- **Zonas**: tiempo o trabajo distribuido en tus zonas de ritmo configuradas.
 
-Selecciona carrera, ciclismo o natación según ofrezca el filtro. El ritmo de natación usa una base de distancia propia de la natación, mientras que carrera y ciclismo usan su propio contexto de visualización. Evita comparar cifras brutas de ritmo entre deportes distintos.
+El ritmo de natación usa unidades de natación (`min/100m` o `min/100yd`), mientras que carrera usa `min/km` o `min/mi`; nunca compares cifras brutas de ritmo entre deportes distintos.
 
-La página de Frecuencia cardíaca contiene:
+El módulo **Frecuencia cardíaca** (`/?section=hr`) incluye:
 
-- **Curva**: tabla y gráfica de valores sostenidos de frecuencia cardíaca.
-- **Zonas**: distribución según tus zonas de frecuencia cardíaca configuradas.
+- **Curva**: curva de frecuencia cardíaca sostenida.
+- **Zonas**: tiempo en tus zonas cardíacas configuradas.
 
-La frecuencia cardíaca es una señal de respuesta. Interprétala junto con la duración, el ritmo o la potencia, las condiciones ambientales, la fatiga y la calidad del sensor en lugar de asumir que un valor más alto es automáticamente mejor.
+La frecuencia cardíaca es una señal de respuesta fisiológica. Interprétala siempre junto con duración, ritmo o potencia, clima, fatiga, recuperación 24/7 en [Registros de salud](/es/docs/guide/health-records) y calidad del sensor.
 
-## 5. Añade contexto de carga con el PMC
+## 5. Combina carga PMC, Métricas de forma y Registros de salud
 
-Abre **PMC / Gestión del fitness** cuando la pregunta trate sobre presión acumulada de entrenamiento. Elige el deporte, lee juntas las tarjetas actuales de CTL, ATL y TSB y cambia la gráfica entre Forma, Fitness y Fatiga. El panel de carga diaria y el cuadro emergente de cada fecha ayudan a explicar el punto seleccionado.
+- Abre **PMC** (`/?section=pmc`) para revisar CTL, ATL, TSB, barras de carga diaria y proyecciones futuras del plan principal; sigue [Leer historial y proyecciones PMC](/es/docs/guide/pmc-forecast).
+- Abre **Métricas de forma** (`/dashboard/fitness-metric`) —o pulsa una tarjeta de métrica en Inicio— para tendencias de capacidad a largo plazo como [Comprender el VO2max efectivo](/es/docs/guide/effective-vo2max-for-endurance).
+- Abre **Inicio → Salud** (`/health`) para contrastar fases del sueño, VFC y FC en reposo junto a picos de carga; consulta [Registros de salud y métricas de recuperación 24/7](/es/docs/guide/health-records).
 
-La página distingue el historial grabado de las estimaciones futuras disponibles. Lee siempre la base de carga de una fecha futura antes de interpretarla. Una proyección ausente no equivale a carga cero. Sigue [Historial y proyecciones de PMC](/es/docs/guide/pmc-forecast) para ver el flujo completo, los requisitos de datos y las pestañas históricas del panel de control.
+## 6. Rastrea cada punto del gráfico hasta sus actividades de origen
 
-Para el historial de respuesta de capacidad y la proyección independiente a cuatro semanas, consulta [Comprende el VO2max efectivo](/es/docs/guide/effective-vo2max-for-endurance). Continúa con el [Flujo de análisis de entrenamiento](/es/docs/guide/training-analysis-workflow) para conectar la evidencia con la revisión de tu plan.
+Cuando un salto de curva, cambio de zona o pico de carga importe para una decisión de entrenamiento:
 
-## 6. Remonta cualquier resultado hasta su evidencia
-
-Cuando un punto de curva, una distribución de zonas o un cambio de carga sea relevante:
-
-1. Anota el deporte, rango de fechas, pestaña, duración y valor.
-2. Abre la actividad correspondiente o usa la búsqueda de actividades para localizar las sesiones de origen probables.
-3. Comprueba el estado de procesamiento, la cobertura de sensores, los umbrales y posibles picos o cortes evidentes.
-4. Separa el resultado observado de tu interpretación.
-5. Toma la decisión mínima respaldada por la evidencia.
+1. Anota deporte, rango de fechas, pestaña, duración y valor.
+2. Abre la sesión de origen en [Detalle de actividad](/es/docs/guide/activity-detail) o [Feed de actividades y búsqueda](/es/docs/guide/activity-feed-search).
+3. Comprueba cobertura de sensores, umbrales y posibles caídas o picos evidentes de GPS/potencia/FC.
+4. Separa cifras observadas de interpretación y haz el ajuste mínimo respaldado por datos.
 
 ## Verifica el análisis
 
-- La página elegida responde a la pregunta que querías hacer.
-- Has registrado deporte, rango de fechas, unidades y ajustes de zonas.
-- El resultado se apoya en actividades válidas en estado Lista.
-- Cualquier hueco de sensor o dato atípico queda señalado en lugar de diluirse en el promedio.
-- Toda decisión de entrenamiento puede rastrearse hasta las actividades subyacentes y el contexto del plan.
+- La vista elegida (`/?section=pmc|power|pace|hr`, `/health` o `/dashboard/fitness-metric`) responde a tu pregunta.
+- Deporte, ventana de fechas, sistema de unidades y zonas se mantienen coherentes entre pestañas.
+- Los resultados reflejan actividades procesadas con flujos de sensores válidos.
+- Cualquier hueco o valor atípico de sensor se anota en lugar de promediarlo en silencio.
 
 ## Solución de problemas
 
-- **El buscador de Análisis no devuelve resultados:** limpia el término de búsqueda; el buscador compara con el título y la descripción traducidos.
-- **No se puede abrir una tarjeta:** comprueba si aparece marcada como Próximamente.
-- **Una gráfica de curva o zonas está vacía:** amplía el rango de fechas, selecciona el deporte correcto y confirma que las actividades válidas contienen la serie de sensor necesaria.
-- **Los valores cambiaron tras editar umbrales:** las distribuciones de zonas y el contexto derivado pueden actualizarse; registra los nuevos ajustes antes de comparar historial.
-- **Potencia, ritmo y frecuencia cardíaca cuentan historias distintas:** miden entradas y respuestas diferentes. Revisa la pregunta, las sesiones de origen y las condiciones en lugar de quedarte con la gráfica más favorable.
-- **Los resultados de «Todos los deportes» parecen incoherentes:** cambia a un solo deporte y repite la comparación.
+- **Un marcador antiguo a `/analysis` me redirigió:** el antiguo directorio `/analysis` fue retirado y ahora dirige a la mesa analítica de Inicio; usa los controles PMC, Potencia, Ritmo y Frecuencia cardíaca en Inicio.
+- **Una curva o gráfico de zonas está vacío:** amplía el rango de fechas, selecciona el deporte específico (obligatorio en Ritmo) y confirma que las actividades recientes contengan el flujo de sensor necesario.
+- **Los totales de zonas cambiaron tras editar umbrales:** actualizar FTP, LTHR o umbrales de ritmo recalcula límites de zonas; anota la fecha del cambio antes de comparar periodos.
+- **Potencia, ritmo y frecuencia cardíaca discrepan:** miden entradas y respuestas fisiológicas distintas; revisa condiciones, terreno, datos de recuperación en `/health` y actividades de origen en lugar de elegir solo la gráfica más favorable.
+- **Las gráficas de todos los deportes se ven ruidosas:** filtra a un solo deporte antes de comparar bloques temporales.
 
 ## Próximos pasos
 
+- [Registros de salud y métricas de recuperación 24/7](/es/docs/guide/health-records)
 - [Historial de actividades y mejores esfuerzos](/es/docs/guide/activity-history-insights)
 - [Flujo de análisis de entrenamiento](/es/docs/guide/training-analysis-workflow)
+- [Comprender el VO2max efectivo](/es/docs/guide/effective-vo2max-for-endurance)
 - [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones)
-- [Detalle de actividad](/es/docs/guide/activity-detail)

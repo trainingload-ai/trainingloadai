@@ -1,123 +1,121 @@
 ---
-title: Adattamenti AI per piani maratona
-description: Un metodo prudente per usare gli adattamenti agli allenamenti maratona generati dall'AI con conferma esplicita.
+title: Adattamenti del piano maratona con AI
+description: Usa il pannello laterale di Coach AI o l’area /ai-coach, la barra raggruppata Modifiche in sospeso e i dialoghi di conferma conflitti per fare adattamenti conservativi di taper e metà blocco in maratona.
+seoTitle: "Adattamenti piano maratona AI: taper sicuro e revisione bozze"
+seoDescription: Esegui adattamenti conservativi ai piani maratona e mezza maratona usando i Marcatori giornalieri, la barra raggruppata Modifiche in sospeso di Coach AI e i dialoghi secondari di conferma conflitti.
 keywords:
   [
-    "piano maratona AI",
-    "adattamenti allenamento maratona",
-    "piano maratona adattivo",
-    "Coach AI",
+    "adattamenti piano maratona AI",
+    "adattamento taper maratona",
+    "modifiche in sospeso Coach AI",
+    "dialogo conferma conflitti",
+    "allenamento maratona adattivo",
   ]
 ---
 
-# Adattamenti AI per piani maratona
+# Adattamenti del piano maratona con AI
 
-Il Coach AI può collegare piano, attività e contesto del carico di allenamento per preparare la bozza di una modifica. Non deve però riscrivere silenziosamente un blocco maratona: usalo per ottenere una proposta esplicita e prudente che esamini prima della conferma.
+Durante la preparazione di una maratona o di una mezza maratona — soprattutto nel picco di volume o durante il taper della settimana di gara — viaggi, fatica inattesa o lievi indolenzimenti possono sbilanciare una settimana calibrata con cura. Usa Coach AI per valutare i dati e preparare **un’unica bozza conservativa e verificabile** nel tuo piano principale unico, invece di riscrivere l’intero blocco gara in una volta sola.
 
 ## Prima di iniziare
 
-- Apri il piano attivo corretto e controlla date, obiettivo e settimana corrente.
-- Attendi che le attività recenti completino l'elaborazione e collegale agli allenamenti pianificati.
-- Esamina la finestra PMC pertinente e, quando utile, l'andamento del VO2max effettivo/VDOT.
-- Esplicita i vincoli reali: giorni disponibili, fastidi o malattie, viaggi, attrezzatura e quale sessione chiave ha priorità.
-- Scegli una sola decisione. Esempi: mantenere o spostare l'allenamento a ritmo maratona di domani, semplificare i prossimi sette giorni oppure gestire un lungo saltato.
-- Non chiedere al Coach AI diagnosi di infortuni o via libera medici.
+- Verifica che la gara obiettivo sia salvata in [Gare](/it/docs/guide/competitions) e che gli allenamenti futuri siano visibili nel [Calendario](/it/docs/guide/calendar).
+- Attendi che le attività recenti raggiungano lo stato **Pronto** e collega le sessioni completate ai rispettivi allenamenti pianificati.
+- Controlla l’andamento recente del PMC (`CTL`, `ATL`, `TSB`) in [PMC per gli adattamenti maratona](/it/docs/guide/pmc-marathon-adjustment) e i segnali recenti di sonno e HRV 24/7 in `/health`.
+- Segnala giorni liberi, malattia, infortunio o viaggi con i **Marcatori giornalieri** (`REST`, `SICK`, `INJURED`, `VACATION`) sul Calendario — oppure chiedi a Coach AI di preparare il Marcatore giornaliero e la modifica dell’allenamento insieme nello stesso turno.
+- Scegli **una sola domanda concreta** (per esempio, adattare una sessione a ritmo maratona a metà settimana o ridurre il volume di taper). Non chiedere a Coach AI un’idoneità medica né una diagnosi di infortunio.
 
-## 1. Parti dal contesto del piano
+## 1. Apri Coach AI nel contenitore adatto
 
-Apri il Coach AI direttamente dal piano attivo oppure indica con precisione il nome del piano e la settimana di riferimento in una nuova conversazione. Entrare dal piano riduce il rischio di ragionare sul programma sbagliato.
+- **Usa il pannello laterale del Calendario** quando vuoi tenere sott’occhio la settimana di gara e le sessioni adiacenti mentre modifichi uno o due allenamenti: cliccando una riga in sospeso, il Calendario scorre ed evidenzia brevemente la data interessata.
+- **Usa `/ai-coach` a pagina intera** quando vuoi esaminare affiancati PMC, distribuzione delle zone e schede salute 24/7 nel pannello di anteprima a destra prima di decidere sul taper.
 
-Usa una richiesta in quattro parti:
+Scrivi una richiesta in quattro parti:
 
-1. **Decisione:** l'unica domanda a cui vuoi risposta.
-2. **Prove:** sessioni completate e saltate, andamento PMC, andamento della risposta e stato soggettivo.
-3. **Vincoli:** date e allenamenti che non devono cambiare.
-4. **Output:** una sola bozza prudente più un punto di verifica.
+1. **Decisione**: la singola domanda a cui serve risposta.
+2. **Evidenza**: esecuzione recente, trend PMC, sonno/HRV e sforzo percepito.
+3. **Vincoli**: sessioni protette (giorno di gara, lungo della domenica, riposi fissi) ed eventuali Marcatori giornalieri.
+4. **Ambito**: limita l’intervento a un solo aggiustamento conservativo nei prossimi 7–14 giorni.
 
 Esempio:
 
-> Rivedi la settimana 7 del mio piano maratona attivo. La sessione di soglia di martedì è stata più dura del previsto, l'ATL è salito dopo il weekend e il lungo di sabato deve restare. Prepara al massimo una modifica per i prossimi sette giorni. Mantieni la frequenza settimanale e spiega i dati usati, la modifica esatta alla sessione e il prossimo punto di verifica. Non applicarla ancora.
+> «Rivedi questa settimana della mia preparazione maratona rispetto al piano principale e ai dati recenti di PMC e sonno/HRV. La seduta di soglia di martedì è risultata molto più impegnativa del previsto e giovedì sono in viaggio. Segna giovedì come vacanza, lascia intatto il lungo di sabato e proponi al massimo un adattamento conservativo per i prossimi 7 giorni.»
 
-## 2. Controlla i dati utilizzati
+## 2. Verifica le evidenze prima di esaminare la bozza
 
-Prima di discutere qualsiasi modifica, verifica che la risposta citi:
+Conferma che Coach AI abbia citato correttamente:
 
-- Il piano, la settimana e lo sport corretti.
-- Gli allenamenti completati o saltati giusti.
-- Un intervallo di date coerente per CTL, ATL e TSB.
-- La reale prossima sessione chiave.
-- I vincoli che hai indicato.
+- Date, sedute del piano principale e conto alla rovescia verso la gara obiettivo.
+- Allenamenti realmente completati o saltati e relative attività collegate.
+- Finestra temporale coerente per PMC e segnali salute 24/7.
+- Tutti i vincoli e i Marcatori giornalieri indicati.
 
-Se anche un solo riferimento è errato, fermati e precisalo di nuovo. Non confermare mai un consiglio plausibile costruito però sul record sbagliato.
+Se un dato di partenza non torna, non confermare la bozza: chiarisci prima le date o le attività interessate.
 
-## 3. Chiedi la modifica più piccola possibile
+## 3. Segui la scala degli adattamenti conservativi
 
-Segui questa scala di intervento:
+Chiedi a Coach AI di restare il più in alto possibile su questa scala in base alle evidenze:
 
-1. Lascia invariato il piano se i dati non sono sufficienti.
-2. Sposta un allenamento senza cambiarne lo scopo.
-3. Accorcia una sessione preservandone la struttura.
-4. Sostituisci uno stimolo di qualità non essenziale con lavoro aerobico facile o riposo.
-5. Modifica volume o intensità settimanali più ampi solo quando le opzioni minori non risolvono il problema.
+1. **Lasciare invariato** quando l’oscillazione è lieve o i dati sono incompleti.
+2. **Spostare la data** senza cambiare lo scopo dell’allenamento.
+3. **Ridurre la durata** mantenendo struttura e ritmo.
+4. **Abbassare l’intensità** sostituendo una seduta secondaria di qualità con corsa aerobica facile o riposo.
+5. **Rimodulare volume settimanale o taper** solo quando modifiche più piccole non risolvono la fatica accumulata o i giorni compromessi.
 
-Evita di cambiare contemporaneamente frequenza, volume, intensità e collocazione delle sessioni chiave: rende difficile capire cosa ha funzionato o tornare indietro.
+Evita di cambiare frequenza, durata, intensità e spaziatura tra le sedute chiave tutte insieme: renderebbe illeggibile la risposta fisiologica.
 
 <DocsScreenshot
   id="ai-adjustment-confirmation"
-  title="Esamina un adattamento AI dell'allenamento"
-  description="La proposta deve indicare i dati usati, mostrare una modifica esatta a un allenamento futuro, preservare i vincoli e restare non confermata fino alla verifica."
-  route="Coach → Visualizza calendario allenamenti"
+  title="Rivedi le modifiche raggruppate di taper e calendario prima di confermare"
+  description="Gli adattamenti proposti per gli allenamenti maratona e i Marcatori giornalieri associati vengono raccolti nella barra unificata Modifiche in sospeso appena sopra il campo di testo finché non clicchi Conferma modifiche."
+  imageAlt="Conversazione di Coach AI che mostra una proposta di adattamento maratona nella barra espansa Modifiche in sospeso sopra il campo di testo"
+  route="Coach AI → Modifiche in sospeso"
 />
 
-## 4. Rivedi la proposta prima di confermare
+## 4. Controlla la barra raggruppata Modifiche in sospeso e gestisci i conflitti
 
-Seleziona **Visualizza calendario allenamenti** nella conversazione con il Coach e confronta le sessioni originali con quelle proposte nell'anteprima.
+Ogni modifica ad alto impatto proposta da Coach AI compare nella barra unificata **Modifiche in sospeso** subito sopra il campo di input — mai applicata da un semplice messaggio in chat:
 
-| Controllo   | Domanda                                                                        |
-| ----------- | ------------------------------------------------------------------------------ |
-| Destinazione| Si tratta dell'allenamento futuro e della data voluti?                         |
-| Ambito      | Sta cambiando una sola variabile principale?                                   |
-| Scopo       | La sessione continua a servire l'obiettivo del blocco maratona?                |
-| Vincoli     | Lungo protetto, gara, giorno di riposo e disponibilità sono rimasti invariati? |
-| Prove       | La spiegazione distingue i dati osservati dall'interpretazione?                |
-| Verifica    | È indicato esplicitamente il prossimo punto di controllo?                      |
+- **Revisione raggruppata in colonna singola**: se la richiesta ha combinato un Marcatore giornaliero (come `VACATION` o `INJURED`) con uno spostamento di seduta o una riduzione del taper, entrambi compaiono ordinatamente sotto **Modifiche al calendario** e **Marcatori giornalieri**, con pulsanti `×` per rimuovere singole righe.
+- **Ispezione sul posto**: nel pannello laterale clicca una riga allenamento per evidenziare la data sul Calendario; in `/ai-coach` clicca la riga per confrontare i dettagli prima/dopo senza uscire dalla conversazione.
+- **Verifica ogni riga**:
 
-Rifiuta o fai rivedere la bozza se tocca lo storico completato, il piano sbagliato, più sessioni scollegate o un vincolo protetto.
+| Controllo | Domanda |
+| --- | --- |
+| Destinatario | Cambiano solo l’allenamento futuro e la data previsti? |
+| Ambito | Cambia al massimo una variabile principale per ogni seduta toccata? |
+| Obiettivo gara | La modifica tutela lo scopo del blocco maratona o del taper? |
+| Vincoli | Giorno di gara, lunghi protetti e Marcatori giornalieri sono rispettati? |
+| Evidenze | I dati osservati e l’interpretazione restano chiaramente separati? |
 
-## 5. Conferma e controlla il piano
+- **Dialogo secondario di conferma conflitti**: se una seduta proposta cade su una data contrassegnata come `REST`, `SICK`, `INJURED`, `VACATION` o gara obiettivo, la riga mostra un avviso ambra. Cliccando **Conferma modifiche** si apre un dialogo che elenca ogni data coinvolta e il motivo del conflitto, così puoi correggere la bozza oppure confermare esplicitamente la sovrapposizione.
 
-Seleziona **Conferma modifiche al piano** dopo aver controllato il programma. Poi:
+## 5. Conferma dall’interfaccia e verifica il Calendario
 
-1. Riapri il piano attivo o il calendario.
-2. Verifica data, sport, durata e struttura dell'allenamento modificato.
-3. Controlla che gli allenamenti vicini non siano cambiati in modo imprevisto.
-4. Annota la motivazione nel piano o nel contesto di revisione quando disponibile.
-5. Fissa un controllo dopo la prossima sessione chiave comparabile.
+Clicca **Conferma modifiche** solo dopo che tutte le righe rimaste hanno superato il controllo (scrivere «conferma» in chat non applica mai le modifiche). Poi:
 
-Se è disponibile Annulla (Undo) e il risultato applicato non è corretto, usalo subito. Altrimenti modifica direttamente l'allenamento futuro interessato dopo aver ricaricato l'ultima versione del piano.
+1. Controlla il [Calendario](/it/docs/guide/calendar) e verifica date aggiornate, struttura delle sedute e Marcatori giornalieri.
+2. Verifica che le sedute vicine e lo storico completato o collegato siano rimasti intatti.
+3. Scegli il prossimo punto di verifica (di solito la successiva seduta chiave a ritmo maratona o il lungo) per valutare l’efficacia dell’adattamento.
 
-## Verifica l'adattamento
+## Verifica l’adattamento
 
-- Il Coach AI ha usato piano, settimana, attività e intervallo di date corretti.
-- La proposta ha mostrato con chiarezza il prima/dopo prima della conferma.
-- È cambiato solo l'allenamento futuro voluto.
-- Lo storico di sessioni completate, saltate e collegate è rimasto intatto.
-- I vincoli protetti e lo scopo del blocco maratona sono stati preservati.
-- Piano attivo e calendario mostrano la stessa sessione aggiornata.
-- È registrato un preciso punto di verifica successivo.
+- Coach AI ha basato il ragionamento sul tuo piano principale reale, sulle attività elaborate, sulla finestra PMC e sui segnali di recupero 24/7.
+- Sedute proposte e Marcatori giornalieri sono stati rivisti nella barra **Modifiche in sospeso** e confermati tramite il pulsante dell’interfaccia.
+- Ogni conflitto con Marcatori giornalieri o gare è passato esplicitamente attraverso il dialogo secondario di conferma.
+- Sono cambiati solo gli allenamenti futuri previsti; lo storico completato e collegato è rimasto intatto.
+- Calendario, Home e la scheda Piano su mobile mostrano esattamente lo stesso programma aggiornato.
 
 ## Risoluzione dei problemi
 
-- **La risposta è generica:** parti dalla pagina del piano, nomina esattamente settimana e sessione e fornisci prove e vincoli pertinenti.
-- **Vengono citati l'attività o il piano sbagliati:** non confermare. Apri il record corretto oppure avvia una nuova conversazione dal contesto del piano.
-- **La proposta riscrive troppo:** chiedi una sola modifica, una sola variabile principale, vincoli protetti e un orizzonte massimo di sette giorni.
-- **L'azione fallisce per conflitto di versione:** ricarica il piano attivo, confronta la versione più recente e richiedi o applica di nuovo la modifica minima.
-- **L'allenamento applicato non è quello atteso:** usa subito Annulla se disponibile; altrimenti apri il piano e correggi manualmente solo la sessione futura.
-- **I dati sono ancora in elaborazione o incompleti:** lascia invariato il piano, completa elaborazione o collegamenti e torna quando il contesto è completo.
-- **La decisione nasce da dolore, malattia o sintomi insoliti:** affidati a personale medico o a un allenatore qualificato; il Coach AI non può formulare diagnosi né dare idoneità all'allenamento.
+- **Coach AI non ha applicato le modifiche quando ho risposto «va bene, conferma»:** le modifiche di livello 1 su calendario e Marcatori giornalieri richiedono di cliccare **Conferma modifiche** nella barra sopra il campo di input.
+- **La bozza propone troppi cambiamenti:** rimuovi le righe extra con `×` o chiedi a Coach di limitare l’intervento a una sola variabile principale nei prossimi 7 giorni.
+- **Compare un dialogo di conflitto al clic su Conferma modifiche:** leggi il Marcatore giornaliero o la gara segnalati; annulla per spostare la seduta su una data libera oppure conferma esplicitamente se la sovrapposizione è voluta.
+- **La conferma fallisce per conflitto di versione (`409`):** un’altra scheda o un altro dispositivo ha aggiornato prima il Calendario; ricarica, verifica lo stato aggiornato della bozza e conferma sul programma corrente.
+- **Alla base della domanda ci sono dolore, malattia o sintomi insoliti:** segna i giorni interessati come `INJURED` o `SICK` e consulta un medico o un allenatore qualificato — Coach AI non può diagnosticare né dare l’idoneità a gareggiare.
 
-## Prossimi passi
+## Passi successivi
 
-- Approfondisci l'intero modello di interazione e annullamento in [Coach AI](/it/docs/guide/ai-coach).
-- Valuta la pressione di allenamento con [Usare il PMC per gli adattamenti maratona](/it/docs/guide/pmc-marathon-adjustment).
-- Continua l'esecuzione e la verifica in [Gestire un piano attivo](/it/docs/guide/manage-active-plan).
+- Scopri tutte le funzioni del doppio contenitore e delle conferme in [Coach AI](/it/docs/guide/ai-coach).
+- Valuta le curve di carico del taper con [PMC per gli adattamenti maratona](/it/docs/guide/pmc-marathon-adjustment).
+- Monitora esecuzione quotidiana e collegamenti delle attività in [Gestisci il tuo piano principale](/it/docs/guide/manage-active-plan).

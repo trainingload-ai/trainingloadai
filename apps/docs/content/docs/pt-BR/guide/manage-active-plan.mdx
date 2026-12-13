@@ -1,165 +1,106 @@
 ---
-title: Gerencie um plano ativo
-description: Execute um plano de treino ativo no Trainingload.ai, atualize o status dos treinos, vincule atividades, compare carga esperada e real e peça acompanhamento ao Treinador de IA.
+title: Gerencie seu plano principal
+description: Execute seu plano principal único no dia a dia no Calendário web e na aba Plano do celular — vincule atividades concluídas, compare carga esperada vs. real, lide com imprevistos e colabore com o Treinador IA.
+seoTitle: "Gerencie seu plano principal único: execução e sincronização de carga"
+seoDescription: Conduza seu plano principal único entre o Calendário web e a aba Plano no celular — vincule atividades, compare carga esperada vs. real, lide com imprevistos e revise com o Treinador IA.
 keywords:
   [
-    "plano de treino ativo",
-    "execução de plano",
-    "status do treino",
-    "aderência ao plano de treino",
+    "gerenciar plano principal de treino",
+    "execução plano principal único",
+    "carga esperada vs real",
+    "vincular atividade treino",
+    "aba plano celular",
   ]
 ---
 
-# Gerencie um plano ativo
+# Gerencie seu plano principal
 
-Seu plano ativo é o cronograma que você ativou e está seguindo. Use-o para ver treinos, vincular atividades concluídas, comparar carga de treino e continuar a conversa com o Treinador de IA.
-
-Abra-o pela área principal **Plano** ou selecione um plano específico na lista de planos.
+Como cada conta opera com um único **plano principal de treino contínuo**, a execução diária acontece diretamente no **Calendário** (`/calendar`) na web e na aba **Plano** no celular — sem administrar rascunhos ou planos pausados separados nem alternar entre listas de planos. (Os caminhos antigos `/plan` e `/plans` agora redirecionam automaticamente para Início e Calendário.)
 
 ## Antes de começar
 
-- Ative o plano desejado com a data de início correta.
-- Confirme o fuso horário do perfil e os limiares atuais.
-- Aguarde as atividades concluídas terminarem o processamento antes de vinculá-las.
-- Revise a semana atual em vez de presumir que o rascunho original ainda reflete sua rotina.
+- Confirme o fuso horário da conta e os limiares por modalidade em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones).
+- Aguarde atividades recém-sincronizadas ou enviadas terminarem o processamento (**Pronto**) antes de vinculá-las a sessões planejadas.
+- Se você envia treinos planejados para relógio ou ciclocomputador, confirme se `exportPlannedWorkouts` está ativado para sua plataforma em **Configurações** (`/account`).
 
-## Fluxo diário de execução
+## 1. Siga o ciclo diário de execução
 
-1. Abra o plano atual e localize o treino planejado de hoje.
-2. Leia a estrutura e as anotações antes de treinar.
-3. Depois do treino, abra a atividade concluída e confirme sua identificação.
-4. Vincule-a ao treino planejado e atualize o status do treino com honestidade.
-5. Compare carga esperada e real no contexto e decida se algum treino futuro precisa de ajuste.
+1. **Confira a sessão de hoje**: abra **Início** ou **Calendário** (web) ou a aba **Visão geral** / **Plano** (celular) para ver a estrutura, metas de intensidade e notas do dia.
+2. **Execute ou sincronize para o dispositivo**: faça o treino direto no relógio/ciclocomputador sincronizado (plataformas compatíveis recebem automaticamente uma janela móvel de 7 dias) ou grave pelo aplicativo móvel.
+3. **Verifique a atividade processada**: após enviar ou sincronizar, aguarde a atividade atingir o status **Pronto** em [Atividades](/pt-BR/docs/guide/activity-feed-search).
+4. **Vincule planejado e real com honestidade**: confirme o vínculo da atividade concluída ao treino planejado que ela cumpriu; mantenha desvinculadas sessões extras ou não planejadas.
+5. **Compare carga esperada vs. real**: leia lado a lado a barra de progresso semanal e a carga da sessão antes de decidir se os próximos treinos precisam de algum ajuste.
 
 <DocsScreenshot
-  id="active-plan-execution"
-  title="Execução do plano ativo"
-  description="Mantenha status do treino, atividade vinculada e comparação entre carga esperada e real juntos antes de alterar o restante do cronograma."
-  route="Planos → Plano atual"
+  id="primary-plan-calendar-execution"
+  title="Acompanhe a execução semanal no seu plano principal único"
+  description="O Calendário exibe o progresso semanal de carga planejada vs. real, atividades concluídas vinculadas, próximas sessões e a gaveta de execução junto à aba Plano no celular."
+  imageAlt="Visão semanal do plano principal único no Calendário mostrando carga planejada vs. real, atividades vinculadas e próximos treinos"
+  route="Calendário → Execução semanal"
+  demoLabel="Explorar Calendário na Demo"
 />
 
-## Status do plano
+## 2. Entenda os estados de execução de cada treino
 
-Os planos podem ter os seguintes status:
+O plano principal em si permanece continuamente ativo; o controle de execução acontece em cada treino individual:
 
-- **Rascunho**: salvo, mas ainda não iniciado.
-- **Ativo**: em execução no momento.
-- **Pausado**: interrompido temporariamente, mas ainda disponível para alterações no cronograma.
-- **Concluído**: finalizado.
-- **Cancelado**: encerrado antes da conclusão.
+- **Planejado**: agendado em uma data sem resultado final de execução ainda.
+- **Em andamento**: sendo executado ou parcialmente registrado.
+- **Concluído**: finalizado, normalmente vinculado a uma atividade gravada real.
+- **Movido**: transferido para outra data mantendo sua intenção de treino.
 
-Normalmente, apenas um plano é tratado como o cronograma ativo atual. Planos em rascunho e concluídos continuam úteis para revisão, mas não são a tela de execução atual.
+Mantenha os estados fiéis à realidade. Deixar uma sessão perdida sem concluir (com um Marcador de dia ou nota explicando o motivo) conta uma história muito mais clara na revisão semanal do que forçar uma atividade sem relação nesse espaço.
 
-## Status do treino
+## 3. Vincule e desvincule atividades concluídas
 
-Cada treino planejado tem seu próprio status:
+O vínculo conecta uma gravação real ao treino planejado que ela cumpriu para que o Trainingload.ai possa comparar:
 
-- **Planejado**: agendado, mas ainda não iniciado.
-- **Em andamento**: em execução ou parcialmente concluído.
-- **Concluído**: realizado.
-- **Pulado**: perdido ou omitido intencionalmente.
-- **Movido**: reagendado.
+- Estrutura planejada versus duração, distância e intensidade reais.
+- Carga esperada versus carga real.
+- Progresso semanal de conclusão e aderência de carga.
+- Contexto confiável para revisões semanais e ajustes do Treinador IA.
 
-Use as mudanças de status para manter o plano fiel à realidade. Um treino pulado é diferente de um treino concluído com carga baixa, e ambos precisam ficar claros.
+Algumas gravações se vinculam automaticamente quando data e esporte combinam claramente, e você pode vincular ou desvincular manualmente na gaveta do treino no Calendário (ou pedir ao Treinador IA para preparar uma proposta de vínculo/desvínculo no grupo **Atividades** da barra Alterações pendentes). Remover um vínculo apenas separa o treino da atividade; nunca exclui a atividade gravada.
 
-## Vincule atividades concluídas
+## 4. Compare carga esperada versus carga real
 
-Vincule atividades reais aos treinos planejados quando eles corresponderem à mesma sessão.
+No Calendário e na aba **Plano** do celular, compare:
 
-Esses vínculos tornam possíveis as seguintes comparações:
+- **Carga esperada**: estresse estimado a partir da estrutura do treino planejado e dos seus limiares salvos.
+- **Carga real**: carga calculada a partir da atividade concluída vinculada usando sua prioridade de fonte de carga.
 
-- Sessão planejada vs. sessão concluída.
-- Carga esperada vs. carga real.
-- Taxa de conclusão das sessões.
-- Aderência de carga.
-- Acompanhamento do plano pelo Treinador de IA.
+Essa comparação é mais precisa quando ambos os números usam sinais compatíveis (por exemplo, metas por potência com uma gravação de medidor de potência). Trate variações de um único dia como informação e não como nota: procure desvios de vários dias ou semanas antes de alterar treinos futuros.
 
-O Trainingload.ai pode sugerir ou criar vínculos automaticamente em alguns casos, mas você também pode vincular ou desvincular manualmente se a atividade errada tiver sido associada.
+## 5. Lide com imprevistos e colabore com o Treinador IA
 
-## Carga esperada vs. carga real
+Quando viagens, doença, fadiga ou compromissos interferirem nos próximos dias:
 
-A visualização do plano pode comparar:
+- **Marque as restrições primeiro**: adicione um **Marcador de dia** (`REST`, `SICK`, `INJURED`, `VACATION` ou `NOTE`) no [Calendário](/pt-BR/docs/guide/calendar) em vez de tentar parar o plano.
+- **Reagende diretamente**: arraste uma sessão futura para outra data, edite sua estrutura no local ou agrupe várias alterações em um rascunho do Calendário. Treinos concluídos e vinculados a atividades permanecem protegidos contra sobrescritas silenciosas em lote.
+- **Trabalhe com o painel lateral do Treinador IA**: abra o **Trainingload AI** ao lado do Calendário e faça perguntas objetivas:
+  - *“Compare a carga real desta semana com meu plano principal e diga se devo mover o treino de qualidade de amanhã.”*
+  - *“Vou viajar quinta e sexta. Marque os dois dias como férias e mova o treino de quinta para a próxima semana.”*
+  - *“Minha carga real ficou acima do planejado há duas semanas — proponha um ajuste conservador para os próximos sete dias.”*
 
-- **Carga esperada**: a estimativa de carga prevista para o treino.
-- **Carga real**: a carga obtida da atividade principal concluída.
+Toda alteração de agenda ou Marcador de dia proposta pelo Treinador IA aguarda na barra unificada **Alterações pendentes** acima do campo de mensagem até você conferir as datas destacadas no Calendário e clicar em **Confirmar alterações**.
 
-Essa comparação é mais útil quando carga esperada e real se baseiam em sinais compatíveis. Por exemplo, carga planejada por potência e carga real por potência são mais fáceis de comparar do que estimativas de fontes mistas.
+## Verifique o estado do plano principal
 
-Use a comparação como sinal de planejamento, não como boletim de notas. Um treino pode sair propositalmente mais leve ou mais forte do que o previsto; o padrão ao longo de dias e semanas importa mais.
-
-## Visualização do plano atual
-
-A visualização do plano atual foi feita para a execução diária. Use-a para:
-
-- Ver os treinos agendados de hoje.
-- Revisar a semana atual.
-- Abrir detalhes dos treinos.
-- Vincular atividades concluídas.
-- Marcar um treino como concluído ou pulado.
-- Mover treinos quando a rotina muda.
-- Comparar carga semanal planejada e concluída.
-
-Use o [Calendário](/pt-BR/docs/guide/calendar) quando quiser ver os mesmos dados de plano e atividades em uma perspectiva mais ampla por datas.
-
-Quando o plano está ativo ou pausado, é possível alterar o cronograma de treinos ainda não concluídos. Treinos concluídos ou pulados em geral devem permanecer como registro histórico.
-
-Para alterar vários treinos futuros de uma vez, abra o **Calendário**, clique com o botão direito em uma data e escolha **Ajustar cronograma**. Revise as alterações em um único rascunho antes de confirmar. Veja as [etapas de ajuste no calendário](/pt-BR/docs/guide/calendar#adjust-upcoming-workouts).
-
-## Visualização de detalhes do plano
-
-A página de detalhes do plano é melhor para revisar o ciclo inteiro. Use-a para:
-
-- Verificar metadados e status do plano.
-- Ativar um rascunho.
-- Revisar a estrutura semana a semana.
-- Inspecionar gráficos ou descrições dos treinos.
-- Ver resumos de execução.
-- Pedir ao Treinador de IA para revisar o trabalho restante.
-
-A partir da página de detalhes de um plano, o acompanhamento com o Treinador de IA já inclui o contexto do plano e o número de treinos ainda não concluídos.
-
-## Quando ajustar o plano
-
-Ajuste o plano quando o cronograma e a realidade claramente se distanciaram.
-
-Motivos comuns:
-
-- Treinos perdidos estão se acumulando.
-- A carga real fica repetidamente acima da planejada.
-- A fadiga sobe mais rápido do que o condicionamento.
-- Uma prova, viagem ou necessidade de recuperação altera a semana seguinte.
-- Um treino-chave foi concluído, mas a resposta foi bem diferente do esperado.
-
-Evite mexer no plano a cada pequena oscilação. O objetivo é manter o plano alinhado à realidade sem perder a intenção do ciclo.
-
-## Pergunte ao Treinador de IA
-
-Prompts úteis:
-
-- "Revise o progresso e a carga do meu plano atual."
-- "Quais treinos pendentes são mais importantes nesta semana?"
-- "Devo mover o treino de amanhã depois da sessão forte de hoje?"
-- "Minha carga real está acima do plano há duas semanas. O que deve mudar?"
-- "Ajude-me a ajustar os próximos sete dias sem perder o objetivo principal."
-
-## Confirme o estado atual
-
-- A data de início do plano posiciona os treinos nos dias corretos do calendário.
-- O treino de hoje exibe o status e as anotações corretas.
-- A atividade vinculada é a sessão real que cumpriu o treino.
-- Carga esperada e carga real mantêm suas fontes e significados separados.
-- O histórico de sessões concluídas ou puladas permanece intacto quando treinos futuros são movidos.
+- **Início**, **Calendário** e a aba **Plano** do celular mostram exatamente os mesmos próximos treinos e datas locais.
+- Atividades concluídas estão vinculadas apenas às sessões planejadas que realmente representaram.
+- Números semanais de carga esperada e real permanecem bem diferenciados, e valores ausentes continuam visíveis em vez de zerados.
+- Treinos passados concluídos ou vinculados permaneceram intactos quando sessões futuras foram movidas.
 
 ## Solução de problemas
 
-- **Nenhum plano atual aparece:** confirme se o plano desejado está Ativo, e não em Rascunho, Pausado, Concluído ou Cancelado.
-- **Uma atividade não vincula:** verifique período, compatibilidade de esporte, estado de processamento e se ela já está vinculada a outro treino.
-- **A atividade errada foi vinculada automaticamente:** desvincule e escolha manualmente a atividade correta após conferir horário de início e esporte.
-- **Uma edição do plano gera conflito:** outro dispositivo ou ação da IA alterou a versão; atualize a página e revise a versão mais recente antes de tentar de novo.
-- **A carga real está indisponível:** inspecione a atividade concluída e sua fonte de carga em vez de editar a estimativa planejada.
+- **Não encontro a lista antiga de planos nem o botão de pausar:** o Trainingload.ai agora usa um único plano principal sempre ativo no Calendário; marque folgas ou pausas com **Marcadores de dia** em vez de pausar um plano.
+- **Uma atividade não vincula a um treino:** confirme se a atividade chegou a **Pronto**, confira data local e compatibilidade de esporte e verifique se já não está vinculada a outra sessão.
+- **A atividade errada foi vinculada automaticamente:** abra o treino planejado, escolha **Remover vínculo**, confira horário de início e duração da gravação certa e vincule a atividade correta.
+- **Uma edição de agenda retorna conflito de versão (`409`):** outra aba, dispositivo móvel ou confirmação do Treinador IA atualizou o plano principal primeiro; atualize para carregar o estado mais recente e repita apenas as edições restantes.
+- **A carga real está faltando em um treino vinculado:** verifique fluxos de sensores e limiares da atividade concluída em [Detalhes da atividade](/pt-BR/docs/guide/activity-detail) em vez de alterar a estimativa planejada.
 
 ## Próximos passos
 
-- [Calendário](/pt-BR/docs/guide/calendar)
-- [Detalhes da atividade](/pt-BR/docs/guide/activity-detail)
-- [Treinador de IA](/pt-BR/docs/guide/ai-coach)
+- Aprofunde-se em Marcadores de dia e edição arrastar e soltar no [Calendário](/pt-BR/docs/guide/calendar).
+- Revise estados de rascunhos de trabalho e importações em [Ciclo de vida do plano principal](/pt-BR/docs/planning/plan-lifecycle).
+- Faça uma revisão proativa em [Revisão semanal de treino](/pt-BR/docs/workflow/weekly-review) ou [Treinador IA](/pt-BR/docs/guide/ai-coach).

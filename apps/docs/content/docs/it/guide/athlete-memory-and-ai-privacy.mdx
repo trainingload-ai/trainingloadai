@@ -1,0 +1,103 @@
+---
+title: Memoria atleta e privacy dei dati AI
+description: Gestisci il tuo documento unico athlete.md, rivedi le proposte esplicite di memoria AI nella barra di conferma e controlla il consenso ai dati AI in Trainingload.ai.
+seoTitle: "Memoria atleta (athlete.md) e privacy AI | Trainingload.ai"
+seoDescription: "Scopri come athlete.md sostituisce i questionari iniziali, rivedi le proposte di memoria nella barra di conferma, modifica o cancella la memoria e gestisci il consenso AI."
+keywords:
+  [
+    "memoria atleta",
+    "athlete.md",
+    "privacy dati AI",
+    "consenso dati AI",
+    "privacy Coach AI Trainingload.ai",
+  ]
+---
+
+# Memoria atleta e privacy dei dati AI
+
+Trainingload.ai separa **ciò che il Coach AI ricorda sulle tue preferenze di allenamento** (`athlete.md`) dal **consenso a inviare i dati di allenamento ai servizi AI** (`consenso dati AI`). Entrambi i controlli sono trasparenti, modificabili e gestibili dalle impostazioni Account su web e mobile.
+
+## Prima di iniziare
+
+- Accedi allo stesso account Trainingload.ai su web e mobile.
+- Decidi quali vincoli stabili di allenamento vuoi che il Coach AI ricordi tra una conversazione e l’altra (ad esempio giorni disponibili, durata tipica delle sessioni, storico infortuni o attrezzatura disponibile).
+- Evita di inserire password, chiavi API, codici di cartelle cliniche o recapiti privati nel documento Memoria atleta.
+
+## 1. Come `athlete.md` sostituisce i questionari iniziali
+
+Anziché obbligarti a compilare un lungo questionario statico prima di creare allenamenti, Trainingload.ai conserva il tuo contesto di coaching duraturo in un unico documento Markdown leggibile: **`athlete.md`**.
+
+- A ogni turno del Coach AI, il sistema inserisce una singola istantanea di `athlete.md` insieme al calendario aggiornato, ai Marcatori giornalieri, alle gare e alle soglie del profilo.
+- Quando chiedi al Coach AI di pianificare le prossime settimane, legge prima `athlete.md` e pone solo 1–2 domande concise se manca davvero un vincolo critico.
+- **Ordine di priorità dei fatti**: ciò che dichiari esplicitamente nella conversazione corrente ha la priorità più alta, seguito dai dati strutturati del prodotto (Piano, Attività, Marcatori giornalieri, Profilo) e infine dalle note a lungo termine in `athlete.md`.
+
+Apri **Account → Memoria atleta** (`/account/athlete-memory`) su web, oppure **Profilo → Menu → Account → Memoria atleta** (`account/athlete-memory`) su mobile, per leggere o modificare direttamente l’intero documento.
+
+<DocsScreenshot
+  id="athlete-memory-doc"
+  title="Documento Memoria atleta (athlete.md)"
+  description="Consulta, modifica, attiva o disattiva, scarica o cancella il documento unico di memoria utilizzato nelle conversazioni con il Coach AI."
+  route="Account → Memoria atleta"
+/>
+
+## 2. Due modi in cui si aggiorna la Memoria atleta
+
+Trainingload.ai gestisce in modo distinto le istruzioni esplicite e le osservazioni in background affinché tu mantenga sempre il controllo:
+
+1. **Aggiornamenti espliciti (conferma UI obbligatoria)**: quando chiedi al Coach AI di ricordare o dimenticare una regola (ad esempio *"Ricorda che posso allenarmi solo martedì, giovedì e sabato per 50 minuti"*), il Coach AI prepara una proposta di modifica sotto il gruppo **Memoria** nella barra di conferma unificata subito sopra il campo di testo. Nulla viene scritto in `athlete.md` finché non clicchi **Conferma modifiche** (oppure puoi scartare la singola riga).
+2. **Distillazione asincrona in background (ricevuta leggera + annulla)**: dopo una normale conversazione di coaching, un valutatore asincrono in background può distillare contesto di allenamento duraturo in `athlete.md` quando la memoria è attiva. Non sovrascrive mai dati strutturati (piani, attività o soglie) e puoi rivedere, modificare o annullare le modifiche direttamente in **Memoria atleta**.
+
+## 3. Modifica, metti in pausa o cancella `athlete.md`
+
+In **Account → Memoria atleta** puoi:
+
+- **Attivare o disattivare Memoria atleta**: mettere in pausa la memoria interrompe gli aggiornamenti automatici e smette di iniettare `athlete.md` nei nuovi turni del Coach AI senza eliminare gli altri dati di allenamento.
+- **Modificare direttamente il Markdown**: perfeziona obiettivi, disponibilità settimanale, attrezzatura da palestra o note sugli infortuni e salva. Il controllo ottimistico di versione (protezione da conflitti `409`) impedisce di sovrascrivere un aggiornamento simultaneo da un altro dispositivo o turno del Coach.
+- **Scaricare o cancellare la memoria**: esporta il tuo `athlete.md` attuale oppure cancella l’intero documento. Cancellare la memoria invalida subito i suggerimenti in cache di Oggi e i riepiloghi della Home per evitare che restino vecchi vincoli.
+
+## 4. Gestisci privacy dei dati AI e consenso
+
+Apri **Account → Privacy e AI** (`/account/privacy-ai`) su web, oppure **Profilo → Menu → Account → Privacy e AI** (`account/privacy-ai`) su mobile.
+
+<DocsScreenshot
+  id="privacy-ai-consent"
+  title="Impostazioni di privacy e consenso ai dati AI"
+  description="Controlla se Trainingload.ai può inviare il contesto di allenamento al provider AI configurato, verifica destinatario e data del consenso o apri Memoria atleta."
+  route="Account → Privacy e AI"
+/>
+
+Sugli account Cloud, **Privacy e AI** mostra:
+
+- **Interruttore condivisione dati AI**: concede o revoca il consenso all’invio del contesto di allenamento al provider di modelli AI configurato.
+- **Destinatario AI e registro del consenso**: mostra il provider/destinatario attuale e la marca temporale della tua ultima scelta.
+- **Rivedi informativa**: riapri in qualsiasi momento la finestra del consenso per leggere quali categorie di dati vengono condivise quando usi le funzionalità AI.
+
+### Cosa succede se revochi il consenso ai dati AI
+
+Disattivare il consenso ai dati AI ha effetto immediato:
+
+- Le chat interattive del Coach AI, le spiegazioni AI on-demand sulle Attività e i suggerimenti AI di Oggi smettono di inviare richieste ai provider AI.
+- Il flusso di prodotto non AI continua a funzionare normalmente: Calendario, piano principale unico, importazione di template ufficiali, editor manuali di endurance/forza, sincronizzazione attività, Dati salute 24/7, grafici PMC e invio di allenamenti ai dispositivi restano disponibili.
+- Puoi riattivare il consenso AI in qualsiasi momento riaccendendo l’interruttore e confermando la finestra di consenso.
+
+Per i proprietari Self-host, `/account/privacy-ai` mostra le **Impostazioni AI Self-host** dell’istanza (configurazione BYOK di endpoint e chiave del modello) al posto dell’interruttore Cloud. Vedi [Configurazione Self-host](/it/docs/self-host/configuration).
+
+## Verifica la configurazione
+
+- L’apertura di **Account → Memoria atleta** mostra il testo `athlete.md` salvato e lo stato dell’interruttore in modo coerente su web e mobile.
+- Chiedere al Coach AI di ricordare un vincolo di calendario aggiunge una voce **Memoria** nella barra di conferma sopra la casella di testo anziché modificare `athlete.md` silenziosamente.
+- L’apertura di **Account → Privacy e AI** mostra lo stato attuale del consenso, il destinatario e la data dell’ultima decisione.
+- Disattivare il consenso ai dati AI blocca le nuove richieste AI lasciando accessibili Calendario, Attività e Dati salute.
+
+## Risoluzione dei problemi
+
+- **Il salvataggio di `athlete.md` segnala un conflitto di versione (`409`):** un’altra scheda, un dispositivo mobile o una conferma del Coach ha aggiornato prima il documento. Ricarica la pagina, unisci la modifica al testo più recente e salva di nuovo.
+- **Il Coach AI chiede il consenso prima di rispondere:** il consenso ai dati AI è disattivato o non registrato. Apri **Account → Privacy e AI** (oppure usa il messaggio mostrato nel Coach) per leggerlo e attivarlo.
+- **Il Coach AI cita ancora un vecchio infortunio o vincolo:** apri **Account → Memoria atleta**, rimuovi o aggiorna la riga obsoleta in `athlete.md` e salva; i suggerimenti di Oggi si aggiornano automaticamente.
+- **Self-host mostra impostazioni del modello invece dell’interruttore Cloud:** i proprietari Self-host configurano le proprie credenziali del provider AI in questa schermata; consulta [Configurazione Self-host](/it/docs/self-host/configuration).
+
+## Prossimi passi
+
+- Scopri come il Coach AI usa `athlete.md` e la barra di conferma raggruppata in [Coach AI](/it/docs/guide/ai-coach).
+- Rivedi sicurezza account, esportazioni e crediti AI in [Account, permessi, esportazioni e utilizzo AI](/it/docs/guide/account-permissions-and-usage).
+- Mantieni allineate soglie e linee di base in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones).

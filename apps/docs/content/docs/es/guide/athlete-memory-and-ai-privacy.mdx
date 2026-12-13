@@ -1,0 +1,103 @@
+---
+title: Memoria del atleta y privacidad de datos de IA
+description: Gestiona tu documento único athlete.md de memoria, revisa las propuestas explícitas de memoria de la IA en la barra de confirmación y controla el consentimiento de datos de IA en Trainingload.ai.
+seoTitle: "Memoria del atleta (athlete.md) y privacidad IA | Trainingload.ai"
+seoDescription: "Descubre cómo athlete.md sustituye los cuestionarios iniciales, revisa propuestas de memoria en la barra de confirmación, edita o borra la memoria y gestiona el consentimiento de datos de IA."
+keywords:
+  [
+    "memoria del atleta",
+    "athlete.md",
+    "privacidad de datos de IA",
+    "consentimiento de datos de IA",
+    "privacidad Entrenador IA Trainingload.ai",
+  ]
+---
+
+# Memoria del atleta y privacidad de datos de IA
+
+Trainingload.ai separa **lo que el Entrenador IA recuerda sobre tus preferencias de entrenamiento** (`athlete.md`) de **si autorizas enviar datos de entrenamiento a los servicios de IA** (`consentimiento de datos de IA`). Ambos controles son transparentes, editables y se gestionan desde los ajustes de tu Cuenta en la web y en el móvil.
+
+## Antes de empezar
+
+- Inicia sesión en la misma cuenta de Trainingload.ai en la web y en el móvil.
+- Decide qué restricciones estables de entrenamiento quieres que el Entrenador IA recuerde entre conversaciones (por ejemplo, días disponibles para entrenar, duración habitual de las sesiones, historial de lesiones o equipamiento disponible).
+- Evita introducir contraseñas, claves API, identificadores de historiales médicos o datos privados de contacto en tu documento de Memoria del atleta.
+
+## 1. Cómo `athlete.md` sustituye los cuestionarios iniciales
+
+En lugar de obligarte a rellenar un largo cuestionario estático antes de crear sesiones, Trainingload.ai guarda tu contexto de entrenamiento duradero en un único documento Markdown legible: **`athlete.md`**.
+
+- En cada turno del Entrenador IA, el sistema inyecta una instantánea única de `athlete.md` junto con tu calendario actual, Marcadores de día, competiciones y umbrales del perfil.
+- Cuando pides al Entrenador IA que planifique las próximas semanas, lee primero `athlete.md` y solo hace 1 o 2 preguntas breves si realmente falta una restricción crítica.
+- **Orden de prioridad de los hechos**: lo que indicas explícitamente en la conversación actual tiene la máxima prioridad, seguido de los datos estructurados del producto (Plan, Actividades, Marcadores de día, Perfil) y, por último, las notas a largo plazo en `athlete.md`.
+
+Abre **Cuenta → Memoria del atleta** (`/account/athlete-memory`) en la web, o **Yo → Menú → Cuenta → Memoria del atleta** (`account/athlete-memory`) en el móvil, para leer o editar el documento completo directamente.
+
+<DocsScreenshot
+  id="athlete-memory-doc"
+  title="Documento de Memoria del atleta (athlete.md)"
+  description="Consulta, edita, activa o desactiva, descarga o borra tu documento único de memoria del atleta usado en las conversaciones con el Entrenador IA."
+  route="Cuenta → Memoria del atleta"
+/>
+
+## 2. Dos formas en que se actualiza la Memoria del atleta
+
+Trainingload.ai trata de manera distinta las instrucciones explícitas de memoria y las observaciones en segundo plano para que siempre mantengas el control:
+
+1. **Actualizaciones explícitas (requieren confirmación en la interfaz)**: cuando le dices al Entrenador IA que recuerde u olvide una regla (por ejemplo, *"Recuerda que solo puedo entrenar martes, jueves y sábado durante 50 minutos"*), el Entrenador IA prepara una propuesta de cambios dentro del grupo **Memoria** en la barra unificada de confirmación, justo encima del cuadro de texto. Nada se escribe en `athlete.md` hasta que pulsas **Confirmar cambios** (o puedes descartar esa fila de forma individual).
+2. **Destilación asíncrona en segundo plano (aviso ligero + deshacer)**: tras una conversación habitual de entrenamiento, un evaluador asíncrono en segundo plano puede extraer contexto duradero hacia `athlete.md` cuando la memoria está activada. Nunca sobrescribe registros estructurados del producto (planes, actividades o umbrales), y puedes revisar, editar o deshacer cualquier cambio directamente en **Memoria del atleta**.
+
+## 3. Edita, pausa o borra `athlete.md`
+
+En **Cuenta → Memoria del atleta**, puedes:
+
+- **Activar o desactivar la Memoria del atleta**: pausar la memoria detiene las actualizaciones automáticas y deja de inyectar `athlete.md` en nuevos turnos del Entrenador IA sin eliminar el resto de tus datos de entrenamiento.
+- **Editar Markdown directamente**: afina objetivos, disponibilidad semanal, material de gimnasio o notas sobre lesiones y guarda. La comprobación optimista de versiones (protección contra conflictos `409`) evita sobrescribir una actualización simultánea desde otro dispositivo o turno del Entrenador.
+- **Descargar o borrar la memoria**: exporta tu `athlete.md` actual o borra todo el documento de memoria. Al borrar la memoria se invalidan de inmediato las sugerencias en caché de Hoy y los resúmenes de Inicio para que no persistan restricciones obsoletas.
+
+## 4. Gestiona la privacidad de datos de IA y el consentimiento
+
+Abre **Cuenta → Privacidad e IA** (`/account/privacy-ai`) en la web, o **Yo → Menú → Cuenta → Privacidad e IA** (`account/privacy-ai`) en el móvil.
+
+<DocsScreenshot
+  id="privacy-ai-consent"
+  title="Ajustes de privacidad y consentimiento de datos de IA"
+  description="Controla si Trainingload.ai puede enviar tu contexto de entrenamiento al proveedor de IA configurado, consulta el destinatario y la fecha de consentimiento, o ve a Memoria del atleta."
+  route="Cuenta → Privacidad e IA"
+/>
+
+En las cuentas Cloud, **Privacidad e IA** muestra:
+
+- **Interruptor de compartición de datos con IA**: concede o retira el consentimiento para enviar tu contexto de entrenamiento al proveedor de modelos de IA configurado.
+- **Destinatario de IA y registro de consentimiento**: muestra el proveedor/destinatario actual del modelo y la marca temporal de tu última decisión de consentimiento.
+- **Revisar aviso informativo**: vuelve a abrir el diálogo de consentimiento en cualquier momento para leer qué categorías de datos se comparten cuando invocas funciones de IA.
+
+### Qué ocurre si retiras el consentimiento de datos de IA
+
+Desactivar el consentimiento de datos de IA surte efecto de inmediato:
+
+- Los chats interactivos del Entrenador IA, las explicaciones de IA bajo demanda en Actividades y las sugerencias de Hoy generadas por IA dejan de enviar solicitudes a los proveedores de IA.
+- Tu flujo de producto sin IA sigue funcionando con normalidad: Calendario, plan principal único, importación de plantillas oficiales, editores manuales de resistencia/fuerza, sincronización de actividades, Registros de salud 24/7, gráficos PMC y envío de sesiones a dispositivos siguen disponibles.
+- Puedes volver a activar el consentimiento de IA en cualquier momento encendiendo el interruptor de nuevo y confirmando el diálogo de consentimiento.
+
+En instancias Self-host, `/account/privacy-ai` muestra los **Ajustes de IA Self-host** de tu instancia (configuración BYOK de endpoint de modelo y clave) en lugar del interruptor de consentimiento Cloud. Consulta [Configuración Self-host](/es/docs/self-host/configuration).
+
+## Verifica la configuración
+
+- Al abrir **Cuenta → Memoria del atleta** aparecen el texto guardado de `athlete.md` y el estado del interruptor de memoria de forma coherente en la web y en el móvil.
+- Al pedirle al Entrenador IA que recuerde una restricción horaria, se añade un elemento **Memoria** a la barra de confirmación encima del cuadro de entrada en lugar de modificar `athlete.md` en silencio.
+- Al abrir **Cuenta → Privacidad e IA** se muestran tu estado de consentimiento actual, el destinatario y la marca temporal de tu última decisión.
+- Desactivar el consentimiento de datos de IA detiene las nuevas solicitudes a IA manteniendo accesibles Calendario, Actividades y Registros de salud.
+
+## Solución de problemas
+
+- **Al guardar `athlete.md` aparece un conflicto de versión (`409`):** otra pestaña, un dispositivo móvil o una confirmación del Entrenador actualizó antes el documento. Recarga la página, combina tu cambio con el texto más reciente y guarda de nuevo.
+- **El Entrenador IA pide consentimiento antes de responder:** el consentimiento de datos de IA está desactivado o sin registrar. Abre **Cuenta → Privacidad e IA** (o usa el aviso mostrado en el Entrenador) para revisarlo y activarlo.
+- **El Entrenador IA sigue mencionando una lesión antigua o una restricción superada:** abre **Cuenta → Memoria del atleta**, elimina o actualiza la línea obsoleta en `athlete.md` y guarda; las sugerencias de Hoy se refrescan automáticamente.
+- **Self-host muestra ajustes de modelo en lugar de un interruptor de consentimiento Cloud:** quienes operan Self-host configuran sus propias credenciales de proveedor de IA en esta pantalla; consulta [Configuración Self-host](/es/docs/self-host/configuration).
+
+## Próximos pasos
+
+- Descubre cómo el Entrenador IA utiliza `athlete.md` y la barra de confirmación agrupada en [Entrenador IA](/es/docs/guide/ai-coach).
+- Revisa seguridad de cuenta, exportaciones y consumo de créditos de IA en [Cuenta, permisos, exportaciones y uso de IA](/es/docs/guide/account-permissions-and-usage).
+- Mantén alineados tus umbrales y líneas base en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones).

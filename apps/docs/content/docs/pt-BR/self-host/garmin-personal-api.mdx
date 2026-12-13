@@ -27,14 +27,14 @@ Você não precisa fornecer senha do Garmin nem cookies do navegador. A chave é
 | Dados | Resultado a verificar |
 | --- | --- |
 | Atividades concluídas | Um registro correspondente aparece em Atividades; abra-o para conferir fonte, horário e gráficos disponíveis |
-| Sono, VFC (HRV), FC de repouso, passos | A data correspondente exibe os dados fornecidos pelo Garmin; valores ausentes não são preenchidos com zero |
-| Peso, estresse, saturação de oxigênio, Body Battery | O significado original do Garmin é preservado; esses valores não substituem ATL, CTL nem TSB |
+| Sono, VFC (HRV), FC de repouso, passos | A data correspondente exibe os dados fornecidos pelo Garmin na página **Saúde** (`/health`); valores ausentes não são preenchidos com zero |
+| Peso, estresse, saturação de oxigênio, Body Battery | O significado original do Garmin é preservado em `/health`; esses valores não substituem ATL, CTL nem TSB |
 | Métricas adicionais | Lidas por data em **Dados e operações avançadas**, sem alterar automaticamente configurações locais de modalidade |
 | Nutrição e dados menstruais | Excluídos da sincronização agendada; leituras adicionais exigem confirmação separada |
 
 A disponibilidade depende dos registros do dispositivo, da região e das permissões do Garmin. Nem toda conta possui todos os itens desta tabela. Confira o resultado da sincronização após conectar. Dados não reconhecidos geram um erro; um resultado vazio não significa zero.
 
-Esta conexão lê apenas dados pessoais. Ela não cria nem envia treinos futuros para o Garmin.
+Esta conexão lê apenas dados pessoais. Ela não cria nem envia treinos planejados futuros para o Garmin (o envio automático de treinos planejados em 7 dias para o Garmin exige Garmin OAuth na Nuvem).
 
 ## Histórico e progresso
 

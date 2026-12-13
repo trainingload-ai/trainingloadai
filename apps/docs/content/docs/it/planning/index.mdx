@@ -1,70 +1,89 @@
 ---
 title: Piani e allenamenti
-description: Scopri come Trainingload.ai gestisce piani di allenamento, sessioni programmate, struttura di endurance e forza, carico previsto e collegamento alle attività completate.
+description: Scopri come Trainingload.ai organizza il tuo piano principale unico sul Calendario — template ufficiali, bozze di due settimane del Coach AI, editor manuali di endurance e forza, Libreria esercizi e DSL.
+seoTitle: "Piani e allenamenti: piano unico, editor e DSL"
+seoDescription: Scopri come funziona il piano principale unico Trainingload.ai tra Calendario, template ufficiali, bozze Coach AI, editor endurance e forza, Libreria esercizi e DSL.
 keywords:
-  ["piani Trainingload.ai", "allenamenti strutturati", "ciclo di vita piano di allenamento"]
+  [
+    "piani Trainingload.ai",
+    "piano principale unico allenamento",
+    "allenamenti strutturati",
+    "DSL allenamenti",
+    "libreria esercizi di forza",
+  ]
 ---
 
 # Piani e allenamenti
 
-Trainingload.ai gestisce il piano di allenamento come uno spazio di lavoro attivo, non come un PDF statico. Un piano contiene allenamenti con date fisse o relative; ogni sessione può includere una struttura leggibile dal sistema, note testuali, carico previsto, stato di esecuzione e collegamenti alle attività completate.
+Trainingload.ai modella la pianificazione come un unico **piano principale di allenamento continuo** ancorato direttamente al **Calendario** (`/calendar`). Anziché destreggiarti tra bozze separate, piani attivi e piani in pausa, ogni allenamento programmato vive su una sola linea temporale dove include fasi strutturate, note, carico atteso, sync su dispositivo, stato di esecuzione e collegamenti alle attività completate.
 
-## Il modello di pianificazione
+## Il modello del piano principale unico
 
 <Mermaid
   chart={`flowchart TD
-  Goal[Obiettivo e vincoli] --> Plan[Piano di allenamento]
-  Plan --> Workout[Allenamento programmato]
-  Workout --> Structure[Struttura endurance o forza]
-  Structure --> Expected[Carico previsto]
-  Workout --> Activity[Collegamento attività completata]
-  Activity --> Actual[Carico effettivo ed esecuzione]
-  Expected --> Review[Revisione del piano]
+  Inputs["Template · Calendario manuale · Bozza 2 settimane Coach AI"] --> Draft["Bozza di lavoro (AI o modifica in blocco)"]
+  Draft --> Confirm["Conferma UI esplicita"]
+  Confirm --> Primary["Piano principale unico sul Calendario"]
+  Inputs --> Primary
+  Primary --> Structure["Struttura endurance o forza + Libreria esercizi"]
+  Structure --> Expected["Carico atteso e invio dispositivi 7 giorni"]
+  Primary --> Activity["Attività completata collegata"]
+  Activity --> Actual["Carico effettivo ed esecuzione"]
+  Expected --> Review["Revisione proattiva (Home / Calendario / Coach AI)"]
   Actual --> Review
-  Review --> Adjustment[Aggiustamento confermato]
-  Adjustment --> Plan`}
+  Review --> Draft`}
 />
 
-## Stati del piano
+## Piano principale unico vs bozza di lavoro
 
-- **Bozza** — piano modificabile in costruzione. Usalo per la revisione prima di avviare l'esecuzione.
-- **Attivo** — piano corrente con una data di inizio e il contesto di esecuzione quotidiana.
-- **In pausa** — sospeso temporaneamente preservando il piano e il suo storico.
-- **Completato** — piano terminato in modo intenzionale.
-- **Annullato** — piano interrotto prima del completamento previsto.
+- **Piano principale unico (sempre attivo)**: la tua linea temporale pubblicata sul Calendario, identica su **Home** web, **Calendario** web e scheda **Piano** mobile. Giorni liberi, malattia, infortunio o viaggi si gestiscono con i **Marcatori giornalieri** (`REST`, `SICK`, `INJURED`, `VACATION`, `NOTE`) invece di mettere in pausa un piano.
+- **Bozza di lavoro (`PlanCalendarDraft`)**: livello condiviso di preparazione quando il Coach AI propone modifiche al calendario o raggruppi modifiche nel Calendario. Le bozze vengono validate automaticamente (`READY` o `NEEDS_ATTENTION`), segnalano conflitti con Marcatori giornalieri o gare e scrivono sul piano principale solo quando confermi.
 
-Leggi [Gestire lo stato del piano](/it/docs/planning/plan-lifecycle) prima di modificare lo stato di un piano che contiene già attività completate collegate.
+Leggi [Ciclo di vita del piano principale](/it/docs/planning/plan-lifecycle) per stati di bozza, protezione da modifiche concorrenti e limiti di importazione.
 
-## Tipi di struttura dell'allenamento
+## Tre modi per programmare allenamenti
 
-### Endurance
+1. **Template ufficiali di corsa (`/plans/templates`)**: 12 template verificati per 5K, 10K, mezza maratona e maratona visualizzabili gratis e aggiunti direttamente al piano principale con zero crediti AI e senza sovrascritture.
+2. **Bozze di due settimane del Coach AI**: si aprono dal pannello destro **Trainingload AI** o da `/ai-coach`, leggono la memoria `athlete.md` e i Marcatori giornalieri e preparano allenamenti solo in aggiunta sulla finestra predefinita di 8–14 giorni (o su qualsiasi orizzonte richiesto esplicitamente).
+3. **Inserimento manuale diretto sul Calendario**: clicca **+ Aggiungi allenamento** su qualsiasi data per creare direttamente sessioni strutturate di endurance o forza — senza wizard separati.
 
-Gli allenamenti di endurance comprendono riscaldamento, lavoro, recupero, ripetizioni e altre fasi con prescrizioni basate su tempo o distanza e obiettivi facoltativi come zone, passo, velocità, potenza, cadenza o frequenza cardiaca.
+## Tipi di struttura degli allenamenti
 
-Usa la [guida all'editor manuale degli allenamenti](/it/docs/planning/manual-workout-editor) per la modifica visuale nell'app, l'[Editor e builder di allenamenti](/it/workout-editor) per preparare una bozza pubblica oppure il [DSL per allenamenti di endurance](/it/docs/planning/workout-dsl) per scrivere regole compatte in formato testo.
+### Endurance e recupero (`RUN`, `CYCLING`, `SWIM`, `STRETCHING`)
 
-### Forza
+Gli allenamenti di endurance supportano riscaldamento, lavoro, recupero, defaticamento e blocchi ripetuti con durata o distanza e target di intensità (zone, passo, velocità, potenza, cadenza o frequenza cardiaca):
 
-Gli allenamenti di forza contengono esercizi e gruppi di serie. Il lavoro può essere prescritto per ripetizioni o per tempo, con carico libero, peso fisso, percentuale di 1RM, corpo libero, sforzo e recupero dove supportati.
+- **Nuoto** rispetta la lunghezza vasca predefinita (`25m`, `50m` o `25yd`), mantenendo le distanze non di recupero multipli esatti della lunghezza vasca.
+- **Ciclismo** supporta doppi target combinati `power + cadence` sui singoli step.
+- **Recupero leggero / mobilità** utilizza il tipo dedicato `STRETCHING`.
+- Gli allenamenti espansi restano entro limiti chiari di step (60 consigliati, 100 tetto massimo) per un invio affidabile ai dispositivi.
 
-Usa [Allenamenti di forza](/it/docs/planning/strength-workouts) per il flusso visuale oppure [DSL per allenamenti di forza](/it/docs/planning/strength-workout-dsl) per la modalità Regole passo dopo passo.
+Usa l’[Editor manuale allenamenti](/it/docs/planning/manual-workout-editor) per l’editing visuale sul Calendario, prova l’[Editor e costruttore allenamenti](/it/workout-editor) pubblico nel browser oppure usa il [DSL allenamenti](/it/docs/planning/workout-dsl) per regole testuali compatte.
 
-## Carico previsto vs carico effettivo
+### Forza (`STRENGTH`) e Libreria esercizi
 
-Il carico previsto viene calcolato solo quando la struttura dell'allenamento, le soglie e le informazioni sugli obiettivi forniscono un segnale sufficiente. Il carico effettivo deriva invece dall'attività completata e dalla priorità configurata per la sorgente del carico.
+Gli allenamenti di forza organizzano gli esercizi in gruppi di serie di riscaldamento e di lavoro per ripetizioni o tempo, supportando carico aperto, peso fisso (`kg`/`lb`), percentuale di 1RM, zavorre a corpo libero, indicazioni RPE/RIR e tempi di recupero.
 
-I due valori rispondono a domande diverse:
+- Esplora i movimenti standard integrati e gestisci i tuoi esercizi personalizzati in **Calendario → Libreria esercizi** (`/exercise-library`, o `account/strength-exercises` su mobile).
+- I movimenti integrati si mappano in modo pulito sul catalogo forza Garmin durante la sincronizzazione su 7 giorni, e su mobile puoi anche registrare direttamente sessioni libere di forza.
 
-- Previsto: «Quale stress intendeva generare questo piano?»
-- Effettivo: «Quale stress ha prodotto la sessione completata?»
+Usa [Allenamenti di forza](/it/docs/planning/strength-workouts) per l’editing visuale oppure [DSL allenamenti di forza](/it/docs/planning/strength-workout-dsl) per la scrittura a regole.
 
-Non forzare un valore di carico previsto inventando una soglia o un obiettivo. Un dato esplicitamente non disponibile è più sicuro di una falsa precisione.
+## Carico atteso vs carico effettivo
+
+Il carico atteso viene calcolato solo quando struttura dell’allenamento, target e soglie salvate forniscono abbastanza segnale. Il carico effettivo proviene dall’attività completata in base alla tua priorità delle fonti di carico:
+
+- **Carico atteso**: *«Quale dose di allenamento intendeva applicare la sessione programmata?»*
+- **Carico effettivo**: *«Quale dose di allenamento ha effettivamente prodotto l’attività completata?»*
+
+Non inventare mai una soglia solo per forzare un numero di carico atteso: uno spazio vuoto esplicito è molto più affidabile di una falsa precisione.
 
 ## Ordine di lettura consigliato
 
-1. [Creare un piano di allenamento](/it/docs/guide/create-training-plan)
-2. [Guida all'editor manuale degli allenamenti](/it/docs/planning/manual-workout-editor)
-3. [DSL per allenamenti di forza](/it/docs/planning/strength-workout-dsl), quando programmi sessioni di forza
-4. [Gestire lo stato del piano](/it/docs/planning/plan-lifecycle)
-5. [Gestire un piano attivo](/it/docs/guide/manage-active-plan)
-6. [Coach AI](/it/docs/guide/ai-coach)
+1. [Costruisci il tuo piano di allenamento](/it/docs/guide/create-training-plan)
+2. [Calendario](/it/docs/guide/calendar)
+3. [Editor manuale allenamenti](/it/docs/planning/manual-workout-editor)
+4. [Allenamenti di forza](/it/docs/planning/strength-workouts) e [DSL allenamenti di forza](/it/docs/planning/strength-workout-dsl)
+5. [Ciclo di vita del piano principale](/it/docs/planning/plan-lifecycle)
+6. [Gestisci il tuo piano principale](/it/docs/guide/manage-active-plan)
+7. [Coach AI](/it/docs/guide/ai-coach)

@@ -5,6 +5,12 @@ description: Modifiche pubbliche di compatibilità e funzionalità per TrainingL
 
 # Changelog di MCP
 
+## 2026-12 — Finestre di lettura del piano principale continuo e isolamento del DTO di anteprima
+
+- Allineati `list_training_plans`, `get_training_plan` e `get_plan_summary` al modello di piano principale continuo unico di Trainingload.ai: i piani continui riportano `null` per `periodWeeks` e `endDate`, espongono `generatedThrough` come data pubblicata più recente e delimitano esplicitamente i totali di `get_plan_summary` a `workoutWindow` anziché a totali complessivi.
+- Isolato il DTO di anteprima del piano Managed MCP (`McpPlanPreviewDraft`) dal runtime principale affinché i flussi di anteprima interattiva restino separati dal calendario live dell’atleta fino alla conferma esplicita.
+- Mantenuto verificato il contratto pubblico del catalogo in sola lettura rispetto a `tools.mdx` (25 strumenti in sola lettura) e `resources-and-prompts.mdx` (3 risorse, 3 prompt).
+
 ## 2026-10-15 — Superficie completa di allenamento in sola lettura
 
 - Ampliato il catalogo da 17 a 24 strumenti.

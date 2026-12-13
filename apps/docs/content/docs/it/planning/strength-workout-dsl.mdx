@@ -15,8 +15,8 @@ Lo Strength DSL è la forma testuale del builder per gli allenamenti di forza. U
 
 ## Prima di iniziare
 
-- Apri un allenamento modificabile e scegli **Allenamento di forza** come sport.
-- Seleziona la scheda **Regole**. La scheda **Manuale** modifica visivamente la stessa struttura.
+- Apri il **Calendario** (`/calendar`), seleziona **+ Aggiungi allenamento** nella data desiderata (oppure modifica una sessione esistente nel tuo piano principale) e scegli **Allenamento di forza** come sport.
+- Seleziona la scheda **Regole**. La scheda **Manuale** modifica visivamente la stessa struttura e ti consente di scegliere gli esercizi dalla tua libreria esercizi.
 - Stabilisci quali carichi sono noti. Usa `open` invece di inventare pesi o percentuali.
 - Mantieni le spiegazioni tecniche nelle note dell'allenamento. Il DSL contiene la prescrizione, non testo libero.
 
@@ -42,17 +42,10 @@ Poi seleziona **Valida input**. Questo esempio indica:
 Ogni allenamento valido richiede almeno un esercizio. Ogni esercizio richiede un nome non vuoto tra virgolette e almeno una riga `work`.
 
 <DocsScreenshot
-  id="manual-plan-location"
-  title="Apri l'editor dal programma del piano"
-  description="Nel Manual Plan Builder prosegui fino alla selezione delle date, poi seleziona + Sessione nel giorno desiderato."
-  route="Piani → Manual Plan Builder → Selezione date → + Sessione"
-/>
-
-<DocsScreenshot
   id="strength-dsl-rules-input"
   title="Strength DSL in modalità Regole"
-  description="Una sessione valida con due esercizi dopo la validazione, con la struttura salvata visibile nell'anteprima di forza."
-  route="Piani → Allenamento manuale → Allenamento di forza → Regole"
+  description="Una sessione valida con due esercizi aperta dal Calendario dopo la validazione, con la struttura salvata visibile nell'anteprima di forza."
+  route="Calendario → + Aggiungi allenamento → Allenamento di forza → Regole"
 />
 
 ## Capire la struttura del documento
@@ -234,7 +227,7 @@ Questo esempio produce tre esercizi: un esercizio a ripetizioni con sovraccarico
 3. Confronta l'anteprima della sessione di forza con il numero di esercizi e di serie allenanti previsto.
 4. Passa a **Manuale** se vuoi controllare visivamente i campi interpretati.
 5. Torna a **Regole** e conferma che il DSL normalizzato conservi lo stesso significato.
-6. Seleziona **Salva bozza**, riapri l'allenamento e verificalo di nuovo.
+6. Salva l'allenamento nel calendario, riaprilo e verificalo di nuovo.
 
 La normalizzazione può convertire in minuscolo parole chiave, codici attrezzatura e unità oppure inserire esplicitamente `open`. Queste modifiche non alterano l'allenamento; un cambiamento in esercizi, numero di serie, prescrizione, carico, sforzo o recupero invece sì.
 

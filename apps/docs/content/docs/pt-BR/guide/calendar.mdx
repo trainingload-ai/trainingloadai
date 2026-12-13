@@ -1,142 +1,139 @@
 ---
-title: Compare treinos planejados e gravados no Calendário
-description: Escolha um dia, inspecione os treinos planejados e as atividades concluídas, vincule o registro correto e verifique a data e o escopo dos resumos de carga.
-seoTitle: "Calendário de Treino: Planejado vs. Realizado | Trainingload.ai"
-seoDescription: "Use o calendário para ver treinos planejados e concluídos, abrir o detalhe do dia, vincular atividades e confirmar datas, status e carga de treino."
-keywords: ["calendário de treino", "planejado vs realizado", "vincular atividade ao treino", "revisão diária de treino", "guia Trainingload.ai"]
+title: "Calendário: o espaço do seu plano principal único"
+description: Gerencie seu plano principal único no Calendário — defina Marcadores de dia, adicione ou mova treinos no lugar, vincule atividades concluídas e revise ao vivo propostas do Treinador IA com destaque pulsante.
+seoTitle: "Calendário de treinos: plano principal, Marcadores de dia e sync"
+seoDescription: Use o Calendário como espaço central do seu plano principal único — rolagem infinita, Marcadores de dia, edição direta de treinos, vínculo de atividades e sincronização com o painel lateral de IA.
+keywords:
+  [
+    "calendário de treinos",
+    "calendário plano principal único",
+    "marcadores de dia calendário",
+    "vincular atividade treino",
+    "sync calendário treinador IA",
+  ]
 ---
 
-# Compare treinos planejados e gravados no Calendário
+# Calendário: o espaço do seu plano principal único
 
-O Calendário coloca intenções futuras e treinos gravados no mesmo contexto de datas. Um treino planejado e uma atividade na mesma data são registros separados. Use os detalhes e o vínculo entre eles para confirmar se a gravação corresponde àquela sessão planejada.
+O **Calendário** (`/calendar`) é o espaço principal do seu plano contínuo único de treino. Treinos planejados, atividades concluídas, **Marcadores de dia** e competições-alvo convivem na mesma linha do tempo para você agendar, ajustar e comparar planejado vs. real em um único lugar.
 
-[Abra o Calendário na Demo](https://demo.trainingload.ai/en/calendar). As capturas de tela usam dados de exemplo de plano e atividade no aplicativo Web real. Navegue até uma data relevante na Demo; salvar vínculos ou mudanças de cronograma exige a sua própria conta.
+[Abra o Calendário na Demo](https://demo.trainingload.ai/en/calendar) para inspecionar treinos de exemplo, Marcadores de dia e atividades vinculadas. Salvar edições, vínculos ou Marcadores de dia exige sua própria conta.
 
 ## Antes de começar
 
-Confira o fuso horário da conta e o horário de início da atividade. Para treinos planejados, verifique a data de início e o cronograma do plano ativo. Aguarde o processamento das atividades importadas antes de avaliar carga ou análises ausentes.
+- Confirme o fuso horário da conta em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones) para que treinos e atividades sincronizadas caiam nas datas locais esperadas.
+- Aguarde atividades recém-importadas ou sincronizadas finalizarem o processamento (**Pronto**) antes de vinculá-las ou comparar a carga semanal.
+- Abra **Calendário** na barra lateral esquerda na web, no macOS Personal e no iPad em modo paisagem, ou toque na aba **Semana** no iPhone.
 
-Na web e no Trainingload.ai Personal para macOS, abra **Calendário** na barra lateral. Em telas estreitas na web, use o botão de calendário para abrir o seletor de mês. No aplicativo móvel, abra a aba **Calendário**.
+## 1. Navegue pela linha do tempo de rolagem infinita
 
-## 1. Encontre e selecione o dia
+Na web, o Calendário abre ancorado na **semana de hoje** com rolagem vertical contínua por semanas passadas e futuras:
 
-Em telas amplas, role pelo calendário ou use o seletor de mês e as setas. Selecione uma data para exibir o painel do dia ou clique em **Hoje** para voltar à data atual.
-
-A data selecionada define o conteúdo do painel do dia. Um dia pode conter sessões planejadas, treinos avulsos agendados, atividades gravadas ou uma combinação deles. Confira os rótulos de cada item antes de abri-lo.
+- **Sinais visuais de data**: dias passados, hoje e dias futuros usam tonalidades de fundo distintas, enquanto selos de início de mês mantêm a orientação ao rolar longos períodos.
+- **Volta rápida**: clique em **Hoje** a qualquer momento para retornar imediatamente à semana atual.
+- **Painel do dia selecionado**: clique em qualquer célula de data para abrir o inspetor lateral direito do dia, alternando entre **Treino** (sessões planejadas e Marcadores de dia) e **Atividades** (sessões gravadas), ou abrir a página completa do dia (`/day/[date]`).
 
 <DocsScreenshot
   id="calendar-plan-actual"
-  title="Localize sessões planejadas e atividades reais na mesma data"
-  description="Exemplo sintético na Web. O Calendário exibe treinos planejados junto às atividades gravadas e à carga diária, enquanto a visão do dia selecionado mostra os detalhes de cada um separadamente."
-  imageAlt="Exemplo de calendário mostrando treinos planejados, uma atividade gravada e o contexto de treino da data selecionada"
+  title="Veja juntos sessões planejadas, atividades concluídas e contexto da semana"
+  description="Calendário de rolagem infinita ancorado na semana atual, diferenciando dias passados, hoje e futuros ao lado do painel Treino do dia selecionado."
+  imageAlt="Grade do Calendário diferenciando passado, hoje e futuro, treinos do plano principal, atividades concluídas e painel Treino do dia"
   route="Calendário → Selecionar um dia"
   demoLabel="Abrir o calendário da Demo"
 />
 
-## 2. Leia o painel do dia
+## 2. Inspecione e vincule atividades concluídas
 
-Use **Treino** para inspecionar a sessão agendada e **Atividades** para inspecionar a gravação. Revise a data selecionada, a carga exibida e a contagem de itens. Selecione **Ver dia** quando precisar da visualização completa do dia.
+Um treino planejado e uma atividade concluída na mesma data permanecem registros distintos até serem vinculados. Alterne o painel do dia selecionado para **Atividades** para conferir duração, distância, esporte e carga; depois abra o treino planejado e escolha **Vincular atividade** quando representarem a mesma sessão:
 
-| Registro | O que conferir antes de comparar |
-| --- | --- |
-| Treino planejado | Objetivo, data agendada, esporte, estrutura, anotações e status de execução. |
-| Atividade concluída | Horário de início, origem, esporte, duração/distância gravadas, processamento e cobertura de sensores. |
-| Vínculo | Se a atividade correta está de fato vinculada ao treino pretendido. |
-
-Um selo de conclusão sozinho não identifica qual foi a gravação. Abra [Detalhes da atividade](/pt-BR/docs/guide/activity-detail) para investigar o esforço real.
+1. Verifique horário de início, modalidade e duração em [Detalhes da atividade](/pt-BR/docs/guide/activity-detail) se houver várias gravações no mesmo dia.
+2. Selecione a gravação correspondente e aguarde a confirmação. Se ela já estava vinculada a outro treino, leia o aviso **Substituir vínculo?** antes de continuar.
+3. Deixe atividades extras ou não planejadas desvinculadas para manter visíveis tanto a execução planejada quanto o trabalho adicional.
+4. Para desfazer um vínculo equivocado, escolha **Remover vínculo** — isso separa o treino sem apagar a atividade gravada.
 
 <DocsScreenshot
   id="calendar-activity-details"
-  title="Alterne para a gravação do dia selecionado"
-  description="A mesma data sintética do calendário com Atividades selecionada. Abra a atividade gravada para conferir duração, distância e análises reais antes de vinculá-la."
-  imageAlt="Dia selecionado no calendário com a aba Atividades exibindo o treino gravado"
+  title="Alterne para Atividades para conferir o registro antes de vincular"
+  description="O painel do dia selecionado na aba Atividades mostra métricas e carga gravadas para confirmar a identidade antes de vincular ao treino planejado."
+  imageAlt="Painel do dia selecionado no Calendário na aba Atividades exibindo o resumo de um treino concluído"
   route="Calendário → Dia selecionado → Atividades"
   demoLabel="Abrir o calendário da Demo"
 />
 
-## 3. Vincule a atividade correta a um treino
+## 3. Registre restrições com Marcadores de dia
 
-Na sua conta, abra os detalhes do treino agendado e acesse **Vincular atividade**.
+Em vez de pausar um plano inteiro quando imprevistos interrompem os treinos, marque diretamente as datas afetadas no Calendário com **Marcadores de dia**:
 
-1. Confirme se o treino tem data agendada e o esporte correto.
-2. Verifique antes o horário de início da gravação nos detalhes da atividade. Na lista exibida para aquele dia, compare título e duração para identificar a gravação certa.
-3. Selecione a gravação correspondente e aguarde a confirmação de sucesso.
-4. Se ela já pertencer a outra sessão planejada, leia o aviso **Substituir vínculo?** antes de substituir.
-5. Reabra o treino e a atividade para confirmar o vínculo.
+- Abra o menu de uma data (ou o controle de Marcador de dia no painel do dia) e escolha **`REST`**, **`SICK`**, **`INJURED`**, **`VACATION`** ou **`NOTE`**, com uma observação curta opcional.
+- Os marcadores aparecem diretamente na grade e sincronizam automaticamente com o **Início** (Sugestão de hoje) e com o **Treinador IA**.
+- O Treinador IA lê seus Marcadores de dia antes de propor novas sessões, evita agendar sobre eles por padrão e exibe um alerta explícito de conflito caso uma movimentação caia em uma data marcada.
 
-Se nenhuma candidata aparecer, verifique a sincronização, a data local da atividade, o cronograma do treino e o esporte. Resolva essas divergências antes de vincular uma atividade sem relação.
+<DocsScreenshot
+  id="calendar-day-markers"
+  title="Adicione e visualize Marcadores de dia diretamente na grade"
+  description="O Calendário exibe marcadores REST, SICK, INJURED, VACATION e NOTE na grade com um seletor direto para adicionar, editar ou remover."
+  imageAlt="Grade do Calendário exibindo Marcadores de dia REST e VACATION com o seletor aberto"
+  route="Calendário → Marcadores de dia"
+  demoLabel="Abrir o calendário da Demo"
+/>
 
-Para corrigir um vínculo incorreto, use **Remover vínculo** no vínculo existente ou escolha a atividade correta. Remover um vínculo e excluir uma atividade têm efeitos diferentes. A Demo desabilita essas ações de escrita.
+## 4. Adicione, edite e reagende próximos treinos [#adjust-upcoming-workouts]
 
-## 4. Compare o treino previsto com o realizado
+Cada edição atua diretamente no seu plano principal único — não há assistentes separados de montagem de planos para percorrer:
 
-Compare primeiro o objetivo e a estrutura; depois duração, distância, intensidade e carga disponível. Registre o motivo se uma sessão foi encurtada, substituída ou pulada. Uma atividade extra continua sendo treino real mesmo que não estivesse no plano original.
-
-A ausência de carga esperada ou real é uma condição de dados que vale investigar. Confira limiares, esporte e processamento antes de tratá-la como zero. Siga [Gerencie um plano ativo](/pt-BR/docs/guide/manage-active-plan) para concluir, pular, adiar e usar outras ações de execução disponíveis conforme o estado atual do treino.
-
-## 5. Confira o escopo do resumo
-
-O Calendário pode oferecer resumos de **Plano** e de **Mês**. Leia o escopo ativo e as datas exibidas antes de comparar quantidades, distância, duração ou carga.
-
-O progresso do plano usa o ciclo ativo. A visão geral mensal usa o mês visível no calendário. As janelas de comparação são diferentes, portanto confie no contexto exibido em vez de assumir que todo resumo cobre o mesmo período.
-
-Use [Revisão semanal](/pt-BR/docs/workflow/weekly-review) para uma visão mais ampla e [PMC](/pt-BR/docs/guide/pmc-forecast) quando a dúvida envolver carga acumulada e projeção condicional.
-
-## Confira o resultado
-
-O dia selecionado, o painel do dia e os registros abertos devem concordar quanto à data. O treino planejado e a atividade devem exibir o vínculo esperado, e qualquer comparação de carga deve deixar claro o escopo e eventuais dados ausentes.
-
-## Ajuste os próximos treinos [#adjust-upcoming-workouts]
-
-1. Com um plano ativo, clique com o botão direito em uma data na web ou no Personal e escolha **Ajustar cronograma**.
-2. Arraste um treino futuro para outra data ou clique com o botão direito nele e selecione **Mover treino** para escolher uma data. Use **Editar treino** no menu do treino para alterar a prescrição. Use o menu da data para adicionar um treino ou o menu do treino para remover um. O editor agrupa essas alterações em um único rascunho.
-3. Confira as cores pareadas e os rótulos **Antes** e **Depois**. Selecione **Revisar alterações** e depois **Confirmar alterações do plano** para aplicar o lote. Para terminar depois, feche o editor, escolha **Salvar rascunho** e reabra o ajuste pendente em **Ajustar cronograma**.
-4. Reabra o calendário e confira as novas datas e o conteúdo dos treinos. Se o cronograma mudar antes da confirmação, use **Carregar cronograma mais recente** e revise as edições ainda elegíveis.
+- **Adicionar treino no lugar**: clique em **+ Adicionar treino** em uma data ou clique com o botão direito na célula para abrir o editor visual de resistência ou força (veja [Editor manual de treinos](/pt-BR/docs/planning/manual-workout-editor) e [Treinos de força](/pt-BR/docs/planning/strength-workouts)).
+- **Anexar modelo oficial**: abra **Calendário → Modelos oficiais** (`/plans/templates`) para pré-visualizar e anexar um modelo completo de corrida nos dias livres ou escolhidos com zero créditos de IA.
+- **Mover ou editar um único treino**: arraste uma sessão futura para outra data ou abra o menu dela para **Mover treino**, **Editar treino** ou excluir. Treinos passados concluídos ou vinculados a atividades ficam protegidos contra sobrescritas em lote acidentais.
+- **Agrupar várias edições em um rascunho**: abra **Ajustar agenda** pelo menu de uma data para mover, editar, adicionar ou remover várias sessões futuras de uma vez em um rascunho revisável. Compare datas originais e atualizadas lado a lado, salve o rascunho para concluir depois se precisar e clique em **Confirmar alterações do plano** quando estiver pronto.
 
 <DocsScreenshot
   id="calendar-adjustment-entry"
-  title="Abra o editor de cronograma a partir de uma data"
-  description="Clique com o botão direito na data no calendário mensal e escolha Ajustar cronograma."
-  route="Calendário → Clique com o botão direito em uma data → Ajustar cronograma"
+  title="Abra criação de treinos, Marcadores de dia e ações de agenda em qualquer data"
+  description="Clique com o botão direito ou abra o menu em uma data do calendário para adicionar um treino, definir um Marcador de dia ou ajustar em lote as próximas sessões."
+  imageAlt="Menu de data do Calendário exibindo opções para adicionar treino, Marcador de dia e ajustar agenda"
+  route="Calendário → Menu da data"
+  demoLabel="Abrir o calendário da Demo"
 />
 
 <DocsScreenshot
   id="calendar-adjustment-draft"
-  title="Compare as datas originais e as novas datas de treino"
-  description="As cores pareadas e os rótulos Antes e Depois mostram um treino movido de 30 para 31 de outubro. Revise o rascunho antes de aplicá-lo."
-  route="Ajustar cronograma → Mover treino → Revisar alterações"
+  title="Revise alterações de agenda pendentes antes de confirmar"
+  description="Movimentações e edições preparadas destacam datas originais e propostas para conferir ritmo semanal e carga antes de aplicá-las."
+  imageAlt="Calendário exibindo rascunho pendente de ajuste com datas originais e propostas destacadas"
+  route="Calendário → Rascunho de agenda pendente"
+  demoLabel="Abrir o calendário da Demo"
 />
 
-Em telas estreitas, use o menu do treino ou a alça de arraste para movê-lo na grade mensal. Sessões passadas, concluídas ou vinculadas podem ficar protegidas contra reagendamento.
+### Sincronização ao vivo com destaque pulsante no painel lateral do Treinador IA
 
-Para mover apenas um treino direto no calendário principal, arraste-o para a nova data ou selecione **Mover treino** no menu dele. Confira a data na pré-visualização e escolha **Confirmar ajuste**.
+Enquanto visualiza o Calendário no desktop, abra o painel direito **Trainingload AI** para conversar e remodelar as próximas semanas sem tirar os olhos da grade:
 
-Quando a conversa com o treinador oferecer **Ver calendário de treinos**, abra a pré-visualização por lá. Você pode revisar ou editar mudanças compatíveis dentro da mesma conversa e conferir o rascunho salvo antes de confirmar.
+- Peça ao Treinador IA para mover, adicionar, encurtar ou adiar sessões — as alterações ficam na barra **Alterações pendentes** na parte inferior do painel lateral.
+- Clique em qualquer alteração preparada ou cartão de calendário no painel lateral: o Calendário rola automaticamente até aquela data e aplica um **destaque pulsante** no dia e na sessão de destino para você verificar conflitos e carga ao redor antes de clicar em **Confirmar alterações**.
 
-## Perguntas frequentes
+No iPad em modo paisagem, use o controle **Ajustar agenda** da barra de ferramentas do calendário para revisar rascunhos de vários treinos, ou toque em **Mover treino** em um cartão individual para movê-lo diretamente ou enviar a dúvida ao Treinador IA.
 
-### Por que a atividade está em outra data?
+## 5. Confira os resumos de carga semanal e mensal
 
-Compare o horário de início e o fuso horário da atividade com o fuso horário de exibição da conta e confira o início do plano e a data agendada. Confirme a data antes de mover um treino.
+Compare duração, distância e carga planejadas vs. reais na semana ou no mês visível antes de decidir se vale ajustar as próximas sessões. Confira sempre qual escopo o resumo representa (semana atual vs. mês visível) e confirme se a ausência de carga esperada ou real vem de limiares faltando ou processamento incompleto, e não de treino zero.
 
-### Por que o treino do plano não aparece?
+## Verifique o estado do calendário
 
-Verifique o plano ativo, seu período e o cronograma e status do treino específico. Uma sessão movida ou pulada pode não aparecer mais onde você esperava.
+- A semana de hoje está claramente ancorada e os treinos planejados coincidem com o **Início** e com a aba **Plano** no celular.
+- Restrições ativas de descanso, doença, lesão ou viagem exibem **Marcadores de dia** corretos.
+- Atividades concluídas estão vinculadas apenas às sessões planejadas que realmente cumpriram.
+- Qualquer treino recém-adicionado, movido ou confirmado pelo Treinador IA aparece nas datas locais previstas sem alterar o histórico concluído.
 
-### Por que aparecem dois registros para a mesma sessão de treino?
+## Solução de problemas
 
-A sessão planejada e a atividade real são registros separados. Confirme o vínculo entre eles. Se existirem duas atividades reais, verifique encaminhamento entre plataformas e importações duplicadas antes de excluir qualquer item.
+- **Uma atividade aparece na data errada:** compare o horário e o fuso gravados na atividade com o fuso horário de exibição da sua conta antes de mover um treino planejado.
+- **Um treino não pode ser movido ou editado em lote:** treinos concluídos, passados ou vinculados a atividades ficam protegidos contra edições silenciosas em lote; desvincule ou inspecione a sessão individualmente se precisar corrigir algo.
+- **Uma confirmação de agenda falha com conflito de versão (`409`):** outra aba, dispositivo ou ação do Treinador IA atualizou o plano principal depois que a página carregou. Atualize para buscar o estado mais recente e revise apenas as edições restantes.
+- **A carga esperada ou real aparece em branco:** verifique os limiares da modalidade em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones) e confirme que a atividade atingiu o status **Pronto**.
+- **As edições estão desabilitadas na Demo:** a Demo é somente leitura; entre na sua própria conta para adicionar treinos, definir Marcadores de dia ou vincular atividades.
 
-### Por que não consigo vincular a atividade na Demo?
+## Próximos passos
 
-A Demo permite inspecionar os exemplos. Vincular atividades e alterar o cronograma exige uma conta com as permissões apropriadas.
-
-### E se uma alteração for rejeitada?
-
-Leia a mensagem de erro e atualize o estado mais recente do plano ou da atividade antes de tentar novamente. Verifique se o vínculo ou o cronograma pretendido realmente mudou.
-
-## Continue
-
-- [Hoje e estado atual](/pt-BR/docs/guide/today-and-current-state)
-- [Gerencie um plano ativo](/pt-BR/docs/guide/manage-active-plan)
-- [Detalhes da atividade](/pt-BR/docs/guide/activity-detail)
+- Saiba como funcionam o painel lateral e a barra de confirmação em 6 grupos em [Treinador IA](/pt-BR/docs/guide/ai-coach).
+- Monte sessões estruturadas de resistência ou força com o [Editor manual de treinos](/pt-BR/docs/planning/manual-workout-editor).
+- Acompanhe a execução diária e a carga semanal em [Gerencie seu plano principal](/pt-BR/docs/guide/manage-active-plan).

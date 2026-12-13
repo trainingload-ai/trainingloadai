@@ -1,166 +1,101 @@
 ---
-title: Criar um plano de treino
-description: Crie um plano a partir de um modelo oficial, com o Treinador de IA ou manualmente no Trainingload.ai; revise o rascunho e ative quando estiver pronto.
+title: Monte seu plano de treino
+description: Preencha seu plano principal único no Trainingload.ai por três caminhos — modelos oficiais de corrida (zero créditos de IA), agendamento manual direto no Calendário ou rascunhos de duas semanas do Treinador IA.
+seoTitle: "Monte seu plano principal: modelos, manual e IA"
+seoDescription: Conheça as três maneiras de adicionar treinos ao seu plano principal único no Trainingload.ai usando modelos oficiais, Calendário manual ou rascunhos do Treinador IA.
 keywords:
   [
-    "criar plano de treino",
-    "plano de treino com IA",
-    "plano de treino manual",
-    "plano Trainingload.ai",
+    "plano principal único de treino",
+    "modelos oficiais de corrida",
+    "rascunho plano treino IA",
+    "agendamento calendário treinos",
+    "guia plano Trainingload.ai",
   ]
 ---
 
-# Criar um plano de treino
+# Monte seu plano de treino
 
-O Trainingload.ai oferece quatro caminhos para criar um plano:
+O Trainingload.ai oferece a cada atleta um único **plano principal de treino contínuo** diretamente no Calendário. O antigo salvamento de rascunhos multi-plano, as etapas separadas de ativação e os questionários estáticos iniciais foram aposentados. Em vez disso, você constrói e evolui sua agenda por três caminhos diretos:
 
-- **Plano contínuo de treino**: defina uma direção de longo prazo e gere o próximo cronograma em etapas.
-- **Modelo oficial**: visualize um plano revisado, encaixe-o no seu calendário e crie um rascunho sem consumir créditos de IA.
-- **Plano manual**: monte o plano semana a semana.
-- **Plano assistido por IA**: envie um briefing e o Treinador de IA gera um rascunho para revisão.
+- **Modelos oficiais de corrida (zero créditos de IA)**: pré-visualize 12 planos revisados, escolha data de início e dias de treino e anexe as sessões direto no seu plano principal sem sobrescrever treinos existentes.
+- **Agendamento manual direto no Calendário**: clique em qualquer data do Calendário (web ou celular) para adicionar treinos estruturados de resistência ou força no próprio local.
+- **Rascunhos de trabalho do Treinador IA**: abra o painel lateral ou `/ai-coach` para preparar um bloco padrão de duas semanas apenas de adição (ou um horizonte personalizado) na barra **Alterações pendentes** e confirmar explicitamente.
 
-Cada caminho salva um rascunho de plano de treino. Revise o cronograma semanal, os esportes dos treinos, o conteúdo e as anotações antes de decidir ativá-lo.
+## Antes de começar
 
-## Antes de criar um plano
+Confirme estes pontos básicos para que as estimativas de carga e o contexto de acompanhamento partam de uma base sólida:
 
-Verifique estes itens primeiro:
+- Unidades, fuso horário, limiares por modalidade e comprimento padrão de piscina definidos em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones).
+- Atividades recentes sincronizadas ou enviadas já no status **Pronto**.
+- Dias habituais de treino, duração das sessões, equipamentos e lesões registrados em **Configurações → Memória do atleta** (`/account/athlete-memory`) se pretende usar o Treinador IA.
+- Dias de descanso, viagens ou provas conhecidos adicionados em [Calendário](/pt-BR/docs/guide/calendar) ou [Competições](/pt-BR/docs/guide/competitions).
 
-- Seu perfil e limiares estão atualizados.
-- Suas atividades recentes terminaram o processamento.
-- Seu objetivo de treino é específico o bastante para orientar o cronograma.
-- Seus dias disponíveis e a duração das sessões são realistas.
+## 1. Anexe um modelo oficial de corrida (zero créditos de IA)
 
-Limiares e histórico recente ajudam o Trainingload.ai a estimar a carga do plano e dão mais contexto ao Treinador de IA. Se esses dados faltarem, ainda é possível criar o plano, mas estimativas de carga e recomendações podem ficar menos precisas.
+Use um modelo oficial quando uma progressão estruturada e revisada já combina com sua distância-alvo e ritmo semanal. A biblioteca traz **12 modelos revisados**: três planos de 5K mais os níveis Completar, Evoluir e Meta para [10K](/pt-BR/10k-training-plan), [meia maratona](/pt-BR/half-marathon-training-plan) e [maratona](/pt-BR/marathon-training-plan).
 
-## Escolha o caminho de criação
+1. Abra **Calendário → Modelos oficiais** (`/plans/templates`) na web ou acesse modelos pela aba **Plano** no celular.
+2. Selecione distância e nível para inspecionar gratuitamente toda a programação semana a semana.
+3. Escolha a data de início e os dias preferidos de treino. Quando existem dados recentes confiáveis de corrida ou prova, os ritmos-alvo se calibram automaticamente; modelos Completar e Evoluir recorrem a RPE e teste da fala em vez de inventar ritmos, enquanto modelos Meta exigem uma prova correspondente e base compatível.
+4. Clique em **Adicionar ao plano de treino**.
 
-1. Abra **Planos** e selecione a ação de criar.
-2. Escolha Modelos oficiais quando um plano revisado já combinar com seu objetivo e nível atual.
-3. Escolha Manual quando o cronograma já estiver definido.
-4. Escolha Assistido por IA quando o objetivo e as restrições forem conhecidos, mas a estrutura semanal ainda precisar de um rascunho.
-5. Escolha um plano contínuo quando quiser treinar em blocos sucessivos.
-6. Revise o rascunho antes de [iniciar o plano](/pt-BR/docs/planning/plan-lifecycle#activate).
+A importação de modelos é intencionalmente uma **anexação leve pura**: grava os treinos do modelo direto no seu plano principal único, preserva quaisquer treinos já existentes nas mesmas datas, consome **zero créditos de IA** e leva você direto a `/calendar`. Se quiser adaptar semanas específicas por viagem ou fadiga depois, abra o painel direito **Trainingload AI** no próprio Calendário.
 
 <DocsScreenshot
-  id="plan-create-paths"
-  title="Descreva um objetivo de treino para o Treinador de IA"
-  description="O formulário de plano com IA coleta esporte, objetivo, ciclo e preferências de força antes de o Treinador gerar um rascunho."
-  route="Plano → Criar → IA"
+  id="plan-templates-lightweight-import"
+  title="Pré-visualize e anexe um modelo oficial de corrida"
+  description="Modelos oficiais permitem inspecionar toda a agenda, escolher data de início e dias de treino e anexar todas as sessões ao plano principal com zero créditos de IA."
+  imageAlt="Prévia de modelo oficial de meia maratona com seletor de data de início, dias de treino e botão Adicionar ao plano de treino"
+  route="Calendário → Modelos oficiais"
+  demoLabel="Explorar modelos na Demo"
 />
 
-## Plano contínuo de treino
+## 2. Adicione treinos manualmente no Calendário
 
-Escolha um plano contínuo quando quiser trabalhar em direção a uma meta de longo prazo e gerar o cronograma dos próximos treinos em etapas. Revise a janela de treino atual antes de abrir a próxima.
+Quando você já tem a prescrição de um treinador ou quer montar sessões avulsas por conta própria, agende diretamente no [Calendário](/pt-BR/docs/guide/calendar) — não existe um assistente separado de criação manual de planos:
 
-## Modelos oficiais
+1. Clique em **+ Adicionar treino** em qualquer célula de data (ou abra o menu da data na web, ou adicione pelas abas **Plano** / **Semana** no celular).
+2. Escolha resistência (`RUN`, `CYCLING`, `SWIM` ou `STRETCHING`) ou `STRENGTH`.
+3. Monte intervalos estruturados visualmente ou alterne para regras DSL em texto, adicione notas e salve diretamente no seu plano principal.
 
-Use um modelo oficial quando os critérios de entrada e a frequência semanal já se encaixarem no resultado que você busca. A biblioteca de corrida reúne três planos de 5 km e planos Concluir, Evoluir e Meta para [10 km](/pt-BR/10k-training-plan), [meia maratona](/pt-BR/half-marathon-training-plan) e [maratona](/pt-BR/marathon-training-plan), totalizando 12 modelos revisados.
+Veja [Editor manual de treinos](/pt-BR/docs/planning/manual-workout-editor) e [Treinos de força](/pt-BR/docs/planning/strength-workouts) para todas as regras do editor e da DSL.
 
-A pré-visualização completa dos modelos é gratuita. Escolha a data de início e os dias de treino antes de criar um rascunho; é necessário plano PLUS ou PRO para criar. A pré-visualização e a criação não chamam modelos de linguagem nem consomem créditos de IA.
+## 3. Monte rascunhos de treinos com o Treinador IA
 
-Ao usar um modelo oficial:
+Quando quiser um agendamento adaptativo baseado na sua carga recente, recuperação, Marcadores de dia e metas, trabalhe diretamente com o [Treinador IA](/pt-BR/docs/guide/ai-coach):
 
-1. Os modelos oficiais são elaborados e revisados antes da publicação. Você visualiza um modelo existente em vez de pedir à IA para gerar um do zero.
-2. A pré-visualização organiza os treinos conforme sua data de início e dias disponíveis, usando corridas recentes, métricas de condicionamento salvas e um resultado opcional de prova para definir alvos de ritmo quando possível. Planos Concluir e Evoluir usam RPE e o teste da fala quando faltam dados confiáveis de ritmo. Planos Meta também exigem uma prova-alvo salva e um registro confiável da sua capacidade atual.
-3. Após a criação, o Treinador de IA pode comparar o trabalho planejado com o concluído, explicar carga e recuperação e propor ajustes revisáveis. Revise essas alterações antes de aplicá-las ao plano.
+1. Abra o painel lateral direito **Trainingload AI** no Calendário (ou a página completa `/ai-coach`).
+2. Informe sua meta imediata e qualquer nova restrição — o Treinador IA lê primeiro sua memória `athlete.md`, limiares, próximas competições e Marcadores de dia, fazendo no máximo 1 ou 2 perguntas rápidas se faltar algum dado essencial.
+3. Por padrão, o Treinador IA cria sessões na **janela padrão de 2 semanas** (de hoje até o fim da próxima semana completa de calendário, 8 a 14 dias) usando estratégia **apenas de adição** nas datas livres, preservando seus treinos já publicados. Se você pedir explicitamente um horizonte maior (como 4 semanas) ou reorganizar sessões existentes, o Treinador segue o escopo pedido.
+4. Inspecione cada treino proposto na barra unificada **Alterações pendentes** acima do campo de mensagem — clicar em uma linha destaca com pulso a data correspondente no Calendário. Descarte itens isolados com `×` se necessário e clique em **Confirmar alterações** para publicar no plano principal.
 
-## Plano manual
+### O que conferir antes de confirmar um rascunho de IA
 
-Use o fluxo manual quando você já sabe exatamente qual estrutura deseja.
+- Sessões fortes estão separadas por dias leves ou de recuperação adequados.
+- Metas de intensidade refletem seus limiares atuais e não um ritmo aspiracional.
+- Marcadores de dia de descanso, lesão, doença ou férias são respeitados (qualquer sobreposição dispara alerta explícito de conflito).
+- Duração semanal e progressão de carga parecem realistas junto à sua agenda real.
 
-Em geral, o fluxo manual tem três etapas:
+## Estimativas de carga esperada
 
-- Informe nome, duração e descrição do plano.
-- Adicione treinos ao calendário semanal.
-- Revise a pré-visualização do plano e salve.
+O Trainingload.ai estima a **carga esperada** sempre que um treino possui estrutura de etapas compatível e o limiar esportivo correspondente está salvo. Carga esperada é uma estimativa de planejamento — não garantia de como a sessão será sentida — e permanece em branco em vez de ser inventada quando faltam limiares. Veja [Carga de treino](/pt-BR/docs/metrics/training-load).
 
-Cada treino pode incluir:
+## Verifique sua agenda
 
-- Tipo de esporte.
-- Semana, dia e ordem da sessão.
-- Texto do treino.
-- Nome do treino.
-- Anotações.
-
-Planos manuais são ideais quando um treinador já prescreveu os treinos ou quando você está trazendo um plano de outra fonte e quer acompanhar a execução no Trainingload.ai.
-
-## Plano assistido por IA
-
-Use o fluxo com IA quando quiser ajuda do Trainingload.ai para estruturar o rascunho.
-
-O briefing do plano pode incluir:
-
-- Esporte principal ou esportes.
-- Intenção do treino, como preparação para prova, construção de condicionamento, foco técnico, retorno aos treinos ou saúde e emagrecimento.
-- Duração do plano.
-- Dias de treino por semana.
-- Tempo típico disponível por dia.
-- Modalidade e distância da prova quando aplicável.
-
-Depois de enviar o briefing, o Treinador de IA recebe a solicitação e gera um rascunho. Revise o rascunho antes de salvá-lo como plano.
-
-## Revise o rascunho
-
-Antes de salvar ou ativar um plano, verifique:
-
-- O ritmo semanal combina com sua rotina real?
-- Os dias fortes estão bem separados entre si?
-- Os dias leves ou regenerativos são realmente leves?
-- O plano parte do seu condicionamento atual e não do condicionamento-alvo?
-- Os esportes e as descrições dos treinos estão corretos?
-- O volume total é plausível para as próximas semanas?
-
-Se algo estiver fora do lugar, edite o plano antes de ativá-lo.
-
-## Salvar vs. ativar
-
-Um plano salvo pode permanecer como rascunho. O rascunho serve para revisar, editar ou comparar opções.
-
-Ative o plano quando estiver pronto para executá-lo. A ativação define a data de início e permite que o Trainingload.ai trate aqueles treinos como o cronograma atual.
-
-Após a ativação, o plano passa a se conectar a:
-
-- Calendário e visualizações do plano atual.
-- Atividades concluídas.
-- Carga esperada vs. carga real.
-- Acompanhamento pelo Treinador de IA.
-
-## Carga esperada
-
-O Trainingload.ai pode estimar a carga esperada de treinos planejados quando a estrutura da sessão e seus limiares fornecem sinal suficiente.
-
-Em geral:
-
-- Planos em rascunho podem não ter snapshots definitivos de carga esperada.
-- Planos ativos ou pausados usam a carga esperada durante a revisão da execução.
-- A carga esperada é uma estimativa, não uma promessa de como você vai sentir o treino.
-
-Leia [Carga de treino](/pt-BR/docs/metrics/training-load) para o embasamento da métrica.
-
-## Confirme o plano
-
-Abra a página de detalhes do plano e verifique:
-
-- Status do plano.
-- Data de início.
-- Estrutura semana a semana.
-- Quantidade de treinos.
-- Resumo de conclusão e carga.
-
-Em seguida, use [Gerencie um plano ativo](/pt-BR/docs/guide/manage-active-plan) para executar o plano no dia a dia.
+- Treinos adicionados por modelo, manualmente ou confirmados pelo Treinador IA aparecem nas datas locais previstas no **Calendário**, no **Início** e na aba **Plano** do celular.
+- Treinos já existentes em datas coincidentes foram preservados, salvo edição ou exclusão explícita.
+- Se a sincronização automática de 7 dias para dispositivos estiver ativada em **Configurações** (`/account`), sessões dentro dos próximos 7 dias entram na fila para sua plataforma conectada.
 
 ## Solução de problemas
 
-- **Falta carga esperada:** confirme que o treino tem estrutura compatível e que o atleta possui o limiar necessário; não invente um valor só para forçar uma estimativa.
-- **Um treino ficou no dia errado:** confira semana, dia, ordem da sessão, duração do plano e eventual data de início na ativação.
-- **O rascunho de IA está genérico demais:** informe base recente, disponibilidade, equipamentos, dados de competição e restrições, e peça um rascunho revisado em vez de salvar sem ajustar.
-- **Uma pré-visualização Evoluir não mostra alvo de ritmo:** salve uma prova recente confiável ou uma métrica compatível de capacidade de corrida. Sem uma referência elegível, o modelo usa intencionalmente RPE e teste da fala em vez de inventar ritmos.
-- **Não consigo criar uma pré-visualização Meta:** confirme que há uma prova de corrida correspondente salva com tempo-alvo, que o dia da prova está entre os dias de treino selecionados, que o período completo do plano cabe antes da prova e que a capacidade atual sustenta a meta.
-- **O plano não salva:** corrija a primeira mensagem de validação, como treinos vazios, estrutura inválida ou treino fora do período do plano.
-- **A ativação mapeia para datas inesperadas:** cancele a confirmação, corrija a data de início ou o fuso horário e revise o mapeamento novamente.
+- **A carga esperada aparece em branco:** verifique se o treino tem etapas estruturadas e se o limiar da modalidade está salvo em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones); nunca invente limiares apenas para forçar um número.
+- **A prévia de um modelo Evoluir usa RPE em vez de ritmo:** salve um resultado recente de prova ou métrica confiável de corrida; sem âncora válida, os modelos evitam propositalmente fabricar ritmos-alvo.
+- **Não consigo gerar a prévia de um modelo Meta:** confirme que existe uma prova de corrida correspondente com tempo-alvo em [Competições](/pt-BR/docs/guide/competitions), que o dia da prova está selecionado como dia de treino, que todo o modelo cabe antes da prova e que sua base sustenta a meta.
+- **O Treinador IA montou apenas duas semanas em vez do ciclo inteiro:** duas semanas (de hoje até o próximo fim de semana) é a janela padrão apenas de adição; informe explicitamente o período desejado (por exemplo, “monte as próximas 4 semanas”) para um bloco maior.
+- **Treinos anexados caíram em datas erradas:** confirme o fuso horário da conta e a data de início escolhida antes de adicionar outro bloco, ou arraste/ajuste as datas no [Calendário](/pt-BR/docs/guide/calendar).
 
 ## Próximos passos
 
-- [Guia do editor manual de treinos](/pt-BR/docs/planning/manual-workout-editor)
-- [Gerencie o status do plano](/pt-BR/docs/planning/plan-lifecycle)
-- [Gerencie um plano ativo](/pt-BR/docs/guide/manage-active-plan)
+- Entenda rascunhos de trabalho, Marcadores de dia e regras de edição simultânea em [Ciclo de vida do plano principal](/pt-BR/docs/planning/plan-lifecycle).
+- Acompanhe a execução diária e o vínculo de atividades em [Gerencie seu plano principal](/pt-BR/docs/guide/manage-active-plan).
+- Domine a edição visual e por DSL em [Editor manual de treinos](/pt-BR/docs/planning/manual-workout-editor).

@@ -56,7 +56,7 @@ Cambiar un umbral puede afectar a la interpretación de cálculos posteriores. A
 
 ## No se puede guardar una sesión
 
-En sesiones de resistencia, comprueba que cada paso estructurado tiene una duración o distancia válida y un objetivo compatible. En sesiones de fuerza, comprueba que:
+En sesiones de resistencia, comprueba que cada paso estructurado tiene una duración o distancia válida, usa un objetivo compatible (ciclismo admite `power` principal + `cadence` secundaria), respeta el límite de pasos (pasos expandidos ≤ 60 recomendados, límite máximo 100, sin repeticiones anidadas) y, en natación, utiliza distancias no de descanso que sean múltiplos enteros exactos de la longitud de piscina seleccionada. En sesiones de fuerza, comprueba que:
 
 - Existe al menos un ejercicio.
 - Cada ejercicio tiene nombre.
@@ -65,21 +65,40 @@ En sesiones de resistencia, comprueba que cada paso estructurado tiene una durac
 
 El editor muestra un mensaje de validación traducido y mantiene abierto el borrador para que puedas corregirlo.
 
-## El plan se modificó desde otro lugar
+## Conflicto de borrador 409 o plan modificado desde otro lugar
 
-Si la aplicación informa de un conflicto de versión o de estado, otra solicitud modificó el plan después de cargarse en tu pantalla. Actualiza el plan, verifica el estado más reciente y vuelve a aplicar la edición. No reintentes a ciegas una acción destructiva desactualizada.
+Como Trainingload.ai utiliza un único plan principal continuo en el **Calendario**, editar el calendario desde otra pestaña del navegador, la app móvil o una sesión distinta del Entrenador IA puede avanzar la revisión del plan o del borrador. Cuando la aplicación devuelve un conflicto de versión o borrador `409`:
+
+1. Actualiza el **Calendario** (o recarga la barra de confirmación pendiente en el Entrenador IA) para obtener el estado más reciente.
+2. Verifica qué sesiones ya cambiaron.
+3. Vuelve a aplicar únicamente las ediciones restantes; no reintentes a ciegas una eliminación o sobrescritura desactualizada.
+
+## Conflictos con Marcadores de día del calendario o competiciones
+
+Si un borrador de sesión cae en una fecha marcada con un **Marcador de día** (`REST`, `SICK`, `INJURED` o `VACATION`) o un evento de **Competición**:
+
+- La barra unificada de confirmación resalta la fila afectada con una advertencia de conflicto en ámbar.
+- Pulsar **Confirmar cambios** abre un diálogo de confirmación secundario con cada fecha en conflicto y su motivo.
+- Mueve o elimina primero la sesión en conflicto (o retira la fila con `×`), o confirma explícitamente **Aplicar de todos modos** cuando el solapamiento sea intencional.
+
+## La sincronización de sesiones planificadas muestra `DEGRADED` o `UNSUPPORTED`
+
+El envío automático de sesiones planificadas cubre las plataformas compatibles (Garmin, Intervals.icu, Wahoo, COROS, Suunto y Apple Watch WorkoutKit) en una ventana móvil de 7 días cuando está activado el interruptor de exportación de sesiones planificadas de la plataforma (`exportPlannedWorkouts`).
+
+- **`DEGRADED`**: la sesión se exportó mediante una alternativa compatible con la plataforma (por ejemplo, simplificando un objetivo, conservando indicaciones de RPE en las notas o recurriendo a un ejercicio genérico para un movimiento de fuerza no mapeado). Revisa los detalles de sincronización y ajusta el paso solo si necesitas fidelidad nativa exacta del objetivo.
+- **`UNSUPPORTED`**: la plataforma de destino rechazó o no puede representar la estructura de la sesión; causas habituales son una distancia de paso de natación que no es múltiplo entero de la longitud de piscina configurada (en Garmin), una combinación no admitida de deporte/objetivo o superar el límite de pasos del dispositivo. Edita la sesión en el **Calendario** para corregir el problema señalado y guarda para lanzar una resincronización casi en tiempo real.
+- **No se envía ninguna sesión**: confirma que la plataforma está conectada, que `exportPlannedWorkouts` está activado en **Cuenta → Conexiones** y que la fecha de la sesión cae dentro de los próximos 7 días.
 
 ## Una grabación móvil no terminó de sincronizarse
 
 Mantén la app instalada y evita borrar el almacenamiento local mientras la recuperación sea posible. Vuelve a abrir la pantalla de grabación, deja que la app restaure la sesión y reconecta la red. Consulta [Grabación móvil](/es/docs/guide/mobile-recording).
 
-## El Entrenador con IA no puede completar una solicitud
+## El Entrenador IA o la revisión IA de actividades no están disponibles
 
-- Acorta solicitudes muy extensas o divídelas en pasos.
-- Confirma que el plan o la actividad siguen existiendo y son accesibles.
-- Revisa tus límites de uso.
-- Si una acción estructurada falla la validación, describe el cambio deseado en lenguaje natural y vuelve a intentarlo.
-- Nunca apliques un ajuste que no puedas verificar en la vista previa de antes y después.
+- **Consentimiento de datos de IA no activado**: tanto el Entrenador IA como la Revisión IA bajo demanda de actividades requieren consentimiento explícito para compartir datos con IA. Abre **Cuenta → Privacidad e IA** (`/account/privacy-ai`), activa el consentimiento de datos de IA y reintenta. (Las revisiones IA de actividades se inician bajo demanda desde la página de detalle de actividad; las revisiones automáticas programadas en segundo plano están retiradas.)
+- **Solicitud demasiado grande o validación fallida**: acorta solicitudes muy extensas o divídelas en ventanas más pequeñas (el Entrenador IA planifica por defecto en ventanas de 8–14 días). Si una propuesta estructurada muestra **Requiere atención** (`NEEDS_ATTENTION`), lee el motivo bloqueante en la parte superior de la barra de confirmación y pide al Entrenador IA que lo corrija.
+- **Falta contexto o cuota**: confirma que la actividad o sesión del calendario sigue existiendo y revisa los límites de uso de IA en `/usage`.
+- **Confirmación obligatoria**: el Entrenador IA nunca aplica cambios en el plan, marcadores de día, métricas, competiciones, memoria o actividades a partir del texto únicamente; revisa la barra de confirmación agrupada y pulsa **Confirmar cambios**.
 
 ## Reúne evidencia útil
 

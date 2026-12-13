@@ -1,92 +1,90 @@
 ---
-title: Notificações e automação de revisões
-description: Gerencie as notificações do Trainingload.ai e escolha quais revisões de atividade, diárias, semanais, mensais e de plano a IA pode executar automaticamente.
+title: Notificações e revisões sob demanda
+description: Gerencie sua caixa de notificações do Trainingload.ai na web e no celular e execute explicações de atividades sob demanda ou revisões semanais e mensais diretamente com o Treinador IA.
 keywords:
-  ["revisão de treino com IA", "automação de revisões", "notificações Trainingload.ai"]
+  [
+    "notificações Trainingload.ai",
+    "revisão treino sob demanda",
+    "explicação IA atividade",
+    "revisão semanal treino",
+  ]
 ---
 
-# Notificações e automação de revisões
+# Notificações e revisões sob demanda
 
-Use as notificações para acompanhar resultados de importações e revisões concluídas. Com a automação de revisões ativada, revisões diárias, semanais ou mensais elegíveis podem ser geradas sem que você precise solicitar cada uma manualmente.
+Use **Notificações** para acompanhar resultados de importações em segundo plano, avisos de sincronização de treinos para dispositivos e atualizações do sistema na web e no celular. As revisões de treino agora são **sob demanda**: solicite uma explicação de IA em qualquer atividade concluída ou inicie uma revisão diária, semanal ou mensal diretamente no **Treinador IA** sempre que quiser.
 
-## Antes de ativar a automação
+> **Nota de migração:** Os jobs periódicos agendados de revisão e a tela antiga `/review/schedules` foram aposentados. Os registros históricos de revisões continuam legíveis, enquanto novas revisões são solicitadas sob demanda para que você controle o momento e o consumo de créditos de IA.
 
-- Defina o fuso horário correto para os limites diários, semanais e mensais.
-- Importe atividades de forma consistente e mantenha o plano ativo atualizado.
-- Vincule atividades concluídas quando quiser que a execução do plano seja avaliada.
-- Verifique as permissões da conta e a disponibilidade de uso de IA.
+## Antes de começar
 
-## Tipos de notificação
+- Confirme o fuso horário da conta em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones), pois as janelas diárias, semanais e mensais seguem os limites locais do calendário.
+- Importe atividades concluídas com regularidade e vincule sessões-chave ao seu plano principal único no [Calendário](/pt-BR/docs/guide/calendar).
+- Garanta que o consentimento de dados de IA está ativo em [Memória do atleta e privacidade de dados de IA](/pt-BR/docs/guide/athlete-memory-and-ai-privacy) e verifique seus créditos de IA disponíveis em [Conta, permissões, exportações e uso de IA](/pt-BR/docs/guide/account-permissions-and-usage) antes de pedir revisões de IA.
 
-As notificações podem incluir mensagens gerais do sistema, atualizações de planos contínuos de treino e revisões de treino concluídas. Caixas de importação também podem avisar que uma notificação chegará quando o lote em segundo plano terminar, para que você não precise manter a janela aberta.
+## 1. Abra e gerencie sua caixa de Notificações
 
-Em Notificações, você pode:
+- **Web**: abra **Início → Notificações** (`/notifications`) na barra superior ou no sino de notificações.
+- **Celular**: abra **Eu → Notificações** (`notifications`).
 
-- Abrir a revisão ou o destino relacionado.
-- Marcar uma notificação como lida.
-- Marcar todas as notificações como lidas.
+Dentro de **Notificações**, você pode:
 
-Marcar uma notificação como lida não exclui a atividade, o plano nem a conversa com o treinador associada.
+- Alternar entre as abas **Não lidas** e **Todas**.
+- Abrir qualquer notificação para ver detalhes ou ir direto para a atividade, resultado de importação ou visão de plano correspondente.
+- Marcar uma notificação individual como lida ou selecionar **Marcar todas como lidas**.
 
-## Leia uma revisão de treino
-
-As revisões diárias listam as atividades do dia anterior, as revisões semanais resumem a última semana concluída por esporte e as revisões mensais agrupam o último mês civil concluído por semana. Quando disponíveis, os destaques do treinador mostram o que funcionou bem, o que observar e um foco para o próximo período. Selecione uma atividade citada para conferir o registro original.
-
-As revisões semanais também exibem dias treinados, duração média por sessão e carga de treino quando disponível. Várias sessões no mesmo dia contam como um único dia de treino.
-
-Duração do sono, HRV e frequência cardíaca de repouso aparecem quando há registros disponíveis. As revisões diárias usam os dados de recuperação do dia seguinte e sua linha de base recente quando ela pode ser calculada. As revisões semanais e mensais mostram quantos dias foram registrados e comparam com o período anterior quando as leituras são comparáveis.
-
-Na web, barras pareadas comparam os dois períodos. As tabelas mantêm os valores e exibem a variação percentual para quantidade de sessões, duração e métricas comparáveis de recuperação quando o valor anterior é maior que zero.
-
-## Configure a automação de revisões
-
-Abra **Conta → Automação de revisões por IA** na web ou o painel equivalente da conta no celular.
+Marcar uma notificação como lida nunca apaga a atividade subjacente, o treino do plano principal nem a conversa do Treinador.
 
 <DocsScreenshot
-  id="review-automation-mobile"
-  title="Automação de revisões por IA"
-  description="Escolha quais revisões elegíveis de atividade, diárias, semanais, mensais e de plano podem ser executadas automaticamente."
-  route="Eu → Automação de revisões por IA"
-  platform="mobile"
+  id="notifications-inbox-web"
+  title="Caixa de Notificações na web"
+  description="Alterne entre Notificações não lidas e Todas, confira alertas de importação ou sincronização em segundo plano e marque itens como lidos."
+  route="Início → Notificações"
 />
 
-As opções disponíveis podem incluir:
+## 2. O que gera notificações
 
-- Revisão de atividade.
-- Revisão diária.
-- Revisão semanal.
-- Revisão mensal.
-- Revisão de plano.
+As notificações mantêm você informado sobre tarefas em segundo plano sem precisar deixar janelas abertas:
 
-A disponibilidade da automação depende dos direitos da conta e dos limites de uso de IA. Ativar uma chave autoriza aquela categoria de revisão, mas não garante resultado útil quando faltam dados obrigatórios de atividades ou do plano.
+- **Importações de atividades e cargas históricas**: resumos de conclusão ou falhas parciais em envios FIT/TCX/GPX e importações históricas da Garmin.
+- **Sincronização de treinos planejados e eventos da conta**: avisos importantes do sistema e atualizações da conta.
+- **Revisões históricas ou concluídas**: links diretos para registros de revisão concluídos quando disponíveis.
 
-## Garanta que a revisão tenha seus registros de treino
+## 3. Solicite uma explicação de atividade por IA sob demanda
 
-Antes de confiar na automação:
+Importar ou recalcular uma atividade não consome créditos de IA automaticamente. Quando quiser feedback de acompanhamento sobre um treino específico:
 
-1. Confirme o fuso horário, pois os cortes diários e semanais dependem dele.
-2. Importe atividades concluídas regularmente.
-3. Mantenha o plano ativo atualizado.
-4. Vincule atividades concluídas aos treinos planejados.
-5. Registre o RPE da sessão ou o estado atual quando relevante.
+1. Abra a sessão concluída em [Detalhes da atividade](/pt-BR/docs/guide/activity-detail).
+2. Confirme que a atividade terminou o processamento e contém os fluxos de sensores esperados (frequência cardíaca, ritmo, potência ou séries de força).
+3. Clique na ação sob demanda **Explicação de IA** na página da atividade para gerar uma revisão estruturada baseada nas parciais, zonas e vínculo com o plano daquela sessão.
 
-## Dispare uma revisão manualmente
+Se as evidências subjacentes não mudaram, o Trainingload.ai reutiliza a explicação já entregue em vez de regenerá-la sem necessidade.
 
-Onde o produto oferece controles manuais de revisão, você pode solicitar uma revisão para o último dia, semana ou mês concluído sem alterar o cronograma da automação. As tarefas de revisão rodam em segundo plano. Aguarde a conclusão antes de enviar nova solicitação.
+## 4. Faça revisões diárias, semanais ou mensais no Treinador IA
 
-## Confirme o resultado
+Em vez de esperar um agendamento fixo, abra o **painel lateral do Treinador** na web, o espaço completo `/ai-coach` ou a aba **Treinador** no celular quando encerrar um bloco:
 
-- As chaves salvas continuam ativadas ao reabrir as configurações.
-- Uma revisão concluída gera uma notificação ou entrada no treinador.
-- Abrir a notificação leva à revisão esperada.
-- A revisão referencia a janela de tempo, o plano ou a atividade correta.
+- **Revisão semanal**: pergunte *“Revise minha semana”* ou *“Como foi minha semana de treino em relação ao plano?”*. O Treinador IA compara sessões planejadas vs. reais, volume semanal, carga (CTL/ATL/TSB) e tendências de recuperação 24/7, recomendando **MANTER** (seguir como planejado) ou preparando um pequeno rascunho **AJUSTAR** na barra de confirmação se fadiga ou dias perdidos justificarem um ajuste.
+- **Check-in diário**: pergunte sobre o treino de ontem ou sua prontidão hoje considerando seus Marcadores de dia (`REST`, `SICK`, `INJURED`, `VACATION`, `NOTE`).
+- **Revisão de período longo**: peça uma revisão mensal ou multimensal unindo tendências de PMC, melhores esforços e consistência de recuperação.
+
+Todas as edições de plano propostas durante uma revisão ficam preparadas na barra de confirmação até você clicar explicitamente em **Confirmar alterações**.
+
+## Verifique o fluxo
+
+- Abrir **Início → Notificações** na web e **Eu → Notificações** no celular exibe o mesmo estado lida/não lida após atualizar.
+- Marcar notificações como lidas limpa o selo de não lidas sem apagar atividades ou treinos.
+- Acionar uma explicação sob demanda em uma atividade concluída ou pedir uma revisão semanal ao Treinador IA cita as datas locais, atividades e sessões do plano principal corretas.
 
 ## Solução de problemas
 
-Se uma revisão não aparecer, verifique direitos da conta, consumo de IA, fuso horário, disponibilidade de dados e se o processo em segundo plano ainda está rodando. Para falhas em ações estruturadas, abra [Solução de problemas](/pt-BR/docs/guide/troubleshooting).
+- **A caixa de Notificações parece vazia:** troque da aba **Não lidas** para **Todas** para ver entradas já lidas.
+- **Uma atividade não tem revisão automática por IA após a importação:** isso é esperado — explicações de IA em atividades são iniciadas sob demanda pelo usuário em Detalhes da atividade para que importações em segundo plano nunca gastem créditos de IA inesperadamente.
+- **A revisão de IA informa que faltam consentimento ou créditos:** ative o consentimento de dados de IA em [Memória do atleta e privacidade de dados de IA](/pt-BR/docs/guide/athlete-memory-and-ai-privacy) e confira seu saldo em [Conta, permissões, exportações e uso de IA](/pt-BR/docs/guide/account-permissions-and-usage).
+- **Uma revisão semanal não inclui treinos recentes:** confirme se as atividades terminaram de importar e confira o fuso horário da conta antes de perguntar novamente ao Treinador IA.
 
-Solicitar a revisão novamente não substitui atividades ausentes e pode consumir uso de IA. Confira se as atividades foram importadas e processadas. Se uma revisão já estiver sendo gerada, aguarde o resultado.
+## Próximos passos
 
-## Próximo passo
-
-Leia [Treinador de IA](/pt-BR/docs/guide/ai-coach) para entender sessões de revisão, cartões estruturados, rascunhos de plano e ajustes confirmáveis.
+- Saiba como funcionam o painel lateral do Treinador, `/ai-coach` e a barra de confirmação com 6 grupos em [Treinador IA](/pt-BR/docs/guide/ai-coach).
+- Siga a rotina semanal estruturada em [Fluxo de revisão semanal](/pt-BR/docs/workflow/weekly-review).
+- Inspecione parciais individuais e explicações sob demanda em [Detalhes da atividade](/pt-BR/docs/guide/activity-detail).

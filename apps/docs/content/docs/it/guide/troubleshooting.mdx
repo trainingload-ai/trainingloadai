@@ -56,7 +56,7 @@ Modificare una soglia può incidere sull'interpretazione dei calcoli successivi.
 
 ## Impossibile salvare un allenamento
 
-Per gli allenamenti di endurance verifica che ogni blocco strutturato abbia una durata o distanza valida e un obiettivo supportato. Per gli allenamenti di forza verifica che:
+Per gli allenamenti di endurance verifica che ogni blocco strutturato abbia una durata o distanza valida, usi un obiettivo supportato (il ciclismo supporta `power` principale + `cadence` secondaria), rispetti il limite di step (step espansi ≤ 60 consigliati, limite rigido 100, nessuna ripetizione annidata) e, nel nuoto, usi distanze non di recupero che siano multipli interi esatti della lunghezza vasca selezionata. Per gli allenamenti di forza verifica che:
 
 - Esista almeno un esercizio.
 - Ogni esercizio abbia un nome.
@@ -65,21 +65,40 @@ Per gli allenamenti di endurance verifica che ogni blocco strutturato abbia una 
 
 L'editor mostra un messaggio di validazione localizzato e mantiene aperta la bozza non valida per la correzione.
 
-## Il piano è stato modificato altrove
+## Conflitto bozza 409 o piano modificato altrove
 
-Se l'app segnala un conflitto di versione o di stato, un'altra richiesta ha modificato il piano dopo il caricamento della schermata. Aggiorna il piano, verifica lo stato più recente e riapplica la modifica. Non riprovare alla cieca un'azione distruttiva basata su una versione vecchia.
+Poiché Trainingload.ai utilizza un unico piano principale continuo nel **Calendario**, modificare il calendario da un'altra scheda del browser, dall'app mobile o da una sessione separata del Coach AI può far avanzare la revisione del piano o della bozza. Quando l'app segnala un conflitto di versione o bozza `409`:
+
+1. Aggiorna il **Calendario** (oppure ricarica la barra di conferma in sospeso nel Coach AI) per recuperare lo stato più recente.
+2. Verifica quali allenamenti sono già cambiati.
+3. Riapplica solo le modifiche residue — non riprovare alla cieca un'eliminazione o una sovrascrittura obsoleta.
+
+## Conflitti con Marcatori giornalieri del calendario o gare
+
+Se una bozza di allenamento cade in una data contrassegnata da un **Marcatore giornaliero** (`REST`, `SICK`, `INJURED` o `VACATION`) o da una **Gara**:
+
+- La barra di conferma unificata evidenzia la riga interessata con un avviso di conflitto color ambra.
+- Cliccare **Conferma modifiche** apre una finestra di conferma secondaria con ogni data in conflitto e la relativa motivazione.
+- Sposta o rimuovi prima l'allenamento in conflitto (oppure rimuovi la riga con `×`), oppure conferma esplicitamente **Applica comunque** se la sovrapposizione è intenzionale.
+
+## La sincronizzazione degli allenamenti pianificati mostra `DEGRADED` o `UNSUPPORTED`
+
+L'invio automatico degli allenamenti pianificati copre le piattaforme supportate (Garmin, Intervals.icu, Wahoo, COROS, Suunto e Apple Watch WorkoutKit) su una finestra scorrevole di 7 giorni quando l'interruttore di sincronizzazione degli allenamenti pianificati (`exportPlannedWorkouts`) è attivo.
+
+- **`DEGRADED`**: l'allenamento è stato esportato usando un fallback compatibile con la piattaforma (ad esempio semplificando un target, preservando le indicazioni RPE nelle note o ripiegando su un esercizio generico per un movimento di forza non mappato). Esamina i dettagli della sincronizzazione e modifica lo step solo se ti serve una fedeltà nativa esatta del target.
+- **`UNSUPPORTED`**: la piattaforma di destinazione ha rifiutato o non può rappresentare la struttura dell'allenamento — cause comuni includono una distanza di nuoto che non è multiplo intero della lunghezza vasca configurata (per Garmin), una combinazione sport/target non supportata o il superamento dei limiti di step del dispositivo. Modifica l'allenamento nel **Calendario** per correggere il problema segnalato e salva per avviare una risincronizzazione quasi in tempo reale.
+- **Nessun allenamento inviato**: verifica che la piattaforma sia collegata, che `exportPlannedWorkouts` sia attivo in **Account → Connessioni** e che la data dell'allenamento rientri nei prossimi 7 giorni.
 
 ## La registrazione mobile non ha terminato la sincronizzazione
 
 Mantieni installata l'app ed evita di cancellare l'archiviazione locale finché il recupero è possibile. Riapri la schermata di registrazione, lascia che l'app ripristini la sessione e riconnettiti alla rete. Consulta [Registrazione mobile](/it/docs/guide/mobile-recording).
 
-## Il Coach AI non riesce a completare una richiesta
+## Il Coach AI o la revisione AI delle attività non è disponibile
 
-- Accorcia richieste molto lunghe o dividile in passaggi.
-- Controlla che piano o attività esistano ancora e siano accessibili.
-- Verifica i limiti di utilizzo.
-- Se un'azione strutturata non supera la validazione, descrivi in linguaggio semplice la modifica desiderata e riprova.
-- Non applicare mai un adattamento che non riesci a verificare nell'anteprima prima/dopo.
+- **Consenso dati AI non attivo**: sia il Coach AI sia la Revisione AI on-demand delle attività richiedono consenso esplicito alla condivisione dati AI. Apri **Account → Privacy e AI** (`/account/privacy-ai`), attiva il consenso dati AI e riprova. (Le revisioni AI delle attività vengono avviate su richiesta dalla pagina di dettaglio attività; le revisioni automatiche pianificate in background sono state ritirate.)
+- **Richiesta troppo grande o validazione fallita**: accorcia le richieste molto lunghe o dividile in finestre più piccole (il Coach AI pianifica di default su finestre di 8–14 giorni). Se una proposta strutturata mostra **Richiede attenzione** (`NEEDS_ATTENTION`), leggi il motivo bloccante in cima alla barra di conferma e chiedi al Coach AI di correggerlo.
+- **Contesto o quota mancanti**: verifica che l'attività o l'allenamento sul calendario esista ancora e controlla i limiti di utilizzo AI su `/usage`.
+- **Conferma obbligatoria**: il Coach AI non salva mai modifiche a piano, marcatori giornalieri, metriche, gare, memoria o attività dal solo testo — rivedi la barra di conferma raggruppata e clicca **Conferma modifiche**.
 
 ## Raccogliere informazioni utili
 

@@ -1,0 +1,115 @@
+---
+title: Sincronizar treinos planejados para relógios e ciclocomputadores
+description: Envie treinos estruturados do seu plano principal único para Garmin, Intervals.icu, Wahoo, COROS, Suunto e Apple Watch com sincronização automática de dupla via em 7 dias e regras claras de reconciliação.
+seoTitle: "Sincronizar treinos para Garmin, COROS e relógios | Trainingload.ai"
+seoDescription: "Envie treinos estruturados do seu plano principal para Garmin, Intervals.icu, Wahoo, COROS, Suunto e Apple Watch com sincronização automática de dupla via em 7 dias."
+keywords:
+  [
+    "sincronizar treinos com Garmin",
+    "enviar treinos planejados para o relógio",
+    "sincronização Apple Watch WorkoutKit",
+    "sincronizar treinos COROS Wahoo Suunto",
+    "sincronização de treinos 7 dias",
+  ]
+---
+
+# Sincronizar treinos planejados para relógios e ciclocomputadores
+
+Quando seus treinos estão agendados no seu plano principal único no **Calendário**, o Trainingload.ai pode entregá-los automaticamente a relógios, ciclocomputadores e plataformas de treino compatíveis para que cada intervalo, meta de ritmo/potência e série de força esteja pronta no seu pulso antes de começar.
+
+## Antes de começar
+
+- Confirme o fuso horário e o sistema de unidades da sua conta (`metric` ou `imperial`) em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones), pois a janela de sincronização de 7 dias e as conversões de ritmo, piscina e peso dependem deles.
+- Defina um **comprimento padrão de piscina** (`25m`, `50m` ou `25yd`) se pretende enviar treinos de natação em piscina.
+- Conecte ao menos uma plataforma compatível em [Conectar Strava, Garmin e COROS](/pt-BR/docs/guide/connect-third-party-platforms), ou faça login no app para iPhone para envio via Apple Watch WorkoutKit.
+
+## 1. Plataformas compatíveis em resumo
+
+| Plataforma | Modelo de envio | Esportes compatíveis | Observações |
+| --- | --- | --- | --- |
+| **Garmin Connect (Internacional)** | Sincronização auto de dupla via em 7 dias + envio manual | Corrida, Ciclismo, Natação em piscina, Força (55+ exercícios mapeados), Alongamento/Genérico | Requer **Garmin Connect Internacional** (`connect.garmin.com`) com permissão de importação de treinos. A região China (`connect.garmin.cn`) não expõe a Garmin Training API. |
+| **Intervals.icu** | Sincronização auto de dupla via em 7 dias (mais sincronização bidirecional opcional) | Corrida, Ciclismo, Natação, Força, treinos em texto livre | Disponível tanto no Cloud quanto no Self-host. Suporta OAuth ou chave de API. |
+| **Wahoo** | Sincronização auto de dupla via em 7 dias + envio manual | Corrida e Ciclismo (indoor e outdoor) | Natação, força e texto livre são ignorados como `UNSUPPORTED`. |
+| **COROS** | Sincronização auto de dupla via em 7 dias + envio manual | Corrida, Trail Running, Ciclismo, Natação, Força | Envio em lote via COROS Training Plan API. |
+| **Suunto** | Sincronização auto de dupla via em 7 dias + envio manual | Treinos estruturados de endurance via SuuntoPlus Guides | Força e texto livre não são compatíveis com o SuuntoPlus Guides. |
+| **Apple Watch (WorkoutKit)** | Busca pelo app iOS nativo e agendamento no dispositivo | Treinos estruturados de endurance via Apple WorkoutKit | A Apple não oferece API de envio em nuvem; o app do iPhone agenda os treinos diretamente no Apple Watch via WorkoutKit (`WorkoutScheduler`). |
+
+Strava e Polar não disponibilizam APIs públicas para enviar treinos planejados para seus calendários; use-os apenas para importação de atividades e saúde. O Liftosaur suporta envio manual individual de treinos de força quando configurado.
+
+## 2. Ative a sincronização automática de treinos (`exportPlannedWorkouts`)
+
+Contas Cloud usam um único interruptor unificado por plataforma de terceiros compatível — **Exportar treinos planejados** (`exportPlannedWorkouts`):
+
+1. Na web, abra **Conta → Conexões de terceiros** (ou **Eu → Menu → Autorização de dados** no celular).
+2. Abra a plataforma conectada (Garmin, Intervals.icu, Wahoo, COROS ou Suunto).
+3. Ative **Exportar treinos planejados** e salve as configurações.
+
+Ativar esse único interruptor habilita as duas vias do motor de sincronização de 7 dias. Desativá-lo pausa todos os envios e remoções automáticas, mantendo disponível a exportação manual de um treino individual na gaveta do treino sempre que houver suporte.
+
+<DocsScreenshot
+  id="third-party-workout-sync-settings"
+  title="Configurações de sincronização de treinos planejados"
+  description="Ative Exportar treinos planejados nas plataformas compatíveis para manter os próximos 7 dias sincronizados automaticamente."
+  route="Conta → Conexões de terceiros"
+/>
+
+Para **Apple Watch**, abra o app no iPhone, confirme as permissões do Watch e o status de sincronização no treino agendado ou na tela de gravação e deixe o WorkoutKit agendar as próximas sessões no relógio.
+
+## 3. Como funciona a sincronização de dupla via em 7 dias
+
+Cada plataforma em nuvem habilitada segue a mesma janela de datas locais `[hoje, hoje + 7 dias)` usando duas vias coordenadas:
+
+1. **Via 1 — Sincronização de alterações quase em tempo real**: sempre que você adiciona, edita, move ou exclui manualmente um treino publicado no Calendário, confirma um rascunho do Treinador IA ou anexa um modelo oficial, as alterações que afetam os próximos 7 dias entram na fila assíncrona em segundos. Mover um treino para fora da janela de 7 dias ou excluí-lo remove automaticamente a cópia remota para que não sobrem treinos fantasma no relógio.
+2. **Via 2 — Janela móvel diária (~02:00 hora local)**: uma vez por dia no fuso horário da sua conta (com dispersão por usuário por volta das 02:00 locais), o agendador diário avança a janela de 7 dias e envia as novas sessões que entraram no período.
+
+As duas vias compartilham a mesma impressão digital normalizada do conteúdo: se a Via 1 já entregou um treino, a Via 2 o ignora sem gravações redundantes nem duplicatas. Múltiplos treinos no mesmo dia (por exemplo, corrida pela manhã e força à noite) sincronizam como itens separados na ordem das sessões sem sobrescrever uns aos outros.
+
+**O Calendário é a fonte de verdade**: todo treino publicado `PLANNED` dentro da janela de 7 dias é sincronizado conforme agendado — adicionar um Marcador de dia (como `REST` ou `NOTE`) não oculta nem apaga silenciosamente um treino, a menos que você realmente o mova ou exclua no Calendário.
+
+## 4. Reconciliação unidirecional como fonte de verdade
+
+Para ecossistemas de relógios (Garmin, Wahoo, COROS, Suunto), o Trainingload.ai atua como fonte de verdade unidirecional:
+
+- **Treino local inalterado**: se a impressão digital local não mudou desde a última sincronização, o Trainingload.ai não sobrescreve pequenos ajustes feitos diretamente no app do fabricante.
+- **Treino local editado**: assim que você edita o treino no Trainingload.ai (título, etapas, metas ou data), a impressão digital muda e atualiza o treino e o agendamento remoto.
+- **Excluído no relógio/app do fabricante**: se você excluir manualmente um treino enviado no app do fabricante (`REMOTE_DELETED`), a sincronização automática não o recriará, a menos que você modifique depois o treino no Trainingload.ai ou dispare um reenvio manual.
+
+Para o **Intervals.icu**, você pode escolher exportação unidirecional ou sincronização bidirecional de treinos planejados; veja [Integrações com apps de treino](/pt-BR/docs/guide/integrations) para as regras de conflito bidirecional.
+
+## 5. Regras de entrega `LOSSLESS`, `DEGRADED` e `UNSUPPORTED`
+
+Os ecossistemas de dispositivos variam nas metas e tipos de exercício aceitos. O Trainingload.ai classifica cada treino compilado com clareza:
+
+- **`LOSSLESS`**: todas as etapas, metas e parâmetros esportivos são traduzidos nativamente.
+- **`DEGRADED` (entregue automaticamente)**: a estrutura principal do treino — etapas, durações/distâncias e metas primárias de ritmo/potência/frequência cardíaca — sincroniza intacta, enquanto orientações sem suporte nativo (como referências secundárias de RPE/esforço, faixas de repetições como `8-12` ou nomes personalizados de exercícios de força) são preservadas nas notas da etapa. Na Garmin:
+  - **Mais de 55 exercícios de força padrão** são mapeados nativamente; exercícios personalizados sem mapeamento recorrem a um movimento genérico de força com o nome completo nas notas da etapa.
+  - **Faixas de repetições** usam o mínimo como meta da etapa e gravam a faixa completa (por exemplo, `8-12 reps`) nas notas da etapa.
+  - **Sessões de alongamento / recuperação** são mapeadas para Garmin `GENERIC` preservando durações e descrições das etapas.
+- **`UNSUPPORTED` (ignorado com código de erro)**: a plataforma de destino não consegue representar o esporte ou formato do treino (por exemplo, natação ou força no Wahoo, ou texto livre na Garmin). O treino é ignorado de forma limpa sem bloquear outras sessões na janela de 7 dias.
+
+## 6. Garmin Internacional vs. região China
+
+- **Garmin Connect Internacional (`connect.garmin.com` / `apis.garmin.com`)**: oferece CRUD completo de treinos e calendário via Garmin Training API v2 quando você aprova a permissão de importação de treinos durante o OAuth.
+- **Garmin Connect China (`connect.garmin.cn`)**: a Garmin não libera a Training API oficial para contas da região China, portanto o envio automático pela nuvem não está disponível lá. Use a exportação manual em FIT pelo treino ou pelo [Editor de treinos](/pt-BR/workout-editor) ao treinar com uma conta Garmin da China.
+
+## Verifique a configuração
+
+- **Exportar treinos planejados** permanece ativado ao reabrir a janela do provedor em **Conta → Conexões de terceiros**.
+- Adicionar ou editar um treino publicado para amanhã no **Calendário** entrega o treino à plataforma conectada em poucos instantes (e exibe no relógio após sincronizar com o app do fabricante).
+- Excluir ou mover um treino sincronizado para além de 7 dias remove a entrada agendada do calendário remoto.
+- As unidades de ritmo, comprimento da piscina e peso de força no relógio correspondem ao sistema de unidades da sua conta (`metric` ou `imperial`).
+
+## Solução de problemas
+
+- **Um treino nos próximos 7 dias não apareceu no meu relógio:** confirme primeiro se o treino está **publicado** no Calendário (rascunhos não confirmados do Treinador IA não são enviados), verifique se **Exportar treinos planejados** está ativado e sincronize seu relógio com o app do fabricante (Garmin Connect, COROS, Suunto, Wahoo ou app Watch no iPhone).
+- **A Garmin informa que a sincronização de treinos não está disponível na minha conta:** verifique se sua conta Garmin está registrada na região China (`connect.garmin.cn`) ou se você desmarcou a permissão de importação de treinos no OAuth; reconecte aprovando todas as permissões solicitadas para contas Internacionais.
+- **Um treino aparece como `DEGRADED`:** a sessão ainda assim foi sincronizada com o relógio. Abra as notas da etapa no relógio ou no app do fabricante para ler orientações preservadas, como metas de RPE, faixas de repetições ou nomes personalizados de exercícios.
+- **Um treino aparece como `UNSUPPORTED`:** consulte a tabela de esportes compatíveis acima (por exemplo, o Wahoo aceita apenas Corrida e Ciclismo). Altere o esporte ou use uma plataforma compatível.
+- **Excluí um treino no Garmin Connect e quero recuperá-lo:** edite levemente o treino no Trainingload.ai ou acione o envio manual na gaveta do treino para recriá-lo.
+- **O Apple Watch não mostra o treino de hoje:** abra o app do Trainingload.ai no iPhone com internet para que o WorkoutKit atualize e agende as próximas sessões no Apple Watch pareado.
+
+## Próximos passos
+
+- Revise as etapas de conexão das plataformas em [Conectar Strava, Garmin e COROS](/pt-BR/docs/guide/connect-third-party-platforms).
+- Padronize movimentos de força para mapeamento na Garmin em [Biblioteca de exercícios de força](/pt-BR/docs/guide/exercise-library).
+- Registre treinos no iPhone e Apple Watch em [Gravação móvel](/pt-BR/docs/guide/mobile-recording).

@@ -56,7 +56,7 @@ Alterar um limiar pode afetar a interpretação de cálculos posteriores. Regist
 
 ## Não consigo salvar um treino
 
-Para treinos de resistência, verifique se cada etapa estruturada tem duração ou distância válida e um alvo compatível. Para treinos de força, verifique se:
+Para treinos de resistência, verifique se cada etapa estruturada tem duração ou distância válida, usa um alvo compatível (o ciclismo suporta `power` principal + `cadence` secundária), respeita o limite de etapas (etapas expandidas ≤ 60 recomendadas, limite rígido 100, sem repetições aninhadas) e, na natação, utiliza distâncias fora de descanso que sejam múltiplos inteiros exatos do comprimento de piscina selecionado. Para treinos de força, verifique se:
 
 - Existe ao menos um exercício.
 - Todo exercício tem um nome.
@@ -65,21 +65,40 @@ Para treinos de resistência, verifique se cada etapa estruturada tem duração 
 
 O editor exibe uma mensagem de validação no seu idioma e mantém o rascunho inválido aberto para correção.
 
-## O plano foi alterado em outro lugar
+## Conflito de rascunho 409 ou plano alterado em outro lugar
 
-Se o aplicativo reportar conflito de versão ou de estado, outra solicitação modificou o plano depois que sua tela carregou. Atualize o plano, confira o estado mais recente e aplique a edição novamente. Não repita às cegas uma ação destrutiva desatualizada.
+Como o Trainingload.ai utiliza um único plano principal contínuo no **Calendário**, editar o calendário em outra aba do navegador, no app móvel ou em uma sessão separada do Treinador IA pode avançar a revisão do plano ou do rascunho. Quando o app retornar um conflito de versão ou rascunho `409`:
+
+1. Atualize o **Calendário** (ou recarregue a barra de confirmação pendente no Treinador IA) para buscar o estado mais recente.
+2. Verifique quais treinos já mudaram.
+3. Reaplique apenas as edições restantes — não repita às cegas uma exclusão ou sobrescrita desatualizada.
+
+## Conflitos com Marcadores de dia do calendário ou competições
+
+Se um rascunho de treino cair em uma data marcada com um **Marcador de dia** (`REST`, `SICK`, `INJURED` ou `VACATION`) ou com um evento de **Competição**:
+
+- A barra unificada de confirmação destaca a linha afetada com um alerta de conflito em âmbar.
+- Clicar em **Confirmar alterações** abre um diálogo secundário listando todas as datas conflitantes e o motivo.
+- Mova ou remova o treino conflitante primeiro (ou descarte a linha com `×`), ou confirme explicitamente **Aplicar mesmo assim** quando a sobreposição for intencional.
+
+## A sincronização de treinos planejados exibe `DEGRADED` ou `UNSUPPORTED`
+
+O envio automático de treinos planejados cobre as plataformas compatíveis (Garmin, Intervals.icu, Wahoo, COROS, Suunto e Apple Watch WorkoutKit) em uma janela móvel de 7 dias quando o interruptor de sincronização de treinos planejados (`exportPlannedWorkouts`) está ativado.
+
+- **`DEGRADED`**: o treino foi exportado usando um fallback compatível com a plataforma (por exemplo, simplificando uma meta, preservando orientações de RPE nas notas ou recorrendo a um movimento genérico para um exercício de força sem mapeamento). Confira os detalhes da sincronização e ajuste a etapa apenas se precisar de fidelidade nativa exata da meta.
+- **`UNSUPPORTED`**: a plataforma de destino rejeitou ou não consegue representar a estrutura do treino — causas comuns incluem distância de etapa de natação que não é múltiplo inteiro do comprimento de piscina configurado (na Garmin), combinação de esporte/meta sem suporte ou excesso de etapas para o dispositivo. Edite o treino no **Calendário** para corrigir o ponto sinalizado e salve para acionar uma nova sincronização quase em tempo real.
+- **Nenhum treino enviado**: confirme que a plataforma está conectada, que `exportPlannedWorkouts` está ativado em **Conta → Conexões** e que a data do treino está dentro dos próximos 7 dias.
 
 ## A gravação no celular não terminou de sincronizar
 
 Mantenha o aplicativo instalado e evite limpar o armazenamento local enquanto a recuperação for possível. Reabra a tela de gravação, deixe o aplicativo restaurar a sessão e reconecte-se à rede. Veja [Gravação no celular](/pt-BR/docs/guide/mobile-recording).
 
-## O Treinador de IA não consegue concluir uma solicitação
+## O Treinador IA ou a revisão de IA da atividade não está disponível
 
-- Encurte pedidos muito extensos ou divida-os em etapas.
-- Confirme que o plano ou a atividade ainda existe e está acessível.
-- Revise os limites de uso.
-- Se uma ação estruturada falhar na validação, descreva a alteração pretendida em linguagem simples e tente novamente.
-- Nunca aplique um ajuste que você não consiga verificar na pré-visualização de antes e depois.
+- **Consentimento de dados de IA desativado**: tanto o Treinador IA quanto a Revisão de IA sob demanda exigem consentimento explícito para compartilhamento de dados com IA. Abra **Conta → Privacidade e IA** (`/account/privacy-ai`), ative o consentimento de dados de IA e tente novamente. (As revisões de IA das atividades são disparadas sob demanda na página de detalhes da atividade; revisões automáticas agendadas em segundo plano foram aposentadas.)
+- **Solicitação grande demais ou falha de validação**: encurte pedidos muito extensos ou divida-os em janelas menores (o Treinador IA planeja por padrão em janelas de 8 a 14 dias). Se uma proposta estruturada exibir **Requer atenção** (`NEEDS_ATTENTION`), leia o motivo bloqueador no topo da barra de confirmação e peça ao Treinador IA para corrigi-lo.
+- **Contexto ou cota ausente**: confirme que a atividade ou treino do calendário ainda existe e confira os limites de uso de IA em `/usage`.
+- **Confirmação obrigatória**: o Treinador IA nunca grava mudanças em plano, marcadores de dia, métricas, competições, memória ou atividades apenas a partir do texto — revise a barra de confirmação agrupada e clique em **Confirmar alterações**.
 
 ## Colete evidências úteis
 

@@ -27,14 +27,14 @@ Vous n’avez besoin de fournir ni votre mot de passe Garmin ni les cookies de v
 | Données | Résultat à contrôler |
 | --- | --- |
 | Activités réalisées | Un enregistrement correspondant apparaît dans Activités ; ouvrez-le pour vérifier la source, l’horaire et les graphiques disponibles |
-| Sommeil, VFC (HRV), FC au repos, pas | La date concernée affiche les données fournies par Garmin ; les valeurs absentes ne sont pas remplacées par zéro |
-| Poids, stress, saturation en oxygène, Body Battery | La signification propre à Garmin est conservée ; ces valeurs ne remplacent pas l’ATL, le CTL ni le TSB |
+| Sommeil, VFC (HRV), FC au repos, pas | La date concernée affiche les données fournies par Garmin sur la page **Santé** (`/health`) ; les valeurs absentes ne sont pas remplacées par zéro |
+| Poids, stress, saturation en oxygène, Body Battery | La signification propre à Garmin est conservée sur `/health` ; ces valeurs ne remplacent pas l’ATL, le CTL ni le TSB |
 | Mesures complémentaires | Lues par date dans **Données et opérations avancées**, sans modifier automatiquement vos réglages sportifs locaux |
 | Nutrition et suivi menstruel | Exclus de la synchronisation planifiée ; toute lecture supplémentaire nécessite une confirmation distincte |
 
 La disponibilité dépend des enregistrements de votre appareil, de la région et des autorisations Garmin. Tous les comptes ne disposent pas de chaque ligne de ce tableau. Vérifiez le résultat de synchronisation après connexion. Une donnée non reconnue génère une erreur ; un résultat vide ne signifie pas zéro.
 
-Cette connexion fonctionne en lecture de vos données personnelles. Elle ne crée ni n’envoie de séances planifiées vers Garmin.
+Cette connexion fonctionne uniquement en lecture de vos données personnelles. Elle ne crée ni n’envoie de séances planifiées vers Garmin (l’envoi automatique sur 7 jours vers Garmin nécessite Garmin OAuth sur Cloud).
 
 ## Historique et progression
 

@@ -86,7 +86,7 @@ Para conectar Intervals.icu:
 
 1. Abre [Ajustes de Intervals.icu](https://intervals.icu/settings) y copia la clave API personal cerca de la parte inferior de la página. El botón **Get API Key** (Obtener clave API) del diálogo de conexión del Cliente abre esa página directamente.
 2. Elige **Intervals.icu** en el paso de importación de actividades durante el inicio, o más tarde abre **Cuenta → Conexiones de terceros → Intervals.icu**.
-3. Introduce la clave API, elige las direcciones de sincronización que necesites para actividades, sesiones planificadas, bienestar y ajustes deportivos, y guarda.
+3. Introduce la clave API, elige las direcciones de sincronización que necesites para actividades, sesiones planificadas (`exportPlannedWorkouts`, cubriendo una ventana móvil de 7 días), bienestar y ajustes deportivos, y guarda.
 4. Ejecuta una sincronización manual y verifica la última hora de sincronización y el resultado importado.
 
 La [documentación de Open API de Intervals.icu](https://www.intervals.icu/features/open-api/) indica que cualquier usuario puede invocar la API REST con su clave API personal, incluyendo subida/descarga de actividades, datos de bienestar y sesiones planificadas. La clave se envía únicamente a tu Server local. El Server la cifra con AES-256-GCM usando un secreto de integración dedicado generado durante la instalación, almacena el texto cifrado en PostgreSQL y nunca devuelve el texto plano en respuestas posteriores de la API.
@@ -103,7 +103,7 @@ La IA está desactivada por defecto. El último paso de la configuración inicia
 2. Abre **Configurar tu servicio de IA** durante el inicio, o más tarde ve a **Ajustes → IA autohospedada**.
 3. Elige OpenAI, DeepSeek, OpenRouter, DashScope o **Personalizado compatible con OpenAI**.
 4. Introduce la clave API del proveedor al configurar o cambiar de proveedor, y rellena tanto el modelo estándar como el modelo de razonamiento. La Base URL puede dejarse vacía en proveedores integrados para usar su endpoint predeterminado, pero es obligatoria para un proveedor personalizado compatible con OpenAI.
-5. Guarda, abre una función de IA y verifica una consulta.
+5. Guarda y abre después el panel lateral del Entrenador IA, `/ai-coach` o una Revisión IA bajo demanda de una actividad para verificar una solicitud. (Una vez configurada la IA BYOK, ambos contenedores del Entrenador IA, la memoria `athlete.md` y las revisiones bajo demanda utilizan el proveedor elegido; no se utilizan workers automáticos programados de revisión en segundo plano.)
 
 Usa identificadores de modelo admitidos por tu proveedor. Las Base URL remotas deben usar HTTPS. Un endpoint de modelo personalizado en red local (LAN) puede usar HTTP solo cuando entiendes y controlas esa ruta de red.
 

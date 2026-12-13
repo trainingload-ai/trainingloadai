@@ -1,145 +1,139 @@
 ---
-title: "Guide de l’éditeur manuel de séances : modifier vos séances dans Trainingload"
-description: "Documentation produit pour modifier des séances planifiées dans Trainingload. Apprenez à éditer manuellement des séances d’endurance et de renforcement dans l’éditeur intégré."
+title: "Guide de l’éditeur manuel de séances : éditer vos séances dans Trainingload"
+description: "Créez et éditez des séances structurées d’endurance, natation, étirements et musculation directement depuis le Calendrier dans Trainingload.ai, avec cibles axées sur l’allure, double cible puissance + cadence à vélo, règles de longueur de bassin et limites d’étapes."
 keywords:
   [
     "éditeur manuel de séances",
-    "comment modifier des séances",
-    "éditer séance structurée",
+    "comment éditer des séances",
+    "éditer séances manuellement",
     "guide éditeur séances Trainingload",
-    "éditeur de séance intégré",
+    "éditer séance structurée",
+    "éditeur de séances intégré",
   ]
 ---
 
-# Comment modifier manuellement des séances dans Trainingload
+# Comment éditer des séances manuellement dans Trainingload
 
-Cette page constitue le **guide produit de l’éditeur manuel de séances intégré à Trainingload.ai**. Elle explique comment modifier une séance planifiée une fois un plan ouvert : choisir le sport, ajouter des étapes d’endurance ou des séries de renforcement, prévisualiser la séance et enregistrer un brouillon valide.
+Voici le **guide produit de l’éditeur manuel intégré à Trainingload.ai**. Ouvrez n’importe quel jour du **Calendrier** (`/calendar`), cliquez sur **+ Ajouter une séance** (ou ouvrez une séance programmée existante), choisissez le sport, composez des étapes structurées d’endurance ou des séries de musculation, prévisualisez la séance et enregistrez-la directement dans votre plan principal unique.
 
-Il ne s’agit pas d’un **éditeur** ou **créateur de séances** autonome. Si vous cherchez un outil web gratuit pour préparer vos étapes puis copier le DSL de séance, utilisez l’[Éditeur et créateur de séances](/fr/workout-editor). Revenez ici dès que vous avez besoin de l’enregistrement dans l’application, du constructeur de renforcement et du placement sur un jour précis du plan.
+> **Note de migration :** L’ancien assistant `/plans/create/manual` a été retiré et redirige vers `/calendar`. Toute la création manuelle de séances d’endurance et de musculation se fait désormais directement dans le **Calendrier**.
+
+Si vous souhaitez un outil navigateur gratuit pour esquisser des étapes, prévisualiser des intervalles et exporter du Garmin FIT ou du DSL sans connexion, utilisez l’[Éditeur et constructeur de séances](/fr/workout-editor). Revenez ici pour l’enregistrement dans le Calendrier, la Bibliothèque d’exercices de musculation et la synchronisation sur 7 jours vers vos appareils.
 
 ## Avant de commencer
 
-- Ouvrez un plan manuel ou une séance modifiable d’un plan.
-- Vérifiez les seuils de l’athlète utilisés par toute cible en zone ou en pourcentage.
-- Déterminez si la séance relève de l’endurance ou du renforcement musculaire.
-- Si vous souhaitez simplement préparer un brouillon public d’abord, [créez la séance dans l’éditeur de séances](/fr/workout-editor), puis collez-la ou reconstruisez-la ici.
+- Ouvrez le **Calendrier** (`/calendar`) et choisissez le jour cible dans votre plan principal unique.
+- Confirmez vos seuils, unités (`metric` ou `imperial`) et **longueur de bassin par défaut** (`25m`, `50m` ou `25yd`) dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
+- Déterminez si la séance relève de l’endurance (course, cyclisme, natation, étirements) ou de la musculation.
 
-## 1. Choisir le sport
+## 1. Ouvrir l’éditeur depuis le Calendrier et choisir le sport
 
-L’éditeur manuel propose volontairement une liste ciblée dédiée à la planification :
-
-- Course à pied : Course à pied, Trail, Tapis de course.
-- Cyclisme : Cyclisme, VTT, Cyclisme en intérieur.
-- Natation : Natation en piscine, Natation en eau libre.
-- Autre : Renforcement musculaire.
-
-Le sport sélectionné modifie les unités de cible disponibles et peut changer le type de structure de la séance. Basculer entre endurance et renforcement réinitialise toute structure incompatible du brouillon : choisissez donc toujours le sport avant de saisir les étapes détaillées.
+Cliquez sur **+ Ajouter une séance** sur une case du **Calendrier** (ou modifiez une séance planifiée existante). Vous pouvez placer plusieurs séances le même jour, classées dans leur ordre de séance.
 
 <DocsScreenshot
-  id="manual-plan-location"
-  title="Ouvrir l’éditeur depuis le calendrier du plan"
-  description="Dans le créateur de plan manuel, passez à la sélection des dates, puis cliquez sur + Séance le jour souhaité."
-  route="Plans → Créateur de plan manuel → Sélection des dates → + Séance"
+  id="calendar-add-workout-entry"
+  title="Ouvrir l’éditeur directement depuis le Calendrier"
+  description="Sélectionnez + Ajouter une séance sur n’importe quelle date du Calendrier pour créer une séance structurée d’endurance ou de musculation dans votre plan principal."
+  route="Calendrier → + Ajouter une séance"
 />
+
+Choisissez dans la liste des sports planifiables :
+
+- **Course à pied** : Course sur route, Trail, Tapis de course.
+- **Cyclisme** : Cyclisme sur route, VTT, Cyclisme en intérieur.
+- **Natation** : Natation en piscine, Natation en eau libre.
+- **Récupération / Mobilité** : **Étirements** (`STRETCHING` — pour mobilité, automassage ou récupération légère ; mappé en Garmin `GENERIC` lors de la synchronisation).
+- **Musculation** : Renforcement musculaire (bascule vers l’éditeur de musculation et la Bibliothèque d’exercices).
+
+Le sport choisi détermine les unités de cible et le type de structure disponibles. Basculer entre endurance et musculation réinitialise les structures incompatibles du brouillon ; choisissez donc le sport en premier.
 
 <DocsScreenshot
   id="manual-workout-editor"
   title="Éditeur manuel de séances"
-  description="Choisissez le sport, construisez le travail structuré, ajoutez des notes d’entraînement et vérifiez l’aperçu avant d’enregistrer."
-  route="Plans → Plan manuel → Ajouter une séance"
+  description="Configurez étapes, cibles d’allure ou double cible puissance + cadence en cyclisme, longueur de bassin et notes de coaching avec aperçu visuel en direct."
+  route="Calendrier → + Ajouter une séance → Éditeur manuel de séances"
 />
 
-## 2. Ajouter un nom et des notes
+## 2. Ajouter un titre et des notes de coaching
 
-Utilisez le nom pour identifier brièvement la séance, par exemple « Intervalles aérobies » ou « Renforcement bas du corps ». Réservez les notes aux indications humaines qui ne doivent pas devenir une structure automatisée :
+Utilisez le titre pour identifier brièvement la séance (jusqu’à 160 caractères), par exemple *« Intervalles au seuil »* ou *« Piscine aérobie 2000 m »*. Placez les consignes humaines dans **Notes** (recommandé jusqu’à 800 caractères) :
 
-- Repères techniques.
-- Rappels d’équipement.
-- Conseils de ravitaillement.
-- Remarques sur le parcours ou le terrain.
-- Conditions d’arrêt ou d’allègement de la séance.
+- Repères techniques et gestion d’allure.
+- Rappels de matériel ou de bassin.
+- Conseils de nutrition et d’hydratation.
+- Remarques de terrain ou conditions pour lever le pied.
 
-Ne saisissez pas de texte libre dans un champ DSL. Les étapes de la séance vont en mode Manuel ou Règles ; le contexte de coaching va dans les notes.
+Gardez la prose de coaching dans **Notes**, jamais dans les lignes de syntaxe DSL.
 
-## 3. Construire une séance d’endurance
+## 3. Construire une séance d’endurance (allure d’abord, longueur de bassin, doubles cibles et limite d’étapes)
 
-En mode Manuel, ajoutez une étape ou un bloc de répétition. Pour chaque étape :
+En mode **Manuel**, ajoutez étapes ou blocs de répétition et vérifiez l’aperçu graphique au fil de l’édition :
 
-1. Choisissez le type d’étape : échauffement, travail, récupération, etc.
-2. Définissez la durée ou la distance.
-3. Ajoutez une cible uniquement si vous disposez d’une valeur de référence fiable.
-4. Pour du fractionné, utilisez un bloc de répétition plutôt que de dupliquer plusieurs fois les mêmes étapes de travail et de récupération.
-5. Vérifiez le graphique au fil des modifications.
+1. Choisissez le type d’étape (échauffement, travail, récupération, retour au calme).
+2. Définissez durée ou distance.
+3. Ajoutez une cible d’intensité adaptée à votre sport :
+   - **Course à pied et Natation (allure d’abord)** : privilégiez les zones d’allure ou plages fixes explicites (`min/km` ou `min/mi` en course ; `min/100m` ou `min/100yd` en natation) dès que l’allure convient à la séance ; la fréquence cardiaque est également prise en charge. Course et natation utilisent une **cible unique par étape**.
+   - **Longueur de bassin en natation** : en Natation en piscine, sélectionnez ou confirmez la longueur de bassin (`25m`, `50m` ou `25yd` — reprend par défaut le réglage du compte). Chaque étape de distance hors repos doit être un **multiple entier de cette longueur de bassin** (par exemple multiples de 50 m en bassin de 50 m, jamais 25 m ni 75 m).
+   - **Cyclisme (doubles cibles `power + cadence`)** : les étapes de cyclisme prennent en charge une cible principale de **puissance** (`W` ou `% FTP`) plus une cible secondaire facultative de **cadence** (`rpm`) sur la même étape, aux côtés de la vitesse, la fréquence cardiaque ou une cible libre.
+4. Utilisez un module **Répétition** à un seul niveau pour les intervalles — n’imbriquez pas de répétitions dans une autre répétition.
+5. Gardez le total d’étapes développées sous **60 étapes recommandées** (plafond strict : **100 étapes développées**) afin que les montres comme Garmin exécutent la séance sans erreur.
 
-Une structure d’endurance valide doit contenir au moins une étape significative. Pour une cible sous forme de plage, la borne inférieure doit être inférieure ou égale à la borne supérieure.
+Les plages cibles doivent toujours placer la borne basse avant la borne haute, et ni les calories ni la cadence ne peuvent servir de condition de fin d’étape.
 
-## 4. Construire une séance de renforcement musculaire
+## 4. Construire une séance de musculation
 
-Sélectionnez **Renforcement musculaire** pour ouvrir l’éditeur dédié. Ajoutez vos exercices et vos séries de travail comme indiqué dans [Séances de renforcement musculaire](/fr/docs/planning/strength-workouts). Pour une saisie textuelle, suivez le [DSL de séance de renforcement](/fr/docs/planning/strength-workout-dsl).
+Choisissez **Renforcement musculaire** pour basculer dans l’éditeur de musculation avec accès complet à votre [Bibliothèque d’exercices de musculation](/fr/docs/guide/exercise-library). Suivez [Séances de musculation](/fr/docs/planning/strength-workouts) pour l’édition visuelle et [DSL de musculation](/fr/docs/planning/strength-workout-dsl) pour la saisie textuelle.
 
-## 5. Utiliser le mode Règles lorsque cela s’y prête
+## 5. Utiliser le mode Règles (DSL) au besoin
 
-Le mode Règles accepte le DSL de séance pris en charge. Il est idéal pour une rédaction compacte et réutilisable, mais ce n’est pas un champ de notes libres.
+Le mode **Règles** accepte le DSL de séance pris en charge pour une rédaction rapide et répétable :
 
-Avant d’enregistrer en mode Règles :
+- Écrivez une expression DSL valide par ligne ; placez les consignes rédigées dans **Notes**.
+- Validez la saisie et vérifiez l’aperçu avant d’enregistrer.
+- Suivez [DSL de séance d’endurance](/fr/docs/planning/workout-dsl) ou [DSL de musculation](/fr/docs/planning/strength-workout-dsl) pour la syntaxe exacte.
+- Vous pouvez également [rédiger le même DSL dans l’éditeur public de séances](/fr/workout-editor) puis le coller ici.
 
-- Gardez une instruction par expression DSL prise en charge.
-- Placez les explications en langage naturel dans les notes.
-- Validez la syntaxe et inspectez la structure rendue.
-- Consultez le [DSL de séance d’endurance](/fr/docs/planning/workout-dsl) ou le [DSL de séance de renforcement](/fr/docs/planning/strength-workout-dsl) pour la syntaxe correspondante.
-- Vous pouvez d’abord [préparer le même DSL dans l’éditeur public de séances](/fr/workout-editor), puis le coller ici.
+## 6. Enregistrer dans votre plan principal
 
-## 6. Enregistrer
-
-Sélectionnez **Enregistrer le brouillon**. Trainingload.ai valide la séance avant de l’ajouter au brouillon du plan.
+Cliquez sur **Enregistrer** pour publier la séance à cette date sur le Calendrier. Si la synchronisation automatique sur montre (`exportPlannedWorkouts`) est activée et que la date se situe dans les 7 prochains jours, Trainingload.ai met automatiquement l’envoi quasi temps réel en file vers vos appareils connectés (voir [Synchroniser les séances planifiées vers vos montres et compteurs vélo](/fr/docs/guide/workout-sync-to-devices)).
 
 ## Vérifier la séance enregistrée
 
-Assurez-vous que :
+Confirmez que :
 
-- L’intitulé du sport est correct.
-- L’aperçu correspond bien à l’enchaînement travail/récupération ou aux séries de renforcement souhaités.
-- Les notes restent séparées de la structure.
-- La séance apparaît bien sur la bonne semaine, le bon jour et dans le bon ordre.
-- La charge attendue n’est affichée que lorsque suffisamment d’informations sont disponibles.
+- La séance figure à la date et dans l’ordre voulus sur le **Calendrier**.
+- Le badge sport (`RUN`, `CYCLING`, `SWIM`, `STRETCHING` ou `STRENGTH`) est exact.
+- L’aperçu visuel correspond à votre enchaînement d’étapes, cibles, longueur de bassin (natation) et doubles cibles vélo (le cas échéant).
+- Les notes restent distinctes des étapes structurées.
+- Si la séance tombe dans les 7 prochains jours avec synchronisation activée, vérifiez qu’elle part sans erreur `UNSUPPORTED`.
 
 ## Dépannage
 
-- **La liste des sports ne contient pas un sport attendu :** vérifiez que vous êtes bien dans l’éditeur manuel de plan. Sa liste de création est volontairement limitée aux neuf sports documentés ci-dessus ; les écrans de classification d’activité disposent d’un catalogue plus large.
-- **Changer de sport efface le brouillon :** les structures d’endurance et de renforcement sont incompatibles. Choisissez le sport en premier et copiez vos notes ou règles réutilisables avant de changer.
-- **L’aperçu d’endurance est vide :** ajoutez au moins une étape significative et vérifiez la validité de sa durée/distance et de ses cibles.
-- **Une plage cible est refusée :** indiquez la valeur minimale avant la valeur maximale et vérifiez l’unité associée au sport choisi.
-- **« Saisissez un nom pour chaque exercice » :** renseignez le nom de chaque exercice de renforcement ; le texte d’exemple (placeholder) n’est pas enregistré.
-- **Un exercice de renforcement ne s’enregistre pas :** ajoutez au moins un groupe de séries et au moins une série de travail à chaque exercice.
-- **Une erreur du mode Règles reste en anglais :** ne copiez pas le message serveur brut dans les notes. Notez l’alerte affichée, le sport sélectionné et la ligne DSL en erreur pour le support.
-- **La séance apparaît le mauvais jour :** vérifiez la date de début du plan, le décalage semaine/jour, l’ordre des séances et le fuseau horaire du compte.
+- **Mon ancien favori `/plans/create/manual` a redirigé vers le Calendrier :** l’ancien assistant manuel a été retiré avec le plan principal unique ; utilisez **+ Ajouter une séance** directement sur n’importe quelle date dans `/calendar`.
+- **Changer de sport a effacé mon brouillon :** les structures d’endurance et de musculation sont incompatibles. Choisissez le sport d’abord et copiez notes ou DSL réutilisables avant de changer.
+- **Séance de natation en piscine refusée à la validation :** vérifiez la longueur de bassin choisie (`25m`, `50m` ou `25yd`) et assurez-vous que chaque distance hors repos est un multiple entier exact de cette longueur.
+- **Impossible d’ajouter une seconde cible en course ou natation :** les doubles cibles `power + cadence` ne sont disponibles qu’en **Cyclisme** ; Course à pied et Natation imposent une seule cible par étape.
+- **La séance dépasse la limite d’étapes ou est refusée par la montre :** simplifiez les intervalles avec des répétitions non imbriquées pour rester à 60 étapes développées ou moins (plafond 100).
+- **Une plage cible est rejetée :** vérifiez borne basse ≤ borne haute et contrôlez l’absence d’alerte de zone incohérente dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
+- **La séance enregistrée apparaît le mauvais jour :** vérifiez le fuseau horaire de votre compte dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
 
-## Questions fréquentes
+## FAQ
 
-### Qu’est-ce que l’éditeur manuel de séances ?
+### Où ouvrir désormais l’éditeur manuel de séances ?
 
-C’est l’écran intégré à Trainingload permettant de modifier une séance planifiée. Vous choisissez un sport, ajoutez des étapes d’endurance ou des exercices de renforcement, joignez des notes, vérifiez l’aperçu et enregistrez la séance sur une semaine et un jour donnés. L’[éditeur et créateur de séances](/fr/workout-editor) public est un outil distinct dédié à l’ébauche rapide.
+Directement depuis le **Calendrier** (`/calendar`) : cliquez sur **+ Ajouter une séance** sur n’importe quelle date ou cliquez sur une séance planifiée existante pour la modifier.
 
-### Comment modifier manuellement une séance dans Trainingload ?
+### Puis-je définir puissance et cadence sur une même étape de cyclisme ?
 
-Ouvrez une séance modifiable du plan, sélectionnez d’abord le sport, puis ajoutez des étapes ou un bloc de répétition. Définissez la durée ou la distance, n’ajoutez une cible que si le seuil est fiable, et utilisez un bloc de répétition pour le fractionné plutôt que de recopier plusieurs fois la même paire.
+Oui. Les étapes de cyclisme prennent en charge une cible principale de puissance plus une cible secondaire de cadence (`power + cadence`). Course et natation utilisent une cible unique.
 
-### L’éditeur intégré permet-il de créer des séances de renforcement ?
+### Comment planifier des séances d’étirements ou de mobilité ?
 
-Oui. Choisissez **Renforcement musculaire** pour ouvrir le constructeur dédié. Ajoutez des exercices nommés et au moins une série de travail par exercice. Pour la saisie texte, utilisez le [DSL de séance de renforcement](/fr/docs/planning/strength-workout-dsl).
+Choisissez **Étirements** (`STRETCHING`) comme sport et ajoutez des étapes chronométrées avec consignes dans Notes. Lors de l’envoi sur Garmin, les séances d’étirements sont mappées sur `GENERIC` en conservant durées et notes d’étapes.
 
-### Mode Manuel ou mode Règles ?
+## Prochaines étapes
 
-Utilisez le mode Manuel lorsque vous préférez composer vos étapes en cliquant. Utilisez le mode Règles si vous recherchez un DSL compact et réutilisable. Ne mettez jamais de texte de coaching dans un champ DSL : il appartient aux notes. Consultez le [DSL de séance d’endurance](/fr/docs/planning/workout-dsl).
-
-### Pourquoi le changement de sport a-t-il réinitialisé mon brouillon ?
-
-Les structures d’endurance et de renforcement sont incompatibles. Choisissez toujours le sport avant de saisir les étapes détaillées et copiez toute note ou règle à conserver avant de basculer.
-
-## Étapes suivantes
-
-- [Préparez une séance structurée dans l’éditeur de séances](/fr/workout-editor) si vous préférez commencer dans l’outil public.
-- Poursuivez avec [Gérer l’état d’un plan](/fr/docs/planning/plan-lifecycle), puis activez le plan une fois l’ensemble du programme prêt.
-- Utilisez le [DSL de séance d’endurance](/fr/docs/planning/workout-dsl) pour la rédaction en mode Règles.
-- Consultez [Séances de renforcement musculaire](/fr/docs/planning/strength-workouts) pour l’éditeur visuel.
-- [Utilisez l’analyse du Coach IA pour ajuster votre charge d’entraînement en toute sécurité](/fr/ai-training-plan) une fois la séance réalisée.
+- Créez des séances de musculation avec la Bibliothèque d’exercices dans [Séances de musculation](/fr/docs/planning/strength-workouts).
+- Apprenez la saisie textuelle dans [DSL de séance d’endurance](/fr/docs/planning/workout-dsl).
+- Envoyez automatiquement vos prochaines séances sur votre montre dans [Synchroniser les séances planifiées vers vos montres et compteurs vélo](/fr/docs/guide/workout-sync-to-devices).
+- Comprenez séances publiées vs brouillons Coach IA dans [Cycle de vie du plan principal](/fr/docs/planning/plan-lifecycle).

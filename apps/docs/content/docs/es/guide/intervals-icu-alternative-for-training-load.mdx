@@ -1,39 +1,71 @@
 ---
-title: Alternativa a Intervals.icu para carga de entrenamiento
-description: Conecta tus registros de Intervals.icu y compara el análisis de actividades, la vinculación de sesiones y la revisión de planes en Trainingload.ai.
+title: Alternativa a Intervals.icu para la carga de entrenamiento
+description: Conecta tus registros de Intervals.icu y compara análisis de actividades, vinculación de sesiones y revisión del plan en Trainingload.ai.
+seoTitle: "Alternativa a Intervals.icu (2026) — PMC y Entrenador IA"
+seoDescription: "Compara Intervals.icu frente a Trainingload.ai en gráficos PMC, calendario planificado frente a completado, ajustes revisables del Entrenador IA y sincronización directa."
 keywords:
   [
     "alternativa a intervals.icu",
     "alternativa Intervals.icu",
+    "Intervals.icu vs Trainingload.ai",
     "app de análisis de carga de entrenamiento",
-    "plan frente a sesiones completadas",
+    "planificado frente a completado",
     "ajustes de entrenamiento con IA",
   ]
 ---
 
-# Alternativa a Intervals.icu para carga de entrenamiento
+# Alternativa a Intervals.icu para la carga de entrenamiento
 
-Si ya analizas tu entrenamiento en Intervals.icu, decide si quieres sustituir una herramienta o mantener ese flujo mientras pruebas Trainingload.ai para planificar y revisar tu entrenamiento.
+Si ya analizas tus sesiones en **Intervals.icu**, no tienes que elegir a ciegas: puedes conectar tu cuenta de Intervals.icu directamente y comparar ambos flujos lado a lado sobre las mismas actividades y la misma semana de entrenamiento.
 
-Intervals.icu ofrece líneas temporales de actividad, gráficas de potencia y frecuencia cardíaca, análisis de intervalos y gráficas personalizadas. Consulta su [resumen de análisis de actividades](https://www.intervals.icu/features/analyze/) para ver sus funciones actuales.
+Intervals.icu es célebre por sus densas líneas temporales de actividad, análisis de potencia y frecuencia cardíaca, detección de intervalos y gráficas personalizadas con scripts de usuario. Consulta su [resumen de análisis de actividades](https://www.intervals.icu/features/analyze/) para ver sus funciones actuales. **Trainingload.ai** se centra en transformar las tendencias PMC y las sesiones completadas en ajustes concretos y revisables del plan mediante un Entrenador IA y un calendario más claro de planificado frente a real.
 
-## Qué probar en Trainingload.ai
+> ¿Comparas varias plataformas? Consulta nuestra [comparativa completa de alternativas de carga de entrenamiento](/es/alternatives) (TrainingPeaks, Intervals.icu, Runalyze y FormBeat), o [abre la Demo interactiva](https://demo.trainingload.ai/en) sin crear cuenta.
 
-- Vincula actividades completadas a sesiones planificadas y compara el calendario original con lo que ocurrió realmente.
-- Revisa la línea temporal de la actividad, el PMC y las tendencias de rendimiento junto a tu plan.
-- Abre el Entrenador con IA desde una actividad o un plan para revisar una respuesta o inspeccionar una propuesta de cambio de sesión.
+## Intervals.icu frente a Trainingload.ai de un vistazo
 
-Empieza por [Detalle de actividad](/es/docs/guide/activity-detail), [Línea temporal](/es/docs/guide/activity-timeline) y [Gestionar el estado del plan](/es/docs/planning/plan-lifecycle). Compara las tareas de entrenamiento que realmente usas cada semana.
+| Capacidad | Intervals.icu | Trainingload.ai |
+| --- | --- | --- |
+| **PMC (Fitness / Fatiga / Forma)** | Sí (CTL / ATL / TSB del mismo día) | Sí (CTL / ATL / TSB del mismo día) |
+| **Gráficas personalizadas y campos avanzados** | Muy amplios (gráficas JS personalizadas, campos de bienestar) | Vistas principales curadas ([Detalle de actividad](/es/docs/guide/activity-detail), [Línea temporal](/es/docs/guide/activity-timeline), PMC) |
+| **Calendario planificado vs. completado** | Calendario completo + biblioteca de sesiones | Plan principal continuo único en el Calendario con Marcadores de día (`REST`/`SICK`/`INJURED`/`VACATION`) y vinculación plan frente a real |
+| **Ajustes de plan con Entrenador IA** | No integrado (prompts/API externos) | Entrenador IA de doble contenedor (panel lateral + espacio `/ai-coach`), memoria `athlete.md` y barra de confirmación de 6 grupos |
+| **Envío de sesiones planificadas a dispositivos** | Sincronización nativa a Garmin/Wahoo/etc. | Sincronización automática a 7 días a 6 plataformas (Garmin, Intervals.icu, Wahoo, COROS, Suunto y Apple Watch WorkoutKit) |
+| **Salud 24×7 y fuerza** | Campos y notas de bienestar | Página dedicada de Salud 24×7 (`/health`: fases del sueño, VFC, FC en reposo, estrés, Body Battery, SpO2, pasos) + Biblioteca de ejercicios (`/exercise-library`) |
+| **Constructor estructurado de sesiones** | Sintaxis de texto para sesiones | Editor visual/DSL integrado en el Calendario (resistencia, fuerza, estiramientos) + [Editor de sesiones](/es/workout-editor) público gratuito (Garmin FIT y JSON de intervals.icu) |
+| **Sincronización directa con Intervals.icu** | Plataforma de origen | Integración nativa en Cloud y Self-host |
+| **Self-hosting / núcleo abierto** | SaaS en la nube | Despliegue en la nube o autoalojado ([Precios](/es/pricing)) |
 
-## Conecta tus registros de Intervals.icu
+## Cuándo Trainingload.ai es la alternativa adecuada a Intervals.icu
 
-1. En Cloud, sigue la [guía de conexión de plataformas](/es/docs/guide/connect-third-party-platforms#connect-intervalsicu). En servidor propio, sigue los [ajustes de clave API](/es/docs/self-host/configuration#connect-intervalsicu).
-2. Elige las direcciones de sincronización que necesites. Decide qué plataforma mantiene tus zonas y planes antes de permitir que ambas actualicen el mismo calendario.
-3. Sincroniza una actividad conocida y comprueba su fecha, duración, origen y datos de sensores.
-4. Vincúlala a una sesión en el [Calendario](/es/docs/guide/calendar) y compara la carga planificada con la real.
+- Valoras la precisión de datos de Intervals.icu, pero quieres un **flujo guiado de revisión semanal** en lugar de interpretar manualmente decenas de gráficas personalizadas.
+- Quieres un **Entrenador IA** conectado directamente a tu calendario y tus actividades completadas para preguntar «¿Cómo salió esta sesión y debería ajustar las series del jueves?» y aprobar el cambio exacto en un clic.
+- Quieres una plataforma open-core que puedas usar en la nube o **autoalojar** en tu propio servidor.
 
-## Cómo comparar los resultados
+## Cuándo quedarte en Intervals.icu
 
-Una misma actividad puede mostrar valores distintos de carga o distribución por zonas entre plataformas. Compara el registro original, los umbrales y los ajustes de fuente de carga antes de interpretar la diferencia. Conectar actividades no copia automáticamente cada gráfica personalizada, campo o plan.
+Si tu flujo depende en gran medida de gráficas JavaScript personalizadas de la comunidad, campos de bienestar a medida o la gestión de una cartera amplia de deportistas desde la vista de entrenador de Intervals.icu, mantén Intervals.icu como tu centro analítico y, si quieres, conéctalo a Trainingload.ai para la revisión del plan con IA.
 
-Mantén ambas plataformas mientras pruebas una secuencia completa de importación, vinculación de sesiones y revisión. Después decide qué configuración encaja mejor con tus necesidades. Para explorar antes la interfaz, [abre la Demo](https://demo.trainingload.ai/en).
+## Conecta tus registros de Intervals.icu lado a lado
+
+1. En Cloud, sigue la [guía de conexión de plataformas](/es/docs/guide/connect-third-party-platforms#connect-intervalsicu). En self-host, sigue los [ajustes de clave API](/es/docs/self-host/configuration#connect-intervalsicu).
+2. Elige las direcciones de sincronización que necesitas. Decide qué plataforma es la propietaria de zonas y planes antes de permitir que ambas editen la misma agenda.
+3. Sincroniza una actividad conocida e inspecciona fecha, duración, origen y flujos de sensores en [Detalle de actividad](/es/docs/guide/activity-detail).
+4. Vincúlala a una sesión en el [Calendario](/es/docs/guide/calendar), revisa el [estado del plan](/es/docs/planning/plan-lifecycle) y pide al [Entrenador IA](/es/docs/guide/ai-coach) que evalúe la ejecución y proponga ajustes para la semana siguiente.
+
+## Comparar resultados entre plataformas
+
+Tanto Trainingload.ai como Intervals.icu usan la convención de TSB del mismo día (`TSB = CTL − ATL`), pero la carga o la distribución de zonas pueden diferir si FTP, LTHR, ritmo umbral o la prioridad de fuentes de carga están configurados de forma distinta. Verifica primero tus umbrales (o revisa tu base de ciclismo con la [calculadora FTP](/es/ftp-calculator) y tus ritmos de carrera con la [calculadora VDOT](/es/vdot-calculator)).
+
+## Preguntas frecuentes
+
+### ¿Puedo seguir usando Intervals.icu mientras pruebo Trainingload.ai?
+Sí. Como Trainingload.ai se integra directamente con Intervals.icu, puedes sincronizar actividades sin cancelar nada ni exportar archivos a mano, y probar primero un ciclo completo de vinculación y revisión con el Entrenador IA.
+
+### ¿Se transfieren automáticamente mis gráficas y campos personalizados de Intervals.icu?
+No. La sincronización transfiere actividades y datos principales de entrenamiento, no scripts personalizados de Intervals.icu, campos a medida ni todas las notas históricas.
+
+### ¿Puedo exportar sesiones de Trainingload.ai de vuelta a Intervals.icu?
+Sí. El [Editor de sesiones](/es/workout-editor) gratuito exporta tanto Garmin `.fit` como JSON de `intervals.icu` para mover sesiones estructuradas con limpieza entre herramientas.
+
+Para explorar la interfaz antes de conectar tu cuenta, [abre la Demo](https://demo.trainingload.ai/en) o consulta [precios de Trainingload.ai](/es/pricing).

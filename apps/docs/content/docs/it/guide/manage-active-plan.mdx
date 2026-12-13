@@ -1,165 +1,106 @@
 ---
-title: Gestire un piano attivo
-description: Segui un piano di allenamento attivo in Trainingload.ai, aggiorna lo stato degli allenamenti, collega le attività, confronta carico previsto ed effettivo e chiedi follow-up al Coach AI.
+title: Gestisci il tuo piano principale
+description: Esegui giorno dopo giorno il tuo piano principale unico sul Calendario web e nella scheda Piano mobile — collega attività completate, confronta carico previsto ed effettivo, gestisci gli imprevisti e collabora con il Coach AI.
+seoTitle: "Gestisci il piano principale unico: esecuzione e sync del carico"
+seoDescription: Gestisci il tuo piano principale unico tra Calendario web e scheda Piano mobile — collega attività, confronta carico atteso ed effettivo, gestisci gli imprevisti e rivedi con il Coach AI.
 keywords:
   [
-    "piano di allenamento attivo",
-    "esecuzione piano",
-    "stato allenamento",
-    "aderenza piano allenamento",
+    "gestire piano principale allenamento",
+    "esecuzione piano principale unico",
+    "carico previsto vs effettivo",
+    "collegare attività allenamento",
+    "scheda piano mobile",
   ]
 ---
 
-# Gestire un piano attivo
+# Gestisci il tuo piano principale
 
-Il piano attivo è il programma che hai avviato e stai seguendo. Usalo per consultare gli allenamenti, collegare le attività completate, confrontare il carico di allenamento e continuare il dialogo con il Coach AI.
-
-Puoi aprirlo dalla sezione principale **Piano**, oppure aprire un piano specifico dall'elenco dei piani.
+Poiché ogni account utilizza un unico **piano principale di allenamento continuo**, l’esecuzione quotidiana avviene direttamente sul **Calendario** (`/calendar`) sul web e nella scheda **Piano** su mobile — senza gestire bozze o piani in pausa separati né cambiare elenco di piani. (I vecchi percorsi `/plan` e `/plans` ora reindirizzano automaticamente a Home e Calendario.)
 
 ## Prima di iniziare
 
-- Attiva il piano desiderato con la data di inizio corretta.
-- Verifica fuso orario del profilo e soglie attuali.
-- Lascia che le attività completate terminino l'elaborazione prima di collegarle.
-- Controlla la settimana corrente invece di dare per scontato che la bozza iniziale rispecchi ancora la realtà.
+- Verifica il fuso orario dell’account e le soglie sportive in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones).
+- Attendi che le attività appena sincronizzate o caricate completino l’elaborazione (**Ready**) prima di collegarle alle sessioni pianificate.
+- Se invii gli allenamenti pianificati a un orologio o ciclocomputer, verifica che `exportPlannedWorkouts` sia attivo per la tua piattaforma in **Impostazioni** (`/account`).
 
-## Flusso quotidiano di esecuzione
+## 1. Segui il ciclo quotidiano di esecuzione
 
-1. Apri il piano corrente e trova l'allenamento pianificato per oggi.
-2. Leggi struttura e note prima di allenarti.
-3. Dopo l'allenamento, apri l'attività completata e verificane l'identità.
-4. Collegala all'allenamento pianificato e aggiorna onestamente lo stato della sessione.
-5. Confronta carico previsto e carico effettivo nel contesto, poi decidi se adattare qualche allenamento futuro.
+1. **Controlla la sessione di oggi**: apri **Home** o **Calendario** (web) oppure **Panoramica** / **Piano** (mobile) per leggere struttura, target di intensità e note di oggi.
+2. **Esegui o sincronizza sul dispositivo**: svolgi la sessione direttamente sull’orologio/ciclocomputer sincronizzato (le piattaforme compatibili ricevono automaticamente una finestra scorrevole di 7 giorni) oppure registra con l’app mobile.
+3. **Verifica l’attività elaborata**: una volta caricata o sincronizzata, attendi che l’attività raggiunga **Ready** in [Attività](/it/docs/guide/activity-feed-search).
+4. **Collega piano e reale con trasparenza**: conferma il collegamento dell’attività completata alla sessione pianificata che ha svolto; lascia scollegate le sessioni extra o non pianificate.
+5. **Confronta carico previsto ed effettivo**: leggi fianco a fianco la barra di avanzamento settimanale e il carico della sessione prima di decidere se adattare gli allenamenti futuri.
 
 <DocsScreenshot
-  id="active-plan-execution"
-  title="Esecuzione del piano attivo"
-  description="Tieni insieme stato dell'allenamento, attività collegata e confronto tra carico previsto ed effettivo prima di cambiare il resto del programma."
-  route="Piani → Piano corrente"
+  id="primary-plan-calendar-execution"
+  title="Monitora l’esecuzione settimanale nel tuo piano principale unico"
+  description="Il Calendario mostra l’avanzamento settimanale del carico previsto vs effettivo, le attività completate collegate, le prossime sessioni e il pannello di esecuzione accanto alla scheda Piano mobile."
+  imageAlt="Vista settimanale del piano principale unico sul Calendario con carico previsto vs effettivo, attività collegate e prossimi allenamenti"
+  route="Calendario → Esecuzione settimanale"
+  demoLabel="Esplora il Calendario nella Demo"
 />
 
-## Stato del piano
+## 2. Comprendi gli stati di esecuzione dei singoli allenamenti
 
-I piani possono assumere i seguenti stati:
+Il piano principale resta sempre attivo; il tracciamento dell’esecuzione vive sul singolo allenamento:
 
-- **Bozza (Draft)**: salvato, ma non ancora avviato.
-- **Attivo (Active)**: attualmente in esecuzione.
-- **In pausa (Paused)**: sospeso temporaneamente, ma ancora disponibile per modifiche al programma.
-- **Completato (Completed)**: terminato.
-- **Annullato (Cancelled)**: chiuso prima del completamento.
+- **Pianificato**: programmato in una data senza ancora un esito finale.
+- **In corso**: attualmente in svolgimento o parzialmente registrato.
+- **Completato**: concluso, di norma collegato a un’attività registrata reale.
+- **Spostato**: spostato a un’altra data mantenendo la propria finalità di allenamento.
 
-Di norma un solo piano viene trattato come programma attivo corrente. I piani in bozza e completati restano utili per revisioni, ma non costituiscono la superficie di esecuzione attuale.
+Mantieni gli stati veritieri. Lasciare non completata una sessione saltata (con un Marcatore giornaliero o una nota che ne spieghi il motivo) racconta una storia più chiara nella revisione settimanale rispetto al forzare un’attività scollegata in quello slot.
 
-## Stato dell'allenamento
+## 3. Collega e scollega attività completate
 
-Ogni allenamento pianificato ha un proprio stato:
+Il collegamento unisce una registrazione reale all’allenamento pianificato che ha eseguito, così Trainingload.ai può confrontare:
 
-- **Pianificato (Planned)**: programmato ma non ancora iniziato.
-- **In corso (In progress)**: attualmente in svolgimento o gestito parzialmente.
-- **Completato (Done)**: svolto.
-- **Saltato (Skipped)**: non eseguito intenzionalmente.
-- **Spostato (Moved)**: riprogrammato in un'altra data.
+- Struttura pianificata rispetto a durata, distanza e intensità effettive.
+- Carico atteso rispetto a carico effettivo.
+- Avanzamento settimanale e aderenza al carico.
+- Contesto preciso per revisioni settimanali e adattamenti del Coach AI.
 
-Usa gli stati per mantenere il piano fedele alla realtà. Un allenamento saltato è diverso da un allenamento completato con carico basso, ed entrambi dovrebbero risultare chiari.
+Alcune registrazioni si collegano automaticamente quando data e sport coincidono chiaramente, e puoi collegare o scollegare manualmente dal pannello dell’allenamento sul Calendario (oppure chiedere al Coach AI di preparare una proposta di collegamento/scollegamento nel gruppo **Attività** della barra Modifiche in sospeso). Rimuovere un collegamento separa solo allenamento e attività; non elimina mai l’attività registrata.
 
-## Collegare le attività completate
+## 4. Confronta carico atteso ed effettivo
 
-Collega le attività reali agli allenamenti pianificati a cui corrispondono.
+Sul Calendario e nella scheda **Piano** su mobile confronta:
 
-I collegamenti rendono possibili questi confronti:
+- **Carico atteso**: stress stimato derivato dalla struttura dell’allenamento pianificato e dalle tue soglie salvate.
+- **Carico effettivo**: carico calcolato dall’attività completata collegata usando la tua priorità delle fonti di carico.
 
-- Sessione pianificata vs sessione completata.
-- Carico previsto vs carico effettivo.
-- Percentuale di completamento delle sessioni.
-- Aderenza al carico di allenamento.
-- Follow-up sul piano da parte del Coach AI.
+Il confronto è più accurato quando entrambi i numeri si basano su segnali compatibili (ad esempio target di potenza confrontati con un misuratore di potenza). Tratta lo scarto di un singolo giorno come informazione e non come un voto: osserva derive su più giorni o settimane prima di modificare gli allenamenti futuri.
 
-In alcuni casi Trainingload.ai può suggerire o creare automaticamente il collegamento, ma puoi sempre collegare o scollegare manualmente se viene associata l'attività sbagliata.
+## 5. Gestisci imprevisti e collabora con il Coach AI
 
-## Carico previsto vs carico effettivo
+Quando viaggi, malattia, fatica o impegni interferiscono con i prossimi giorni:
 
-La vista del piano permette di confrontare:
+- **Segna prima i vincoli**: aggiungi un **Marcatore giornaliero** (`REST`, `SICK`, `INJURED`, `VACATION` o `NOTE`) sul [Calendario](/it/docs/guide/calendar) invece di provare a fermare il piano.
+- **Riprogramma direttamente**: trascina una sessione futura su una nuova data, modificane la struttura sul posto o raggruppa più modifiche in una bozza del Calendario. Gli allenamenti completati e collegati ad attività restano protetti da sovrascritture massive silenziose.
+- **Lavora con il pannello laterale Coach AI**: apri **Trainingload AI** accanto al Calendario e poni domande mirate:
+  - *«Confronta il carico reale di questa settimana con il piano principale e dimmi se conviene spostare la sessione di qualità di domani.»*
+  - *«Giovedì e venerdì sono in viaggio. Segna quei giorni come vacanza e sposta l’allenamento di giovedì alla settimana prossima.»*
+  - *«Il mio carico reale è sopra il previsto da due settimane: proponi un adattamento prudente per i prossimi sette giorni.»*
 
-- **Carico previsto**: la stima del carico di lavoro pianificato per la sessione.
-- **Carico effettivo**: il carico ricavato dall'attività principale completata.
+Ogni modifica al programma o Marcatore giornaliero proposta dal Coach AI attende nella barra unificata **Modifiche in sospeso** sopra la casella di testo finché non controlli le date evidenziate sul Calendario e clicchi **Conferma modifiche**.
 
-Questo confronto è più affidabile quando carico previsto ed effettivo si basano su segnali compatibili: ad esempio carico pianificato da potenza e carico reale da potenza sono più facili da confrontare rispetto a stime da fonti miste.
+## Verifica lo stato del piano principale
 
-Usa il confronto come segnale di pianificazione, non come una pagella. Un singolo allenamento può essere volutamente più leggero o più impegnativo del previsto; conta di più l'andamento lungo giorni e settimane.
-
-## Vista Piano corrente
-
-La vista del piano corrente è pensata per l'esecuzione quotidiana. Usala per:
-
-- Vedere gli allenamenti programmati per oggi.
-- Controllare la settimana in corso.
-- Aprire i dettagli degli allenamenti.
-- Collegare le attività completate.
-- Segnare un allenamento come completato o saltato.
-- Spostare sessioni quando cambiano i tuoi impegni.
-- Confrontare carico settimanale pianificato e completato.
-
-Usa il [Calendario](/it/docs/guide/calendar) quando vuoi vedere gli stessi dati di piano e attività su una vista per date più ampia.
-
-Quando il piano è attivo o in pausa, le modifiche al programma si applicano agli allenamenti non ancora conclusi. Le sessioni completate o saltate vanno in genere preservate come storico.
-
-Per modificare insieme più allenamenti futuri apri **Calendario**, fai clic con il tasto destro su una data e scegli **Modifica programma**. Rivedi le modifiche in un'unica bozza prima di confermare. Consulta i [passaggi di modifica dal calendario](/it/docs/guide/calendar#adjust-upcoming-workouts).
-
-## Vista Dettaglio piano
-
-La pagina di dettaglio del piano è ideale per analizzare l'intero ciclo. Usala per:
-
-- Verificare metadati e stato del piano.
-- Attivare una bozza.
-- Esaminare la struttura settimana per settimana.
-- Ispezionare grafici o descrizioni degli allenamenti.
-- Consultare i riepiloghi di esecuzione.
-- Chiedere al Coach AI di rivedere il lavoro residuo.
-
-Dalla pagina di dettaglio del piano, il follow-up con il Coach AI include il contesto del piano e il numero di allenamenti non ancora svolti.
-
-## Quando adattare il piano
-
-Adatta il piano quando programma e realtà si sono chiaramente discostati.
-
-Motivi frequenti:
-
-- Si stanno accumulando allenamenti saltati.
-- Il carico effettivo è ripetutamente più alto del previsto.
-- La fatica cresce più velocemente della fitness.
-- Una gara, un viaggio o un'esigenza di recupero cambiano la prossima settimana.
-- Una sessione chiave è stata completata, ma la risposta fisica è stata molto diversa da quanto atteso.
-
-Evita di stravolgere il piano dopo ogni piccola oscillazione. L'obiettivo è mantenere il piano allineato alla realtà senza perdere l'intento allenante.
-
-## Chiedere al Coach AI
-
-Richieste utili:
-
-- "Rivedi i progressi e il carico del mio piano attuale."
-- "Quali allenamenti non ancora svolti contano di più questa settimana?"
-- "Devo spostare l'allenamento di domani dopo la sessione impegnativa di oggi?"
-- "Il mio carico effettivo supera il piano da due settimane. Cosa conviene cambiare?"
-- "Aiutami ad adattare i prossimi sette giorni senza perdere l'obiettivo principale."
-
-## Verifica lo stato attuale
-
-- La data di inizio del piano allinea le sessioni ai giorni di calendario previsti.
-- L'allenamento di oggi ha stato e note corretti.
-- L'attività collegata è la sessione reale che ha soddisfatto quell'allenamento.
-- Carico previsto ed effettivo mantengono fonti e significati distinti.
-- Lo storico degli allenamenti completati o saltati resta invariato quando si spostano le sessioni future.
+- **Home**, **Calendario** e scheda **Piano** mobile mostrano esattamente gli stessi prossimi allenamenti e date locali.
+- Le attività completate sono collegate solo alle sessioni pianificate che rappresentano realmente.
+- I totali settimanali di carico atteso ed effettivo restano chiaramente distinti, e i valori mancanti restano visibili anziché azzerati.
+- Gli allenamenti passati completati o collegati sono rimasti intatti quando hai spostato sessioni future.
 
 ## Risoluzione dei problemi
 
-- **Non compare alcun piano corrente:** verifica che il piano desiderato sia in stato Attivo e non Bozza, In pausa, Completato o Annullato.
-- **Un'attività non si collega:** controlla intervallo di date, compatibilità dello sport, stato di elaborazione e se è già collegata altrove.
-- **È stata collegata automaticamente l'attività sbagliata:** scollegala e seleziona manualmente quella corretta dopo aver verificato orario di inizio e sport.
-- **Una modifica al piano va in conflitto:** un altro dispositivo o un'azione AI ha aggiornato la versione; ricarica e controlla il piano più recente prima di riprovare.
-- **Il carico effettivo non è disponibile:** controlla l'attività completata e la sua fonte di carico invece di alterare la stima pianificata.
+- **Non trovo più il vecchio elenco piani o l’interruttore di pausa:** Trainingload.ai usa ora un unico piano principale sempre attivo sul Calendario; segna giorni liberi o pause con i **Marcatori giornalieri** anziché mettere in pausa un piano.
+- **Un’attività non si collega a un allenamento:** verifica che l’attività abbia raggiunto **Ready**, controlla data locale e compatibilità sportiva e assicurati che non sia già collegata a un’altra sessione.
+- **Si è collegata automaticamente l’attività sbagliata:** apri l’allenamento pianificato, scegli **Rimuovi collegamento**, verifica orario di inizio e durata della registrazione corretta e collega l’attività voluta.
+- **Una modifica restituisce conflitto di versione (`409`):** un’altra scheda, dispositivo mobile o conferma del Coach AI ha aggiornato prima il piano principale; aggiorna per caricare lo stato più recente e riprova solo le modifiche rimanenti.
+- **Manca il carico effettivo su un allenamento collegato:** verifica i flussi dei sensori e le soglie dell’attività completata in [Dettaglio attività](/it/docs/guide/activity-detail) invece di alterare la stima pianificata.
 
 ## Prossimi passi
 
-- [Calendario](/it/docs/guide/calendar)
-- [Dettaglio attività](/it/docs/guide/activity-detail)
-- [Coach AI](/it/docs/guide/ai-coach)
+- Approfondisci Marcatori giornalieri e modifica drag-and-drop in [Calendario](/it/docs/guide/calendar).
+- Consulta stati delle bozze di lavoro e importazioni in [Ciclo di vita del piano principale](/it/docs/planning/plan-lifecycle).
+- Svolgi un controllo proattivo con [Revisione settimanale dell’allenamento](/it/docs/workflow/weekly-review) o [Coach AI](/it/docs/guide/ai-coach).

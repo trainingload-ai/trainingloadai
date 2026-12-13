@@ -27,14 +27,14 @@ Non devi fornire la password Garmin né i cookie del browser. La chiave viene ci
 | Dato | Risultato da verificare |
 | --- | --- |
 | Attività completate | In Attività compare la registrazione corrispondente; aprila per verificare sorgente, orario e grafici disponibili |
-| Sonno, HRV, frequenza cardiaca a riposo, passi | La data interessata mostra i dati forniti da Garmin; i valori mancanti non vengono riempiti con zero |
-| Peso, stress, saturazione di ossigeno, Body Battery | Viene preservato il significato Garmin; questi valori non sostituiscono ATL, CTL o TSB |
+| Sonno, HRV, frequenza cardiaca a riposo, passi | La data interessata mostra i dati forniti da Garmin nella pagina **Salute** (`/health`); i valori mancanti non vengono riempiti con zero |
+| Peso, stress, saturazione di ossigeno, Body Battery | Viene preservato il significato Garmin su `/health`; questi valori non sostituiscono ATL, CTL o TSB |
 | Metriche aggiuntive | Consultabili per data in **Dati e operazioni avanzate**, senza modificare automaticamente le impostazioni sport locali |
 | Dati su nutrizione e ciclo mestruale | Esclusi dalla sincronizzazione pianificata; ulteriori letture richiedono conferma separata |
 
 La disponibilità dipende dalle registrazioni del dispositivo, dall'area geografica e dai permessi Garmin. Non tutti gli account dispongono di tutte le voci in tabella. Verifica il risultato della sincronizzazione dopo il collegamento. Dati non riconosciuti generano un errore; un risultato vuoto non significa zero.
 
-Questa connessione legge dati personali. Non crea né invia allenamenti futuri a Garmin.
+Questa connessione legge solo dati personali. Non crea né invia allenamenti pianificati futuri a Garmin (l’invio automatico su 7 giorni degli allenamenti pianificati a Garmin richiede Garmin OAuth su Cloud).
 
 ## Storico e avanzamento
 

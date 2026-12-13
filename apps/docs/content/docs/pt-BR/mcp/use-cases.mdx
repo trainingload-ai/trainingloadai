@@ -43,7 +43,7 @@ Caminho esperado: `get_plan_adherence` + `list_planned_workouts`.
 
 `get_plan_adherence` usa o status do treino em vez de tentar adivinhar se uma atividade corresponde a uma sessão planejada. Apenas `DONE` conta como concluído; treinos futuros com status `PLANNED` permanecem no denominador do intervalo selecionado.
 
-Para analisar um plano completo, use `list_training_plans` para descobrir seu ID opaco e depois `get_plan_summary` para ver conclusão, carga real versus estimada, progresso semanal e distribuição por modalidade.
+Para o plano principal contínuo do atleta, use `list_training_plans` para descobrir seu ID opaco (planos contínuos retornam `null` em `periodWeeks` e `endDate`, com `generatedThrough` mostrando a data publicada mais recente em vez de uma data fixa de término) e depois chame `get_plan_summary` para ver conclusão na janela, carga real versus estimada, progresso semanal e distribuição por modalidade (totais de `workoutWindow` em vez de totais acumulados). Observe que rascunhos interativos de prévia de plano no ChatGPT / MCP permanecem isolados no DTO de prévia do Managed MCP até serem salvos explicitamente.
 
 ## Preparação para prova
 

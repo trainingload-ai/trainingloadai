@@ -15,8 +15,8 @@ A DSL de Força é a forma textual do construtor de treinos de força. Use-a ao 
 
 ## Antes de começar
 
-- Abra um treino editável e escolha **Treino de Força** como modalidade.
-- Selecione a aba **Regras**. A aba **Manual** edita a mesma estrutura de treino de forma visual.
+- Abra o **Calendário** (`/calendar`), selecione **+ Adicionar treino** na data desejada (ou edite uma sessão existente no seu plano principal) e escolha **Treino de Força** como modalidade.
+- Selecione a aba **Regras**. A aba **Manual** edita a mesma estrutura de treino de forma visual e permite escolher exercícios da sua biblioteca de exercícios.
 - Defina quais cargas são conhecidas. Use `open` em vez de inventar valores de peso ou percentual.
 - Mantenha explicações de orientação nas notas do treino. A DSL contém a prescrição, não texto corrido.
 
@@ -42,17 +42,10 @@ Depois, selecione **Validar entrada**. Este exemplo significa:
 Todo treino válido precisa de pelo menos um exercício. Todo exercício precisa de um nome não vazio entre aspas e de pelo menos uma linha `work`.
 
 <DocsScreenshot
-  id="manual-plan-location"
-  title="Abra o editor pelo cronograma do plano"
-  description="No Criador de Plano Manual, avance para Seleção de Datas e clique em + Sessão no dia desejado."
-  route="Planos → Criador de Plano Manual → Seleção de Datas → + Sessão"
-/>
-
-<DocsScreenshot
   id="strength-dsl-rules-input"
   title="DSL de Força no modo Regras"
-  description="Uma sessão válida com dois exercícios após a validação, exibindo a estrutura salva na prévia de força."
-  route="Planos → Treino manual → Treino de Força → Regras"
+  description="Uma sessão válida com dois exercícios aberta a partir do Calendário após a validação, exibindo a estrutura salva na prévia de força."
+  route="Calendário → + Adicionar treino → Treino de Força → Regras"
 />
 
 ## Entenda a estrutura do documento
@@ -234,7 +227,7 @@ Isso gera três exercícios: um exercício com carga por repetições, uma faixa
 3. Compare a prévia de força com a quantidade planejada de exercícios e de séries de trabalho.
 4. Alterne para **Manual** se quiser inspecionar visualmente os campos interpretados.
 5. Volte para **Regras** e confirme se a DSL normalizada mantém o mesmo significado.
-6. Selecione **Salvar Rascunho**, reabra o treino e confira novamente.
+6. Salve o treino no seu calendário, reabra-o e confira novamente.
 
 A normalização pode converter palavras-chave, códigos de equipamento e unidades para minúsculas ou inserir um `open` explícito. Essas mudanças não alteram o treino. Já alterações em exercício, quantidade de séries, prescrição, carga, esforço ou descanso alteram o significado.
 

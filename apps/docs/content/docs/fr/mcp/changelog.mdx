@@ -5,6 +5,12 @@ description: Évolutions publiques de compatibilité et de capacités pour Train
 
 # Journal des modifications MCP
 
+## 2026-12 — Fenêtres de lecture du plan principal continu et isolation du DTO d’aperçu
+
+- Alignement de `list_training_plans`, `get_training_plan` et `get_plan_summary` sur le modèle de plan principal continu unique de Trainingload.ai : les plans continus renvoient `null` pour `periodWeeks` et `endDate`, exposent `generatedThrough` comme date publiée la plus récente et bornent explicitement les totaux de `get_plan_summary` à `workoutWindow` plutôt qu’à des totaux cumulatifs globaux.
+- Isolation du DTO d’aperçu de plan MCP géré (`McpPlanPreviewDraft`) vis-à-vis du runtime principal afin que les aperçus interactifs restent découplés du calendrier réel de l’athlète jusqu’à confirmation explicite.
+- Maintien de la conformité du contrat public en lecture seule avec `tools.mdx` (25 outils en lecture seule) et `resources-and-prompts.mdx` (3 ressources, 3 prompts).
+
 ## 2026-10-15 — Surface d’entraînement complète en lecture seule
 
 - Extension du catalogue de 17 à 24 outils.

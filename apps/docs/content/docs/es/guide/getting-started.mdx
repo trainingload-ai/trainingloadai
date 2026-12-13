@@ -1,108 +1,102 @@
 ---
 title: Importa tu primera actividad
-description: Conecta una plataforma de entrenamiento o sube un archivo de sesión, y abre la actividad importada para explorar su análisis.
+description: Completa los ajustes iniciales, conecta una plataforma de entrenamiento o sube un archivo de sesión y verifica tu primera actividad y la vista de Inicio en Trainingload.ai.
 seoTitle: "Inicio rápido: importa tu primera actividad | Trainingload.ai"
-seoDescription: "Conecta una plataforma de entrenamiento o sube archivos FIT, TCX o GPX para importar tu primera actividad y consultar sus detalles y carga de entrenamiento."
+seoDescription: "Completa los ajustes iniciales, conecta una plataforma o sube archivos FIT, TCX o GPX para importar tu primera actividad y revisar sus detalles y carga de entrenamiento."
 keywords:
   [
-    "inicio rápido de Trainingload.ai",
+    "inicio rápido Trainingload.ai",
     "importar primera actividad",
-    "importar sesiones",
+    "importar entrenamientos",
     "subir archivo FIT",
   ]
 ---
 
 # Importa tu primera actividad [#get-started-with-your-first-activity]
 
-Importa una grabación desde tu reloj, ciclocomputador o plataforma de entrenamiento para ver sus detalles de actividad, gráficas y carga de entrenamiento en Trainingload.ai. Esta guía cubre la sincronización con plataformas y la subida de archivos desde la app web.
+Importa una grabación desde tu reloj, ciclocomputador, teléfono o plataforma de entrenamiento para que Trainingload.ai complete tu vista de **Inicio**, tus gráficas de actividad, tu carga de entrenamiento (CTL/ATL/TSB) y el contexto del Entrenador IA.
 
 ## Antes de empezar
 
-[Abre Trainingload.ai](https://app.trainingload.ai/en) e inicia sesión en tu propia cuenta. Si usas despliegue en servidor propio, abre tu propia instancia. Para ver primero la interfaz, [explora la Demo](https://demo.trainingload.ai/en).
+- [Abre Trainingload.ai](https://app.trainingload.ai/en) e inicia sesión en tu propia cuenta (o abre tu propia instancia si usas self-host). Para explorar primero datos de ejemplo, [navega por la Demo](https://demo.trainingload.ai/en).
+- Ten a mano las credenciales de tu plataforma de entrenamiento (Strava, Garmin, COROS, Polar, Suunto, Wahoo o Intervals.icu) o un archivo FIT, TCX o GPX reciente exportado desde tu dispositivo.
 
-## 1. Elige cómo importar [#2-choose-one-route-for-the-first-activity]
+## 1. Completa los ajustes iniciales
 
-| Método de sincronización | Guía |
-| --- | --- |
-| Sincronizar desde una plataforma de terceros (Strava, Garmin, Intervals.icu) | [Conecta la plataforma](#connect-a-training-platform) |
-| Sincronizar desde archivos de actividad (FIT, TCX, GPX) | [Sube el archivo](#upload-a-workout-file) |
-| Sincronizar desde el teléfono | [Lee la guía de sincronización móvil](/es/docs/guide/account-permissions-and-usage#2-review-mobile-permissions-and-data-sources) |
+Cuando inicias sesión por primera vez, el flujo de bienvenida te ayuda a confirmar tres elementos clave para que tu primera sesión importada se interprete correctamente:
 
-Para despliegue en servidor propio, consulta [Configuración](/es/docs/self-host/configuration) para ver las conexiones compatibles. También puedes seguir los pasos de subida de archivos de más abajo.
+1. **Zona horaria, sistema de unidades y umbrales principales**: establece tu zona horaria local, unidades métricas o imperiales y cualquier umbral fiable que ya conozcas (deja en blanco los valores desconocidos; podrás afinarlos más adelante en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones)).
+2. **Consentimiento de datos de IA (opcional)**: revisa y decide si activas la compartición de datos con IA para el Entrenador IA y las explicaciones de actividad bajo demanda; puedes cambiarlo en cualquier momento en [Memoria del atleta y privacidad de datos de IA](/es/docs/guide/athlete-memory-and-ai-privacy).
+3. **Primera fuente de datos**: salta directamente a las conexiones con plataformas de terceros o a la subida de archivos.
 
-## 2. Importa tu grabación [#3-import-and-wait-for-processing]
+<DocsScreenshot
+  id="getting-started-web-home"
+  title="Espacio de trabajo Inicio de Trainingload.ai"
+  description="Cuando llegan tus primeras actividades, Inicio reúne las tres secciones principales de navegación (Inicio, Calendario, Actividades), la sesión de hoy de tu plan principal, la tarjeta de sugerencia de hoy y la carga semanal."
+  route="Inicio"
+  demoLabel="Explorar Inicio en la Demo"
+/>
+
+## 2. Elige cómo importar [#2-choose-one-route-for-the-first-activity]
+
+| Método de sincronización | Ideal para | Guía paso a paso |
+| --- | --- | --- |
+| Sincronización con plataformas de terceros (Strava, Garmin, COROS, Polar, Suunto, Wahoo, Intervals.icu) | Sincronización automática continua de actividades y salud 24/7 | [Conecta Strava, Garmin y COROS](/es/docs/guide/connect-third-party-platforms) |
+| Subida de archivos de actividad (FIT, TCX, GPX) | Archivos puntuales o dispositivos no compatibles | [Subir archivos de actividad](/es/docs/guide/upload-activity-files) |
+| HealthKit en iPhone y grabación móvil | Sincronización con Apple Watch / Apple Health o grabación GPS con el teléfono | [Grabación móvil](/es/docs/guide/mobile-recording) y [Cuenta y permisos](/es/docs/guide/account-permissions-and-usage) |
+
+En instancias autohospedadas, consulta [Configuración Self-host](/es/docs/self-host/configuration) para ver las conexiones admitidas o sube archivos de actividad directamente.
+
+## 3. Importa tu grabación [#3-import-and-wait-for-processing]
 
 ### Opción 1: Conecta una plataforma de entrenamiento [#connect-a-training-platform]
 
-1. Abre el menú de cuenta en la parte inferior de la barra lateral, elige **Cuenta** y baja hasta **Conexiones de terceros**.
-2. Selecciona la plataforma donde están tus grabaciones y sigue el diálogo para conectarla.
-3. Si hace falta, utiliza su opción de importación inicial o sincronización manual.
-4. Abre **Actividades** en la barra lateral para encontrar las grabaciones sincronizadas.
-
-Cada plataforma admite un rango de historial distinto. Consulta [Conecta Strava, Garmin y otras plataformas](/es/docs/guide/connect-third-party-platforms) para ver sus pasos de conexión e importación histórica.
-
-<DocsScreenshot
-  id="integrations-connections"
-  title="Elige una plataforma de entrenamiento"
-  description="En Cuenta, baja hasta Conexiones de terceros y selecciona la plataforma donde guardas tus grabaciones."
-  route="Menú de cuenta en la barra lateral → Cuenta → Conexiones de terceros"
-  demoLabel="Explorar plataformas en la Demo"
-/>
+1. Abre el menú de cuenta al final de la barra lateral, elige **Cuenta** y desplázate hasta **Conexiones de terceros** (consulta [Integraciones con apps de entrenamiento](/es/docs/guide/integrations)).
+2. Selecciona la plataforma donde están tus grabaciones y completa la autorización OAuth o con clave API.
+3. Ejecuta una vez la importación inicial o sincronización manual si aparece disponible (para historial antiguo de Garmin, usa la pestaña **Importar archivo** de Garmin con un ZIP completo o un enlace temporal de descarga).
+4. Abre **Actividades** en la navegación izquierda para comprobar que aparecen tus sesiones sincronizadas.
 
 ### Opción 2: Sube un archivo de sesión [#upload-a-workout-file]
 
-Exporta un archivo FIT, TCX o GPX desde tu reloj, ciclocomputador o plataforma de entrenamiento y, después:
+1. Exporta un archivo FIT, TCX o GPX desde tu reloj, ciclocomputador o plataforma de origen.
+2. Haz clic en **Actividades** en la navegación izquierda y abre **Elegir archivos de actividad** en el panel de subida (consulta [Subir archivos de actividad](/es/docs/guide/upload-activity-files) para detalles de formatos y gestión de duplicados).
+3. Arrastra tus archivos al diálogo de subida y selecciona **Subir**.
+4. Espera a que termine el progreso de importación en segundo plano y vuelve a **Actividades**.
 
-1. Haz clic en **Actividades** en la barra lateral izquierda para abrir la página de Actividades.
-2. En la tarjeta **Subir archivos de actividad** del extremo derecho, haz clic en **Elegir archivos de actividad**.
+## 4. Abre tu actividad importada [#4-verify-the-first-recorded-result]
 
-<DocsScreenshot
-  id="activity-upload-location"
-  title="Encuentra el botón de subida en Actividades"
-  description="Haz clic en Actividades en la barra lateral izquierda y luego en Elegir archivos de actividad en la tarjeta de la derecha."
-  route="Barra lateral izquierda: Actividades → Tarjeta derecha: Elegir archivos de actividad"
-  demoLabel="Explorar actividades en la Demo"
-/>
+Localiza la sesión por fecha en **Actividades** y abre su página de detalle para revisar duración, distancia, carga de entrenamiento, parciales, gráficas de sensores y mapa de ruta. Consulta [Detalle de actividad](/es/docs/guide/activity-detail) para el recorrido completo.
 
-3. Arrastra los archivos que quieres importar al diálogo o haz clic en el área de selección para elegirlos.
-4. Haz clic en **Subir** en la esquina inferior derecha del diálogo.
+## Verifica la configuración
 
-<DocsScreenshot
-  id="activity-import-entry"
-  title="Selecciona archivos y súbelos"
-  description="Arrastra archivos al diálogo o haz clic para seleccionarlos, y luego pulsa Subir en la esquina inferior derecha."
-  route="Diálogo de subida: Elegir archivos → Subir"
-  demoLabel="Explorar actividades en la Demo"
-/>
+Confirma estas cuatro comprobaciones tras finalizar tu primera importación:
 
-Tras la subida se abre el diálogo de progreso de importación. Cuando finalice, vuelve a **Actividades** para ver tus grabaciones. Si aparece un aviso de duplicado, puedes conservar la grabación existente en lugar de importar la misma sesión dos veces. Consulta [Subir archivos de actividad](/es/docs/guide/upload-activity-files) para obtener más ayuda.
+- La actividad aparece una sola vez en **Actividades** en la fecha natural local correcta.
+- El procesamiento ha finalizado y las gráficas coinciden con los sensores grabados en el archivo original (frecuencia cardíaca, ritmo, potencia, desnivel o ruta GPS).
+- **Inicio** muestra tu carga semanal actualizada y el contexto de actividad reciente.
+- Las unidades (`km`/`mi`, `min/km`/`min/mi`, `kg`/`lb`) coinciden con los ajustes de tu perfil.
 
-## 3. Abre tu actividad importada [#4-verify-the-first-recorded-result]
-
-Busca la sesión por fecha en **Actividades** y abre su detalle. Podrás ver la duración, la distancia, la carga de entrenamiento y las gráficas y ruta que admita la grabación. Consulta [Detalle de actividad](/es/docs/guide/activity-detail) para hacer un recorrido por la página.
-
-Una actividad recién importada puede seguir procesándose. Espera a que termine el análisis antes de revisar los resultados completos. Las gráficas de frecuencia cardíaca, potencia y ruta requieren que la grabación incluya esos datos; una sesión sin GPS no mostrará ruta.
-
-## Preguntas frecuentes
+## Solución de problemas
 
 ### Conecté una plataforma pero no veo mis actividades
 
-Comprueba que la plataforma esté conectada y revisa los filtros de fecha en Actividades. Es posible que las sesiones anteriores necesiten una importación histórica aparte. Sigue las opciones de la plataforma o exporta un archivo de sesión y súbelo a Trainingload.ai.
+Confirma que la tarjeta del proveedor muestra **Conectado**, comprueba los filtros de fecha en **Actividades** y verifica si el historial más antiguo requiere una importación histórica aparte (por ejemplo, la opción inicial de 60 días de Strava, la de 30 días de Polar o la importación histórica por ZIP/enlace de Garmin).
 
-### Mi actividad no tiene frecuencia cardíaca ni ruta
+### Mi actividad no tiene frecuencia cardíaca, potencia ni ruta
 
-Espera a que finalice el procesamiento. Si el archivo original no contiene datos de frecuencia cardíaca, potencia o GPS, las gráficas correspondientes no aparecerán. Si la plataforma de origen sí muestra esas mediciones, prueba a exportar el archivo original de la actividad y subirlo de nuevo.
+Espera a que finalice el procesamiento y recarga la página. Si la grabación original no contenía flujos de frecuencia cardíaca, potencia o GPS, esas gráficas no aparecerán.
 
-### La actividad aparece en una fecha incorrecta
+### La actividad aparece en la fecha equivocada
 
-Comprueba la zona horaria de tu cuenta y la hora de inicio de la grabación. Consulta [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones) para ajustar la zona horaria y las unidades.
+Revisa la zona horaria de tu cuenta en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones) y compárala con la hora de inicio original de la grabación.
 
 ### ¿Por qué no puedo subir archivos en la Demo?
 
-La Demo sirve para explorar datos de ejemplo. Para importar tus propias grabaciones, [abre la aplicación principal](https://app.trainingload.ai/en) e inicia sesión en tu propia cuenta.
+La Demo es un entorno de solo lectura con datos de ejemplo. Para importar tus propias sesiones, [abre la aplicación principal](https://app.trainingload.ai/en) e inicia sesión en tu propia cuenta.
 
 ## Próximos pasos [#5-choose-the-next-task]
 
-- [Explora los cambios en la carga de entrenamiento](/es/docs/guide/pmc-forecast)
-- [Crea un plan de entrenamiento](/es/docs/guide/create-training-plan)
-- [Pregunta al Entrenador con IA sobre esta sesión](/es/docs/guide/ai-coach)
+- [Configura Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones)
+- [Planifica sesiones en tu plan principal único](/es/docs/guide/create-training-plan)
+- [Sincroniza sesiones planificadas con Garmin, COROS, Wahoo, Suunto o Apple Watch](/es/docs/guide/workout-sync-to-devices)
+- [Pregunta al Entrenador IA sobre tu entrenamiento](/es/docs/guide/ai-coach)

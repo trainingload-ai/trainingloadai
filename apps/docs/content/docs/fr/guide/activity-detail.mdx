@@ -87,23 +87,27 @@ Appuyez-vous sur le tracé pour relier les variations d’effort au terrain. Les
 
 Si la séance correspond à une séance planifiée, vérifiez son association dans le calendrier ou dans le plan. Confirmez qu’il s’agit bien de la séance visée avant de comparer le contenu prévu, l’exécution et la charge d’entraînement. Corrigez toute association erronée avant de demander un bilan du plan. Suivez [Gérer un plan actif](/fr/docs/guide/manage-active-plan) pour le flux d’association.
 
-## 6. Lire l’avis du coach ou poser une question ciblée
+## 6. Lancer une analyse IA à la demande ou poser une question ciblée
 
-La section **Avis du coach** indique l’état de l’analyse IA disponible. Si la page vous demande de vérifier vos préférences de partage de données, faites ce choix avant d’utiliser l’IA avec vos propres données. Le traitement ou la demande d’analyse peut également être encore en attente. Utilisez l’action de nouvelle tentative affichée lorsqu’une requête échoue.
+Les analyses IA d’activité sont **déclenchées à la demande par l’utilisateur** : importer ou enregistrer une séance ne lance plus d’analyse IA automatique en arrière-plan. Sur la page de détail de l’activité, sélectionnez l’action **Analyse IA** lorsque vous souhaitez que Trainingload.ai résume l’exécution, l’intensité et l’alignement avec le plan pour cette séance. Si vous n’avez pas encore accordé votre consentement au partage de données IA, la page vous propose d’abord de valider ce choix. Utilisez l’action de nouvelle tentative affichée lorsqu’une requête échoue.
 
-Lorsque vous poursuivez avec le Coach IA, précisez l’activité et votre question. Parmi les pistes utiles : vérifier si la séance a respecté l’intensité prévue, identifier ce qui a changé en fin de séance, ou situer cette activité dans l’entraînement récent. Vérifiez l’activité, la plage de dates et les éléments retenus dans la réponse avant d’appliquer une modification proposée au plan.
+Pour approfondir, ouvrez le panneau latéral droit du Coach IA (ou l’espace complet `/ai-coach`) avec l’activité en contexte. Parmi les pistes utiles : vérifier si la séance a respecté l’intensité prévue, identifier ce qui a changé en fin de séance, ou situer cette activité dans l’entraînement récent. Vérifiez l’activité, la plage de dates et les éléments retenus dans la réponse avant de confirmer toute modification proposée au plan dans la barre de confirmation groupée.
 
 Consultez [Coach IA](/fr/docs/guide/ai-coach) pour le flux de relecture et de confirmation.
 
 ## Vérifier votre analyse
 
-Vous devez pouvoir identifier l’activité et sa source de données, expliquer l’effort examiné et nommer les signaux enregistrés qui fondent votre conclusion. Pour un entraînement planifié, vérifiez la séance associée. Notez toute donnée de capteur manquante ou toute interprétation incertaine avant de prendre votre prochaine décision d’entraînement.
+Vous devez pouvoir identifier l’activité et sa source de données, expliquer l’effort examiné et nommer les signaux enregistrés qui fondent votre conclusion. Pour un entraînement planifié, vérifiez la séance associée sur le calendrier. Notez toute donnée de capteur manquante ou toute interprétation incertaine avant de prendre votre prochaine décision d’entraînement.
 
-## Questions fréquentes
+## Dépannage
 
 ### Pourquoi certains graphiques ou onglets sont-ils absents ?
 
 Vérifiez l’état de traitement, le sport et la couverture des capteurs. Les fichiers ne contenant qu’un résumé ne donnent pas accès aux mêmes analyses que les fichiers dotés d’échantillons enregistrés. Le Web bureau et l’application mobile native exposent également des flux de détail différents.
+
+### Pourquoi n’y a-t-il pas d’analyse IA automatique après l’importation ?
+
+Trainingload.ai génère une analyse IA d’activité uniquement lorsque vous la demandez explicitement depuis la page de détail de l’activité. Cliquez sur **Analyse IA** pour cette activité (après avoir activé le consentement aux données IA dans les paramètres du compte si demandé).
 
 ### Pourquoi une valeur diffère-t-elle d’une vue à l’autre ?
 
@@ -117,7 +121,7 @@ Le fichier peut ne pas contenir de GPS, un réglage de confidentialité peut mas
 
 La Démo publique permet d’explorer l’exemple. Les modifications d’activité, l’enregistrement de segments d’analyse et les changements de plan nécessitent un compte connecté disposant des droits appropriés.
 
-## Continuer
+## Prochaines étapes
 
 - [Analyser une séance avec la chronologie](/fr/docs/guide/activity-timeline)
 - [Pages d’analyse de la performance](/fr/docs/guide/performance-analysis-pages)
