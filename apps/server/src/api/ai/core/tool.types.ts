@@ -192,6 +192,7 @@ export type AiToolContext = {
   calendarDrafts?: import('@/api/plan/application/plan-calendar-draft.service').PlanCalendarDraftService;
   pendingProposals?: import('../coach-pending-proposal.service').CoachPendingProposalService;
   athleteMemoryDocuments?: import('@/athlete-memory/application/athlete-memory-document.service').AthleteMemoryDocumentService;
+  athleteMemoryPreferences?: import('@/athlete-memory/application/athlete-memory-preference.service').AthleteMemoryPreferenceService;
   calendarPreviewFailures?: Map<string, number>;
   /**
    * 计划表只读查询（禁止 tool 直读 Plan 表）

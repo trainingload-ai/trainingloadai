@@ -293,4 +293,97 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
     expect(withDraft.factHash).not.toBe(baseline.factHash);
     expect(withDraft.constraintHash).not.toBe(baseline.constraintHash);
   });
+
+  it('AS06: distinguishes draft read failure from no draft so hashes do not collide with no-draft cache', async () => {
+    const baseline = await buildProjector({ draft: null }).project({
+      userId: 'u1',
+      locale: 'zh',
+      allowAi: true,
+    });
+    expect(baseline.pendingCalendarDraftReadStatus).toBe('AVAILABLE');
+
+    const failingDraftProjector = new TodaySuggestionConstraintProjector(
+      {
+        preferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+        buildContext: jest.fn(async () => ({
+          anchor: { anchorDate: '2026-12-09', timezone: 'Asia/Shanghai' },
+          contextId: 'ctx-1',
+          plan: {
+            id: 'plan-1',
+            status: 'ACTIVE',
+            title: 'Primary',
+            goal: null,
+            currentWeekIndex: 1,
+            updatedAt: '2026-12-09T00:00:00.000Z',
+          },
+          day: {
+            plannedWorkouts: [],
+            linkedActivities: [],
+            unlinkedActivities: [],
+            completionState: 'OPEN',
+          },
+          tomorrow: { plannedWorkouts: [] },
+          recentEvents: [],
+          recentLoad: null,
+          competitionContext: null,
+          workoutMatching: [],
+        })),
+      } as never,
+      {
+        build: jest.fn(async () => ({
+          decisionReadStatus: 'AVAILABLE',
+          assessmentReadStatus: 'AVAILABLE',
+          decisions: [],
+          recentReviews: [],
+          athleteState: null,
+        })),
+        forFactRevision: jest.fn((state) => state),
+      } as never,
+      { pendingInquiry: jest.fn(async () => null) } as never,
+      {
+        activityEvidence: jest.fn(async () => ({
+          activities: {
+            latestReadyAt: '2026-12-08T00:00:00.000Z',
+            readyCount: 10,
+            processing: [],
+          },
+        })),
+        recentActivityFacts: jest.fn(async () => [{ hashId: 'act-1' }]),
+        snapshot: jest.fn(async () => ({
+          signals: { syncInProgress: false },
+          integrations: [],
+        })),
+      } as never,
+      { getTodayWeatherContext: jest.fn() } as never,
+      {
+        snapshot: jest.fn(() => ({
+          capabilities: { ai: { state: 'ready', provider: 'openai' } },
+        })),
+      } as never,
+      {
+        evaluate: jest.fn(async () => ({
+          features: { 'ai.todaySuggestion': { allowed: true } },
+        })),
+      } as never,
+      { feedbackForDate: jest.fn(async () => null) } as never,
+      { findMany: jest.fn(async () => []) } as never,
+      undefined,
+      { calendarDayMarker: { findMany: jest.fn(async () => []) } } as never,
+      {
+        current: jest.fn(async () => {
+          throw new Error('draft db down');
+        }),
+      } as never,
+    );
+
+    const unavailable = await failingDraftProjector.project({
+      userId: 'u1',
+      locale: 'zh',
+      allowAi: true,
+    });
+    expect(unavailable.pendingCalendarDraftReadStatus).toBe('UNAVAILABLE');
+    expect(unavailable.trainingFactVersion).toBeNull();
+    expect(unavailable.factHash).not.toBe(baseline.factHash);
+    expect(unavailable.constraintHash).not.toBe(baseline.constraintHash);
+  });
 });

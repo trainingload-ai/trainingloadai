@@ -63,6 +63,10 @@ export class AthleteStateAgentService {
       submit: async (raw: unknown) => {
         if (accepted) throw new Error('ATHLETE_STATE_RESULT_ALREADY_SUBMITTED');
         await this.assertEligible(input.userId);
+        const boundMemorySemanticRevision =
+          input.factContext?.memory?.semanticRevision ??
+          input.factContext?.memorySemanticRevision ??
+          null;
         if (input.factContext && this.facts) {
           const latest = await this.facts.build({
             userId: input.userId,
@@ -70,8 +74,13 @@ export class AthleteStateAgentService {
             timezone,
             allowAi: true,
           });
+          const latestMemorySemanticRevision =
+            latest.memory?.semanticRevision ??
+            latest.memorySemanticRevision ??
+            null;
           if (
             latest.revision !== input.factContext.revision ||
+            latestMemorySemanticRevision !== boundMemorySemanticRevision ||
             latest.status !== 'AVAILABLE'
           )
             throw new Error('ATHLETE_STATE_FACTS_CHANGED');
@@ -88,6 +97,7 @@ export class AthleteStateAgentService {
         const snapshot = {
           schemaVersion: 2 as const,
           coachFactRevision: input.factContext?.revision ?? null,
+          memorySemanticRevision: boundMemorySemanticRevision,
           policyVersion: ATHLETE_STATE_POLICY_VERSION,
           asOf: input.asOf.toISOString(),
           timezone,
@@ -110,6 +120,22 @@ export class AthleteStateAgentService {
           // The legacy database field is retained for older Case records only.
           result: { ...parsed.value, evidenceRequests: [] },
           promptVersion: ATHLETE_STATE_PROMPT_VERSION,
+          ...(input.factContext && this.facts?.memoryRevision
+            ? {
+                verifyBeforeCommit: async () => {
+                  const currentMemoryRevision = await this.facts!.memoryRevision(
+                    input.userId,
+                    timezone,
+                  );
+                  if (
+                    (currentMemoryRevision ?? null) !==
+                    boundMemorySemanticRevision
+                  ) {
+                    throw new Error('ATHLETE_STATE_FACTS_CHANGED');
+                  }
+                },
+              }
+            : {}),
         });
         accepted = {
           assessmentId: saved.assessment.id,

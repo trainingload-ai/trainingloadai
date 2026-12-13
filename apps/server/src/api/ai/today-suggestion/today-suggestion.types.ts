@@ -83,6 +83,7 @@ export type TodaySuggestionConstraintProjection = {
   aiState?: string;
   factHash: string;
   memoryRevision?: string;
+  trainingFactVersion?: string | null;
   constraintHash: string;
   continuityHash: string;
   validUntil: Date;
@@ -101,6 +102,7 @@ export type TodaySuggestionConstraintProjection = {
   tomorrowWorkouts: TodaySuggestionWorkoutFact[];
   dayMarkers?: TodaySuggestionDayMarkerFact[];
   pendingCalendarDraft?: TodaySuggestionPendingDraftFact | null;
+  pendingCalendarDraftReadStatus?: 'AVAILABLE' | 'UNAVAILABLE';
   latestActivityId: string | null;
   matchingActivityId?: string | null;
   latestActivityAt: string | null;

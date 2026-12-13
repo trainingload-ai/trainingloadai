@@ -16,6 +16,36 @@ import {
 } from '@shared/calendar-week';
 import { addCalendarDays, isCalendarDate } from '@shared/plan-calendar';
 
+export const READINESS_SPORT_ALIASES: Record<
+  string,
+  'RUN' | 'CYCLING' | 'SWIM'
+> = {
+  RUN: SportType.RUN,
+  RUNNING: SportType.RUN,
+  CYCLING: SportType.CYCLING,
+  CYCLE: SportType.CYCLING,
+  BIKE: SportType.CYCLING,
+  BIKING: SportType.CYCLING,
+  RIDE: SportType.CYCLING,
+  RIDING: SportType.CYCLING,
+  SWIM: SportType.SWIM,
+  SWIMMING: SportType.SWIM,
+};
+
+export function normalizeReadinessSportType(
+  value?: string,
+): 'RUN' | 'CYCLING' | 'SWIM' | undefined {
+  const trimmed = String(value ?? '').trim();
+  if (!trimmed) return undefined;
+  const upper = trimmed.toUpperCase();
+  if (upper === 'ALL') return undefined;
+  const resolved = READINESS_SPORT_ALIASES[upper];
+  if (!resolved) {
+    throw new Error(`Unsupported sportType filter: ${trimmed}`);
+  }
+  return resolved;
+}
+
 dayjs.extend(isoWeek['default'] || isoWeek);
 dayjs.extend(utcPlugin['default'] || utcPlugin);
 dayjs.extend(timezonePlugin['default'] || timezonePlugin);
@@ -648,12 +678,7 @@ export class TrainingInsightQueryService {
   }
 
   private sportType(value?: string): 'RUN' | 'CYCLING' | 'SWIM' | undefined {
-    const normalized = String(value ?? '').toUpperCase();
-    return [SportType.RUN, SportType.CYCLING, SportType.SWIM].includes(
-      normalized as 'RUN' | 'CYCLING' | 'SWIM',
-    )
-      ? (normalized as 'RUN' | 'CYCLING' | 'SWIM')
-      : undefined;
+    return normalizeReadinessSportType(value);
   }
 
   private loadField(sportType?: SportType): PmcLoadField {

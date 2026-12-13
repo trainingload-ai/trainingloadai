@@ -152,4 +152,112 @@ describe('Current memory document extraction', () => {
     await f.run();
     expect(order).toEqual(['lease', 'judge', 'lease', 'apply']);
   });
+
+  it('S13: defers extraction while a coach run for the session is still active', async () => {
+    const f = fixture();
+    const updateMany = jest.fn(async () => ({ count: 1 }));
+    const worker = new AiCoachMemoryExtractionWorker(
+      {
+        aiCoachMessage: {
+          findFirst: async () => ({
+            id: 'source',
+            role: 'USER',
+            content: 'Remember no Wednesday workouts',
+            message: null,
+            sequence: 1,
+            createdAt: f.at,
+          }),
+          findMany: async () => [],
+        },
+        aiCoachMemoryExtractionJob: { updateMany },
+        coachRun: {
+          findFirst: jest.fn(async () => ({ id: 'run-active-1' })),
+        },
+      } as never,
+      { getPreferredTimezone: async () => 'Asia/Shanghai' } as never,
+      f.documents as never,
+      f.preferences as never,
+      f.judge as never,
+      { isGranted: async () => true } as never,
+    );
+    await (
+      worker as unknown as { process(job: unknown): Promise<void> }
+    ).process({
+      id: 'job',
+      userId: 'athlete',
+      sessionId: 'session',
+      sourceMessageId: 'source',
+      attempts: 1,
+    });
+    expect(f.judge.reviseDocument).not.toHaveBeenCalled();
+    expect(f.documents.apply).not.toHaveBeenCalled();
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'PENDING' }),
+      }),
+    );
+  });
+
+  it('S13: skips judge and write when an explicit memory proposal exists for sourceMessageId in any state', async () => {
+    for (const state of ['PROPOSED', 'APPLIED', 'REJECTED'] as const) {
+      const f = fixture();
+      const updateMany = jest.fn(async () => ({ count: 1 }));
+      const worker = new AiCoachMemoryExtractionWorker(
+        {
+          aiCoachMessage: {
+            findFirst: async () => ({
+              id: 'source',
+              role: 'USER',
+              content: 'Remember no Wednesday workouts',
+              message: null,
+              sequence: 1,
+              createdAt: f.at,
+            }),
+            findMany: async () => [],
+          },
+          aiCoachMemoryExtractionJob: { updateMany },
+          coachDecision: {
+            findMany: jest.fn(async () => [
+              {
+                state,
+                payload: {
+                  payload: {
+                    kind: 'athlete_memory_update',
+                    sourceMessageId: 'source',
+                  },
+                },
+              },
+            ]),
+          },
+        } as never,
+        { getPreferredTimezone: async () => 'Asia/Shanghai' } as never,
+        f.documents as never,
+        f.preferences as never,
+        f.judge as never,
+        { isGranted: async () => true } as never,
+      );
+      await (
+        worker as unknown as { process(job: unknown): Promise<void> }
+      ).process({
+        id: 'job',
+        userId: 'athlete',
+        sessionId: 'session',
+        sourceMessageId: 'source',
+        attempts: 1,
+      });
+      expect(f.judge.reviseDocument).not.toHaveBeenCalled();
+      expect(f.documents.apply).not.toHaveBeenCalled();
+      expect(updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: 'SUCCEEDED',
+            decisionJson: expect.objectContaining({
+              operation: 'SKIPPED_EXPLICIT_PROPOSAL',
+              sourceMessageId: 'source',
+            }),
+          }),
+        }),
+      );
+    }
+  });
 });

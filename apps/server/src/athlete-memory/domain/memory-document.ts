@@ -153,6 +153,138 @@ export function validateMemoryDocument(
   };
 }
 
+export type MemoryDocumentRefreshedDiff = {
+  currentVersion: number;
+  beforeMarkdown: string;
+  afterMarkdown: string;
+  addedLines: string[];
+  removedLines: string[];
+};
+
+export class MemoryDocumentConflictError extends MemoryValidationError {
+  readonly refreshedDiff?: MemoryDocumentRefreshedDiff;
+
+  constructor(message: string, refreshedDiff?: MemoryDocumentRefreshedDiff) {
+    super(message);
+    this.name = 'MemoryDocumentConflictError';
+    this.refreshedDiff = refreshedDiff;
+  }
+}
+
+export function normalizeMemoryBullet(line: string): string {
+  const trimmed = line.trim();
+  if (!trimmed) return '';
+  return trimmed.startsWith('- ') ? trimmed : `- ${trimmed}`;
+}
+
+export function computeMemoryLineDiff(
+  beforeMarkdown: string,
+  afterMarkdown: string,
+): { addedLines: string[]; removedLines: string[] } {
+  const beforeSet = new Set(
+    beforeMarkdown
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#')),
+  );
+  const afterSet = new Set(
+    afterMarkdown
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#')),
+  );
+  const addedLines = [...afterSet].filter((line) => !beforeSet.has(line));
+  const removedLines = [...beforeSet].filter((line) => !afterSet.has(line));
+  return { addedLines, removedLines };
+}
+
+export function applyMemoryLinePatch(args: {
+  beforeMarkdown: string;
+  section?: string | null;
+  addedLines: string[];
+  removedLines: string[];
+}): string {
+  const removeTargets = args.removedLines
+    .map((line) => line.trim().toLowerCase())
+    .filter(Boolean);
+  const lines = args.beforeMarkdown.trim()
+    ? args.beforeMarkdown.split('\n')
+    : [
+        '# Athlete memory',
+        '',
+        '## Training background',
+        '',
+        '## Preferences and regular constraints',
+        '',
+        '## Current goals',
+        '',
+        '## Recent context',
+      ];
+
+  const filtered = lines.filter((line) => {
+    const normalized = line.trim().toLowerCase();
+    if (!normalized || normalized.startsWith('#')) return true;
+    return !removeTargets.some(
+      (target) =>
+        normalized === target ||
+        normalized === `- ${target}` ||
+        (target.startsWith('- ') && normalized === target.slice(2).trim()),
+    );
+  });
+
+  const normalizedAdds = args.addedLines
+    .map(normalizeMemoryBullet)
+    .filter(Boolean);
+
+  if (normalizedAdds.length === 0) {
+    return filtered.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  const section =
+    args.section?.trim() || 'Preferences and regular constraints';
+  const heading = `## ${section}`;
+  const headingIdx = filtered.findIndex(
+    (line) => line.trim().toLowerCase() === heading.toLowerCase(),
+  );
+
+  const existingSet = new Set(
+    filtered.map((line) => line.trim().toLowerCase()),
+  );
+  const toInsert = normalizedAdds.filter(
+    (line) => !existingSet.has(line.toLowerCase()),
+  );
+  if (toInsert.length === 0) {
+    return filtered.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  if (headingIdx === -1) {
+    const result = [...filtered];
+    if (result.length && result[result.length - 1].trim() !== '') {
+      result.push('');
+    }
+    result.push(heading, ...toInsert);
+    return result.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  let insertAt = headingIdx + 1;
+  while (
+    insertAt < filtered.length &&
+    !filtered[insertAt].trim().startsWith('## ')
+  ) {
+    insertAt += 1;
+  }
+  while (insertAt > headingIdx + 1 && filtered[insertAt - 1].trim() === '') {
+    insertAt -= 1;
+  }
+
+  const next = [
+    ...filtered.slice(0, insertAt),
+    ...toInsert,
+    ...filtered.slice(insertAt),
+  ];
+  return next.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 /** Expiry only touches exact lines whose metadata still matches the document. */
 export function refreshMemoryDocument(
   content: MemoryDocumentContent,

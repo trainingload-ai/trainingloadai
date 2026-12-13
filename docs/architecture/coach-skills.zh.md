@@ -123,7 +123,7 @@ flowchart TB
 - **纯建议定位**：`apps/server/src/api/ai/today-suggestion/` 仅输出精炼的今日训练/恢复文字建议，**不再调用 `TodaySuggestionWorkoutGeneratorService` 自动生成加练课，也不再创建 `planId: null` 独立课**（`TodaySuggestionWorkoutService.create` 返回 `422 TODAY_SUGGESTION_WORKOUT_NOT_OFFERED`，仅保留历史撤销处理）。如需把建议落入课表，统一引导用户点击「问 Trainingload AI」通过侧栏/对话流走 `plan.calendar_edit` → 确认框确认 → 写入唯一主计划。
 - **Day Markers 与共享草稿投影刷新**：`TodaySuggestionConstraintProjector` 读取今日与明日的 `CalendarDayMarker`（`REST`/`SICK`/`INJURED`/`VACATION`/`NOTE`）以及当前主计划的 `PlanCalendarDraft`（今日/明日待确认变更项），统一写入 `lightContext`、`factHash`、`constraintHash`、`continuityHash` 与 `todayCoachingFactScopes`（策略版本 `today-shared-facts-v11`），任何打标或草稿变更均触发缓存失效与自动刷新。
 - **硬性安全约束与唯一输出意图**：
-  - 今日存在 `REST`/`SICK`/`INJURED`/`VACATION` 标记时注入 `TODAY_DAY_MARKER_*` 约束码，`validateTodaySuggestionDraftForProjection` 硬性拒绝 `TRAIN` 或 `HARD` 强度推荐以及任何 `CREATE_TODAY_WORKOUT` 意图。
+  - 今日存在 `REST`/`SICK`/`INJURED`/`VACATION` 标记时注入 `TODAY_DAY_MARKER_*` 约束码，`validateTodaySuggestionDraftForProjection` 硬性拒绝 `TRAIN` 或 `HARD` 强度推荐以及任何 `CREATE_TODAY_WORKOUT` 意图；允许 `REST`/`RECOVER` 及引导与 Coach 顺延调课的 `ADJUST_PLAN`，并对限制日的 `REST`/`ADJUST_PLAN` 强制清空不适用的训练强度与时长。
   - `TodaySuggestionAgentService` 白名单已移除废弃 `plan.recent` 与 `DRAFT plan` 措辞；`TodaySuggestionDeliveryPolicy` 将所有生成、降级与历史缓存结果统一收口为唯一 `primaryIntent: ASK_COACH`（AI 不可用时为 `null`）与 `secondaryIntents: []`。
 
 ## 5. 端到端 Eval 验收基准（12 项必过场景）

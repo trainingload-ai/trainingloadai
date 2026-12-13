@@ -9,8 +9,8 @@ import {
   stripStatusRangeSuffix,
 } from "./fitness-thresholds";
 
-describe("fitness status threshold classification", () => {
-  it("uses unified inclusive boundaries for ACWR across gauge and status text", () => {
+describe("fitness status threshold classification (AS08 shared thresholds)", () => {
+  it("uses unified inclusive boundaries for ACWR across Web, Mobile, and Coach", () => {
     expect(classifyAcRatioZone(0.79)).toBe("low");
     expect(classifyAcRatioZone(0.8)).toBe("optimal");
     expect(classifyAcRatioZone(1.3)).toBe("optimal");
@@ -25,7 +25,9 @@ describe("fitness status threshold classification", () => {
     expect(classifyTsbZone(-10)).toBe("optimal");
     expect(classifyTsbZone(-9.9)).toBe("neutral");
     expect(classifyTsbZone(5)).toBe("neutral");
+    expect(classifyTsbZone(5.1)).toBe("fresh");
     expect(classifyTsbZone(15)).toBe("fresh");
+    expect(classifyTsbZone(15.1)).toBe("peak");
     expect(classifyTsbZone(25)).toBe("peak");
     expect(classifyTsbZone(25.1)).toBe("transition");
   });

@@ -163,6 +163,14 @@ export type AthleteMemoryProposalPayload = {
   afterMarkdown: string;
   addedLines: string[];
   removedLines: string[];
+  /** Timing rules active on the base document when the proposal was staged. */
+  baseTiming?: Array<{
+    text: string;
+    validUntil?: string;
+    reviewAfter?: string;
+  }>;
+  /** Originating user chat message ID so background extraction can skip duplicate writes. */
+  sourceMessageId?: string | null;
 };
 
 export type ActivityDeleteProposalPayload = {

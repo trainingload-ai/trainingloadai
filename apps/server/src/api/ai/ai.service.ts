@@ -168,6 +168,7 @@ import {
 import { CoachMemoryExtractionEnqueuer } from './memory/coach-memory-extraction-enqueuer.service';
 import { AthleteMemoryQueryService } from '@/athlete-memory/application/athlete-memory-query.service';
 import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athlete-memory-document.service';
+import { AthleteMemoryPreferenceService } from '@/athlete-memory/application/athlete-memory-preference.service';
 import type { AmbientMemoryContext } from '@/athlete-memory/application/ambient-memory-context.service';
 import { MEMORY_POLICY_VERSION } from '@/athlete-memory/domain/memory-document';
 import { readPublicDemoText } from '@/public-demo/public-demo-localized-text';
@@ -417,6 +418,8 @@ export class AiService {
     @Optional() private readonly power?: powerService,
     @Optional() private readonly calendarDrafts?: PlanCalendarDraftService,
     @Optional() private readonly pendingProposals?: CoachPendingProposalService,
+    @Optional()
+    private readonly memoryPreferences?: AthleteMemoryPreferenceService,
   ) {}
 
   async assertAthleteStateAccess(userId: string) {
@@ -1565,6 +1568,7 @@ export class AiService {
       calendarDrafts: this.calendarDrafts,
       pendingProposals: this.pendingProposals,
       athleteMemoryDocuments: this.memoryCommands,
+      athleteMemoryPreferences: this.memoryPreferences,
       calendarPreviewFailures: new Map(),
       planQuery: this.planQuery,
       planExecutionContext: this.planExecutionContext,

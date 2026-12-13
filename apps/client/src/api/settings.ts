@@ -16,7 +16,6 @@ export interface UserSettings {
   FITNESS_STATUS_LAYOUT?: string;
   HOME_WORKBENCH_LAYOUT?: string;
   AI_REVIEW_MODE?: string;
-  ATHLETE_STATE_AUTO_ENABLED?: string;
   PREFERRED_LOCALE?: string;
   preferredLocale?: string;
 }
@@ -722,10 +721,3 @@ export async function getUserCriticalPowerHistory(
     `/users/cp?${params.toString()}`,
   );
 }
-
-export const athleteStateAutoEnabled = (value?: string) =>
-  !["false", "0", "no"].includes(
-    String(value ?? "")
-      .trim()
-      .toLowerCase(),
-  );

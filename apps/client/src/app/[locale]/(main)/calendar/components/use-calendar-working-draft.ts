@@ -128,6 +128,12 @@ export function useCalendarWorkingDraft(
       void queryClient.invalidateQueries({
         queryKey: ["calendar-working-drafts"],
       });
+      // AS06: Draft mutations (patch/review/undo/discard/confirm) change projected
+      // today/tomorrow schedule context consumed by today suggestion & home summary.
+      void queryClient.invalidateQueries({
+        queryKey: ["v2-home-today-advice"],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["v2-home"] });
       if (action === "confirm" && next.stage === "APPLIED") {
         await invalidateAfterPlanMutation(queryClient, { planId });
         toast.success(t("applied"));

@@ -11,6 +11,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { UserService } from '@/api/user/user.service';
 import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athlete-memory-document.service';
 import { AthleteMemoryPreferenceService } from '@/athlete-memory/application/athlete-memory-preference.service';
+import { hasExplicitMemoryProposalForSourceMessage } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
 import {
   formatLocalDateTime,
   MemoryIsolationError,
@@ -222,6 +223,18 @@ export class AiCoachMemoryExtractionWorker
       if (!message) {
         throw new MemoryIsolationError('Memory source message is missing');
       }
+      if (await this.deferIfTurnStillRunning(job, message.createdAt)) {
+        return;
+      }
+      if (
+        await this.completeIfExplicitProposalExists(
+          job.id,
+          job.userId,
+          job.sourceMessageId,
+        )
+      ) {
+        return;
+      }
       const sourceText = memorySourceText(message);
       const timezone =
         (await this.userService.getPreferredTimezone(job.userId)) ?? 'UTC';
@@ -273,6 +286,16 @@ export class AiCoachMemoryExtractionWorker
           });
           await this.extendLease(job.id, job.userId);
           if (await this.completeIfIneligible(job.id, job.userId)) return;
+          if (
+            await this.completeIfExplicitProposalExists(
+              job.id,
+              job.userId,
+              job.sourceMessageId,
+              judged.model,
+            )
+          ) {
+            return;
+          }
           if (judged.decision.operation === 'IGNORE') {
             await this.completeWithoutApply(
               job.id,
@@ -306,6 +329,71 @@ export class AiCoachMemoryExtractionWorker
     } catch (error) {
       await this.fail(job, error);
     }
+  }
+
+  private async deferIfTurnStillRunning(
+    job: NonNullable<Awaited<ReturnType<typeof this.claim>>>,
+    messageCreatedAt: Date,
+  ): Promise<boolean> {
+    const coachRun = (
+      this.prisma as unknown as {
+        coachRun?: {
+          findFirst?: (args: unknown) => Promise<{ id: string } | null>;
+        };
+      }
+    ).coachRun;
+    if (typeof coachRun?.findFirst !== 'function') return false;
+    const activeRun = await coachRun.findFirst({
+      where: {
+        userId: job.userId,
+        sessionId: job.sessionId,
+        status: { in: ['QUEUED', 'RUNNING'] },
+        createdAt: { gte: new Date(messageCreatedAt.getTime() - 60_000) },
+      },
+      select: { id: true },
+    });
+    if (!activeRun) return false;
+    const deferred = await this.prisma.aiCoachMemoryExtractionJob.updateMany({
+      where: {
+        id: job.id,
+        userId: job.userId,
+        status: 'RUNNING',
+        leaseOwner: this.ownerId,
+      },
+      data: {
+        status: 'PENDING',
+        leaseOwner: null,
+        leaseExpiresAt: null,
+        nextRetryAt: new Date(Date.now() + 5_000),
+      },
+    });
+    return deferred.count === 1;
+  }
+
+  private async completeIfExplicitProposalExists(
+    jobId: string,
+    userId: string,
+    sourceMessageId: string,
+    model?: string,
+  ): Promise<boolean> {
+    const exists = await hasExplicitMemoryProposalForSourceMessage(
+      this.prisma as unknown as Parameters<
+        typeof hasExplicitMemoryProposalForSourceMessage
+      >[0],
+      userId,
+      sourceMessageId,
+    );
+    if (!exists) return false;
+    await this.completeWithoutApply(
+      jobId,
+      userId,
+      {
+        operation: 'SKIPPED_EXPLICIT_PROPOSAL',
+        sourceMessageId,
+      },
+      model,
+    );
+    return true;
   }
 
   private async completeIfIneligible(jobId: string, userId: string) {

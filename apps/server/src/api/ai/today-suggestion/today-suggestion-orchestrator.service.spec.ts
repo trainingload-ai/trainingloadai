@@ -717,5 +717,109 @@ describe('TodaySuggestionOrchestratorService', () => {
       expect(fallbackSkipped).toBeNull();
       expect(projector.readCacheContext).toHaveBeenCalledTimes(1);
     });
+
+    it('AS01: misses peekCached when trainingFactVersion changes (e.g. INJURED marker, workout DONE, or HIGH_CONCERN assessment)', async () => {
+      const { args, service, prisma, projector } = setup();
+      const row = await prisma.aiTodaySuggestion.findFirst();
+      prisma.aiTodaySuggestion.findFirst.mockResolvedValue({
+        ...row,
+        keyContext: {
+          timezone: 'Asia/Shanghai',
+          memoryRevision: 'mem-1',
+          trainingFactVersion: 'tfv-initial',
+        },
+      });
+      projector.readCacheContext.mockResolvedValue({
+        allowed: true,
+        timezone: 'Asia/Shanghai',
+        memoryRevision: 'mem-1',
+        trainingFactVersion: 'tfv-injured',
+      });
+      expect(await service.peekCached(args)).toBeNull();
+
+      // Fail closed when trainingFactVersion cannot be read
+      projector.readCacheContext.mockResolvedValue({
+        allowed: true,
+        timezone: 'Asia/Shanghai',
+        memoryRevision: 'mem-1',
+        trainingFactVersion: null,
+      });
+      expect(await service.peekCached(args)).toBeNull();
+
+      // Hits when trainingFactVersion matches
+      projector.readCacheContext.mockResolvedValue({
+        allowed: true,
+        timezone: 'Asia/Shanghai',
+        memoryRevision: 'mem-1',
+        trainingFactVersion: 'tfv-initial',
+      });
+      await expect(service.peekCached(args)).resolves.toMatchObject({
+        source: 'cache',
+      });
+    });
+
+    it('AS02: fallback uses conservative non-TRAIN guidance when enabled athlete.md markdown is non-empty or unavailable', () => {
+      const { service } = setup();
+      const factFallback = (
+        service as unknown as {
+          factFallback(p: unknown): {
+            headline: string;
+            summary: string;
+            recommendation: { kind: string };
+            preferredIntent: string;
+          };
+        }
+      ).factFallback.bind(service);
+
+      const baseProjection = {
+        locale: 'zh',
+        constraints: ['TODAY_WORKOUT_AVAILABLE'],
+        todayWorkouts: [
+          {
+            id: 'w1',
+            name: '10x400m 间歇跑',
+            status: 'PLANNED',
+            plannedDurationSeconds: 2700,
+          },
+        ],
+        todayActivityCount: 0,
+        minutesUntilDayEnd: 600,
+        coachState: { decisionReadStatus: 'AVAILABLE', athleteState: null },
+        lightContext: {
+          sharedFacts: {
+            memory: {
+              markdown: '# Athlete memory\n- 左膝不适，今天不进行训练，避免间歇跑',
+              disabled: false,
+              unavailable: false,
+            },
+          },
+        },
+      };
+
+      const withMarkdown = factFallback(baseProjection);
+      expect(withMarkdown.recommendation.kind).toBe('RECOVER');
+      expect(withMarkdown.recommendation.kind).not.toBe('TRAIN');
+      expect(withMarkdown.summary).toContain('10x400m 间歇跑');
+      expect(withMarkdown.preferredIntent).toBe('ASK_COACH');
+
+      const withUnavailableMemory = factFallback({
+        ...baseProjection,
+        lightContext: {
+          sharedFacts: { memory: { markdown: '', unavailable: true } },
+        },
+      });
+      expect(withUnavailableMemory.recommendation.kind).toBe('RECOVER');
+
+      // Disabled or empty memory can still output scheduled workout fallback
+      const withDisabledMemory = factFallback({
+        ...baseProjection,
+        lightContext: {
+          sharedFacts: {
+            memory: { markdown: '- Ignored when disabled', disabled: true },
+          },
+        },
+      });
+      expect(withDisabledMemory.recommendation.kind).toBe('TRAIN');
+    });
   });
 });

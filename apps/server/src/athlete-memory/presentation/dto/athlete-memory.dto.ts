@@ -18,4 +18,9 @@ export class UpdateAthleteMemoryPreferenceDto {
   @IsOptional()
   @IsBoolean()
   clear?: boolean;
+
+  /** Rollout compatibility alias sent by pre-document Web/Mobile clients. */
+  @IsOptional()
+  @IsBoolean()
+  clearHistory?: boolean;
 }

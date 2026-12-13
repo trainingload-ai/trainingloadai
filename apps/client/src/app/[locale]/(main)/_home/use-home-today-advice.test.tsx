@@ -295,4 +295,63 @@ describe("useHomeTodayAdvice", () => {
     expect(result.current.isLoading).toBe(false);
     expect(result.current.isConsentRequired).toBe(false);
   });
+
+  it("AS01: surfaces error instead of keeping stale unverified SSR TRAIN advice when live refresh fails", async () => {
+    vi.mocked(apiFetch).mockImplementation(async (path: string) => {
+      if (path === "/ai/data-consent") return grantedConsent;
+      if (path === "/ai/today-suggestion") throw new Error("network failure");
+      throw new Error(`Unexpected path: ${path}`);
+    });
+    const { wrapper } = createWrapper();
+
+    const { result } = renderHook(
+      () =>
+        useHomeTodayAdvice({
+          locale: "zh",
+          deviceTimezone: "Asia/Shanghai",
+          publicDemoActive: false,
+          serverTodayAdvice: advicePayload,
+          serverConsent: grantedConsent,
+        }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    expect(result.current.resolvedAdvice).toBeNull();
+    expect(result.current.isVerified).toBe(false);
+  });
+
+  it("AS01: surfaces error instead of keeping expired advice when subsequent refresh fails", async () => {
+    const expiredAdvice: AiTodaySuggestionResponse = {
+      ...advicePayload,
+      validUntil: new Date(Date.now() - 60_000).toISOString(),
+    };
+    let attempt = 0;
+    vi.mocked(apiFetch).mockImplementation(async (path: string) => {
+      if (path === "/ai/data-consent") return grantedConsent;
+      if (path === "/ai/today-suggestion") {
+        attempt += 1;
+        if (attempt === 1) return expiredAdvice;
+        throw new Error("503 upstream failure");
+      }
+      throw new Error(`Unexpected path: ${path}`);
+    });
+    const { wrapper } = createWrapper();
+
+    const { result } = renderHook(
+      () =>
+        useHomeTodayAdvice({
+          locale: "zh",
+          deviceTimezone: "Asia/Shanghai",
+          publicDemoActive: false,
+        }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    await result.current.refetch();
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    expect(result.current.resolvedAdvice).toBeNull();
+    expect(result.current.isVerified).toBe(false);
+  });
 });

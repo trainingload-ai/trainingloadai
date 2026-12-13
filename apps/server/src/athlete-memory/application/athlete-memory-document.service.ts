@@ -1,9 +1,12 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import type { AthleteMemoryProposalPayload } from '@shared/coach-pending-proposal';
 import {
   ATHLETE_MEMORY_DOCUMENT_STORE,
   type AthleteMemoryDocumentStore,
+  type ClearMemoryDocumentResult,
 } from './ports/athlete-memory-document-store';
+import { AthleteMemoryPreferenceService } from './athlete-memory-preference.service';
 import { validateMemoryDocument } from '../domain/memory-document';
 import { emitAthleteMemoryChanged } from '../domain/athlete-memory.events';
 import type { Prisma } from '@prisma/client';
@@ -14,6 +17,7 @@ export class AthleteMemoryDocumentService {
     @Inject(ATHLETE_MEMORY_DOCUMENT_STORE)
     private readonly store: AthleteMemoryDocumentStore,
     @Optional() private readonly events?: EventEmitter2,
+    @Optional() private readonly preferences?: AthleteMemoryPreferenceService,
   ) {}
 
   read(userId: string) {
@@ -23,9 +27,69 @@ export class AthleteMemoryDocumentService {
     return this.store.pending(userId, excludeSourceMessageId);
   }
 
-  async clear(userId: string) {
-    await this.store.clear(userId);
+  async isEnabled(
+    userId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    if (this.preferences) {
+      return this.preferences.isEnabled(userId, tx);
+    }
+    if (typeof this.store.isEnabled === 'function') {
+      return this.store.isEnabled(userId, tx);
+    }
+    return true;
+  }
+
+  async clear(
+    userId: string,
+    options?: { enabled?: boolean },
+  ): Promise<ClearMemoryDocumentResult> {
+    const result = await this.store.clear(userId, options);
     await emitAthleteMemoryChanged(this.events, { userId, change: 'CLEARED' });
+    return result;
+  }
+
+  async applyExplicitProposal(
+    input: {
+      userId: string;
+      payload: AthleteMemoryProposalPayload;
+      now?: Date;
+    },
+    options?: { tx?: Prisma.TransactionClient },
+  ) {
+    if (typeof this.store.applyExplicitProposal === 'function') {
+      const document = await this.store.applyExplicitProposal(
+        input,
+        options?.tx,
+      );
+      if (!options?.tx) {
+        await emitAthleteMemoryChanged(this.events, {
+          userId: input.userId,
+          change: 'CORRECTED',
+        });
+      }
+      return document;
+    }
+    return this.save(
+      {
+        userId: input.userId,
+        markdown: input.payload.afterMarkdown,
+        expectedVersion: input.payload.expectedDocumentVersion,
+      },
+      { tx: options?.tx, preserveProvenance: true },
+    );
+  }
+
+  async undoBackgroundUpdate(input: { userId: string; jobId: string }) {
+    if (typeof this.store.undoBackgroundUpdate !== 'function') {
+      throw new Error('Background memory undo is unavailable');
+    }
+    const document = await this.store.undoBackgroundUpdate(input);
+    await emitAthleteMemoryChanged(this.events, {
+      userId: input.userId,
+      change: 'RETRACTED',
+    });
+    return document;
   }
 
   async retractSources(

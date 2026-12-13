@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import type { CoachUserMessageBody } from '../core/coach-query-yield';
 import { AthleteMemoryPreferenceService } from '@/athlete-memory/application/athlete-memory-preference.service';
 import { MEMORY_POLICY_VERSION } from '@/athlete-memory/domain/memory-document';
+import { hasExplicitMemoryProposalForSourceMessage } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
 import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service';
 
 const EXCLUDED_MEMORY_TOOL_USE_IDS = new Set([
@@ -72,6 +73,15 @@ export class CoachMemoryExtractionEnqueuer {
     if (!(await this.consent.isGranted(input.userId, input.tx))) return null;
     if (!(await this.preferences.isEnabled(input.userId, input.tx)))
       return null;
+    if (
+      await hasExplicitMemoryProposalForSourceMessage(
+        input.tx,
+        input.userId,
+        input.sourceMessageId,
+      )
+    ) {
+      return null;
+    }
     const policyVersion = input.policyVersion ?? MEMORY_POLICY_VERSION;
     return input.tx.aiCoachMemoryExtractionJob.upsert({
       where: {

@@ -20,6 +20,19 @@ export type HomeTodayAdviceStatus =
   | "consent_required"
   | "error";
 
+function isTodayAdviceExpired(
+  advice: unknown,
+  now = Date.now(),
+): boolean {
+  if (!advice || typeof advice !== "object" || !("validUntil" in advice)) {
+    return false;
+  }
+  const validUntil = (advice as { validUntil?: unknown }).validUntil;
+  if (typeof validUntil !== "string" || !validUntil) return false;
+  const expiresAt = Date.parse(validUntil);
+  return Number.isFinite(expiresAt) && expiresAt <= now;
+}
+
 export function useHomeTodayAdvice({
   locale,
   deviceTimezone,
@@ -86,10 +99,24 @@ export function useHomeTodayAdvice({
     retry: false,
   });
 
+  const verifiedAdvice =
+    adviceQuery.data && !adviceQuery.isPlaceholderData
+      ? adviceQuery.data
+      : null;
+  const verifiedExpired = isTodayAdviceExpired(verifiedAdvice);
+  const serverAdviceUsable =
+    !adviceQuery.isError &&
+    Boolean(serverTodayAdvice?.summary?.trim()) &&
+    !isTodayAdviceExpired(serverTodayAdvice);
+
   const resolvedAdvice =
     isConsentDeclined || isConsentError
       ? null
-      : (adviceQuery.data ?? serverTodayAdvice ?? null);
+      : verifiedAdvice && !verifiedExpired
+        ? verifiedAdvice
+        : !verifiedAdvice && serverAdviceUsable
+          ? serverTodayAdvice ?? null
+          : null;
   const hasResolvedAdvice = Boolean(resolvedAdvice?.summary?.trim());
 
   let status: HomeTodayAdviceStatus;
@@ -97,18 +124,25 @@ export function useHomeTodayAdvice({
     status = "consent_required";
   } else if (isConsentError) {
     status = "error";
+  } else if (adviceQuery.isError && (!verifiedAdvice || verifiedExpired)) {
+    // Never keep displaying stale/unverified or expired actionable advice when
+    // refresh fails; surface explicit error + retry instead.
+    status = "error";
   } else if (hasResolvedAdvice) {
     status = "ready";
   } else if (
     isConsentPending ||
-    (canUseAiSuggestion && adviceQuery.isPending && !adviceQuery.isError)
+    (canUseAiSuggestion && adviceQuery.isPending && !adviceQuery.isError) ||
+    (canUseAiSuggestion && verifiedExpired && adviceQuery.isFetching)
   ) {
     status = "loading";
   } else {
     status = "error";
   }
 
-  const isVerified = Boolean(adviceQuery.data && !adviceQuery.isPlaceholderData);
+  const isVerified = Boolean(
+    verifiedAdvice && !verifiedExpired && status === "ready",
+  );
 
   return {
     status,

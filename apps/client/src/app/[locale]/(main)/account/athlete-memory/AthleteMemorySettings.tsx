@@ -61,14 +61,29 @@ export function AthleteMemorySettings() {
     draft && current && draft.version !== current.version,
   );
   const preferenceMutation = useMutation({
-    mutationFn: updateAthleteMemoryPreference,
+    mutationFn: async (input: { enabled: boolean; clear?: boolean }) => {
+      const result = await updateAthleteMemoryPreference(input);
+      if (input.clear && result?.cleared !== true) {
+        throw new Error("Memory clear was not confirmed by server");
+      }
+      return result;
+    },
     onSuccess: async (result, input) => {
       queryClient.setQueryData(preferenceKey, result);
       if (input.clear) {
         setDraft(null);
         setClearOpen(false);
-        await queryClient.invalidateQueries({ queryKey: documentKey });
+        // AS05: Cancel any in-flight GET and purge cached markdown/export source
+        // BEFORE re-fetching so a subsequent GET failure cannot revive old text.
+        await queryClient.cancelQueries({ queryKey: documentKey });
+        queryClient.removeQueries({ queryKey: documentKey });
+        void queryClient.refetchQueries({ queryKey: documentKey });
       }
+      // AS06: Memory preference/clear changes affect today suggestion & home summary.
+      void queryClient.invalidateQueries({
+        queryKey: ["v2-home-today-advice"],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["v2-home"] });
       toast.success(
         t(
           input.clear
@@ -87,6 +102,11 @@ export function AthleteMemorySettings() {
       queryClient.setQueryData(documentKey, result);
       setDraft(null);
       setSaveError(null);
+      // AS06: Saved athlete.md changes invalidate today suggestion & home summary.
+      void queryClient.invalidateQueries({
+        queryKey: ["v2-home-today-advice"],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["v2-home"] });
       toast.success(t("updated"));
     },
     onError: async (error) => {

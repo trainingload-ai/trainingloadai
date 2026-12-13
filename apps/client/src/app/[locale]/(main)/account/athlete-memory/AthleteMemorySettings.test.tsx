@@ -73,4 +73,72 @@ describe("athlete.md settings", () => {
     const toggle = await screen.findByRole("switch", { name: "toggleTitle" });
     await waitFor(() => expect(toggle).toBeChecked()); expect(screen.getByText("consentRequired")).toBeInTheDocument();
   });
+
+  it("AS05: purges cached markdown and export action immediately after clear even if follow-up GET fails", async () => {
+    const user = userEvent.setup();
+    show();
+    expect((await screen.findByRole("article", { name: "athlete.md" })).textContent).toContain("偏好晨练");
+
+    mocks.update.mockResolvedValueOnce({
+      ...mocks.preference,
+      enabled: false,
+      effectiveEnabled: false,
+      cleared: true,
+      documentVersion: 2,
+    });
+    mocks.fetch.mockRejectedValueOnce(new Error("GET failed after clear"));
+
+    await user.click(screen.getByRole("button", { name: "clearAction" }));
+    const confirmButtons = await screen.findAllByRole("button", { name: "clearAction" });
+    await user.click(confirmButtons[confirmButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(screen.queryByRole("article", { name: "athlete.md" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "export" })).not.toBeInTheDocument();
+    });
+    expect(await screen.findByRole("button", { name: "retry" })).toBeInTheDocument();
+  });
+
+  it("AS06: invalidates today advice and home summary queries when saving or clearing memory", async () => {
+    const user = userEvent.setup();
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AthleteMemorySettings />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("article", { name: "athlete.md" });
+
+    await user.click(screen.getByRole("button", { name: "edit" }));
+    await user.click(screen.getByRole("button", { name: "save" }));
+    await waitFor(() => {
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: ["v2-home-today-advice"],
+      });
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: ["v2-home"],
+      });
+    });
+  });
+
+  it("RO02: rejects clear confirmation when server does not explicitly return cleared=true", async () => {
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("article", { name: "athlete.md" });
+    mocks.update.mockResolvedValueOnce({
+      ...mocks.preference,
+      enabled: false,
+      effectiveEnabled: false,
+      // legacy server omits cleared: true
+    });
+
+    await user.click(screen.getByRole("button", { name: "clearAction" }));
+    const confirmButtons = await screen.findAllByRole("button", { name: "clearAction" });
+    await user.click(confirmButtons[confirmButtons.length - 1]);
+
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith({ enabled: false, clear: true }));
+    // Document remains untouched locally because clear was not confirmed
+    expect(screen.getByRole("article", { name: "athlete.md" })).toBeInTheDocument();
+  });
 });

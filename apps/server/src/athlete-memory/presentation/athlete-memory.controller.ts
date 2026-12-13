@@ -4,6 +4,8 @@ import {
   ConflictException,
   Controller,
   Get,
+  Param,
+  Post,
   Put,
 } from '@nestjs/common';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
@@ -67,9 +69,55 @@ export class AthleteMemoryController {
     @CurrentUserId() userId: string,
     @Body() body: UpdateAthleteMemoryPreferenceDto,
   ) {
+    if (
+      body.clear !== undefined &&
+      body.clearHistory !== undefined &&
+      body.clear !== body.clearHistory
+    ) {
+      throw new BadRequestException(
+        'Conflicting clear and clearHistory values',
+      );
+    }
+    const shouldClear = body.clear === true || body.clearHistory === true;
+    if (shouldClear) {
+      const clearResult = await this.documents.clear(userId, {
+        enabled: body.enabled,
+      });
+      const preference =
+        clearResult?.preference ?? (await this.preferences.get(userId));
+      return {
+        ...preference,
+        cleared: true,
+        ...(typeof clearResult?.version === 'number'
+          ? { documentVersion: clearResult.version }
+          : {}),
+      };
+    }
     const preference = await this.preferences.set(userId, body.enabled);
-    if (body.clear) await this.documents.clear(userId);
-    return preference;
+    return {
+      ...preference,
+      cleared: false,
+    };
+  }
+
+  @Post('background-updates/:jobId/undo')
+  async undoBackgroundUpdate(
+    @CurrentUserId() userId: string,
+    @Param('jobId') jobId: string,
+  ) {
+    try {
+      return this.visible(
+        await this.documents.undoBackgroundUpdate({ userId, jobId }),
+      );
+    } catch (error) {
+      if (error instanceof MemoryValidationError) {
+        if (error.message.includes('version conflict')) {
+          throw new ConflictException(error.message);
+        }
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
   }
 
   private visible(

@@ -75,6 +75,7 @@ export class AthleteStateRepository {
     result: AthleteStateAssessmentResult;
     model?: string;
     promptVersion?: string;
+    verifyBeforeCommit?: (tx: Prisma.TransactionClient) => Promise<void>;
   }) {
     const promptVersion = args.promptVersion ?? ATHLETE_STATE_PROMPT_VERSION;
     const uniqueWhere = {
@@ -96,6 +97,9 @@ export class AthleteStateRepository {
           tx,
           `athlete-state-assessment:${args.userId}`,
         );
+        if (args.verifyBeforeCommit) {
+          await args.verifyBeforeCommit(tx);
+        }
         const newer = await tx.athleteStateAssessment.findFirst({
           where: {
             userId: args.userId,

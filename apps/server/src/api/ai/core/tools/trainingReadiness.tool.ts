@@ -1,11 +1,17 @@
 import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
 import {
+  aiToolError,
   buildAiTool,
   hasSignedInUser,
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
-import { projectTrainingReadinessCard } from '../coach-metric-card-projector';
+import {
+  projectTrainingReadinessCard,
+  READINESS_STALE_OBSERVATION_DAYS,
+  readinessObservationAgeDays,
+} from '../coach-metric-card-projector';
+import { normalizeReadinessSportType } from '@/training-insights/training-insight-query.service';
 
 type Input = {
   asOf?: string;
@@ -89,15 +95,42 @@ export const trainingReadinessTool: AiToolDef<Input, Output> = buildAiTool({
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
+  validateInput: async (_ctx, input) => {
+    if (input.sportType !== undefined && String(input.sportType).trim()) {
+      try {
+        normalizeReadinessSportType(input.sportType);
+      } catch {
+        return aiToolError(
+          `Unsupported sportType "${input.sportType}". Use RUN, CYCLING (or cycle), SWIM, or omit for all sports.`,
+          'INVALID_INPUT',
+        );
+      }
+    }
+    return { ok: true };
+  },
   summarizeForModel: ({ input, output }) => {
     const { metricCard, ...rest } = output;
+    const observationDate = output.latestAvailableDate ?? null;
+    const observationAgeDays = readinessObservationAgeDays(
+      output.asOf,
+      observationDate,
+    );
     return {
       ...rest,
+      observationDate,
+      observationAgeDays,
+      isStaleObservation:
+        observationAgeDays != null &&
+        observationAgeDays > READINESS_STALE_OBSERVATION_DAYS,
       cardPresented: Boolean(input.presentCard === true && metricCard),
     };
   },
   execute: async (ctx, input) => {
-    const data = await ctx.coachTools.trainingReadiness(ctx, input);
+    const normalizedSport = normalizeReadinessSportType(input.sportType);
+    const data = await ctx.coachTools.trainingReadiness(ctx, {
+      ...input,
+      ...(normalizedSport ? { sportType: normalizedSport } : {}),
+    });
     const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
     const metricCard = projectTrainingReadinessCard({
       output: data,

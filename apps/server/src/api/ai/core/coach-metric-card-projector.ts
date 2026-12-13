@@ -16,6 +16,7 @@ import type {
   TrainingDatasetV1,
 } from '@shared/training-visualization';
 import type { VdotForecastResult } from '@shared/vdot-forecast';
+import { classifyAcRatioZone } from '@shared/fitness-thresholds';
 import {
   aggregateNumericSeriesByPeriod,
   assertMetricCardBudget,
@@ -2317,9 +2318,23 @@ export function projectTrainingWeekSummaryCard(args: {
   });
 }
 
+export const READINESS_STALE_OBSERVATION_DAYS = 7;
+
+export function readinessObservationAgeDays(
+  asOf: string | null | undefined,
+  latestAvailableDate: string | null | undefined,
+): number | null {
+  if (!asOf || !latestAvailableDate) return null;
+  const asOfMs = Date.parse(`${asOf.slice(0, 10)}T00:00:00Z`);
+  const obsMs = Date.parse(`${latestAvailableDate.slice(0, 10)}T00:00:00Z`);
+  if (!Number.isFinite(asOfMs) || !Number.isFinite(obsMs)) return null;
+  return Math.max(0, Math.round((asOfMs - obsMs) / 86_400_000));
+}
+
 export function projectTrainingReadinessCard(args: {
   output: {
     asOf: string;
+    latestAvailableDate?: string | null;
     sportType?: string;
     current: { ATL?: number; CTL?: number; TSB?: number; AC_ratio?: number };
     windows: {
@@ -2335,24 +2350,25 @@ export function projectTrainingReadinessCard(args: {
   const { current, windows } = args.output;
   const acwr = current.AC_ratio;
   const hasGauge = typeof acwr === 'number' && Number.isFinite(acwr);
-  const gaugeTone: 'optimal' | 'warning' | 'danger' | 'neutral' = !hasGauge
+  const acZone = hasGauge ? classifyAcRatioZone(acwr) : null;
+  const gaugeTone: 'optimal' | 'warning' | 'danger' | 'neutral' = !acZone
     ? 'neutral'
-    : acwr > 1.5
+    : acZone === 'danger'
       ? 'danger'
-      : acwr > 1.3 || acwr < 0.8
+      : acZone === 'high' || acZone === 'low'
         ? 'warning'
         : 'optimal';
-  const gaugeLabel = !hasGauge
+  const gaugeLabel = !acZone
     ? ''
-    : acwr > 1.5
+    : acZone === 'danger'
       ? zh
         ? '高过载风险 (>1.5)'
         : 'High overload (>1.5)'
-      : acwr > 1.3
+      : acZone === 'high'
         ? zh
           ? '负荷偏高 (1.3–1.5)'
           : 'Elevated (1.3–1.5)'
-        : acwr < 0.8
+        : acZone === 'low'
           ? zh
             ? '负荷偏低 (<0.8)'
             : 'Undertraining (<0.8)'
@@ -2360,19 +2376,57 @@ export function projectTrainingReadinessCard(args: {
             ? '最佳甜区 (0.8–1.3)'
             : 'Sweet spot (0.8–1.3)';
 
+  const observationDate = args.output.latestAvailableDate?.trim() || null;
+  const ageDays = readinessObservationAgeDays(
+    args.output.asOf,
+    observationDate,
+  );
+  const isStale =
+    ageDays !== null && ageDays > READINESS_STALE_OBSERVATION_DAYS;
+  const title = !observationDate
+    ? zh
+      ? '训练就绪度（暂无近期观测）'
+      : 'Training Readiness (No Recent Data)'
+    : isStale
+      ? zh
+        ? '历史训练就绪度（数据已断档）'
+        : 'Historical Training Readiness (Stale Data)'
+      : ageDays === 0
+        ? zh
+          ? '当前训练就绪度'
+          : 'Training Readiness Snapshot'
+        : zh
+          ? '训练就绪度快照'
+          : 'Training Readiness Snapshot';
+  const subtitle = !observationDate
+    ? zh
+      ? `截至 ${args.output.asOf} · 暂无 PMC 观测记录`
+      : `As of ${args.output.asOf} · No PMC observation`
+    : ageDays === 0
+      ? zh
+        ? `观测日期 ${observationDate}`
+        : `Observed ${observationDate}`
+      : isStale
+        ? zh
+          ? `截至 ${args.output.asOf} · 指标观测于 ${observationDate}（${ageDays} 天前）`
+          : `As of ${args.output.asOf} · Observed ${observationDate} (${ageDays}d ago)`
+        : zh
+          ? `截至 ${args.output.asOf} · 指标观测于 ${observationDate}`
+          : `As of ${args.output.asOf} · Observed ${observationDate}`;
+
   return assertMetricCardBudget({
     kind: 'coach_metric_card',
     schemaVersion: 1,
     archetype: 'kpi_snapshot',
     metricKey: 'acRatio',
     sportType: normalizeSportFilter(args.output.sportType),
-    title: zh ? '当前训练就绪度' : 'Training Readiness Snapshot',
-    subtitle: args.output.asOf,
+    title,
+    subtitle,
     granularity: 'SINGLE',
     aggregationMethod: 'NONE',
     downsampled: false,
     unitSystem: args.unitSystem ?? 'metric',
-    observedAt: args.observedAt,
+    observedAt: observationDate ?? args.observedAt,
     kpis: [
       {
         key: 'ctl',

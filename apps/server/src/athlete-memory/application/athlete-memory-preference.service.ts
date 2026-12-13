@@ -79,17 +79,25 @@ export class AthleteMemoryPreferenceService {
     return preference.effectiveEnabled;
   }
 
-  async set(userId: string, enabled: boolean) {
-    await this.write(userId, enabled);
-    return this.get(userId);
+  async set(
+    userId: string,
+    enabled: boolean,
+    tx?: Prisma.TransactionClient,
+  ) {
+    await this.write(userId, enabled, tx);
+    return this.get(userId, tx);
   }
 
-  private async write(userId: string, enabled: boolean) {
+  private async write(
+    userId: string,
+    enabled: boolean,
+    tx?: Prisma.TransactionClient,
+  ) {
     const preference: StoredMemoryPreference = {
       enabled,
       updatedAt: new Date().toISOString(),
     };
-    await this.users.settings().upsert({
+    await this.users.settings(tx).upsert({
       where: {
         userId_category: { userId, category: SettingCategory.ATHLETE_MEMORY },
       },

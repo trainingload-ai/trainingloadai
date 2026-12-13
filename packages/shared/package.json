@@ -33,6 +33,7 @@
     "./desktop-runtime-security": "./desktop-runtime-security.ts",
     "./endurance-workout-ir": "./endurance-workout-ir.ts",
     "./fitness-assessment": "./fitness-assessment.ts",
+    "./fitness-thresholds": "./fitness-thresholds.ts",
     "./instantaneous-speed": "./instantaneous-speed.ts",
     "./locale-display-names": "./locale-display-names.ts",
     "./lthr": "./lthr.ts",

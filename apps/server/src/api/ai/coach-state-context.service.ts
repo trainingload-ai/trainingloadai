@@ -91,6 +91,7 @@ export type TodayAdviceCoachState = {
     decisionId: string | null;
     expiresAt: string;
     factRevision?: string | null;
+    memorySemanticRevision?: string | null;
   } | null;
 };
 
@@ -207,6 +208,9 @@ export class CoachStateContextService {
           factRevision: text(
             asRecord(latest.evidenceSnapshot)?.coachFactRevision,
           ),
+          memorySemanticRevision: text(
+            asRecord(latest.evidenceSnapshot)?.memorySemanticRevision,
+          ),
           decisionId: null,
           expiresAt: latest.expiresAt.toISOString(),
         };
@@ -272,6 +276,9 @@ export class CoachStateContextService {
           factRevision: text(
             asRecord(row.assessment.evidenceSnapshot)?.coachFactRevision,
           ),
+          memorySemanticRevision: text(
+            asRecord(row.assessment.evidenceSnapshot)?.memorySemanticRevision,
+          ),
           decisionId: row.decisionId,
           expiresAt: row.expiresAt.toISOString(),
         };
@@ -300,8 +307,15 @@ export class CoachStateContextService {
   forFactRevision(
     context: TodayAdviceCoachState,
     revision: string,
+    memorySemanticRevision?: string | null,
   ): TodayAdviceCoachState {
-    const covered = context.athleteState?.factRevision === revision;
+    const factMatched = context.athleteState?.factRevision === revision;
+    const memoryMatched =
+      memorySemanticRevision === undefined ||
+      context.athleteState?.memorySemanticRevision === undefined ||
+      (context.athleteState.memorySemanticRevision ?? null) ===
+        memorySemanticRevision;
+    const covered = factMatched && memoryMatched;
     return {
       ...context,
       assessmentCoverage: covered ? 'CURRENT' : 'UNVERIFIED',

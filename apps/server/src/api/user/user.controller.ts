@@ -978,15 +978,6 @@ export class UsersController {
         message: i18n?.t('common.error.query_condition_error') ?? 'Expected monday or sunday',
       });
     }
-    if (
-      cat === 'ATHLETE_STATE_AUTO_ENABLED' &&
-      !['true', 'false'].includes(normalizedValue)
-    ) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.COMMON,
-        message: 'Expected true or false',
-      });
-    }
     if (cat === $Enums.SettingCategory.AI_DATA_CONSENT) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.ACCESS_FORBIDDEN,

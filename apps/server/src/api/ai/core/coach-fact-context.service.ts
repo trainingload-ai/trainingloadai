@@ -47,6 +47,7 @@ export class CoachFactContextService {
         date: input.date,
         timezone: input.timezone,
         revision: 'disabled',
+        memorySemanticRevision: null,
         status: 'DISABLED',
         health: null,
         memory: null,
@@ -109,6 +110,7 @@ export class CoachFactContextService {
       date: input.date,
       timezone: input.timezone,
       revision: sha256Hex(stableJson(dependency)),
+      memorySemanticRevision: memory?.snapshot.semanticRevision ?? null,
       status: limitations.some(
         (value) =>
           value.endsWith('UNAVAILABLE') || value.endsWith('EXCEEDS_BUDGET'),

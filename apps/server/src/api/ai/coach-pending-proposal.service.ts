@@ -783,17 +783,30 @@ export class CoachPendingProposalService {
     if (!this.memoryDocuments) {
       throw new Error('Athlete memory document service is unavailable');
     }
+    if (
+      typeof this.memoryDocuments.isEnabled === 'function' &&
+      !(await this.memoryDocuments.isEnabled(userId, tx))
+    ) {
+      throw new Error('Athlete memory is disabled');
+    }
     // Atomically update athlete.md in the same transaction as CoachDecision
     // (fixed lock order: userId -> athlete-memory-document), preserving
     // unrelated provenance and in-flight background extraction jobs.
-    await this.memoryDocuments.save(
-      {
-        userId,
-        markdown: payload.afterMarkdown,
-        expectedVersion: payload.expectedDocumentVersion,
-      },
-      { tx, preserveProvenance: true },
-    );
+    if (typeof this.memoryDocuments.applyExplicitProposal === 'function') {
+      await this.memoryDocuments.applyExplicitProposal(
+        { userId, payload },
+        { tx },
+      );
+    } else {
+      await this.memoryDocuments.save(
+        {
+          userId,
+          markdown: payload.afterMarkdown,
+          expectedVersion: payload.expectedDocumentVersion,
+        },
+        { tx, preserveProvenance: true },
+      );
+    }
     return typeof this.memoryDocuments.notifyChanged === 'function'
       ? () => this.memoryDocuments!.notifyChanged(userId, 'CORRECTED')
       : undefined;

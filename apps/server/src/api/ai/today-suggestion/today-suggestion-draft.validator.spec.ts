@@ -660,4 +660,81 @@ describe('validateTodaySuggestionDraft', () => {
       preferredIntent: 'OPEN_ACTIVITY_REVIEW',
     });
   });
+
+  it.each([
+    'TODAY_DAY_MARKER_REST',
+    'TODAY_DAY_MARKER_SICK',
+    'TODAY_DAY_MARKER_INJURED',
+    'TODAY_DAY_MARKER_VACATION',
+  ] as const)(
+    'AS11: on %s days allows ADJUST_PLAN and REST while stripping inapplicable intensity and duration, and rejects TRAIN/HARD',
+    (markerConstraint) => {
+      const restrictedProjection: TodaySuggestionConstraintProjection = {
+        ...projection,
+        constraints: [markerConstraint],
+      };
+
+      const adjustPlan = validateTodaySuggestionDraftForProjection(
+        {
+          ...valid,
+          headline: 'Reschedule today with Coach',
+          summary: 'Adjust the plan around today’s status.',
+          recommendation: {
+            kind: 'ADJUST_PLAN',
+            intensity: 'MODERATE',
+            durationMinutes: 60,
+          },
+          trainingBasis: undefined,
+          preferredIntent: 'ASK_COACH',
+        },
+        restrictedProjection,
+      );
+      expect(adjustPlan.recommendation).toEqual({ kind: 'ADJUST_PLAN' });
+
+      const rest = validateTodaySuggestionDraftForProjection(
+        {
+          ...valid,
+          headline: 'Rest today',
+          summary: 'Take a complete rest day.',
+          recommendation: {
+            kind: 'REST',
+            intensity: 'EASY',
+            durationMinutes: 60,
+          },
+          trainingBasis: undefined,
+          preferredIntent: 'ASK_COACH',
+        },
+        restrictedProjection,
+      );
+      expect(rest.recommendation).toEqual({ kind: 'REST' });
+
+      expect(() =>
+        validateTodaySuggestionDraftForProjection(
+          {
+            ...valid,
+            recommendation: {
+              kind: 'TRAIN',
+              intensity: 'EASY',
+              durationMinutes: 30,
+            },
+          },
+          restrictedProjection,
+        ),
+      ).toThrow('DAY_MARKER_CONFLICT');
+
+      expect(() =>
+        validateTodaySuggestionDraftForProjection(
+          {
+            ...valid,
+            recommendation: {
+              kind: 'RECOVER',
+              intensity: 'HARD',
+            },
+            trainingBasis: undefined,
+          },
+          restrictedProjection,
+        ),
+      ).toThrow('DAY_MARKER_CONFLICT');
+    },
+  );
 });

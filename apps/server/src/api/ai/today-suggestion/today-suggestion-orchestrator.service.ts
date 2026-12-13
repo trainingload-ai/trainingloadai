@@ -137,6 +137,9 @@ function keyContext(
   return jsonValue({
     factHash: projection.factHash,
     memoryRevision: projection.memoryRevision,
+    ...(projection.trainingFactVersion !== undefined
+      ? { trainingFactVersion: projection.trainingFactVersion }
+      : {}),
     constraintHash: projection.constraintHash,
     continuityHash: projection.continuityHash,
     edition: projection.edition,
@@ -159,7 +162,10 @@ function cachedWeatherMatches(
   );
 }
 
-function keyContextText(value: unknown, key: 'timezone' | 'memoryRevision') {
+function keyContextText(
+  value: unknown,
+  key: 'timezone' | 'memoryRevision' | 'trainingFactVersion',
+) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const text = (value as Record<string, unknown>)[key];
   return typeof text === 'string' && text.trim() ? text.trim() : null;
@@ -253,10 +259,25 @@ export class TodaySuggestionOrchestratorService {
       requestZone,
     );
     const effectiveTimezone = context.timezone ?? requestZone;
+    const cachedTrainingFactVersion = keyContextText(
+      cached.keyContext,
+      'trainingFactVersion',
+    );
+    const liveTrainingFactVersion =
+      'trainingFactVersion' in context
+        ? (context.trainingFactVersion ?? null)
+        : undefined;
+    const trainingFactMismatch =
+      (cachedTrainingFactVersion !== null ||
+        liveTrainingFactVersion !== undefined) &&
+      (!cachedTrainingFactVersion ||
+        !liveTrainingFactVersion ||
+        cachedTrainingFactVersion !== liveTrainingFactVersion);
     if (
       !context.allowed ||
       cachedZone !== effectiveTimezone ||
       context.memoryRevision !== memoryRevision ||
+      trainingFactMismatch ||
       (effectiveTimezone !== requestZone &&
         cached.date !== calendarDateInTimezone(now, effectiveTimezone))
     ) {
@@ -890,21 +911,53 @@ export class TodaySuggestionOrchestratorService {
     }
     const sharedMemory = (
       projection.lightContext?.sharedFacts as
-        | { memory?: { items?: Array<{ category?: string; kind?: string }> } }
+        | {
+            memory?: {
+              items?: Array<{ category?: string; kind?: string }>;
+              markdown?: string;
+              disabled?: boolean;
+              unavailable?: boolean;
+            };
+          }
         | undefined
     )?.memory;
-    if (
+    const hasLegacyMemoryConstraint = Boolean(
       sharedMemory?.items?.some(
         (item) =>
           item.kind === 'CONSTRAINT' ||
           ['pain', 'illness', 'recovery', 'fatigue'].includes(
             item.category ?? '',
           ),
-      )
-    )
+      ),
+    );
+    const hasUnverifiedMarkdownMemory = Boolean(
+      sharedMemory?.unavailable ||
+        (!sharedMemory?.disabled &&
+          typeof sharedMemory?.markdown === 'string' &&
+          sharedMemory.markdown.trim().length > 0),
+    );
+    const current = projection.todayWorkouts.find((workout) =>
+      ['PLANNED', 'IN_PROGRESS'].includes(workout.status),
+    );
+    if (hasLegacyMemoryConstraint || hasUnverifiedMarkdownMemory) {
+      const scheduledPrefix = current?.name?.trim()
+        ? `${current.name.trim()}: `
+        : '';
       return {
         headline: t('today.lowDemand'),
-        summary: t('today.memorySummary'),
+        summary: `${scheduledPrefix}${t('today.memorySummary')}`,
+        recommendation: { kind: 'RECOVER' },
+        confidence: 'LOW',
+        evidenceCodes: current ? ['TODAY_WORKOUT_AVAILABLE'] : [],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: current ? [t('today.scheduled')] : [],
+      };
+    }
+    if (projection.pendingCalendarDraftReadStatus === 'UNAVAILABLE') {
+      return {
+        headline: t('today.keepConfirmed'),
+        summary: t('today.decisionUnavailable'),
         recommendation: { kind: 'RECOVER' },
         confidence: 'LOW',
         evidenceCodes: [],
@@ -912,6 +965,7 @@ export class TodaySuggestionOrchestratorService {
         secondaryIntents: [],
         tags: [],
       };
+    }
     const matching = (
       projection.lightContext?.workoutMatching as
         | Array<{
@@ -941,9 +995,6 @@ export class TodaySuggestionOrchestratorService {
         tags: [],
       };
     }
-    const current = projection.todayWorkouts.find((workout) =>
-      ['PLANNED', 'IN_PROGRESS'].includes(workout.status),
-    );
     if (projection.activeDecisionId) {
       return {
         headline: t('today.unapplied'),

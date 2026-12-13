@@ -18,15 +18,8 @@ import {
   AthleteStateUpdateQueue,
   type StateUpdateRequest,
 } from './athlete-state-update-queue.service';
-import { $Enums } from '@prisma/client';
 
 export const ATHLETE_STATE_UPDATE_WAKE = 'athlete-state.update-wake.v1';
-export const athleteStateAutoEnabled = (value?: string | null) =>
-  !['false', '0', 'no'].includes(
-    String(value ?? '')
-      .trim()
-      .toLowerCase(),
-  );
 
 /** Eligibility is separate from the database-only queue and never reads evidence. */
 @Injectable()
@@ -41,29 +34,18 @@ export class AthleteStateUpdates {
   ) {}
   /**
    * Check if the athlete is eligible for an athlete state update.
+   * Controlled solely by global AI data consent and feature access (independent
+   * ATHLETE_STATE_AUTO_ENABLED toggle retired; legacy false rows are ignored).
    * @param userId Athlete whose access is checked.
-   * @param explicit User-initiated answers bypass only the automation preference.
+   * @param _explicit Retained for call-site compatibility.
    * @param tx Optional transaction containing the source data change.
    * @returns A stable skip reason, or null when eligible.
    */
   async eligibility(
     userId: string,
-    explicit = false,
+    _explicit = false,
     tx?: PrismaTx,
   ): Promise<AthleteStateUpdateSkipReason | null> {
-    if (!explicit) {
-      const setting = await (tx ?? this.prisma).userSetting.findUnique({
-        where: {
-          userId_category: {
-            userId,
-            category: $Enums.SettingCategory.ATHLETE_STATE_AUTO_ENABLED,
-          },
-        },
-        select: { value: true },
-      });
-      if (!athleteStateAutoEnabled(setting?.value))
-        return AthleteStateUpdateSkipReason.AUTOMATION_DISABLED;
-    }
     const consent = await this.consent.getStatus(userId, tx);
     if (!consent.granted)
       return consent.state === AiDataConsentState.UNAVAILABLE

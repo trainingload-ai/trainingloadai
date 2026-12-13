@@ -1,7 +1,10 @@
 import type {
   MemoryDocumentContent,
+  MemoryDocumentTiming,
   MemoryDocumentUpdate,
 } from '../../domain/memory-document';
+import type { MemoryPreference } from '../athlete-memory-preference.service';
+import type { AthleteMemoryProposalPayload } from '@shared/coach-pending-proposal';
 import type { Prisma } from '@prisma/client';
 
 export const ATHLETE_MEMORY_DOCUMENT_STORE = Symbol(
@@ -16,9 +19,31 @@ export type MemoryDocumentRecord = MemoryDocumentContent & {
   userEditedAt: Date | null;
 };
 
+export type MemoryBackgroundUpdateSnapshot = {
+  beforeVersion: number;
+  afterVersion: number;
+  beforeMarkdown: string;
+  afterMarkdown: string;
+  beforeTiming: MemoryDocumentTiming[];
+  beforeProvenance: Array<{ text: string; sourceMessageIds: string[] }>;
+  addedLines: string[];
+  removedLines: string[];
+  sourceMessageId: string;
+};
+
+export type ClearMemoryDocumentResult = {
+  version: number;
+  updatedAt: Date;
+  preference?: MemoryPreference;
+};
+
 export interface AthleteMemoryDocumentStore {
   read(userId: string, tx?: Prisma.TransactionClient): Promise<MemoryDocumentRecord>;
-  clear(userId: string): Promise<void>;
+  isEnabled?(userId: string, tx?: Prisma.TransactionClient): Promise<boolean>;
+  clear(
+    userId: string,
+    options?: { enabled?: boolean },
+  ): Promise<ClearMemoryDocumentResult>;
   retractSources(
     userId: string,
     sourceMessageIds: string[],
@@ -36,6 +61,14 @@ export interface AthleteMemoryDocumentStore {
     },
     tx?: Prisma.TransactionClient,
   ): Promise<MemoryDocumentRecord>;
+  applyExplicitProposal?(
+    input: {
+      userId: string;
+      payload: AthleteMemoryProposalPayload;
+      now?: Date;
+    },
+    tx?: Prisma.TransactionClient,
+  ): Promise<MemoryDocumentRecord>;
   apply(
     input: MemoryDocumentUpdate & {
       userId: string;
@@ -45,5 +78,13 @@ export interface AthleteMemoryDocumentStore {
       sourceMessageId: string;
       model: string;
     },
-  ): Promise<{ applied: boolean }>;
+  ): Promise<{
+    applied: boolean;
+    jobId?: string;
+    snapshot?: MemoryBackgroundUpdateSnapshot;
+  }>;
+  undoBackgroundUpdate?(input: {
+    userId: string;
+    jobId: string;
+  }): Promise<MemoryDocumentRecord>;
 }

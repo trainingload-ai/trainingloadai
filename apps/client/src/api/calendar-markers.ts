@@ -85,6 +85,9 @@ export function useBatchUpsertCalendarDayMarkers() {
         queryKey: ["v2-home-today-advice"],
       });
       void queryClient.invalidateQueries({
+        queryKey: ["v2-home"],
+      });
+      void queryClient.invalidateQueries({
         queryKey: ["calendar-working-draft"],
       });
       void queryClient.invalidateQueries({

@@ -407,17 +407,29 @@ export function validateTodaySuggestionDraftForProjection(
       'Today suggestion provides guidance only and does not create workouts directly. Use ASK_COACH as preferredIntent and leave secondaryIntents empty.',
     );
   }
-  if (
-    (projection.constraints ?? []).some((code) =>
-      TODAY_BLOCKING_DAY_MARKER_CONSTRAINTS.has(code),
-    ) &&
-    (draft.recommendation.kind === 'TRAIN' ||
-      draft.recommendation.intensity === 'HARD')
-  ) {
-    rejectUnsupportedRecommendation(
-      'DAY_MARKER_CONFLICT',
-      'Today is marked as a rest, sick, injured, or vacation day. Recommend REST or RECOVER without prescribing training or hard intensity.',
-    );
+  const hasBlockingDayMarker = (projection.constraints ?? []).some((code) =>
+    TODAY_BLOCKING_DAY_MARKER_CONSTRAINTS.has(code),
+  );
+  if (hasBlockingDayMarker) {
+    if (
+      draft.recommendation.kind === 'TRAIN' ||
+      draft.recommendation.intensity === 'HARD'
+    ) {
+      rejectUnsupportedRecommendation(
+        'DAY_MARKER_CONFLICT',
+        'Today is marked as a rest, sick, injured, or vacation day. Recommend REST, RECOVER, or ADJUST_PLAN without prescribing training or hard intensity.',
+      );
+    }
+    // Owner-approved policy (AS11 Option A): allow ADJUST_PLAN to guide plan
+    // rescheduling with Coach and allow REST on restricted days, while stripping
+    // inapplicable training intensity and duration prescriptions.
+    if (
+      draft.recommendation.kind === 'ADJUST_PLAN' ||
+      draft.recommendation.kind === 'REST'
+    ) {
+      delete draft.recommendation.intensity;
+      delete draft.recommendation.durationMinutes;
+    }
   }
   if (
     draft.recommendation.kind === 'TRAIN' &&

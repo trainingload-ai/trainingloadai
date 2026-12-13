@@ -1,10 +1,15 @@
 import type { CoachPendingEntityProposal } from '@shared/coach-pending-proposal';
-import { validateMemoryDocument } from '@/athlete-memory/domain/memory-document';
+import {
+  applyMemoryLinePatch,
+  computeMemoryLineDiff,
+  validateMemoryDocument,
+} from '@/athlete-memory/domain/memory-document';
 import {
   aiToolError,
   buildAiTool,
   hasSignedInUser,
   requireSignedInUser,
+  type AiToolContext,
   type AiToolDef,
 } from '../tool.types';
 
@@ -35,109 +40,18 @@ export type MemoryProposeUpdateOutput = {
   instruction: string;
 };
 
-function normalizeBullet(line: string): string {
-  const trimmed = line.trim();
-  if (!trimmed) return '';
-  return trimmed.startsWith('- ') ? trimmed : `- ${trimmed}`;
-}
-
-function buildUpdatedMarkdown(args: {
-  beforeMarkdown: string;
-  section: MemorySection;
-  addLines: string[];
-  removeLines: string[];
-}): string {
-  const removeTargets = args.removeLines
-    .map((line) => line.trim().toLowerCase())
-    .filter(Boolean);
-  const lines = args.beforeMarkdown.trim()
-    ? args.beforeMarkdown.split('\n')
-    : [
-        '# Athlete memory',
-        '',
-        '## Training background',
-        '',
-        '## Preferences and regular constraints',
-        '',
-        '## Current goals',
-        '',
-        '## Recent context',
-      ];
-
-  const filtered = lines.filter((line) => {
-    const normalized = line.trim().toLowerCase();
-    if (!normalized || normalized.startsWith('#')) return true;
-    return !removeTargets.some(
-      (target) =>
-        normalized === target ||
-        normalized === `- ${target}` ||
-        normalized.includes(target),
-    );
-  });
-
-  const normalizedAdds = args.addLines
-    .map(normalizeBullet)
-    .filter(Boolean);
-
-  if (normalizedAdds.length === 0) {
-    return filtered.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+async function isAthleteMemoryEnabledForContext(
+  ctx: AiToolContext,
+): Promise<boolean> {
+  const userId = ctx.session?.user?.id;
+  if (!userId) return false;
+  if (typeof ctx.athleteMemoryPreferences?.isEnabled === 'function') {
+    return ctx.athleteMemoryPreferences.isEnabled(userId);
   }
-
-  const heading = `## ${args.section}`;
-  const headingIdx = filtered.findIndex(
-    (line) => line.trim().toLowerCase() === heading.toLowerCase(),
-  );
-
-  if (headingIdx === -1) {
-    const result = [...filtered];
-    if (result.length && result[result.length - 1].trim() !== '') {
-      result.push('');
-    }
-    result.push(heading, ...normalizedAdds);
-    return result.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (typeof ctx.athleteMemoryDocuments?.isEnabled === 'function') {
+    return ctx.athleteMemoryDocuments.isEnabled(userId);
   }
-
-  let insertAt = headingIdx + 1;
-  while (
-    insertAt < filtered.length &&
-    !filtered[insertAt].trim().startsWith('## ')
-  ) {
-    insertAt += 1;
-  }
-  while (insertAt > headingIdx + 1 && filtered[insertAt - 1].trim() === '') {
-    insertAt -= 1;
-  }
-
-  const existingSet = new Set(
-    filtered.map((line) => line.trim().toLowerCase()),
-  );
-  const toInsert = normalizedAdds.filter(
-    (line) => !existingSet.has(line.toLowerCase()),
-  );
-  const next = [
-    ...filtered.slice(0, insertAt),
-    ...toInsert,
-    ...filtered.slice(insertAt),
-  ];
-  return next.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-}
-
-function computeLineDiff(beforeMarkdown: string, afterMarkdown: string) {
-  const beforeSet = new Set(
-    beforeMarkdown
-      .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l && !l.startsWith('#')),
-  );
-  const afterSet = new Set(
-    afterMarkdown
-      .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l && !l.startsWith('#')),
-  );
-  const addedLines = [...afterSet].filter((line) => !beforeSet.has(line));
-  const removedLines = [...beforeSet].filter((line) => !afterSet.has(line));
-  return { addedLines, removedLines };
+  return true;
 }
 
 export const memoryProposeUpdateTool: AiToolDef<
@@ -153,11 +67,27 @@ export const memoryProposeUpdateTool: AiToolDef<
   description:
     'Stage a pending diff proposal to update or forget facts in the athlete’s persistent athlete.md memory document when the athlete explicitly asks to remember, update, or forget personal training constraints, preferences, goals, equipment, or injury history. Captures the current documentVersion for optimistic concurrency safety. Does NOT write athlete.md directly — enters the "Memory" group in the UI confirmation bar and writes ONLY after the athlete clicks "Confirm changes".',
   searchHint: 'athlete memory remember forget update preferences constraints md',
-  isEnabled: async (ctx) =>
-    hasSignedInUser(ctx) &&
-    Boolean(ctx.pendingProposals) &&
-    Boolean(ctx.athleteMemoryDocuments),
-  checkPermissions: async (ctx) => requireSignedInUser(ctx),
+  isEnabled: async (ctx) => {
+    if (
+      !hasSignedInUser(ctx) ||
+      !ctx.pendingProposals ||
+      !ctx.athleteMemoryDocuments
+    ) {
+      return false;
+    }
+    return isAthleteMemoryEnabledForContext(ctx);
+  },
+  checkPermissions: async (ctx) => {
+    const auth = requireSignedInUser(ctx);
+    if (!auth.ok) return auth;
+    if (!(await isAthleteMemoryEnabledForContext(ctx))) {
+      return aiToolError(
+        'Athlete memory is currently disabled.',
+        'MEMORY_DISABLED',
+      );
+    }
+    return { ok: true };
+  },
   parameters: {
     type: 'object',
     additionalProperties: false,
@@ -231,6 +161,9 @@ export const memoryProposeUpdateTool: AiToolDef<
   },
   execute: async (ctx, input) => {
     const userId = ctx.session.user.id;
+    if (!(await isAthleteMemoryEnabledForContext(ctx))) {
+      throw new Error('Athlete memory is disabled');
+    }
     const current = await ctx.athleteMemoryDocuments!.read(userId);
     const beforeMarkdown = current.markdown ?? '';
     const section: MemorySection =
@@ -239,11 +172,11 @@ export const memoryProposeUpdateTool: AiToolDef<
     const rawAfter =
       typeof input.afterMarkdown === 'string' && input.afterMarkdown.trim()
         ? input.afterMarkdown.trim()
-        : buildUpdatedMarkdown({
+        : applyMemoryLinePatch({
             beforeMarkdown,
             section,
-            addLines: input.addLines ?? [],
-            removeLines: input.removeLines ?? [],
+            addedLines: input.addLines ?? [],
+            removedLines: input.removeLines ?? [],
           });
 
     const lines = new Set(rawAfter.split('\n').map((l) => l.trim()));
@@ -257,10 +190,11 @@ export const memoryProposeUpdateTool: AiToolDef<
       beforeMarkdown.length,
     );
 
-    const { addedLines, removedLines } = computeLineDiff(
+    const { addedLines, removedLines } = computeMemoryLineDiff(
       beforeMarkdown,
       validated.markdown,
     );
+    const sourceMessageId = ctx.currentUserMessageId ?? null;
 
     const proposal = await ctx.pendingProposals!.createProposal({
       userId,
@@ -278,8 +212,33 @@ export const memoryProposeUpdateTool: AiToolDef<
         afterMarkdown: validated.markdown,
         addedLines,
         removedLines,
+        baseTiming: current.timing ?? [],
+        sourceMessageId,
       },
     });
+
+    if (
+      sourceMessageId &&
+      ctx.prisma?.aiCoachMemoryExtractionJob?.updateMany
+    ) {
+      await ctx.prisma.aiCoachMemoryExtractionJob.updateMany({
+        where: {
+          userId,
+          sourceMessageId,
+          status: { in: ['PENDING', 'FAILED'] },
+        },
+        data: {
+          status: 'SUCCEEDED',
+          finishedAt: new Date(),
+          nextRetryAt: null,
+          decisionJson: {
+            operation: 'SKIPPED_EXPLICIT_PROPOSAL',
+            proposalId: proposal.id,
+            sourceMessageId,
+          },
+        },
+      });
+    }
 
     return {
       kind: 'pending_entity_proposal',

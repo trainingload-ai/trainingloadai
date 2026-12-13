@@ -37,6 +37,7 @@ import type {
 } from './today-suggestion.types';
 
 import { nextDate, todaySuggestionTimeContext } from './today-suggestion-time';
+import { calendarDateInTimezone } from '@/timezone/athlete-timezone';
 export {
   todaySuggestionTimeContext,
   todaySuggestionValidUntil,
@@ -183,6 +184,54 @@ function projectPendingCalendarDraft(
   };
 }
 
+function computeTrainingFactVersion(input: {
+  date: string;
+  dayMarkers: Array<{ date: string; type: string; note: string | null }>;
+  workouts: Array<{
+    id: string;
+    scheduledDate: string | null;
+    status: string;
+    revision?: number | null;
+  }>;
+  pendingDraft: { id: string; revision: number; stage: string } | null;
+  assessment: {
+    id: string;
+    state: string;
+    decisionReadiness: string;
+    evidenceHash: string;
+  } | null;
+}): string {
+  const normalizedMarkers = [...input.dayMarkers]
+    .map((marker) => ({
+      date: marker.date.slice(0, 10),
+      type: String(marker.type).toUpperCase(),
+      note: marker.note?.trim() || null,
+    }))
+    .sort((a, b) =>
+      `${a.date}:${a.type}:${a.note ?? ''}`.localeCompare(
+        `${b.date}:${b.type}:${b.note ?? ''}`,
+      ),
+    );
+  const normalizedWorkouts = [...input.workouts]
+    .map((workout) => ({
+      id: workout.id,
+      scheduledDate: workout.scheduledDate?.slice(0, 10) ?? null,
+      status: String(workout.status).toUpperCase(),
+      revision: typeof workout.revision === 'number' ? workout.revision : 0,
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  return sha256Hex(
+    stableJson({
+      policy: 'today-training-fact-version-v1',
+      date: input.date,
+      dayMarkers: normalizedMarkers,
+      workouts: normalizedWorkouts,
+      pendingDraft: input.pendingDraft,
+      assessment: input.assessment,
+    }),
+  );
+}
+
 const DAY_MARKER_CONSTRAINT_BY_TYPE: Partial<
   Record<TodaySuggestionDayMarkerFact['type'], TodaySuggestionConstraintCode>
 > = {
@@ -217,7 +266,127 @@ export class TodaySuggestionConstraintProjector {
     return featureAllowed(access, 'ai.todaySuggestion');
   }
 
-  async readCacheContext(userId: string, fallbackTimezone = 'UTC') {
+  private async readLightweightTrainingFactVersion(
+    userId: string,
+    date: string,
+  ): Promise<string | null> {
+    if (!this.prisma) return null;
+    const tomorrowDate = nextDate(date);
+    const start = new Date(`${date}T00:00:00Z`);
+    const end = new Date(`${tomorrowDate}T00:00:00Z`);
+    try {
+      const [markers, workouts, draft, assessment] = await Promise.all([
+        typeof this.prisma.calendarDayMarker?.findMany === 'function'
+          ? this.prisma.calendarDayMarker.findMany({
+              where: {
+                userId,
+                date: { gte: start, lte: end },
+              },
+              select: { date: true, type: true, note: true },
+            })
+          : Promise.resolve([]),
+        typeof this.prisma.planWorkout?.findMany === 'function'
+          ? this.prisma.planWorkout.findMany({
+              where: {
+                userId,
+                scheduledDate: { gte: start, lte: end },
+                OR: [{ planId: null }, { plan: { status: 'ACTIVE' } }],
+              },
+              select: {
+                id: true,
+                scheduledDate: true,
+                status: true,
+                revision: true,
+              },
+            })
+          : Promise.resolve([]),
+        typeof this.prisma.planCalendarDraft?.findFirst === 'function'
+          ? this.prisma.planCalendarDraft.findFirst({
+              where: {
+                userId,
+                current: true,
+              },
+              orderBy: { updatedAt: 'desc' },
+              select: { id: true, revision: true, data: true },
+            })
+          : Promise.resolve(null),
+        typeof this.prisma.athleteStateAssessment?.findFirst === 'function'
+          ? this.prisma.athleteStateAssessment.findFirst({
+              where: {
+                userId,
+                supersededAt: null,
+                expiresAt: { gt: new Date() },
+              },
+              orderBy: [{ asOf: 'desc' }, { createdAt: 'desc' }],
+              select: {
+                id: true,
+                state: true,
+                decisionReadiness: true,
+                evidenceHash: true,
+              },
+            })
+          : Promise.resolve(null),
+      ]);
+      return computeTrainingFactVersion({
+        date,
+        dayMarkers: (markers ?? []).map((marker) => ({
+          date:
+            marker.date instanceof Date
+              ? marker.date.toISOString().slice(0, 10)
+              : String(marker.date).slice(0, 10),
+          type: String(marker.type),
+          note: marker.note?.trim() || null,
+        })),
+        workouts: (workouts ?? []).map((workout) => ({
+          id: workout.id,
+          scheduledDate:
+            workout.scheduledDate instanceof Date
+              ? workout.scheduledDate.toISOString().slice(0, 10)
+              : workout.scheduledDate
+                ? String(workout.scheduledDate).slice(0, 10)
+                : null,
+          status: String(workout.status),
+          revision: workout.revision,
+        })),
+        pendingDraft: (() => {
+          if (!draft) return null;
+          const draftData =
+            draft.data &&
+            typeof draft.data === 'object' &&
+            !Array.isArray(draft.data)
+              ? (draft.data as { stage?: unknown; edits?: unknown })
+              : null;
+          const stage =
+            typeof draftData?.stage === 'string' ? draftData.stage : '';
+          const edits = Array.isArray(draftData?.edits) ? draftData.edits : [];
+          if (!edits.length || ['APPLIED', 'DISCARDED'].includes(stage)) {
+            return null;
+          }
+          return { id: draft.id, revision: draft.revision, stage };
+        })(),
+        assessment: assessment
+          ? {
+              id: assessment.id,
+              state: String(assessment.state),
+              decisionReadiness: String(assessment.decisionReadiness),
+              evidenceHash: assessment.evidenceHash,
+            }
+          : null,
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  async readCacheContext(
+    userId: string,
+    fallbackTimezone = 'UTC',
+  ): Promise<{
+    timezone: string | null;
+    allowed: boolean;
+    memoryRevision?: string | null;
+    trainingFactVersion?: string | null;
+  }> {
     const [featureAllowed, timezone] = await Promise.all([
       this.hasFeature(userId),
       this.planExecution.preferredTimezone(userId),
@@ -227,10 +396,20 @@ export class TodaySuggestionConstraintProjector {
       aiState: this.runtimeCapabilities.snapshot().capabilities.ai.state,
     });
     if (!allowed || !this.facts) return { timezone, allowed };
-    const memoryRevision = await this.facts
-      .memoryRevision(userId, timezone ?? fallbackTimezone)
-      .catch(() => null);
-    return { timezone, allowed, memoryRevision };
+    const effectiveTimezone = timezone ?? fallbackTimezone;
+    const date = calendarDateInTimezone(new Date(), effectiveTimezone);
+    const [memoryRevision, trainingFactVersion] = await Promise.all([
+      this.facts.memoryRevision(userId, effectiveTimezone).catch(() => null),
+      this.prisma
+        ? this.readLightweightTrainingFactVersion(userId, date)
+        : Promise.resolve(undefined),
+    ]);
+    return {
+      timezone,
+      allowed,
+      memoryRevision,
+      ...(trainingFactVersion !== undefined ? { trainingFactVersion } : {}),
+    };
   }
 
   async project(args: {
@@ -324,8 +503,12 @@ export class TodaySuggestionConstraintProjector {
       execution.plan?.id && this.calendarDrafts?.current
         ? this.calendarDrafts
             .current(args.userId, execution.plan.id)
-            .catch(() => null)
-        : Promise.resolve(null),
+            .then((draft) => ({ status: 'AVAILABLE' as const, draft }))
+            .catch(() => ({
+              status: 'UNAVAILABLE' as const,
+              draft: null,
+            }))
+        : Promise.resolve({ status: 'AVAILABLE' as const, draft: null }),
       args.location
         ? this.weatherContext.getTodayWeatherContext({
             userId: args.userId,
@@ -364,13 +547,18 @@ export class TodaySuggestionConstraintProjector {
               : null,
       }),
     );
+    const pendingCalendarDraftReadStatus = rawPendingDraft.status;
     const pendingCalendarDraft = projectPendingCalendarDraft(
-      rawPendingDraft,
+      rawPendingDraft.draft,
       date,
       tomorrowDate,
     );
     const coachState = sharedFacts
-      ? this.coachState.forFactRevision(rawCoachState, sharedFacts.revision)
+      ? this.coachState.forFactRevision(
+          rawCoachState,
+          sharedFacts.revision,
+          sharedFacts.memory?.semanticRevision ?? null,
+        )
       : rawCoachState;
     const allowAi = args.allowAi && sharedFacts?.status !== 'DISABLED';
     const todayWorkouts = execution.day.plannedWorkouts.map(workoutFact);
@@ -528,6 +716,7 @@ export class TodaySuggestionConstraintProjector {
         updatedAt: marker.updatedAt,
       })),
       pendingCalendarDraft,
+      pendingCalendarDraftReadStatus,
       coachState: coachingSemanticValue(coachState.athleteState),
       decisions: relevantDecisions.map((decision) => ({
         id: decision.id,
@@ -591,6 +780,7 @@ export class TodaySuggestionConstraintProjector {
               pendingCalendarDraft.affectingTodayOrTomorrow,
           }
         : null,
+      pendingCalendarDraftReadStatus,
     };
     const continuityProjection = {
       constraints: [...constraints].sort(),
@@ -607,10 +797,35 @@ export class TodaySuggestionConstraintProjector {
         note: marker.note,
       })),
       pendingCalendarDraftRevision: pendingCalendarDraft?.revision ?? null,
+      pendingCalendarDraftReadStatus,
       latestReadyAt,
       coachState: coachingSemanticValue(coachState.athleteState),
       activeDecisionId: activeDecision?.id ?? null,
     };
+    const trainingFactVersion =
+      this.prisma && pendingCalendarDraftReadStatus === 'AVAILABLE'
+        ? computeTrainingFactVersion({
+            date,
+            dayMarkers,
+            workouts: [...todayWorkouts, ...tomorrowWorkouts],
+            pendingDraft: pendingCalendarDraft
+              ? {
+                  id: pendingCalendarDraft.draftId,
+                  revision: pendingCalendarDraft.revision,
+                  stage: pendingCalendarDraft.stage,
+                }
+              : null,
+            assessment: rawCoachState.athleteState
+              ? {
+                  id: rawCoachState.athleteState.assessmentId,
+                  state: rawCoachState.athleteState.state,
+                  decisionReadiness:
+                    rawCoachState.athleteState.decisionReadiness,
+                  evidenceHash: rawCoachState.athleteState.evidenceHash,
+                }
+              : null,
+          })
+        : null;
     const requiredToolNames =
       !coverageDiagnosis &&
       constraints.some((constraint) =>
@@ -634,6 +849,7 @@ export class TodaySuggestionConstraintProjector {
       featureAllowed: featureAllowedForUser,
       factHash: sha256Hex(stableJson(coachingSemanticValue(factProjection))),
       memoryRevision,
+      ...(this.prisma ? { trainingFactVersion } : {}),
       aiState: aiCapability.state,
       constraintHash: sha256Hex(stableJson(constraintProjection)),
       continuityHash: sha256Hex(stableJson(continuityProjection)),
@@ -662,6 +878,7 @@ export class TodaySuggestionConstraintProjector {
       tomorrowWorkouts,
       dayMarkers,
       pendingCalendarDraft,
+      pendingCalendarDraftReadStatus,
       matchingActivityId:
         execution.workoutMatching?.[0]?.activityHashId ?? null,
       latestActivityId:
@@ -714,6 +931,7 @@ export class TodaySuggestionConstraintProjector {
           note,
         })),
         pendingCalendarDraft,
+        pendingCalendarDraftReadStatus,
         planCompletionState: execution.day.completionState,
         todayExecution: {
           remainingWorkoutIds: scheduledToday

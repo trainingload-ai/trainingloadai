@@ -160,4 +160,28 @@ describe('CoachMemoryExtractionEnqueuer', () => {
     ).resolves.toEqual({ id: 'job-1' });
     expect(upsert).toHaveBeenCalledTimes(1);
   });
+
+  it('S13: skips enqueueing when an explicit memory proposal already exists for sourceMessageId', async () => {
+    const { service, upsert } = setup({ consent: true, preference: true });
+    const tx = {
+      aiCoachMemoryExtractionJob: { upsert },
+      coachDecision: {
+        findMany: jest.fn(async () => [
+          {
+            payload: {
+              payload: {
+                kind: 'athlete_memory_update',
+                sourceMessageId: input.sourceMessageId,
+              },
+            },
+          },
+        ]),
+      },
+    } as never;
+
+    await expect(
+      service.enqueueEligibleMessage({ ...input, tx }),
+    ).resolves.toBe(null);
+    expect(upsert).not.toHaveBeenCalled();
+  });
 });

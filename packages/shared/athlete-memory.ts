@@ -4,6 +4,10 @@ export type AthleteMemoryPreference = {
   effectiveEnabled: boolean;
   updatedAt: string | null;
   consentRequired: boolean;
+  /** Explicitly returned on PUT /athlete-memory/preference to confirm whether clear executed. */
+  cleared?: boolean;
+  /** Resulting athlete.md version after a clear operation. */
+  documentVersion?: number;
 };
 
 export type AthleteMemoryDocument = {

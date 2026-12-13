@@ -1,14 +1,12 @@
 import { withAutomaticStateUpdatesSuppressed } from '../../athlete-state.events';
 import { featureAccessSnapshot } from '@/access/feature-access.types';
-import {
-  AthleteStateUpdates,
-  athleteStateAutoEnabled,
-} from '../athlete-state-updates.service';
+import { AthleteStateUpdates } from '../athlete-state-updates.service';
 import {
   stateHealthFactChanged,
   withinStateEvidenceWindow,
   STATE_UPDATE_HEALTH_METRICS,
 } from '../athlete-state-update-policy';
+import { isPublicUserSettingCategory } from '@/api/user/public-user-setting-policy';
 
 function fixture(setting?: string, granted = true, allowed = true) {
   const prisma = {
@@ -67,14 +65,16 @@ describe('Athlete State update eligibility and dispatch', () => {
     expect(f.queue.requestUpdate).toHaveBeenCalledTimes(1);
     expect(f.access.evaluate).toHaveBeenCalledWith('athlete', ['ai.coach']);
   });
-  it('does not inspect consent or persist a task when automation is off', async () => {
+  it('AS04: ignores legacy ATHLETE_STATE_AUTO_ENABLED=false rows and relies solely on global AI data consent + feature access', async () => {
     const f = fixture('false');
-    expect(await f.service.requestUpdate(request)).toEqual({
-      status: 'SKIPPED',
-      reason: 'AUTOMATION_DISABLED',
-    });
-    expect(f.consent.getStatus).not.toHaveBeenCalled();
-    expect(f.queue.requestUpdate).not.toHaveBeenCalled();
+    await f.service.requestUpdate(request);
+    expect(f.prisma.userSetting.findUnique).not.toHaveBeenCalled();
+    expect(f.consent.getStatus).toHaveBeenCalledWith('athlete', undefined);
+    expect(f.access.evaluate).toHaveBeenCalledWith('athlete', ['ai.coach']);
+    expect(f.queue.requestUpdate).toHaveBeenCalledTimes(1);
+    expect(isPublicUserSettingCategory('ATHLETE_STATE_AUTO_ENABLED')).toBe(
+      false,
+    );
   });
   it('skips before feature admission and queuing without consent', async () => {
     const f = fixture(undefined, false);
@@ -90,8 +90,8 @@ describe('Athlete State update eligibility and dispatch', () => {
     });
     expect(f.queue.requestUpdate).not.toHaveBeenCalled();
   });
-  it('lets explicit Case answers bypass only the automatic preference', async () => {
-    const f = fixture('false');
+  it('lets explicit Case answers still enforce global AI data consent', async () => {
+    const f = fixture('false', true);
     await f.service.requestUpdate({
       ...request,
       explicit: true,
@@ -100,6 +100,14 @@ describe('Athlete State update eligibility and dispatch', () => {
     expect(f.consent.getStatus).toHaveBeenCalled();
     expect(f.queue.requestUpdate).toHaveBeenCalled();
     expect(f.events.emitAsync).toHaveBeenCalledTimes(1);
+
+    const declined = fixture('true', false);
+    expect(
+      await declined.service.requestUpdate({
+        ...request,
+        explicit: true,
+      }),
+    ).toEqual({ status: 'SKIPPED', reason: 'AI_DATA_CONSENT_REQUIRED' });
   });
   it('persists inside the fact transaction without dispatching before commit', async () => {
     const f = fixture();
@@ -121,9 +129,6 @@ describe('Athlete State update eligibility and dispatch', () => {
   });
 });
 describe('state evidence trigger policy', () => {
-  it.each(['false', '0', 'no'])('understands explicit off %s', (value) =>
-    expect(athleteStateAutoEnabled(value)).toBe(false),
-  );
   it('keeps standalone weight, steps and resting HR passive', () => {
     for (const field of [
       'BODY_MASS_KG',
