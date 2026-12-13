@@ -1,92 +1,90 @@
 ---
-title: Notifications and Review Automation
-description: Manage Trainingload.ai notifications and choose which activity, daily, weekly, monthly, and plan reviews AI may run automatically.
+title: Notifications and On-Demand Reviews
+description: Manage your Trainingload.ai notifications inbox on web and mobile, and run on-demand activity explanations or weekly and monthly reviews directly with AI Coach.
 keywords:
-  ["AI training review", "review automation", "Trainingload.ai notifications"]
+  [
+    "Trainingload.ai notifications",
+    "on-demand training review",
+    "AI activity explanation",
+    "weekly training review",
+  ]
 ---
 
-# Notifications and Review Automation
+# Notifications and On-Demand Reviews
 
-Use notifications to check import results and completed reviews. With review automation enabled, eligible daily, weekly, or monthly reviews can be generated without requesting each one manually.
+Use **Notifications** to track background import results, device workout sync notices, and system updates across web and mobile. Training reviews are now **on-demand**: request an AI explanation on any completed activity or start a daily, weekly, or monthly review directly in **AI Coach** whenever you want one.
 
-## Before you enable automation
+> **Migration note:** Periodic scheduled review jobs and the old `/review/schedules` screen have been retired. Existing historical review entries remain readable, while new reviews are requested on demand so you stay in control of timing and AI credit usage.
 
-- Set the correct time zone for daily, weekly, and monthly boundaries.
-- Import activities consistently and keep the active plan current.
-- Link completed activities when plan execution should be reviewed.
-- Check account entitlement and AI usage availability.
+## Before you begin
 
-## Notification types
+- Confirm your account time zone in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones), because daily, weekly, and monthly review windows follow your local calendar boundaries.
+- Import completed activities consistently and link key sessions to your single primary plan in [Calendar](/docs/guide/calendar).
+- Ensure AI data consent is enabled in [Athlete Memory and AI Data Privacy](/docs/guide/athlete-memory-and-ai-privacy) and verify your available AI credits in [Account, Permissions, Exports, and AI Usage](/docs/guide/account-permissions-and-usage) before requesting AI reviews.
 
-Notifications can include general system messages, updates to continuous training plans, and completed training reviews. Import dialogs may also tell you that a notification will arrive when a background batch completes, so you do not need to keep the dialog open.
+## 1. Open and manage your Notifications inbox
 
-From Notifications you can:
+- **Web**: open **Home → Notifications** (`/notifications`) from the top navigation or notification bell.
+- **Mobile**: open **Me → Notifications** (`notifications`).
 
-- Open the related review or destination.
-- Mark one notification as read.
-- Mark all notifications as read.
+Inside **Notifications**, you can:
 
-Marking a notification read does not delete the underlying activity, plan, or coach session.
+- Switch between **Unread** and **All** tabs.
+- Open any notification to inspect its detail modal or jump directly to the related activity, import result, or plan view.
+- Mark an individual notification as read, or select **Mark all as read**.
 
-## Read a training review
-
-Daily reviews list the previous day's activities, weekly reviews summarize the last completed week by sport, and monthly reviews group the last completed calendar month by week. When available, coach insights highlight what went well, what to watch, and one focus for the next period. Select a referenced activity to check the original record.
-
-Weekly reviews also show training days, average session duration, and training load when available. Multiple sessions on the same day count as one training day.
-
-Sleep duration, HRV, and resting heart rate appear when records are available. Daily reviews use the following day's recovery records and your recent baseline when it can be calculated. Weekly and monthly reviews show how many days were recorded and compare with the previous period when the readings are comparable.
-
-On web, paired bars compare the two periods. The tables retain the values and show percentage change for session count, duration, and comparable recovery metrics when the previous value is above zero.
-
-## Configure review automation
-
-Open **Account → AI Review Automation** on web or the equivalent account panel on mobile.
+Marking a notification read never deletes the underlying activity, primary plan workout, or Coach conversation.
 
 <DocsScreenshot
-  id="review-automation-mobile"
-  title="AI review automation"
-  description="Choose which eligible activity, daily, weekly, monthly, and plan reviews can run automatically."
-  route="Me → AI Review Automation"
-  platform="mobile"
+  id="notifications-inbox-web"
+  title="Notifications inbox on web"
+  description="Switch between Unread and All notifications, inspect background import or sync alerts, and mark items as read."
+  route="Home → Notifications"
 />
 
-The available switches can include:
+## 2. What triggers notifications
 
-- Activity review.
-- Daily review.
-- Weekly review.
-- Monthly review.
-- Plan review.
+Notifications keep you informed about background tasks so you do not have to keep dialogs open:
 
-Automation availability depends on account entitlement and AI usage limits. Enabling a switch authorizes that review category; it does not guarantee useful output when required activity or plan data is missing.
+- **Activity imports and history backfills**: completion or partial-failure summaries for FIT/TCX/GPX uploads and Garmin history archive imports.
+- **Planned workout sync & account events**: important system notices and account updates.
+- **Historical or completed reviews**: direct links back to completed review records when available.
 
-## Make sure the review has your training records
+## 3. Request an on-demand AI activity explanation
 
-Before relying on automation:
+Importing or recalculating an activity does not automatically spend AI credits. When you want coaching feedback on a specific workout:
 
-1. Confirm time zone, because daily and weekly boundaries depend on it.
-2. Import completed activities consistently.
-3. Keep the active plan current.
-4. Link completed activities to planned workouts.
-5. Add session RPE or current-state context when relevant.
+1. Open the completed session in [Activity Detail](/docs/guide/activity-detail).
+2. Confirm that the activity has finished processing and contains the expected sensor streams (heart rate, pace, power, or strength sets).
+3. Click the on-demand **AI Explanation** action on the activity page to generate a structured review grounded in that session's splits, zones, and plan link.
 
-## Manually trigger a review
+If the underlying evidence has not changed, Trainingload.ai reuses the delivered explanation instead of regenerating it unnecessarily.
 
-Where the product exposes manual review controls, you can request a review for the last completed day, week, or month without changing the automation schedule. Review jobs run in the background. Wait for completion before submitting another request.
+## 4. Run daily, weekly, or monthly reviews in AI Coach
 
-## Verify success
+Instead of waiting for a fixed schedule, open the **Coach side panel** on web, the full `/ai-coach` workspace, or the **Coach** tab on mobile whenever your training block finishes:
 
-- Saved switches remain enabled after reopening settings.
-- A completed review produces a notification or coach entry.
-- Opening the notification navigates to the expected review.
-- The review references the correct time window, plan, or activity.
+- **Weekly review**: ask *"Review my week"* or *"How did my training week go against my plan?"* AI Coach compares your planned vs. actual sessions, weekly volume, training load (CTL/ATL/TSB), and 24/7 recovery trends, then recommends **KEEP** (stay the course) or stages a small **ADJUST** draft in the confirmation bar if fatigue or missed days warrant a tweak.
+- **Daily check-in**: ask about yesterday's session or today's readiness alongside your Day Markers (`REST`, `SICK`, `INJURED`, `VACATION`, `NOTE`).
+- **Longer period review**: ask for a monthly or multi-month performance review combining PMC trends, best efforts, and recovery consistency.
+
+All plan edits proposed during a review remain staged in the confirmation bar until you explicitly click **Confirm changes**.
+
+## Verify the workflow
+
+- Opening **Home → Notifications** on web and **Me → Notifications** on mobile shows the same read/unread state after refresh.
+- Marking notifications read clears the unread badge without deleting any activities or sessions.
+- Triggering an on-demand explanation on a completed activity or asking AI Coach for a weekly review references the right local dates, activities, and primary plan workouts.
 
 ## Troubleshooting
 
-If a review does not appear, check entitlement, usage, time zone, data availability, and whether the background job is still running. For structured action failures, open [Troubleshooting](/docs/guide/troubleshooting).
+- **Notifications inbox looks empty:** switch from the **Unread** tab to **All** to inspect previously read entries.
+- **An activity has no automatic AI review after import:** this is expected—activity AI explanations are user-initiated on demand from Activity Detail so background imports never spend AI credits unexpectedly.
+- **AI review says consent or credits are required:** enable AI data consent in [Athlete Memory and AI Data Privacy](/docs/guide/athlete-memory-and-ai-privacy) and verify your remaining balance under [Account, Permissions, Exports, and AI Usage](/docs/guide/account-permissions-and-usage).
+- **A weekly review misses recent workouts:** confirm the activities have finished importing and check your account time zone before asking AI Coach again.
 
-Requesting the review again will not supply missing activities and may consume AI usage. Check that the activities have been imported and processed. If a review is already being generated, wait for its result.
+## Next steps
 
-## Next step
-
-Read [AI Coach](/docs/guide/ai-coach) to understand review sessions, structured cards, plan drafts, and confirmable adjustments.
+- Learn how the Coach side panel, `/ai-coach`, and the 6-group confirmation bar work in [AI Coach](/docs/guide/ai-coach).
+- Follow the structured weekly check-in routine in [Weekly Review Workflow](/docs/workflow/weekly-review).
+- Inspect individual workout splits and on-demand explanations in [Activity Detail](/docs/guide/activity-detail).

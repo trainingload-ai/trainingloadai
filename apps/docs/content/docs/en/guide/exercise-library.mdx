@@ -1,0 +1,94 @@
+---
+title: Strength Exercise Library
+description: Search built-in movements, create and edit custom strength exercises with equipment and muscle tags, reuse them across Calendar and mobile logging, and map 55+ exercises to Garmin.
+seoTitle: "Strength Exercise Library & Garmin Mapping | Trainingload.ai"
+seoDescription: "Search built-in strength exercises, manage custom movements with equipment and muscle tags, log sessions on mobile, and sync 55+ exercises to Garmin."
+keywords:
+  [
+    "strength exercise library",
+    "custom strength exercises",
+    "Garmin strength exercise mapping",
+    "mobile strength workout log",
+    "Trainingload.ai strength training",
+  ]
+---
+
+# Strength Exercise Library
+
+The Exercise Library gives you one shared catalog of built-in and custom strength movements across web and mobile. Keeping exercise names and equipment consistent makes planned workouts, mobile logging, history comparisons, and watch sync work together without manual re-entry.
+
+## Before you begin
+
+- Confirm your preferred weight unit (`kg` or `lb`) in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones), because default presets follow your account unit system.
+- Decide which recurring movements you want to standardize (for example, `Back Squat`, `Romanian Deadlift`, `Bulgarian Split Squat`, or `Pull-up`).
+- Sign in to the same Trainingload.ai account on web and mobile so custom exercises stay synchronized.
+
+## 1. Open the Exercise Library on web and mobile
+
+- **Web**: open **Calendar** and follow the breadcrumb **Calendar → Exercise Library** (`/exercise-library`).
+- **Mobile**: open **Me → Menu → Strength exercises** (`account/strength-exercises`), or pick directly from the library while logging a free strength session (`strength/log`).
+
+<DocsScreenshot
+  id="exercise-library-web"
+  title="Strength Exercise Library on web"
+  description="Browse built-in and saved exercises, filter by equipment or muscle group, and manage reusable custom defaults."
+  route="Calendar → Exercise Library"
+/>
+
+## 2. Search built-in exercises and filter by equipment or muscle group
+
+Use the search bar and filter controls to narrow the catalog before creating a duplicate custom movement:
+
+- **Search by name**: matches localized built-in names and your custom exercise names.
+- **Filter by equipment**: quickly isolate Barbell, Dumbbell, Kettlebell, Machine, Cable, Band, or Bodyweight exercises.
+- **Filter by muscle group**: inspect movements by primary movement pattern or muscle focus when assembling balanced sessions.
+
+Prefer a built-in exercise whenever one matches what you actually perform—built-in exercises localize automatically across interface languages and carry native watch mappings.
+
+## 3. Create, edit, and remove custom exercises
+
+When you need a movement or default preset that is not in the built-in catalog:
+
+1. Select **Add exercise** in the Exercise Library.
+2. Choose a built-in base movement to customize its default sets/load, or create a new custom exercise with a clear, stable name.
+3. Attach the appropriate **equipment** and **muscle group** tags plus optional default warm-up/work set templates.
+4. Save the entry. It becomes available immediately in the web Calendar strength builder and on mobile.
+
+Editing or removing a saved preset from the library updates future selections without rewriting historical completed strength activities.
+
+## 4. Reuse exercises in Calendar planning and mobile free strength logging
+
+Your library connects directly to both planning and execution surfaces:
+
+- **Calendar strength builder (Web & Mobile)**: when you click **+ Add workout** on a calendar day and choose **Strength Training**, pick exercises directly from the library instead of retyping names and equipment. See [Strength Workouts](/docs/planning/strength-workouts).
+- **Planned strength execution (Mobile)**: starting a scheduled strength session from **Today**, **Plan**, or **Calendar** loads its exercises and lets you swap or add movements from the library mid-session.
+- **Free strength logging (Mobile)**: open the free strength logger (`strength/log`) on iPhone to record an unscheduled gym session set by set, pull exercises from your library, record weights/reps/RIR, and optionally link the completed workout to a planned day afterward. Recently used movements sync back to your library ordering.
+
+## 5. How built-in exercises map to Garmin (55+ movements)
+
+When planned strength workouts sync to a connected Garmin watch (see [Sync Planned Workouts to Devices](/docs/guide/workout-sync-to-devices)):
+
+- **55+ standard strength exercises** map automatically to native Garmin strength exercise categories and names, preserving sets, reps, weight (`kg`/`lb` converted accurately), and rest intervals.
+- **Repetition ranges** (such as `8-12` reps) pass the minimum rep target to the watch step while writing the full range (`8-12 reps`) into the step notes so nothing is lost.
+- **Custom or unmapped exercises** do not block synchronization: they fall back gracefully to a generic strength movement (`TOTAL_BODY`) with the full exercise name written in the step notes and are recorded as `DEGRADED` rather than skipped.
+
+For clean watch prompts and accurate history grouping, pick a built-in movement whenever an equivalent exists.
+
+## Verify the setup
+
+- A custom exercise created on web appears under **Me → Menu → Strength exercises** after refreshing mobile.
+- Opening **Calendar → + Add workout → Strength Training** lets you search and insert the exercise with its saved equipment tag.
+- Logging a free strength session on mobile records the exercise with your chosen unit (`kg` or `lb`) and saves a single strength activity.
+
+## Troubleshooting
+
+- **Duplicate exercise names appear in history:** standardize on one built-in or custom name in the library rather than typing slight spelling variations in each workout.
+- **A custom exercise synced to Garmin shows a generic movement label:** Garmin's Training API only accepts Garmin's fixed exercise taxonomy; check the step notes on your watch for the full custom exercise name, or switch to a matching built-in exercise from the 55+ mapped catalog.
+- **Weight units look wrong in presets:** verify your account unit system (`metric` vs `imperial`) in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones).
+- **Cannot save an exercise preset:** make sure the exercise name is non-empty and any default set template has valid positive sets and reps or duration.
+
+## Next steps
+
+- Build structured gym sessions in [Strength Workouts](/docs/planning/strength-workouts).
+- Execute planned and free strength sessions on iPhone in [Manage Your Plan and Complete Strength Workouts on Mobile](/docs/guide/mobile-plans-and-strength).
+- Configure watch delivery in [Sync Planned Workouts to Devices](/docs/guide/workout-sync-to-devices).

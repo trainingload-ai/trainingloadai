@@ -1,94 +1,103 @@
 ---
 title: Manage Your Plan and Complete Strength Workouts on Mobile
-description: View your single primary training plan on mobile, add sessions via AI Coach, official templates, or calendar scheduling, and record planned strength workouts set by set.
+description: Follow your single primary training plan in the mobile Plan tab, manage your Strength Exercise Library, and record both planned and free strength sessions set by set on iPhone.
 keywords:
-  ["mobile training plan", "strength workout tracker", "primary training plan"]
+  [
+    "mobile training plan",
+    "strength workout tracker",
+    "primary training plan",
+    "free strength workout logging",
+    "strength exercise library mobile",
+  ]
 ---
 
 # Manage Your Plan and Complete Strength Workouts on Mobile
 
-Every account uses one continuous primary training plan. On your phone or iPad, open the **Plan** tab to review your schedule, add workouts via AI Coach, official templates, or the calendar, and record planned strength workouts set by set.
+Every account has one continuous primary training plan. On iPhone or iPad, use the **Plan** tab to review your schedule, manage reusable movements in your **Strength Exercise Library**, and record either planned strength workouts or unscheduled gym sessions set by set.
 
 ## Before you begin
 
-- Sign in and confirm that the Plan tab loads your current primary plan.
-- For strength sessions, decide the exercises and the equipment available.
-- Before appending a template or asking AI Coach to adjust dates, check existing workouts in your upcoming weeks.
+- Sign in with the same Trainingload.ai account you use on web and confirm the **Plan** tab loads your primary plan.
+- Set your preferred weight unit (`kg` or `lb`) in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones).
+- Review your saved movements under **Me → Menu → Strength exercises** if you want quick presets ready before heading to the gym.
 
 ## 1. Add workouts to your primary plan
 
-From the **Plan** tab and **Calendar**, you can add or adjust workouts in three ways:
+From the **Plan** tab and **Calendar**, you can schedule or adjust sessions in three ways:
 
-- **AI Coach** — describe your goal, race date, and constraints; Coach stages changes in a working draft and applies them only after you click confirm.
-- **Official templates** — preview a reviewed running template, choose your start date and training days, and append the workouts directly to your primary plan without overwriting existing sessions.
-- **Manual calendar scheduling** — open any date on the calendar to add an endurance or strength session directly.
+- **AI Coach**: describe your race date, weekly availability, or fatigue; Coach stages proposed changes in the unified confirmation bar at the bottom and applies them only after you tap confirm.
+- **Official templates**: preview a running template, pick your start date and training days, and append workouts directly to your primary plan without overwriting existing sessions.
+- **Manual calendar scheduling**: open any date on **Calendar** to add an endurance or strength session directly.
 
-## 2. Configure an endurance or strength session
+## 2. Manage reusable movements in the Strength Exercise Library
 
-Open the target date to add, edit, or reorder workouts. A day can contain multiple sessions, ordered by session index.
+Open **Me → Menu → Strength exercises** (`account/strength-exercises`) to search built-in movements, create custom exercises with equipment and muscle tags, and keep default set/load presets synchronized with web `/exercise-library`.
 
-Choose one of the two workout structures:
+Prefer built-in movements whenever they match what you perform so localization, history grouping, and Garmin 55+ strength exercise mapping stay consistent. See [Strength Exercise Library](/docs/guide/exercise-library).
 
-- **Endurance** — running, cycling, swimming, or stretching steps. Use manual mode for visual steps or DSL mode for supported text syntax.
-- **Strength** — exercises with warm-up/work groups, sets, repetitions or time, load, effort, and rest.
+## 3. Start a planned strength workout
 
-For every workout:
+When a strength session is scheduled on your primary plan:
 
-1. Confirm its target date and session order.
-2. Give it a recognizable name.
-3. Keep coaching guidance in Notes.
-4. Build and validate its endurance or strength structure.
-5. Save the workout and verify it appears on the expected date in your plan and calendar.
+1. Open the workout from **Overview (Today)**, **Plan**, or **Calendar**.
+2. Review its exercises, warm-up/work groups, target reps or duration, and load cues.
+3. Tap **Start as planned**.
 
-## 3. Verify your schedule
+The app creates a live strength activity linked to that planned session while keeping the original prescription visible for comparison.
 
-After saving or appending workouts, review **Plan** and **Calendar** to verify every session lands on the intended date. Read [Manage Your Primary Plan and Imports](/docs/planning/plan-lifecycle) for details on workout statuses and Coach draft confirmations.
+## 4. Record a free strength session (unscheduled)
 
-## 5. Start a planned strength workout
+If you walk into the gym without a pre-scheduled workout:
 
-When a planned strength session is ready, open it from Today, Calendar, or the active plan and select **Start as planned**. The app creates an actual strength activity from the prescription and opens the live session.
+1. Open the free strength logger (`strength/log`) from mobile.
+2. Add exercises from your **Strength Exercise Library** (recently used movements float to the top) or create a custom exercise on the spot.
+3. Add warm-up or work sets, enter actual weight, reps or duration, and optional RIR/effort cues.
+4. Optionally link the finished activity to a scheduled workout on the same day if it fulfilled part of your plan.
 
-Starting a session is not the same as completing it. The planned prescription remains available while actual set data records what happened.
+## 5. Log sets, adjust live, and pause safely
 
-## 6. Record the session
+During either a planned or free strength session:
 
-For each exercise and set:
-
-1. Review the planned load and repetitions or duration.
-2. Adjust the actual load or result when the completed work differs.
-3. Mark the set complete. Undo it if it was tapped by mistake.
-4. Continue until the exercise and session progress match the work performed.
+1. Check the target weight and repetitions or duration for each set.
+2. Edit the actual weight or completed reps/time whenever your set differs from the plan.
+3. Swap or add an exercise from the library if equipment is occupied.
+4. Mark each set complete (tap again to undo a mistake).
 
 <DocsScreenshot
   id="mobile-strength-session"
   title="Strength workout in progress"
-  description="The full training screen shows elapsed time, exercises, set weights and reps, and completion progress. This paused session can be resumed or finished using the bottom controls."
+  description="Track elapsed time, completed and remaining sets, actual weight/reps/RIR inputs, library swaps, and pause/finish controls."
   route="Planned strength workout → Start as planned"
   platform="mobile"
 />
 
-You can leave the live screen without deleting the record and return from the planned session later.
+Leaving the active strength screen preserves your local draft safely—reopen the session to resume without losing completed sets.
 
-## 7. Finish and verify
+## 6. Finish and save the session
 
-Optionally select session RPE from 1 to 10, then choose **Finish workout**. The app completes the activity and opens its detail page.
+When you finish the last set:
 
-Verify:
+1. Optionally record an overall session RPE from 1 to 10 and add brief session notes.
+2. Tap **Finish workout** to save the activity and open its detail view.
 
-- Duration and session RPE reflect the actual session.
-- Completed sets, load, repetitions, and timed work are correct.
-- The activity remains linked to the planned workout.
-- Planned and actual information are visually distinguishable.
+## Verify the completed workout
 
-## Common problems
+Open the saved activity from **Me → Activities** or **Calendar** and confirm:
 
-- **The schedule cannot continue:** add at least one valid workout and keep every workout inside the plan period.
-- **A strength workout cannot save:** add an exercise name, at least one set group, and valid set/repetition values.
-- **Start as planned fails:** check connectivity, refresh the planned workout, and confirm that it still contains strength structure.
-- **You left the live session:** reopen the planned workout; the activity record is preserved.
+- Elapsed duration and session RPE match what you performed.
+- Every exercise, completed set count, actual weight (`kg`/`lb`), and rep/time result is accurate.
+- For planned workouts, the completed activity remains linked to the planned session and displays planned vs. actual data clearly.
+- Newly used movements appear in your recent **Strength Exercise Library** ordering.
+
+## Troubleshooting
+
+- **Start as planned fails or button is missing:** refresh the **Plan** or **Calendar** screen, check network connectivity, and confirm the scheduled workout is configured as **Strength Training** with valid exercise structure.
+- **A strength workout cannot save:** ensure every exercise has a non-empty name, at least one set group, and valid positive sets and reps or duration.
+- **You accidentally closed the app mid-workout:** reopen the planned workout or free strength logger; local session state is preserved so you can resume instead of starting over.
+- **Weight units show `lb` instead of `kg` (or vice versa):** update your unit system in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) and refresh the mobile app.
 
 ## Next steps
 
-- [Manage an Active Plan](/docs/guide/manage-active-plan)
-- [Strength Workouts](/docs/planning/strength-workouts)
-- [Calendar](/docs/guide/calendar)
+- Standardize movements and Garmin mappings in [Strength Exercise Library](/docs/guide/exercise-library).
+- Author structured strength plans visually or in DSL in [Strength Workouts](/docs/planning/strength-workouts).
+- Review weekly execution in [Manage an Active Plan](/docs/guide/manage-active-plan) and [Calendar](/docs/guide/calendar).

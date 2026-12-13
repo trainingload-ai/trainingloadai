@@ -1,102 +1,102 @@
 ---
 title: Import Your First Activity
-description: Connect a training platform or upload a workout file, then open the imported activity to explore its analysis.
+description: Complete onboarding basics, connect a training platform or upload a workout file, and verify your first activity and Home overview in Trainingload.ai.
 seoTitle: "Quickstart: Import Your First Activity | Trainingload.ai"
-seoDescription: "Connect a training platform or upload FIT, TCX or GPX files to import your first activity, then view its details and training load."
-keywords: ["Trainingload.ai quickstart", "first activity import", "import workouts", "FIT file upload"]
+seoDescription: "Complete onboarding basics, connect a training platform or upload FIT, TCX, or GPX files to import your first activity, then view its details and training load."
+keywords:
+  [
+    "Trainingload.ai quickstart",
+    "first activity import",
+    "import workouts",
+    "FIT file upload",
+  ]
 ---
 
 # Import Your First Activity [#get-started-with-your-first-activity]
 
-Import a recording from your watch, bike computer or training platform to see its activity details, charts and training load in Trainingload.ai. This guide walks through platform sync and file uploads in the web app.
+Import a recording from your watch, bike computer, phone, or training platform so Trainingload.ai can populate your **Home** overview, activity charts, training load (CTL/ATL/TSB), and AI Coach context.
 
 ## Before you begin
 
-[Open Trainingload.ai](https://app.trainingload.ai/en) and sign in to your own account. If you self-host, open your own instance instead. To see the interface first, [browse the Demo](https://demo.trainingload.ai/en).
+- [Open Trainingload.ai](https://app.trainingload.ai/en) and sign in to your own account (or open your own instance if you self-host). To explore sample data first, [browse the Demo](https://demo.trainingload.ai/en).
+- Have either your training-platform login ready (for Strava, Garmin, COROS, Polar, Suunto, Wahoo, or Intervals.icu) or a recent FIT, TCX, or GPX file exported from your device.
 
-## 1. Choose how to import [#2-choose-one-route-for-the-first-activity]
+## 1. Finish onboarding basics
 
-| Sync method | Guide |
-| --- | --- |
-| Sync from a third-party training platform (Strava, Garmin, Intervals.icu) | [Connect the platform](#connect-a-training-platform) |
-| Sync from activity files (FIT, TCX, GPX) | [Upload the file](#upload-a-workout-file) |
-| Sync from your phone | [Read the phone sync guide](/docs/guide/account-permissions-and-usage#2-review-mobile-permissions-and-data-sources) |
+When you sign in for the first time, the onboarding flow helps you confirm three essentials so your first imported workout interprets cleanly:
 
-For self-hosting, see [Configuration](/docs/self-host/configuration) for supported connections. You can also use the file-upload steps below.
+1. **Time zone, unit system, and core thresholds**: set your local time zone, metric/imperial units, and any trusted threshold values you already know (leave unknown values blank—you can refine them later in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones)).
+2. **AI data consent (optional)**: review and choose whether to enable AI data sharing for AI Coach and on-demand activity explanations; you can change this anytime in [Athlete Memory and AI Data Privacy](/docs/guide/athlete-memory-and-ai-privacy).
+3. **First data source**: jump straight to third-party platform connections or file upload.
 
-## 2. Import your recording [#3-import-and-wait-for-processing]
+<DocsScreenshot
+  id="getting-started-web-home"
+  title="Trainingload.ai Home workspace"
+  description="Once your first activities arrive, Home brings together the three main navigation areas (Home, Calendar, Activities), today's primary-plan workout, today's suggestion card, and weekly load."
+  route="Home"
+  demoLabel="Explore Home in Demo"
+/>
+
+## 2. Choose how to import [#2-choose-one-route-for-the-first-activity]
+
+| Sync method | Best for | Step-by-step guide |
+| --- | --- | --- |
+| Third-party platform sync (Strava, Garmin, COROS, Polar, Suunto, Wahoo, Intervals.icu) | Ongoing automatic activity and 24/7 health sync | [Connect Strava, Garmin, and COROS](/docs/guide/connect-third-party-platforms) |
+| Activity file upload (FIT, TCX, GPX) | One-off files or unsupported devices | [Upload Activity Files](/docs/guide/upload-activity-files) |
+| iPhone HealthKit & mobile recording | Apple Watch / Apple Health sync or phone GPS recording | [Mobile Recording](/docs/guide/mobile-recording) and [Account & Permissions](/docs/guide/account-permissions-and-usage) |
+
+For self-hosting, see [Self-host Configuration](/docs/self-host/configuration) for supported connections, or upload activity files directly.
+
+## 3. Import your recording [#3-import-and-wait-for-processing]
 
 ### Option 1: Connect a training platform [#connect-a-training-platform]
 
-1. Open the account menu at the bottom of the sidebar, choose **Account**, then scroll to **Third Party Connections**.
-2. Choose the platform that holds your recordings and follow the dialog to connect it.
-3. Use its initial-import or manual-sync option if needed.
-4. Open **Activities** in the sidebar to find the synced recordings.
-
-Each platform supports a different history range. See [Connect Strava, Garmin and other platforms](/docs/guide/connect-third-party-platforms) for its connection and history-import steps.
-
-<DocsScreenshot
-  id="integrations-connections"
-  title="Choose a training platform"
-  description="In Account, scroll to Third Party Connections and select the platform that holds your recordings."
-  route="Sidebar account menu → Account → Third Party Connections"
-  demoLabel="Browse platforms in Demo"
-/>
+1. Open the account menu at the bottom of the sidebar, choose **Account**, and scroll to **Third Party Connections** (see [Training App Integrations](/docs/guide/integrations)).
+2. Select the platform that holds your recordings and complete OAuth or API-key authorization.
+3. Run the initial import or manual sync once if offered (for older Garmin history, use the Garmin **File import** tab with a full-export ZIP or temporary download link).
+4. Open **Activities** in the left navigation to confirm your synced workouts appear.
 
 ### Option 2: Upload a workout file [#upload-a-workout-file]
 
-Export a FIT, TCX or GPX file from your watch, bike computer or training platform, then:
+1. Export a FIT, TCX, or GPX file from your watch, bike computer, or source platform.
+2. Click **Activities** in the left navigation, then open **Choose activity files** in the upload panel (see [Upload Activity Files](/docs/guide/upload-activity-files) for format and duplicate-handling details).
+3. Drag your files into the upload dialog and select **Upload**.
+4. Wait for the background import progress to complete, then return to **Activities**.
 
-1. Click **Activities** in the left sidebar to open the Activities page.
-2. In the **Upload activity files** card on the far right, click **Choose activity files**.
+## 4. Open your imported activity [#4-verify-the-first-recorded-result]
 
-<DocsScreenshot
-  id="activity-upload-location"
-  title="Find the upload button in Activities"
-  description="Click Activities in the left sidebar, then Choose activity files in the card on the far right."
-  route="Left sidebar: Activities → Right-hand card: Choose activity files"
-  demoLabel="Browse activities in Demo"
-/>
+Locate the workout by date in **Activities** and open its detail page to inspect duration, distance, training load, splits, sensor charts, and route map. See [Activity Detail](/docs/guide/activity-detail) for the complete walkthrough.
 
-3. Drag the files you want to import into the dialog, or click the file-selection area to choose them.
-4. Click **Upload** in the bottom-right corner of the dialog.
+## Verify the setup
 
-<DocsScreenshot
-  id="activity-import-entry"
-  title="Select files and upload"
-  description="Drag files into the dialog or click to choose them, then click Upload in the bottom-right corner."
-  route="Upload dialog: Choose files → Upload"
-  demoLabel="Browse activities in Demo"
-/>
+Confirm these four checks after your first import finishes:
 
-The import progress dialog opens after upload. Once the import is complete, return to **Activities** to see your recordings. If you see a duplicate warning, you can keep the existing recording rather than import the same workout twice. See [Upload Activity Files](/docs/guide/upload-activity-files) for more help.
+- The activity appears once in **Activities** on the correct local calendar date.
+- Processing has finished and charts match the sensors recorded in the original file (heart rate, pace, power, elevation, or GPS route).
+- **Home** displays your updated weekly load and recent activity context.
+- Units (`km`/`mi`, `min/km`/`min/mi`, `kg`/`lb`) match your profile settings.
 
-## 3. Open your imported activity [#4-verify-the-first-recorded-result]
-
-Find the workout by date in **Activities** and open its details. You can see duration, distance, training load, and the charts and route supported by the recording. See [Activity Details](/docs/guide/activity-detail) for a tour of the page.
-
-A newly imported activity may still be processing. Wait for analysis to finish before viewing the full results. Heart rate, power and route charts need the corresponding recorded data; a recording without GPS will not show a route.
-
-## Common questions
+## Troubleshooting
 
 ### I connected a platform but cannot see my activities
 
-Check that the platform is connected and review the date filters in Activities. Past workouts may need a separate history import. Follow the platform's options, or export a workout file and upload it to Trainingload.ai.
+Confirm the provider card shows **Connected**, check the date filters in **Activities**, and verify whether older history requires a separate backfill (for example, Strava's initial 60-day option, Polar's 30-day option, or Garmin history ZIP/link import).
 
-### My activity has no heart rate or route
+### My activity has no heart rate, power, or route
 
-Wait for processing to finish. If the original file has no heart rate, power or GPS data, the corresponding charts will not appear. If the source platform shows those measurements, try exporting the original activity file and uploading it again.
+Wait for processing to finish and refresh. If the original recording did not contain heart rate, power, or GPS streams, those charts will not appear.
 
 ### The activity appears on the wrong date
 
-Check your account time zone and the recording's start time. See [Profile, Thresholds and Zones](/docs/guide/profile-thresholds-zones) for time zone and unit settings.
+Check your account time zone under [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) and compare it with the recording's original start time.
 
-### Why can I not upload in Demo?
+### Why can I not upload files in Demo?
 
-Demo is for browsing sample data. To import your own recordings, [open the main app](https://app.trainingload.ai/en) and sign in to your own account.
+Demo is a read-only sandbox with sample data. To import your own workouts, [open the main app](https://app.trainingload.ai/en) and sign in to your own account.
 
 ## Next steps [#5-choose-the-next-task]
 
-- [Explore changes in training load](/docs/guide/pmc-forecast)
-- [Create a training plan](/docs/guide/create-training-plan)
-- [Ask AI Coach about this workout](/docs/guide/ai-coach)
+- [Configure Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones)
+- [Plan workouts in your single primary plan](/docs/guide/create-training-plan)
+- [Sync planned workouts to Garmin, COROS, Wahoo, Suunto, or Apple Watch](/docs/guide/workout-sync-to-devices)
+- [Ask AI Coach about your training](/docs/guide/ai-coach)

@@ -1,6 +1,6 @@
 ---
 title: "Connect Strava, Garmin, COROS: Import Your Workouts"
-description: "Connect Strava, Garmin, COROS, Polar, Suunto, or Wahoo to import workouts. Follow OAuth, API key, and Garmin history steps, then verify the first sync."
+description: "Connect Strava, Garmin, COROS, Polar, Suunto, Wahoo, or Intervals.icu to import workouts, sync 24/7 health data, and push 7-day planned workouts to your devices."
 keywords:
   [
     "connect Strava",
@@ -14,47 +14,42 @@ keywords:
 
 # Connect Strava, Garmin, COROS: Import Your Workouts
 
-Connect a training platform in the Cloud service, choose what to sync, and confirm that your first activity has arrived. Garmin OAuth receives new data; file import supplies older history.
+Connect a training platform in the Cloud service, choose your activity, health, and planned-workout sync directions, and confirm that your first activity has arrived. Garmin OAuth receives new data and delivers upcoming workouts on International accounts; file import supplies older history.
 
-For self-hosting, use the separate [Intervals.icu settings](/docs/self-host/configuration#connect-intervalsicu) and [Garmin Personal API guide](/docs/self-host/garmin-personal-api). Self-hosting does not offer every Cloud connection listed below.
+For a side-by-side capability overview first, see [Training App Integrations](/docs/guide/integrations). For 7-day dual-track planned workout sync rules—including Apple Watch WorkoutKit—see [Sync Planned Workouts to Watches and Bike Computers](/docs/guide/workout-sync-to-devices).
+
+For self-hosting, use [Intervals.icu settings](/docs/self-host/configuration#connect-intervalsicu) and the [Garmin Personal API guide](/docs/self-host/garmin-personal-api). Self-hosting does not offer every Cloud connection listed below.
 
 ## Before you begin
 
 - Sign in to the provider account that owns the workouts you want.
 - Choose one primary import path for each recorded workout. For example, do not import a COROS recording both directly from COROS and through Strava.
 - Note the newest activity already visible in Trainingload.ai.
-- Decide where you will maintain your profile, zones, and planned workouts before enabling their sync directions.
+- Decide where you will maintain your profile, zones, and planned workouts before enabling bidirectional sync directions.
 - Enter API keys and temporary download links only in the relevant Trainingload.ai connection dialog.
 
 ## Open Connections
 
-On the web, open **Account** from the account menu at the bottom of the sidebar, then select the platform in **Third Party Connections**.
+On the web, open **Account** from the account menu at the bottom of the sidebar, then select the platform under **Third Party Connections** (see the provider cards overview in [Training App Integrations](/docs/guide/integrations)).
 
-On mobile, open **Me → Menu → Data authorization**. OAuth opens the provider in the system browser and returns to the app after approval. Strava, Polar, COROS, Suunto, Wahoo, Intervals.icu, and Garmin OAuth connections can be managed on mobile. Garmin history ZIP and temporary-link imports are also available from the mobile Garmin settings.
+On mobile, open **Me → Menu → Data authorization**. OAuth opens the provider in the system browser and returns to the app after approval. Strava, Polar, COROS, Suunto, Wahoo, Intervals.icu, and Garmin OAuth connections can all be managed on mobile, and Garmin history ZIP or temporary-link imports are also available from mobile Garmin settings.
 
-If a provider card is absent, your account cannot currently connect it directly. Export a FIT, TCX, or GPX file from the source platform and upload it in Activities instead.
+If a provider card is absent, your account cannot currently connect it directly. Export a FIT, TCX, or GPX file from the source platform and upload it in **Activities** instead.
 
-<DocsScreenshot
-  id="integrations-connections"
-  title="Find Third Party Connections"
-  description="In Account, scroll to Third Party Connections and open the provider you want to configure."
-  route="Sidebar account menu → Account → Third Party Connections"
-/>
-
-| Provider              | Web | Mobile | Authorization                                | Typical initial action                                             |
-| --------------------- | --- | ------ | -------------------------------------------- | ------------------------------------------------------------------ |
-| Strava                | Yes | Yes    | OAuth                                        | Import the latest 60 days if selected                              |
-| Polar                 | Yes | Yes    | OAuth                                        | Import the latest 30 days if selected                              |
-| COROS                 | Yes | Yes    | OAuth                                        | Run activity and health sync separately                            |
-| Intervals.icu         | Yes | Yes    | OAuth or API key                             | Import recent activities                                           |
-| Suunto                | Yes | Yes    | OAuth                                        | Initial recent-workout import                                      |
-| Wahoo                 | Yes | Yes    | OAuth                                        | Connect, save directions, then sync                                |
-| Garmin sync           | Yes | Yes    | OAuth                                        | Receive new activities and authorized health data after connecting |
-| Garmin history import | Yes | Yes    | Garmin export ZIP or temporary download link | Import older activity records                                      |
+| Provider | Web | Mobile | Authorization | Typical initial action |
+| --- | --- | --- | --- | --- |
+| Strava | Yes | Yes | OAuth | Import the latest 60 days if selected |
+| Polar | Yes | Yes | OAuth | Import the latest 30 days if selected |
+| COROS | Yes | Yes | OAuth | Run activity and health sync separately; optional 7-day workout push |
+| Intervals.icu | Yes | Yes | OAuth or API key | Import recent activities; optional planned-workout sync |
+| Suunto | Yes | Yes | OAuth | Initial recent-workout import; optional 7-day workout push |
+| Wahoo | Yes | Yes | OAuth | Connect, save directions, then sync; optional 7-day workout push |
+| Garmin sync | Yes | Yes | OAuth | Receive new activities, 24/7 health, and 7-day workout push (International) |
+| Garmin history import | Yes | Yes | Garmin export ZIP or temporary download link | Import older activity records |
 
 ## Connect Strava
 
-1. Open **Connections → Strava**.
+1. Open **Account → Third Party Connections → Strava**.
 2. Before authorizing, choose whether to import the latest 60 days immediately.
 3. Choose the ongoing data directions:
    - automatically import new Strava activities;
@@ -64,7 +59,7 @@ If a provider card is absent, your account cannot currently connect it directly.
 4. Select **Connect with Strava**, approve the requested access, and return to Trainingload.ai.
 5. Reopen Strava, confirm the saved settings, and use **Sync now** if you need one reconciliation pass.
 
-Avoid enabling both profile directions unless you have deliberately chosen which side should win. Automatic activity import uses Strava notifications; the manual action is useful for reconciliation, not for repeatedly importing the same range.
+Avoid enabling both profile directions unless you have deliberately chosen which side should win. Strava's public API does not support pushing planned workouts.
 
 <DocsScreenshot
   id="strava-oauth-settings"
@@ -77,23 +72,24 @@ If Strava is also your only sign-in method, the app may prevent disconnection un
 
 ## Connect Polar
 
-1. Open **Connections → Polar**.
+1. Open **Account → Third Party Connections → Polar**.
 2. Choose whether to import the latest 30 days immediately.
 3. Enable automatic new-activity sync if Polar should remain a continuing source.
-4. Enable wellness sync only if you want supported daily activity, continuous heart-rate, and sleep data from Polar.
+4. Enable wellness sync if you want supported daily activity, continuous heart-rate, and sleep data from Polar.
 5. Select **Connect with Polar**, approve access in Polar Flow, and return to Trainingload.ai.
 6. Reopen the dialog and use **Sync now** once if the recent window has not appeared.
 
-The manual Polar sync checks the supported recent window; it is not a full-account archive import. As with Strava, a Polar account that is your only sign-in method cannot be disconnected until another sign-in method is available.
+The manual Polar sync checks the supported recent window; it is not a full-account archive import. Polar's public API does not support pushing planned workouts. As with Strava, a Polar account that is your only sign-in method cannot be disconnected until another sign-in method is available.
 
 ## Connect COROS
 
-1. Open **Connections → COROS** and complete OAuth authorization.
-2. After the card shows connected, select **Sync activities** to reconcile workouts.
-3. Select **Sync daily** on web, or **Sync health now** on mobile, to reconcile supported daily or health data.
-4. Check the last-sync state and any error shown on the card.
+1. Open **Account → Third Party Connections → COROS** and complete OAuth authorization.
+2. Enable **Export planned workouts** if you want Trainingload.ai to push your upcoming 7 days of primary-plan workouts to COROS automatically.
+3. After the card shows connected, select **Sync activities** to reconcile workouts.
+4. Select **Sync daily** on web, or **Sync health now** on mobile, to reconcile supported daily or health data.
+5. Check the last-sync state and any error shown on the card.
 
-COROS deliberately exposes separate activity and daily-data actions. A successful activity sync does not prove that the health reconciliation also ran. If the COROS card is absent, use activity-file upload instead.
+COROS deliberately exposes separate activity and daily-data actions. A successful activity sync does not prove that the health reconciliation also ran.
 
 ## Connect Intervals.icu
 
@@ -101,15 +97,15 @@ Use OAuth unless you specifically need API-key authorization.
 
 ### OAuth
 
-1. Open **Connections → Intervals.icu → OAuth**.
+1. Open **Account → Third Party Connections → Intervals.icu → OAuth**.
 2. Authorize Trainingload.ai in Intervals.icu and return to the same account.
-3. Select the synchronization directions you want.
+3. Select the synchronization directions you want, including **Export planned workouts** or **Import planned workouts** as needed.
 4. Save the settings and run the initial or manual sync once.
 
 ### API key
 
 1. Create or copy an API key from your own Intervals.icu account.
-2. Open **Connections → Intervals.icu → API Key**.
+2. Open **Account → Third Party Connections → Intervals.icu → API Key**.
 3. Paste the key into the protected field and connect.
 4. Confirm replacement if the account already uses a different key.
 
@@ -118,7 +114,7 @@ Trainingload.ai does not display the stored key again; connected screens show on
 <DocsScreenshot
   id="intervals-icu-auth-methods"
   title="Intervals.icu authorization methods"
-  description="Choose OAuth or API key, then configure the supported synchronization directions."
+  description="Choose OAuth or API key, then configure activity, profile, and planned-workout synchronization directions."
   route="Account → Third Party Connections → Intervals.icu"
 />
 
@@ -127,30 +123,30 @@ Depending on currently enabled features, the dialog can offer:
 - daily automatic activity sync;
 - activity export from Trainingload.ai;
 - athlete profile and zone import or export;
-- planned-workout import or export.
+- planned-workout import and **Export planned workouts** (7-day dual-track auto sync).
 
 Choose which platform will maintain your zones and planned workouts. Enabling automatic updates in both directions can overwrite a change you intended to keep.
 
-Planned-workout import also includes ordinary calendar workouts without interval steps. They are independent workouts: no training plan is required. Their date, name, sport, description, and any supplied duration appear in the calendar and in today's workouts on the home page; missing duration and intensity stay unknown. You can manually link a completed activity and undo the link. Uploading an activity does not automatically complete these ordinary workouts. Local edits to them are not exported to Intervals.icu, and no structured workout file is generated.
+Planned-workout import also supports ordinary text-only calendar sessions without interval steps. They appear on your Calendar and Home view with their date, name, sport, description, and any supplied duration; missing duration and intensity stay unknown. You can manually link or unlink a completed activity afterward.
 
 ## Connect Suunto
 
-1. Open **Connections → Suunto**.
-2. Choose the ongoing directions you need: automatic workout import, wellness data, completed-activity export, and planned-workout export.
+1. Open **Account → Third Party Connections → Suunto**.
+2. Choose the ongoing directions you need: automatic workout import, wellness data, completed-activity export, and **Export planned workouts** (SuuntoPlus Guides 7-day auto sync for structured endurance workouts).
 3. Select the OAuth connection action and approve workout access in Suunto.
 4. Return to Trainingload.ai and wait for the initial recent-workout import.
 5. Reopen the dialog to save changed settings or run **Sync now**.
 
-New workouts normally arrive through Suunto notifications, with scheduled reconciliation as a fallback. Wellness can include supported heart-rate, step, sleep, and recovery data. Disconnecting stops future exchange but does not remove workouts already imported.
+New workouts normally arrive through Suunto notifications, with scheduled reconciliation as a fallback. Wellness can include supported heart-rate, step, sleep, and recovery data.
 
 ## Connect Wahoo
 
-1. Open **Connections → Wahoo**.
-2. Choose the required directions: automatic workout import, completed-activity export, planned-workout export, profile import, or profile export.
+1. Open **Account → Third Party Connections → Wahoo**.
+2. Choose the required directions: automatic workout import, completed-activity export, **Export planned workouts** (7-day auto sync for Running and Cycling), profile import, or profile export.
 3. Start OAuth, approve access in Wahoo, and return to Trainingload.ai.
 4. Save settings, then use **Sync now** once if a known recent workout is missing.
 
-Do not enable profile import and profile export without deciding which platform owns those values. Check the dialog's last-sync and last-error fields before reconnecting.
+Do not enable both profile import and profile export without deciding which platform owns those values. Check the dialog's last-sync and last-error fields before reconnecting.
 
 ## Manage a provider on mobile
 
@@ -159,11 +155,11 @@ The mobile connection sheet uses the same stored connection as web, so changes a
 1. Open **Me → Menu → Data authorization** and select the provider.
 2. For Strava or Polar, choose the initial-sync option before OAuth if it is shown.
 3. Complete authorization in the system browser and allow it to return to the app.
-4. Reopen the provider to set its supported directions.
+4. Reopen the provider to set its supported directions, including **Export planned workouts** where available.
 5. Select **Save settings**, then run **Sync now** only when reconciliation is needed.
 6. For COROS, run activity and health sync separately.
 
-Intervals.icu has a dedicated mobile settings sheet. Garmin settings also include history import by ZIP or temporary download link.
+On iPhone, **Apple Health** and **Apple Watch WorkoutKit** scheduling are also managed locally through the mobile app rather than a cloud OAuth card; see [Sync Planned Workouts to Watches and Bike Computers](/docs/guide/workout-sync-to-devices) and [Mobile Recording](/docs/guide/mobile-recording).
 
 <DocsScreenshot
   id="mobile-provider-settings"
@@ -179,18 +175,20 @@ Intervals.icu has a dedicated mobile settings sheet. Garmin settings also includ
 **Trainingload.ai currently cannot retrieve activities recorded before authorization through the official Garmin OAuth connection. Disconnecting and reconnecting does not backfill that history.** Import a Garmin full-export ZIP (or its temporary download link), or upload individual FIT, TCX, or GPX files for those records. This limitation does not describe the self-hosted Garmin Personal API; follow its separate guide.
 
 1. Open **Account → Third Party Connections → Garmin**.
-2. Select **OAuth**, approve access in Garmin, and return to Trainingload.ai.
+2. Select **OAuth**, approve all requested permissions in Garmin (including workout import if you plan to push workouts), and return to Trainingload.ai.
 3. Confirm the page shows **Garmin connected**.
-4. Enable **New activities** or **Health and recovery** as needed, then save settings.
-5. After a new workout, check its source and details in Activities.
+4. Enable **New activities**, **Health and recovery**, and **Export planned workouts** as needed, then save settings.
+5. After a new workout, check its source and details in **Activities**.
 
-This connection receives new data only. Use **File import** below for older activities. If OAuth is not offered, use file import. For self-hosting, follow the [Garmin Personal API guide](/docs/self-host/garmin-personal-api).
+**Garmin International vs. China region**: automatic planned-workout delivery (`exportPlannedWorkouts`) works on **Garmin Connect International** (`connect.garmin.com`). China-region accounts (`connect.garmin.cn`) do not expose Garmin's Training API; use manual FIT export for workouts there.
+
+This OAuth connection receives new data only. Use **File import** below for older activities. For self-hosting, follow the [Garmin Personal API guide](/docs/self-host/garmin-personal-api).
 
 <DocsScreenshot
   id="garmin-oauth-settings"
-  title="Garmin settings for new data"
-  description="Choose new activities and health summaries on the OAuth tab. Use File import for older records."
-  imageAlt="The full account workspace with Garmin settings, OAuth and File import tabs"
+  title="Garmin settings for new data and workout sync"
+  description="Enable new activities, 24/7 health summaries, and Export planned workouts on the OAuth tab. Use File import for older records."
+  imageAlt="The account workspace with Garmin settings showing OAuth sync switches and the File import tab"
   route="Account → Third Party Connections → Garmin → OAuth"
 />
 
@@ -224,40 +222,40 @@ Google, Apple, and GitHub under **Login Accounts** are authentication methods. L
 After connecting a provider:
 
 1. Confirm that its card shows **Connected**.
-2. Reopen it and verify that the selected settings were saved.
+2. Reopen it and verify that the selected import, health, and planned-workout settings were saved.
 3. Run at most one initial or manual reconciliation.
-4. Open **Activities** and find one known recent workout with the expected source.
-5. Open Activity Detail and confirm the source actually supplied the expected heart rate, power, GPS, or elevation.
-6. For bidirectional features, create one harmless test change and verify only the intended destination changes.
+4. Open **Activities** and find one known recent workout with the expected source badge.
+5. Open **Activity Detail** and confirm the source actually supplied the expected heart rate, power, GPS, or elevation.
+6. If **Export planned workouts** is enabled, check that a published workout in the next 7 days appears in the vendor calendar.
 
 Do not treat a successful OAuth return as proof that an activity imported. Authorization, ingestion, and activity processing are separate stages.
 
 ## Troubleshooting
 
-| Symptom                                         | What to check                                                                                                                                                                            |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OAuth returns but the card is disconnected      | Start again from the provider card, approve every requested permission, and confirm the browser returned to the same Trainingload.ai account. Do not reuse an old authorization URL.     |
-| Connected, but no recent activity appears       | Confirm the provider's initial window, run one manual sync, wait for processing, and search Activities by date and source. Older items may require file upload or Garmin history import. |
-| The same workout appears twice                  | Identify both source labels, then disable one forwarding route before importing more data.                                                                                               |
-| Heart rate, power, GPS, or elevation is missing | Open the original provider activity. Trainingload.ai cannot import a stream the provider did not expose.                                                                                 |
-| A provider card is absent                       | COROS availability can depend on provider approval or rollout status. Use file upload while unavailable.                                                                                 |
-| Intervals.icu rejects a replacement key         | Confirm the new key belongs to the intended account, then explicitly approve credential replacement.                                                                                     |
-| Garmin rejects the link                         | Upload the downloaded ZIP instead, or copy the URL behind the email's Download button rather than the email-page URL and verify it is still securely Garmin-hosted.                      |
-| Disconnect is unavailable                       | Add a password or another login account first if that provider is also your only sign-in method.                                                                                         |
+| Symptom | What to check |
+| --- | --- |
+| OAuth returns but the card is disconnected | Start again from the provider card, approve every requested permission, and confirm the browser returned to the same Trainingload.ai account. Do not reuse an old authorization URL. |
+| Connected, but no recent activity appears | Confirm the provider's initial window (for example, latest 60 days on Strava or latest 30 days on Polar), run one manual sync, wait for processing, and search Activities by date and source. Older items may require file upload or Garmin history import. |
+| The same workout appears twice | Identify both source badges, then disable one forwarding route before importing more data. |
+| Heart rate, power, GPS, or elevation is missing | Open the original provider activity. Trainingload.ai cannot import a stream the provider did not expose. |
+| Garmin workout push is unavailable | Confirm your Garmin account is International (`connect.garmin.com`) rather than China (`connect.garmin.cn`) and that workout-import permission was approved during OAuth. |
+| Intervals.icu rejects a replacement key | Confirm the new key belongs to the intended account, then explicitly approve credential replacement. |
+| Garmin rejects the link | Upload the downloaded ZIP instead, or copy the URL behind the email's Download button rather than the email-page URL and verify it is still securely Garmin-hosted. |
+| Disconnect is unavailable | Add a password or another login account first if that provider is also your only sign-in method. |
 
 ## FAQ
 
 ### How do I connect Strava to Trainingload.ai?
 
-Open **Account → Third Party Connections → Strava**, choose the 60-day import and data directions, then authorize. After you return, reopen Strava and use **Sync now** once if the newest ride or run is missing.
+Open **Account → Third Party Connections → Strava**, choose the latest 60 days import and data directions, then authorize. After you return, reopen Strava and use **Sync now** once if the newest ride or run is missing.
 
 ### Can I connect Garmin and keep it syncing?
 
-Yes. A Garmin **OAuth** connection receives new activities and authorized health data according to your saved settings. **History file import** supplies older records and does not enable ongoing sync. You can use both methods, but avoid repeatedly importing the same activities.
+Yes. A Garmin **OAuth** connection receives new activities, authorized health data, and (on International accounts) pushes upcoming 7-day planned workouts according to your saved settings. **History file import** supplies older records and does not enable ongoing sync.
 
 ### How do I connect COROS or Polar?
 
-Authorize the provider card, then run the first sync. COROS splits **Sync activities** and daily/health sync—one success does not prove the other ran. Polar can import the latest 30 days and optionally wellness data.
+Authorize the provider card, then run the first sync. COROS splits **Sync activities** and daily/health sync—one success does not prove the other ran—and supports 7-day planned workout export. Polar can import the latest 30 days and optionally wellness data.
 
 ### Why does the same workout appear twice?
 
@@ -265,7 +263,7 @@ Two import paths forwarded the same file—for example COROS direct plus Strava.
 
 ## Next steps
 
-- Compare providers on [Training app integrations](/docs/guide/integrations) before you authorize a second path.
+- Configure 7-day watch delivery in [Sync Planned Workouts to Watches and Bike Computers](/docs/guide/workout-sync-to-devices).
+- Compare providers on [Training App Integrations](/docs/guide/integrations) before you authorize a second path.
 - Read [Connect Data](/docs/guide/connect-data) to understand processing and source identity.
 - Use [Upload Activity Files](/docs/guide/upload-activity-files) for unsupported platforms or individual historical files.
-- [Manage training load with CTL, ATL, and TSB in your plan](/training-load) after the first week of imported sessions.

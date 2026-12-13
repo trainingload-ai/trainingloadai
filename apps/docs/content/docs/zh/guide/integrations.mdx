@@ -1,6 +1,6 @@
 ---
 title: 训练平台对接怎么选：Strava、Garmin、COROS 对照
-description: 对比 Trainingload.ai 的 Strava、Garmin、COROS、Polar、Suunto、Wahoo 与 Intervals.icu 对接方式。先选持续同步、一次性历史导入或文件上传，再进入对应授权流程。
+description: 对比 Trainingload.ai 的 Strava、Garmin、COROS、Polar、Suunto、Wahoo、Intervals.icu 与 Apple Watch 对接能力，覆盖活动导入、24×7 健康同步与 6 平台计划课表自动推送。
 keywords:
   [
     "训练平台对接",
@@ -13,16 +13,16 @@ keywords:
 
 # 训练平台对接怎么选：Strava、Garmin、COROS 对照
 
-先选择你保存训练记录的平台，再决定是持续同步新训练，还是一次性补充历史活动。本页介绍云服务的连接方式；具体步骤见[连接平台指南](/zh/docs/guide/connect-third-party-platforms)。
+先选择保存你训练记录与 24×7 健康数据的平台，再决定哪些运动设备需要接收单一主计划的自动课表推送。本页对比云服务各平台能力；逐平台授权步骤见[连接 Strava、Garmin 与 COROS](/zh/docs/guide/connect-third-party-platforms)，7 天双轨课表推送细节见[将计划课表同步到运动设备](/zh/docs/guide/workout-sync-to-devices)。
 
-自托管用户请查看[Intervals.icu 设置](/zh/docs/self-host/configuration#连接-intervalsicu)和[Garmin Personal API](/zh/docs/self-host/garmin-personal-api)，或直接上传活动文件。
+自托管用户请查看[Intervals.icu 设置](/zh/docs/self-host/configuration#连接-intervalsicu)和[Garmin Personal API](/zh/docs/self-host/garmin-personal-api)，或直接上传 FIT/TCX/GPX 活动文件。
 
 平台能力和支持的方向可能调整，连接弹窗里实际显示的操作始终是最终依据。
 
 <DocsScreenshot
   id="integrations-connections"
   title="第三方平台连接"
-  description="每个平台卡片都会显示连接状态和当前支持的操作。"
+  description="每个平台卡片都以新版官方圆角图标展示当前连接状态，以及支持的导入和课表推送开关。"
   route="侧栏底部账号菜单 → 账户 → 第三方连接"
   platformLabel="网页端"
 />
@@ -31,96 +31,90 @@ keywords:
 
 - 登录真正保存训练数据的平台账号。
 - 为每条活动确定一个主要来源，避免同一训练同时经过两个已连接平台转发。
-- 先判断自己需要持续同步、一次性历史导入，还是单个文件上传。
+- 先明确自己需要持续活动同步、24×7 健康数据同步、7 天计划课表自动推送、一次性历史导入，还是单个文件上传。
 - 准备好平台凭证或 API Key，但只在正式连接弹窗中输入。
 - 记住 Trainingload.ai 当前最新的一条活动，方便识别首次成功导入的结果。
 
-## 选择正确的方式
+## 对比活动导入、健康与计划课表推送能力
 
-| 来源            | 适用场景                      | 连接方式             |
-| --------------- | ----------------------------- | -------------------- |
-| Strava          | 持续同步活动                  | 账号连接和同步设置   |
-| Polar           | 持续导入 Polar 活动           | OAuth 与同步设置     |
-| COROS           | 活动、日常数据和兼容计划导出  | 账号连接与手动同步   |
-| Intervals.icu   | 活动同步和兼容计划课程流程    | OAuth 或 API Key     |
-| Suunto          | 持续导入训练和兼容 Guide 流程 | OAuth 与同步设置     |
-| Wahoo           | 持续导入 Wahoo 训练           | OAuth 与同步设置     |
-| Garmin          | 新训练同步或补充历史活动      | OAuth 授权或文件导入 |
-| FIT / TCX / GPX | 单个文件或其他平台导出        | 手动上传             |
+| 平台 | 活动导入 | 24×7 健康同步 | 计划课表自动推送（出站） | 连接方式 |
+| --- | --- | --- | --- | --- |
+| **Garmin** | OAuth 接收新活动；ZIP/临时链接导入历史 | 睡眠、HRV、静息心率、压力、Body Battery、血氧、步数 | 7 天双轨自动同步（`exportPlannedWorkouts`，仅国际版 `connect.garmin.com`） | OAuth 授权 + 文件导入 |
+| **Intervals.icu** | 持续导入与导出 | 睡眠、HRV、静息心率（按支持情况） | 7 天自动同步 + 可选双向计划同步 | OAuth 或 API Key（云端与自托管） |
+| **COROS** | 持续导入 | 睡眠、HRV、静息心率、步数（独立健康同步） | 7 天双轨自动同步（`exportPlannedWorkouts`） | OAuth 授权 |
+| **Suunto** | 持续导入与导出 | 睡眠、心率、步数、恢复 | 7 天双轨自动同步（SuuntoPlus Guides，结构化耐力课） | OAuth 授权 |
+| **Wahoo** | 持续导入与导出 | — | 7 天双轨自动同步（仅跑步与骑行） | OAuth 授权 |
+| **Apple Watch / Apple 健康** | iOS HealthKit 活动导入 | 通过 iPhone 导入睡眠、HRV、静息心率、血氧、步数 | iPhone 原生 **WorkoutKit** 课表调度至 Apple Watch | iPhone App 权限 |
+| **Strava** | 持续导入（首次可选最近 60 天）与导出 | — | Strava 官方 API 不支持课表推送 | OAuth 授权 |
+| **Polar** | 持续导入（首次可选最近 30 天） | 日常活动、心率、睡眠 | Polar AccessLink 不支持课表推送 | OAuth 授权 |
+| **FIT / TCX / GPX** | 手动上传文件 | — | 课程详情或[训练编辑器](/zh/workout-editor)手动导出 FIT | 手动上传 |
+
+配置 Liftosaur 后，还支持单节力量课表的手动推送。
 
 ## 连接平台
 
-1. 选择平台卡片。
-2. 阅读数据方向和同步设置。
-3. 通过 OAuth 授权，或输入所需 API Key。
+1. 网页端打开**账户 → 第三方连接**（移动端打开**我的 → 菜单 → 数据授权**），选择对应平台卡片。
+2. 核对数据方向：活动导入/导出、健康同步，以及受支持平台的**导出计划课程**开关。
+3. 通过 OAuth 完成授权，或输入所需的 API Key。
 4. 保存同步偏好。
 5. 如果弹窗提供首次同步，执行一次。
-6. 打开活动列表，确认最新活动已导入。
+6. 打开**活动**确认最新记录已导入；若开启了课表推送，前往厂商 App 日历核对近期已发布课表。
 
-不要把 API Key 粘贴到智能教练、计划备注或支持截图中。密钥只能输入正式连接弹窗，已保存密钥不会重新回传给客户端。
+不要把 API Key 粘贴到智能教练、计划备注或支持截图中。已保存的密钥不会再次回传给客户端。
 
 ## 首次同步与自动同步
 
 首次同步通常导入一段近期记录或启动历史任务；自动同步负责未来的新活动；部分平台还提供手动补偿同步，用于处理遗漏通知。
 
-大量导入时，请等待当前批次完成，不要重复启动。活动可能随着各条目处理进度陆续出现。如果缺少心率、功率或 GPS，先检查来源平台和原始文件。
+对于**计划课表推送**，打开统一的**导出计划课程**开关后，会同时启用近实时修改推送与每日本地凌晨 02:00 滚动 7 天同步。详细的 `LOSSLESS`/`DEGRADED`/`UNSUPPORTED` 放行规则、Garmin 55+ 标准力量动作映射与单向对账机制见[将计划课表同步到运动设备](/zh/docs/guide/workout-sync-to-devices)。
+
+大量导入历史数据时：
+
+- 等待当前批次完成，不要重复启动。
+- 活动可能随着各条目处理进度陆续出现。
+- 遇到重复提示先核对来源，不要反复断开重连。
+- 如果缺少心率、功率或 GPS，先检查来源平台和原始文件。
+
+## Garmin 历史导入与区服说明
+
+**目前，Trainingload.ai 的 Garmin 官方 OAuth 连接无法获取授权之前已有的活动；断开后重新连接也不会触发历史回填。** 需要补充旧记录时，请导入 Garmin 完整导出 ZIP（或其临时下载链接），也可以上传单个 FIT、TCX 或 GPX 文件。此限制不适用于自托管版的 Garmin Personal API；请按对应文档操作。
+
+Garmin 弹窗中的 **OAuth 授权**用于接收新活动、已授权的 24×7 健康摘要，并在 **Garmin Connect 国际版**（`connect.garmin.com`）上自动推送未来 7 天计划课表；**文件导入**用于补充较早的训练记录。中国区账号（`connect.garmin.cn`）官方未开放 Training API，不支持云端自动推表。
 
 ## Intervals.icu 的计划课会怎么同步？
 
 这里说的是日历里安排的训练课，不是已经完成的运动记录。你可以在 Intervals.icu 的连接设置里，分别开启**导入计划课**和**导出计划课**。
 
-- **导入计划课**：把 Intervals.icu 的新增、修改和删除同步到 Trainingload.ai。
+- **导入计划课**：把 Intervals.icu 的新增、修改和删除同步到 Trainingload.ai 主计划。
 - **导出计划课**：把 Trainingload.ai 的新增、修改和删除同步到 Intervals.icu。
 
-**请特别留意：两个方向都开启后，删除也会同步。** 如果另一边的课从上次同步后没有改过，你删掉这一边，另一边也会删除。
+**两个方向都开启后，删除也会同步。** 如果另一边的课从上次同步后没有改过，你删掉这一边，另一边也会删除。
 
-### 我新增、修改或删除一节课，另一边会怎样？
+### 新增、修改或删除一节课，另一边会怎样？
 
 下表假设两个方向都已开启：
 
-| 你做了什么                                    | 另一边会怎样？                                                              |
-| --------------------------------------------- | --------------------------------------------------------------------------- |
-| 在 Trainingload.ai 新增一节课                 | Intervals.icu 会出现对应的新课。                                            |
-| 在 Intervals.icu 新增一节课                   | Trainingload.ai 会出现对应的新课。                                          |
-| 只在 Trainingload.ai 改了日期、名字或训练内容 | 对应的 Intervals.icu 课程会跟着更新。                                       |
-| 只在 Intervals.icu 改了日期、名字或训练内容   | 对应的 Trainingload.ai 课程会跟着更新。                                     |
-| 在 Trainingload.ai 删除一节课                 | 如果 Intervals.icu 那节课没有改过，也会删除；如果改过，就保留修改后的课。   |
-| 在 Intervals.icu 删除一节课                   | 如果 Trainingload.ai 那节课没有改过，也会删除；如果改过，就保留修改后的课。 |
+| 你做了什么 | 另一边会怎样？ |
+| --- | --- |
+| 在 Trainingload.ai 新增一节课 | Intervals.icu 会出现对应的新课。 |
+| 在 Intervals.icu 新增一节课 | Trainingload.ai 会出现对应的新课。 |
+| 只在 Trainingload.ai 改了日期、名字或训练内容 | 对应的 Intervals.icu 课程会跟着更新。 |
+| 只在 Intervals.icu 改了日期、名字或训练内容 | 对应的 Trainingload.ai 课程会跟着更新。 |
+| 在 Trainingload.ai 删除一节课 | 如果 Intervals.icu 那节课没有改过，也会删除；如果改过，就保留修改后的课。 |
+| 在 Intervals.icu 删除一节课 | 如果 Trainingload.ai 那节课没有改过，也会删除；如果改过，就保留修改后的课。 |
 
 ### 两边都改了，会用哪一版？
 
-这取决于这次正在往哪边同步：
+这取决于当前同步方向：
 
 - 从 Intervals.icu 导入时，采用 Intervals.icu 的版本。
 - 向 Intervals.icu 导出时，采用 Trainingload.ai 的版本。
 
-每日自动同步会先导入、再导出。因此，如果在自动同步开始前，两边都已经改过同一节课，会优先采用 Intervals.icu 的版本。
+每日自动同步会先导入、再导出。因此如果在自动同步开始前两边都已经改过同一节课，会优先采用 Intervals.icu 的版本。为避免修改被覆盖，建议先在一边改完、等待同步后再去另一边编辑。
 
-为避免自己的修改被覆盖，建议先在一边改完，等同步后，再去另一边继续编辑。
+### 为什么删了一边，另一边还留着？
 
-### 为什么我删了一边，另一边还留着？
-
-因为另一边的课在上次同步后被改过。系统会保留这些修改，不再让这两节课互相更新，也不会为了恢复原来的同步而马上把你删掉的课重新建回来。
-
-例如，你在 Intervals.icu 删除了周日的跑步课，但此前已经在 Trainingload.ai 把它改成周六跑步。Trainingload.ai 会保留周六这节课，Intervals.icu 中被删的那节课不会因此重新出现。
-
-如果无法确认另一边是否改过，也会先保留那节课，避免误删。已完成或已跳过的课程，以及已经关联实际运动记录的课程，也会保留需要的历史记录。
-
-### 我删掉一节课，又重新建了一节同名的呢？
-
-重新创建的就是一节新课，会重新同步。即使名字、日期和训练内容完全相同，也不会因此接回已经删除的旧课。平台重复发送同一条通知，则不会多建一节课。
-
-### 为什么另一边还没更新？
-
-同步不是两个页面同时即时变化。系统会接收平台通知，也会定时检查近期课表；每日自动检查的范围是你所在时区的昨天到未来七天。
-
-如果你只是把课程移到了这个日期范围之外，系统会先确认它去了哪里，不会因为暂时没在范围内找到，就把它当作删除。连接暂时不可用时，也不会据此删除另一边的课程。
-
-## Garmin 历史导入
-
-**目前，Trainingload.ai 的 Garmin 官方 OAuth 连接无法获取授权之前已有的活动；断开后重新连接也不会触发历史回填。** 需要补充这些记录时，请导入 Garmin 完整导出 ZIP（或其临时下载链接），也可以上传单个 FIT、TCX 或 GPX 文件。此限制不适用于自托管版的 Garmin Personal API；请按对应文档操作。
-
-Garmin 页面中的 **OAuth 授权**用于接收新活动和已授权的健康摘要；**文件导入**用于补充更早的训练记录。两项操作彼此独立，请按需要选择。
+因为另一边的课在上次同步后被改过。系统会保留这些修改，不再让这两节课互相更新，也不会立即重建刚删掉的课。已完成课程以及已关联实际运动记录的课程也会保留历史记录。
 
 ## 断开连接
 
@@ -128,10 +122,10 @@ Garmin 页面中的 **OAuth 授权**用于接收新活动和已授权的健康�
 
 ## 验证连接结果
 
-- 需要持续连接的平台卡片显示“已连接”。
+- 平台卡片以官方圆角图标显示**已连接**。
+- 重新打开连接弹窗后，活动、健康与计划课表同步设置均保持已保存状态。
 - 手动同步返回已完成或已排队，而不是授权错误。
-- 导入活动显示预期的平台来源。
-- 重新打开连接弹窗后，同步设置仍然保留。
+- 导入活动在**活动**列表中显示预期的平台来源图标。
 
 ## 故障排查
 
@@ -145,37 +139,33 @@ Garmin 页面中的 **OAuth 授权**用于接收新活动和已授权的健康�
 
 ### 同一训练出现多次
 
-先查看每条活动显示的来源，只保留一条主要同步路径。例如 COROS 直连与 COROS 经 Strava 转发不应同时承担同一批活动。删除前先阅读重复活动提示。
+查看每条活动显示的来源图标，只保留一条主要同步路径（例如只走 COROS 直连，不要再叠加 Strava 转发），再继续导入历史数据。
 
 ### 缺少心率、功率、GPS 或力量明细
 
-先在来源平台打开原始训练。平台没有向外提供的数据流无法被导入；如果来源中确实存在，等待处理完成，再使用平台提供的补偿同步操作。
+先在来源平台打开原始训练。平台没有向外提供的数据流无法被导入；如果来源中确实存在，等待处理完成，再执行补偿同步。
 
-### 页面没有文档中提到的按钮
+### 计划课表没有出现在手表上
 
-以当前账号连接弹窗实际显示为准。部分操作取决于平台授权、订阅等级或功能开放进度。
+确认对应平台已开启**导出计划课程**、该课已在**日历**正式发布并落在未来 7 天内，且手表已与原厂 App 同步。详见[将计划课表同步到运动设备](/zh/docs/guide/workout-sync-to-devices)。
 
 ## 常见问题
 
 ### Trainingload.ai 支持哪些训练平台对接？
 
-Strava、Polar、COROS、Intervals.icu、Suunto、Wahoo 可以保持连接。Garmin 支持新数据授权连接和历史文件导入。FIT、TCX、GPX 用于单文件或不支持的手表。
+云服务支持 Strava、Polar、COROS、Intervals.icu、Suunto、Wahoo 与 Garmin（OAuth + 历史导入），iPhone 端支持 Apple 健康与 Apple Watch WorkoutKit，同时支持 FIT、TCX、GPX 文件手动上传。
 
-### 选 Strava 对接还是 Garmin 导入？
+### 哪些平台支持计划课表自动推送？
 
-想接收新 Garmin 训练时，使用 Garmin OAuth 连接；需要补充旧记录时，使用历史文件导入。如果同一训练也会经过 Strava，请选择一条主要导入路径，避免重复。
+Garmin Connect 国际版、Intervals.icu、Wahoo、COROS 与 Suunto 支持通过统一开关 `exportPlannedWorkouts` 自动同步未来 7 天课表；Apple Watch 通过 iPhone 端原生 WorkoutKit 直接调度课表。
 
 ### 同一块表能开两个对接吗？
 
-能，但不要把同一条记录导两次。回填前先定一条主路径，例如只走 COROS 直连，不要再叠加 Strava 转发。
-
-### 在哪里完成连接？
-
-网页端从侧栏底部的账号菜单打开**账户**，向下滚动到**第三方连接**；移动端打开**我的 → 菜单 → 数据授权**。各平台步骤见[连接 Strava、Garmin 与 COROS](/zh/docs/guide/connect-third-party-platforms)。
+能，但不要把同一条已完成记录导入两次。回填前先固定一条主导入路径，例如只走 Garmin 直连，避免同时通过 Strava 转发。
 
 ## 下一步
 
-- 按照[连接 Strava、Garmin 与 COROS](/zh/docs/guide/connect-third-party-platforms)完成授权、首次同步和排错。
-- 阅读[连接训练数据](/zh/docs/guide/connect-data)，了解处理、去重和来源识别。
+- 按照[连接 Strava、Garmin 与 COROS](/zh/docs/guide/connect-third-party-platforms)完成授权、首次同步与 Garmin 历史导入。
+- 阅读[将计划课表同步到运动设备](/zh/docs/guide/workout-sync-to-devices)配置 7 天双轨课表推送。
+- 阅读[连接训练数据](/zh/docs/guide/connect-data)，了解处理流程、去重和来源识别。
 - 需要先转文件再上传时，[查看全部 GPX、FIT、TCX 转换工具](/zh/converter)。
-- 历史导入完成后，[在计划里管理 CTL、ATL、TSB 训练负荷](/zh/training-load)。

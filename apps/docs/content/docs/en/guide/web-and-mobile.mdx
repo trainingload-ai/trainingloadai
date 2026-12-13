@@ -1,120 +1,115 @@
 ---
 title: Web and Mobile
-description: Understand how the Trainingload.ai web app and mobile app share data, and choose the best surface for planning, recording, analysis, and daily execution.
+description: Understand how Trainingload.ai stays synchronized across desktop web, iPhone, and iPad—including AI Coach sidebars vs. bottom sheets, BLE sensors, free strength logging, and Apple Watch WorkoutKit.
 keywords:
-  ["Trainingload.ai mobile", "Trainingload.ai web app", "sync web and mobile"]
+  [
+    "Trainingload.ai mobile",
+    "Trainingload.ai web app",
+    "sync web and mobile",
+    "iPad dual sidebar",
+    "Apple Watch WorkoutKit",
+  ]
 ---
 
 # Web and Mobile
 
-The Cloud web app and iPhone app use the same account. After saving and syncing, continue viewing plans, activities, profile values, Coach conversations, and notifications on another device.
+The Cloud web app, iPhone app, and iPad layout share one Trainingload.ai account and one continuous primary plan. Changes saved on one surface synchronize across your devices—while each form factor adapts navigation and AI Coach containers to its screen size.
 
-This page covers Cloud. For self-hosting, follow the [installation guide](/docs/self-host/installation) to access the app in a browser. Apple Watch app support is currently unavailable.
+This page covers Cloud accounts. For self-hosting, follow [Self-host Installation](/docs/self-host/installation) to access your instance in a browser.
 
 ## Before you switch devices
 
-- Sign in to the same Trainingload.ai account on both devices.
-- Confirm the time zone and units under your profile; calendar dates and displayed values depend on them.
-- Save the current edit before opening the same plan or profile field elsewhere.
-- Keep a network connection available for plans, AI Coach, imports, and processed analysis.
+- Sign in to the same Trainingload.ai account on every device.
+- Confirm your time zone and unit system in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones), because calendar days and display units depend on them.
+- Save or confirm your current edit before opening the same workout or `athlete.md` memory document on another device.
+- Keep network access available for primary-plan updates, AI Coach, imports, and processed server charts.
 
-## Use web when
+## How layout and AI Coach adapt by device
 
-- Building or reviewing a multi-week plan.
-- Editing structured endurance or strength workouts.
-- Comparing detailed charts, maps, power, pace, heart rate, or PMC trends.
-- Managing provider connections and historical imports.
-- Reviewing a large activity feed or searching older training.
-
-## Use mobile when
-
-- Checking Today, Calendar, Coach, Plan, or Me during the training day.
-- Recording an outdoor workout from the phone.
-- Reviewing a completed session immediately after saving it.
-- Linking a completed activity to a planned workout.
-- Updating current state, checking notifications, or viewing plan execution away from a desktop.
+- **Desktop web**: uses three main left-navigation areas (**Home**, **Calendar**, **Activities**) plus breadcrumb subpages (**Health**, **Exercise Library**, **Competitions**, **Best Distance**, **Map**, **Notifications**). Clicking **Ask Trainingload AI** or the Coach toggle opens the **420px right-hand Coach side panel** (`CoachSidePanel`, resizable 320px–680px) beside your active page so you can watch Calendar pulse-highlight changes live; expand to **`/ai-coach`** for full-page deep reviews with a split preview panel.
+- **iPhone**: uses a five-tab bottom bar (**Overview / Today**, **Plan**, **Coach**, **Calendar**, **Me**). Inside **Coach**, previews and confirmation controls open in a unified **BottomSheet** so you stay oriented on a compact screen.
+- **iPad**: adapts to a **dual-sidebar workspace** so navigation and detail views sit side by side cleanly on wider tablet screens.
 
 <DocsScreenshot
   id="web-mobile-navigation"
-  title="Mobile navigation"
-  description="Today, Calendar, Coach, Plan, and Me provide the daily account workflow on mobile."
+  title="Mobile five-tab navigation"
+  description="Overview, Plan, Coach, Calendar, and Me keep daily execution, workout recording, and coaching one tap away on iPhone."
   route="Main tabs"
   platform="mobile"
 />
 
-## What synchronizes
+## Use web when
 
-| Data                      | Web                       | Mobile                                   | Notes                                                     |
-| ------------------------- | ------------------------- | ---------------------------------------- | --------------------------------------------------------- |
-| Profile, units, time zone | Read and edit             | Read and edit                            | Calendar dates depend on time zone.                       |
-| Activities and analysis   | Full detail               | Daily and detailed views                 | Processing may finish after the initial activity appears. |
-| Plans and workouts        | Full creation and editing | View, create, execute, and link          | Complex editing is usually easier on web.                 |
-| AI Coach                  | Sessions and actions      | Sessions and actions                     | Applied changes affect the same plan.                     |
-| Notifications and reviews | Available                 | Available                                | Review automation uses account preferences.               |
-| Provider connections      | Full management           | Selected connection and permission flows | Availability depends on provider and platform.            |
+- Reviewing or reorganizing multiple weeks on the infinite-scroll **Calendar** with the right-hand **Coach side panel** open.
+- Comparing wide multi-period **Power**, **Pace**, **Heart Rate**, or **PMC** charts on the Home analytics workbench.
+- Managing bulk activity uploads, full provider connection settings, or large Garmin history imports.
+- Editing detailed structured endurance or strength workouts in visual or DSL mode.
+
+## Use mobile (iPhone / iPad) when
+
+- **Recording outdoor workouts** with iPhone GPS and **BLE Bluetooth sensors** (`account/sensors`, such as standard BLE heart rate straps).
+- **Scheduling and mirroring Apple Watch workouts** via native **WorkoutKit** (`record/watch`) and Live Activity.
+- **Logging planned or free gym sessions set by set** (`strength/log`) directly from your Strength Exercise Library.
+- **Syncing Apple Health** workouts and 24/7 recovery metrics (sleep, HRV, resting heart rate, SpO2, steps).
+- Checking **Overview (Today)**, Day Markers, notifications, and quick Coach adjustments on the go.
+
+## What synchronizes across web and mobile
+
+| Feature | Web | Mobile (iPhone / iPad) | Notes |
+| --- | --- | --- | --- |
+| **Profile, thresholds, zones, pool length** | Read & edit | Read & edit | Calendar dates depend on account time zone. |
+| **Single primary plan & Calendar** | Full infinite-scroll editing, templates, Day Markers | Plan tab, week calendar, templates, Day Markers, workout linking | Both surfaces edit the same primary plan and shared Coach draft. |
+| **AI Coach & Athlete Memory (`athlete.md`)** | 420px right-hand side panel + `/ai-coach` split workspace | Coach tab + unified iPhone BottomSheet / iPad dual sidebar | Same `sid`, shared confirmation bar queue, and shared `athlete.md`. |
+| **24/7 Health Records** | `/health` + Home recovery cards | `Me → Health records` + Apple Health sync | Unified provider-neutral daily health layer. |
+| **Strength Exercise Library & logging** | `/exercise-library` + Calendar strength builder | `account/strength-exercises` + planned & **free strength logging (`strength/log`)** | Recently used movements stay synced. |
+| **Activities & analysis** | Full detail, Home deep analysis (`PMC`/`Power`/`Pace`/`HR`), Map, Best Distance | Daily views, activity detail, charts, mobile PMC/Power/Pace/HR | On-demand Activity AI explanations sync once generated. |
+| **Notifications & on-demand reviews** | `/notifications` + on-demand Activity/Coach reviews | `Me → Notifications` + on-demand Activity/Coach reviews | Read/unread status syncs across devices. |
+| **Third-party connections & device sync** | Full management (`Account → Third Party Connections`) | OAuth connections, Garmin history import, **Apple Health**, **BLE sensors**, **Apple Watch WorkoutKit** | Cloud connections share the same backend state; iOS permissions and BLE/Watch features are device-local. |
 
 ## Refresh and conflict rules
 
-If you change the same plan or profile field on two devices, the most recent successful save becomes authoritative. Before making a second edit:
+If two devices edit the same workout, Coach draft, or `athlete.md` document concurrently, optimistic version checks (`409` conflict protection) prevent silently overwriting newer server data. Before making a second edit:
 
-1. Return to the list or detail screen.
-2. Pull to refresh on mobile or reload/refetch on web.
-3. Confirm that the latest value is visible.
-4. Apply the next change.
-
-Plan updates can reject an outdated edit when another request changed the same record. Refresh the plan and reapply the intended change instead of repeatedly submitting the stale version.
-
-## Continue work on another device
-
-1. Finish and save the current action on the first device.
-2. Open the corresponding list or detail screen on the second device.
-3. Pull to refresh on mobile or reload/refetch on web.
-4. Confirm the activity timestamp, plan version, or profile value you just changed.
-5. Continue editing only after the current server value is visible.
+1. Finish and save/confirm the change on the first device.
+2. Pull to refresh on mobile or reload on web.
+3. Verify the latest state is visible before editing again.
 
 ## Offline expectations
 
-Mobile recording is designed to preserve the local recording while it is in progress and recover interrupted sessions where possible. Server-backed screens still require network access to fetch current plans, AI responses, and processed analysis.
-
-After reconnecting:
-
-- Let the recording or import finish uploading.
-- Avoid starting a duplicate upload for the same workout.
-- Confirm the activity appears once in Activities.
-- Open the activity and wait if analysis is still processing.
+iPhone GPS recording, BLE sensor capture, and live strength set logging preserve data locally while a session is in progress and recover interrupted sessions safely. Server-backed views—Calendar edits, AI Coach responses, and processed server analysis—require an internet connection. After reconnecting, let the pending upload finish instead of uploading a duplicate file manually.
 
 ## Verify synchronization
 
-- Both surfaces show the same profile units and time zone.
-- A completed activity appears once with the same start time and source.
-- The active plan and upcoming workout show the same status and latest edit.
-- An AI Coach action applied on one surface is reflected in the underlying plan on the other.
-- Notifications and completed reviews do not return as unread after refresh.
+- Both web and mobile display the same account email, units, and time zone.
+- A workout recorded on iPhone or Apple Watch appears once in web **Activities** with matching start time and source.
+- Confirming a Coach draft on web updates the mobile **Plan** and **Calendar** tabs immediately on refresh (and vice versa).
+- Custom strength exercises and `athlete.md` edits appear on both surfaces after refresh.
+- Marking a notification read on one device clears its unread state on the other.
 
 ## Troubleshooting
 
-### One device shows older data
+### One device shows older plan or memory data
 
-Return to the list or detail screen and refresh. Confirm network access and that both devices use the same account. Do not edit the stale copy until the latest server value appears.
+Pull to refresh on mobile or reload on web, verify network access, and confirm both devices are signed in to the same Trainingload.ai account.
 
-### A plan edit reports a version conflict
+### An edit reports a version conflict (`409`)
 
-Another successful request changed the plan first. Reload the plan, compare the current workout with your intended change, and apply the change again to the new version.
+Another tab, device, or Coach confirmation updated the draft or `athlete.md` first. Refresh to load the newest server version and reapply only the remaining change.
 
 ### A mobile recording is missing on web
 
-Keep the mobile app available until the upload completes, then refresh Activities on web. If the activity is visible but charts are incomplete, processing is still running; do not upload a second copy.
+Keep the iPhone app open briefly while online so the FIT upload completes, then refresh **Activities** on web. Do not manually upload a second copy while processing is running.
 
-### Provider settings differ between surfaces
+### Local iPhone permissions or BLE sensors do not appear on web
 
-Use **Account → Third Party Connections** on web for the complete management surface. Mobile may expose only selected authorization or permission flows.
+iOS HealthKit, Location, Bluetooth sensor pairings, and Apple Watch WorkoutKit schedules are local to your iPhone and cannot be configured from a browser. Manage them inside the mobile app.
 
-### Calendar dates differ
+### Calendar dates differ between devices
 
-Compare the account time zone on both devices and the activity's recorded start time. Correct the profile setting before moving or recreating a workout.
+Check your account time zone in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) before moving any workouts.
 
 ## Next steps
 
-- Record with the phone using [Mobile Recording](/docs/guide/mobile-recording).
-- Create and execute plans with [Mobile Plans and Strength](/docs/guide/mobile-plans-and-strength).
-- Follow the complete account setup in [Getting Started](/docs/guide/getting-started).
+- Set up GPS, BLE sensors, and Apple Watch WorkoutKit in [Mobile Recording](/docs/guide/mobile-recording).
+- Manage your primary plan and strength sessions on iPhone in [Mobile Plans and Strength](/docs/guide/mobile-plans-and-strength).
+- Learn how desktop Coach side panels and `/ai-coach` split views work in [AI Coach](/docs/guide/ai-coach).

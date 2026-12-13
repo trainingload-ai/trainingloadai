@@ -1,0 +1,103 @@
+---
+title: Athlete Memory and AI Data Privacy
+description: Manage your single-document athlete.md memory, review explicit AI memory proposals in the confirmation bar, and control AI data consent in Trainingload.ai.
+seoTitle: "Athlete Memory (athlete.md) & AI Privacy | Trainingload.ai"
+seoDescription: "Understand how athlete.md replaces onboarding forms, review AI memory proposals in the confirmation bar, edit or clear memory, and manage AI data consent."
+keywords:
+  [
+    "athlete memory",
+    "athlete.md",
+    "AI data privacy",
+    "AI data consent",
+    "Trainingload.ai AI Coach privacy",
+  ]
+---
+
+# Athlete Memory and AI Data Privacy
+
+Trainingload.ai separates **what AI Coach remembers about your training preferences** (`athlete.md`) from **whether you authorize sending training data to AI services** (`AI data consent`). Both controls are transparent, editable, and managed from your Account settings on web and mobile.
+
+## Before you begin
+
+- Sign in to the same Trainingload.ai account on web and mobile.
+- Decide which stable training constraints you want AI Coach to remember across conversations (for example, available training days, typical session duration, injury history, or equipment access).
+- Avoid putting passwords, API keys, medical record IDs, or private contact details into your Athlete Memory document.
+
+## 1. How `athlete.md` replaces upfront questionnaires
+
+Instead of forcing you through a long static questionnaire before creating workouts, Trainingload.ai stores your durable coaching context in one readable Markdown document: **`athlete.md`**.
+
+- On every AI Coach turn, the runtime injects a single snapshot of `athlete.md` alongside your live schedule, Day Markers, competitions, and profile thresholds.
+- When you ask AI Coach to plan upcoming weeks, it reads `athlete.md` first and only asks 1–2 concise follow-up questions if a critical constraint is genuinely missing.
+- **Fact authority order**: what you explicitly state in the current conversation takes highest priority, followed by structured product data (Plan, Activities, Day Markers, Profile), followed by long-term notes in `athlete.md`.
+
+Open **Account → Athlete Memory** (`/account/athlete-memory`) on web, or **Me → Menu → Account → Athlete Memory** (`account/athlete-memory`) on mobile, to read or edit the full document directly.
+
+<DocsScreenshot
+  id="athlete-memory-doc"
+  title="Athlete Memory document (athlete.md)"
+  description="Inspect, edit, toggle, download, or clear your single-document athlete memory used across AI Coach conversations."
+  route="Account → Athlete Memory"
+/>
+
+## 2. Two ways Athlete Memory updates
+
+Trainingload.ai handles explicit memory instructions and background observations differently so you always stay in control:
+
+1. **Explicit updates (UI confirmation required)**: when you tell AI Coach to remember or forget a rule (for example, *"Remember that I can only train Tuesday, Thursday, and Saturday for 50 minutes"*), AI Coach stages a diff proposal under the **Memory** group inside the unified confirmation bar right above the composer. Nothing is written to `athlete.md` until you click **Confirm changes** (or you can dismiss that row individually).
+2. **Background async distillation (lightweight receipt + undo)**: after a normal coaching conversation, an asynchronous background judge may distill durable training context into `athlete.md` when memory is enabled. It never overwrites structured business records (plans, activities, or thresholds), and you can review, edit, or undo changes directly in **Athlete Memory**.
+
+## 3. Edit, pause, or clear `athlete.md`
+
+On **Account → Athlete Memory**, you can:
+
+- **Toggle Athlete Memory on or off**: pausing memory stops automatic memory updates and stops injecting `athlete.md` into new AI Coach turns without deleting your other training data.
+- **Edit Markdown directly**: refine goals, weekly availability, gym equipment, or injury notes and save. Optimistic version checks (`409` conflict protection) prevent overwriting a concurrent update from another device or Coach turn.
+- **Download or clear memory**: export your current `athlete.md` or clear the entire memory document. Clearing memory immediately invalidates cached Today suggestions and home summaries so stale constraints do not linger.
+
+## 4. Manage AI Data Privacy and consent
+
+Open **Account → Privacy & AI** (`/account/privacy-ai`) on web, or **Me → Menu → Account → Privacy & AI** (`account/privacy-ai`) on mobile.
+
+<DocsScreenshot
+  id="privacy-ai-consent"
+  title="AI data privacy and consent settings"
+  description="Control whether Trainingload.ai may send training context to the configured AI provider, inspect the recipient and consent timestamp, or jump to Athlete Memory."
+  route="Account → Privacy & AI"
+/>
+
+On Cloud accounts, **Privacy & AI** displays:
+
+- **AI data sharing switch**: grants or withdraws consent for sending your training context to the configured AI model provider.
+- **AI recipient & consent record**: shows the current model provider/recipient and the timestamp of your latest consent decision.
+- **Review disclosure**: reopen the consent dialog at any time to read what data categories are shared when you invoke AI features.
+
+### What happens if you withdraw AI data consent
+
+Turning off AI data consent takes effect immediately:
+
+- Interactive AI Coach chats, on-demand Activity AI explanations, and AI-generated Today suggestions stop sending requests to AI providers.
+- Your non-AI product workflow continues working normally: Calendar, single primary plan, official template imports, manual endurance/strength editors, activity sync, 24/7 Health Records, PMC charts, and third-party workout push to devices all remain available.
+- You can re-enable AI consent at any time by toggling the switch back on and confirming the consent dialog.
+
+For Self-host owners, `/account/privacy-ai` presents your instance's **Self-host AI Settings** (BYOK model endpoint and key configuration) instead of the Cloud consent switch. See [Self-host Configuration](/docs/self-host/configuration).
+
+## Verify the setup
+
+- Opening **Account → Athlete Memory** shows your saved `athlete.md` text and memory toggle state consistently across web and mobile.
+- Telling AI Coach to remember a schedule constraint adds a **Memory** item to the confirmation bar above the input box rather than modifying `athlete.md` silently.
+- Opening **Account → Privacy & AI** shows your current consent status, recipient, and latest decision timestamp.
+- Turning AI data consent off stops new AI requests while keeping Calendar, Activities, and Health Records accessible.
+
+## Troubleshooting
+
+- **Saving `athlete.md` reports a version conflict (`409`):** another tab, mobile device, or Coach confirmation updated the document first. Refresh the page, merge your edit into the latest text, and save again.
+- **AI Coach asks for consent before replying:** AI data consent is currently off or unrecorded. Open **Account → Privacy & AI** (or use the prompt shown in Coach) to review and enable consent.
+- **AI Coach still references an old injury or schedule constraint:** open **Account → Athlete Memory**, remove or update the outdated line in `athlete.md`, and save; Today suggestions refresh automatically.
+- **Self-host shows model settings instead of a Cloud consent toggle:** Self-host owners configure their own AI provider credentials on this screen; refer to [Self-host Configuration](/docs/self-host/configuration).
+
+## Next steps
+
+- Learn how AI Coach uses `athlete.md` and the grouped confirmation bar in [AI Coach](/docs/guide/ai-coach).
+- Review account security, exports, and AI credit usage in [Account, Permissions, Exports, and AI Usage](/docs/guide/account-permissions-and-usage).
+- Keep thresholds and baselines aligned in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones).
