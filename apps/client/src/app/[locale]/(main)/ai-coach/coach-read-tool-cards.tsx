@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   FitnessAssessmentCard,
   FitnessTrackingCard,
@@ -46,10 +47,6 @@ import { CoachCard } from "./cards/CoachCard";
 import { CoachInvalidStructuredCard } from "./coach-invalid-structured-card";
 import { ProfileZoneRangesCard } from "./profile-zone-ranges-card";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
-import {
-  TrainingVisualizationCard,
-  TrainingVisualizationContent,
-} from "./training-visualization-card";
 import type { TrainingVisualizationV1 } from "@shared/training-visualization";
 import { resolveCoachActivityLoad } from "./coach-activity-load";
 import { parseCoachCompetitionEvents } from "@shared/coach-competition-events";
@@ -64,6 +61,22 @@ import { CoachHealthCard } from "./coach-health-card";
 import { CoachMetricCard } from "./cards/CoachMetricCard";
 import { CoachNavigationCard } from "./cards/coach-navigation-card";
 import { CoachPreviewCard, CoachPreviewMetrics } from "./cards/coach-preview-card";
+
+const TrainingVisualizationCard = dynamic(
+  () =>
+    import("./training-visualization-card").then(
+      (module) => module.TrainingVisualizationCard,
+    ),
+  { ssr: false },
+);
+
+const TrainingVisualizationContent = dynamic(
+  () =>
+    import("./training-visualization-card").then(
+      (module) => module.TrainingVisualizationContent,
+    ),
+  { ssr: false },
+);
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;

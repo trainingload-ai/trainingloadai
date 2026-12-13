@@ -62,7 +62,7 @@ afterEach(() => {
 });
 
 
-it("keeps historical plan drafts readable without offering a retired write", () => {
+it("keeps historical plan drafts readable without offering a retired write", async () => {
   const request = vi.fn();
   vi.stubGlobal("fetch", request);
   const queryClient = new QueryClient();
@@ -75,7 +75,7 @@ it("keeps historical plan drafts readable without offering a retired write", () 
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
-  expect(screen.getByText(draft.title)).toBeTruthy();
+  expect(await screen.findByText(draft.title)).toBeTruthy();
   expect(screen.queryByRole("button", { name: messages.AiCoachPage.planDraft.createPlan })).toBeNull();
   expect(request).not.toHaveBeenCalled();
   expect(runtime.append).not.toHaveBeenCalled();

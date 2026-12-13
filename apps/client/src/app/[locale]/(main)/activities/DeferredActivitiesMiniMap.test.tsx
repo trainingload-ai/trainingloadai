@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -18,8 +18,6 @@ vi.mock("next/dynamic", () => ({
 import { DeferredActivitiesMiniMap } from "./DeferredActivitiesMiniMap";
 
 describe("DeferredActivitiesMiniMap", () => {
-  const originalIntersectionObserver = globalThis.IntersectionObserver;
-
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
@@ -28,50 +26,51 @@ describe("DeferredActivitiesMiniMap", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
-    globalThis.IntersectionObserver = originalIntersectionObserver;
   });
 
-  it("defers loading the mini-map until visible and idle while preserving fixed slot dimensions", () => {
-    let intersectCallback: IntersectionObserverCallback | null = null;
-    const disconnect = vi.fn();
-    class MockIntersectionObserver {
-      constructor(cb: IntersectionObserverCallback) {
-        intersectCallback = cb;
-      }
-      observe() {}
-      unobserve() {}
-      disconnect() {
-        disconnect();
-      }
-    }
-    globalThis.IntersectionObserver =
-      MockIntersectionObserver as unknown as typeof IntersectionObserver;
+  it("renders a zero-WebGL static preview and never auto-mounts Mapbox GL on mount or idle timers", () => {
+    const { container } = render(
+      <DeferredActivitiesMiniMap
+        ready
+        title="活动地图"
+        actionLabel="打开活动地图"
+        routeSummary="当前视图 10 次活动"
+      />,
+    );
 
-    const { rerender } = render(<DeferredActivitiesMiniMap ready={false} />);
+    // Preserves fixed slot height for zero CLS.
+    const slot = container.firstElementChild;
+    expect(slot?.className).toContain("h-[200px]");
+    expect(slot?.className).toContain("pc:h-[144px]");
 
-    // Fixed-height placeholder prevents CLS and does not mount map yet.
     expect(screen.getByTestId("activities-minimap-placeholder")).toBeTruthy();
+    expect(screen.getByText("当前视图 10 次活动")).toBeTruthy();
     expect(screen.queryByTestId("mock-activities-minimap")).toBeNull();
     expect(mocks.miniMapRendered).not.toHaveBeenCalled();
 
-    // Even after container intersects, stay deferred until main list is ready.
+    // Advancing well past the old 300ms idle auto-mount window must NOT load Mapbox GL.
     act(() => {
-      intersectCallback?.(
-        [{ isIntersecting: true } as IntersectionObserverEntry],
-        {} as IntersectionObserver,
-      );
-      vi.advanceTimersByTime(500);
+      vi.advanceTimersByTime(5_000);
     });
-    expect(disconnect).toHaveBeenCalled();
     expect(screen.queryByTestId("mock-activities-minimap")).toBeNull();
+    expect(mocks.miniMapRendered).not.toHaveBeenCalled();
+  });
 
-    // Once ready, mount after idle/defer tick.
-    rerender(<DeferredActivitiesMiniMap ready />);
+  it("mounts the interactive mini-map only on explicit user click once ready", () => {
+    const { rerender } = render(
+      <DeferredActivitiesMiniMap ready={false} actionLabel="打开活动地图" />,
+    );
+
+    const activateButton = screen.getByTestId("activities-minimap-activate");
+    expect(activateButton).toBeDisabled();
+    fireEvent.click(activateButton);
     expect(screen.queryByTestId("mock-activities-minimap")).toBeNull();
+    expect(mocks.miniMapRendered).not.toHaveBeenCalled();
 
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    rerender(<DeferredActivitiesMiniMap ready actionLabel="打开活动地图" />);
+    expect(activateButton).not.toBeDisabled();
+
+    fireEvent.click(activateButton);
     expect(screen.getByTestId("mock-activities-minimap")).toBeTruthy();
     expect(mocks.miniMapRendered).toHaveBeenCalledTimes(1);
   });

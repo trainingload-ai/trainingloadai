@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BubbleChatAddIcon, HistoryIcon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
@@ -10,21 +11,42 @@ import { useMobileNavigation } from "@/components/mobile-app/components/MobileNa
 import { MobileSidePageTrigger } from "@/components/mobile-app/components/MobileSidePageTrigger";
 import { useMobileEdgeSwipe } from "@/components/mobile-app/hooks/use-mobile-edge-swipe";
 import { useAiDataConsent } from "@/api/ai-data-consent";
-import { AiDataConsentPrompt } from "@/components/ai-consent/AiDataConsentPrompt";
 import {
   subscribeCoachSessionDeleted,
   useCoachPanel,
   type PendingCoachRouteHandoff,
 } from "@/components/coach-panel/CoachPanelProvider";
 import { cn } from "@/lib/utils";
-import { CoachHistoryMobileSheet } from "./coach-history-panel";
-import { CoachHistoryFullPage } from "./coach-history-full-page";
 import { useCoachPageState } from "./use-coach-page-state";
 import { useCoachSid } from "./use-coach-sid";
 import { coachRuntimeInstanceKey } from "./coach-runtime-instance-key";
 import { resolveCoachRuntimeMount } from "./coach-runtime-mount";
 import { CoachThreadLoading } from "./coach-thread";
 import { CoachRuntimeProvider } from "./coach-runtime-provider";
+
+const AiDataConsentPrompt = dynamic(
+  () =>
+    import("@/components/ai-consent/AiDataConsentPrompt").then(
+      (module) => module.AiDataConsentPrompt,
+    ),
+  { ssr: false },
+);
+
+const CoachHistoryMobileSheet = dynamic(
+  () =>
+    import("./coach-history-panel").then(
+      (module) => module.CoachHistoryMobileSheet,
+    ),
+  { ssr: false },
+);
+
+const CoachHistoryFullPage = dynamic(
+  () =>
+    import("./coach-history-full-page").then(
+      (module) => module.CoachHistoryFullPage,
+    ),
+  { ssr: false },
+);
 
 const MOBILE_COACH_HEADER_ACTION_CLASS =
   "size-9 text-foreground/80 hover:text-foreground [&_svg]:size-[18px]";
@@ -195,7 +217,7 @@ export function AiCoachClient() {
         "pc:pt-0",
       )}
     >
-      {hasAiDataConsent ? (
+      {hasAiDataConsent && historySheetOpen ? (
         <CoachHistoryMobileSheet
           open={historySheetOpen}
           onOpenChange={setHistorySheetOpen}

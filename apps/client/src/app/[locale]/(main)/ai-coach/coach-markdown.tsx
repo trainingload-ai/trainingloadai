@@ -1,6 +1,8 @@
 "use client";
 
-import { Streamdown } from "streamdown";
+import dynamic from "next/dynamic";
+import ReactMarkdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import {
@@ -19,10 +21,7 @@ import {
 } from "@/lib/activity-detail-policy";
 import { CoachCourseDialogContext } from "@/components/coach-panel/CoachCourseChangeTarget";
 import { useRuntimeEnvironment } from "@/hooks/use-runtime-environment";
-import {
-  hasReviewComparison,
-  ReviewReportMarkdown,
-} from "@/components/review-report-markdown";
+import { hasReviewComparison } from "@/components/review-report-markdown";
 import {
   AdaptiveDialog,
   AdaptiveDialogContent,
@@ -38,6 +37,7 @@ import {
   CoachActivityPreviewContext,
   CoachInternalLinkContext,
 } from "./coach-preview-panel";
+import type { CoachStreamdownRendererProps } from "./coach-markdown-streamdown";
 
 import {
   createContext,
@@ -47,14 +47,63 @@ import {
   useEffect,
   useMemo,
   useState,
-  type ComponentProps,
+  type ComponentType,
   type MouseEvent,
 } from "react";
+
+let cachedStreamdownRenderer: ComponentType<CoachStreamdownRendererProps> | null =
+  null;
+let streamdownLoaderPromise: Promise<
+  ComponentType<CoachStreamdownRendererProps>
+> | null = null;
+
+function loadStreamdownRenderer(): Promise<
+  ComponentType<CoachStreamdownRendererProps>
+> {
+  if (!streamdownLoaderPromise) {
+    streamdownLoaderPromise = import("./coach-markdown-streamdown")
+      .then((module) => {
+        cachedStreamdownRenderer = module.CoachStreamdownRenderer;
+        return module.CoachStreamdownRenderer;
+      })
+      .catch((error) => {
+        streamdownLoaderPromise = null;
+        throw error;
+      });
+  }
+  return streamdownLoaderPromise;
+}
+
+const ReviewReportMarkdown = dynamic(
+  () =>
+    import("@/components/review-report-markdown").then(
+      (module) => module.ReviewReportMarkdown,
+    ),
+  { ssr: false },
+);
 
 export const CoachMarkdownSessionIdContext = createContext<string | null>(null);
 
 const UNSAFE_SCHEME_RE = /^(?:javascript|vbscript|data|blob|file):/i;
 const LOCALE_LIST = [...routing.locales].sort((a, b) => b.length - a.length);
+const FENCED_CODE_RE = /(^|\n)\s*(```|~~~)/;
+const MATH_EXPRESSION_RE = /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)/;
+const REMARK_PLUGINS = [remarkGfm];
+const passthroughUrlTransform = (url: string) => url;
+
+/**
+ * Determines whether a markdown message requires the full Streamdown runtime
+ * (streaming incomplete-markdown parsing, fenced code highlighting via Shiki,
+ * Mermaid diagrams, or LaTeX math). Standard static prose, lists, links, and
+ * GFM tables render synchronously with lightweight `react-markdown`.
+ */
+export function needsRichStreamdown(
+  markdown: string,
+  streaming: boolean,
+): boolean {
+  if (streaming) return true;
+  return FENCED_CODE_RE.test(markdown) || MATH_EXPRESSION_RE.test(markdown);
+}
 
 export type ClassifiedCoachLink =
   | { kind: "incomplete" }
@@ -389,28 +438,6 @@ export const CoachMarkdown = memo(function CoachMarkdown({
     [sharedT, t],
   );
   const openExternalLink = desktop?.openExternalLink;
-  const linkSafety = useMemo(
-    () => ({
-      enabled: true,
-      renderModal: isDesktopSelfHost
-        ? (
-            props: Parameters<
-              NonNullable<
-                NonNullable<
-                  ComponentProps<typeof Streamdown>["linkSafety"]
-                >["renderModal"]
-              >
-            >[0],
-          ) => (
-            <DesktopExternalLinkDialog
-              {...props}
-              openExternalLink={openExternalLink}
-            />
-          )
-        : undefined,
-    }),
-    [isDesktopSelfHost, openExternalLink],
-  );
 
   const handleInternalLink = useCallback(
     (appHref: string) => {
@@ -443,7 +470,7 @@ export const CoachMarkdown = memo(function CoachMarkdown({
     [navigateInternal, openActivity, openCourseDialog],
   );
 
-  const components = useMemo<ComponentProps<typeof Streamdown>["components"]>(
+  const components = useMemo<Components>(
     () => ({
       table: function CoachMarkdownTable({
         children: tableChildren,
@@ -677,32 +704,54 @@ export const CoachMarkdown = memo(function CoachMarkdown({
             >
               {linkChildren}
             </button>
-            {isDesktopSelfHost ? (
-              <DesktopExternalLinkDialog
-                url={externalUrl}
-                isOpen={modalOpen}
-                onClose={() => setModalOpen(false)}
-                onConfirm={() => {
-                  window.open(externalUrl, "_blank", "noopener,noreferrer");
-                }}
-                openExternalLink={openExternalLink}
-              />
-            ) : (
-              <WebExternalLinkDialog
-                url={externalUrl}
-                isOpen={modalOpen}
-                onClose={() => setModalOpen(false)}
-                onConfirm={() => {
-                  window.open(externalUrl, "_blank", "noopener,noreferrer");
-                }}
-              />
-            )}
+            {modalOpen ? (
+              isDesktopSelfHost ? (
+                <DesktopExternalLinkDialog
+                  url={externalUrl}
+                  isOpen={modalOpen}
+                  onClose={() => setModalOpen(false)}
+                  onConfirm={() => {
+                    window.open(externalUrl, "_blank", "noopener,noreferrer");
+                  }}
+                  openExternalLink={openExternalLink}
+                />
+              ) : (
+                <WebExternalLinkDialog
+                  url={externalUrl}
+                  isOpen={modalOpen}
+                  onClose={() => setModalOpen(false)}
+                  onConfirm={() => {
+                    window.open(externalUrl, "_blank", "noopener,noreferrer");
+                  }}
+                />
+              )
+            ) : null}
           </>
         );
       },
     }),
     [handleInternalLink, isDesktopSelfHost, openExternalLink],
   );
+
+  const wantsRichStreamdown = needsRichStreamdown(safeChildren, streaming);
+  const [StreamdownRenderer, setStreamdownRenderer] = useState<
+    ComponentType<CoachStreamdownRendererProps> | null
+  >(() => cachedStreamdownRenderer);
+
+  useEffect(() => {
+    if (!wantsRichStreamdown || StreamdownRenderer) return;
+    let active = true;
+    void loadStreamdownRenderer()
+      .then((renderer) => {
+        if (active) setStreamdownRenderer(() => renderer);
+      })
+      .catch(() => {
+        // Keep lightweight ReactMarkdown rendering on chunk load failure.
+      });
+    return () => {
+      active = false;
+    };
+  }, [StreamdownRenderer, wantsRichStreamdown]);
 
   if (!streaming && reviewSession && hasReviewComparison(safeChildren)) {
     return (
@@ -713,17 +762,31 @@ export const CoachMarkdown = memo(function CoachMarkdown({
       />
     );
   }
+
+  if (wantsRichStreamdown && StreamdownRenderer) {
+    return (
+      <StreamdownRenderer
+        className={proseClass}
+        streaming={streaming}
+        translations={translations}
+        isDesktopSelfHost={isDesktopSelfHost}
+        openExternalLink={openExternalLink}
+        components={components as CoachStreamdownRendererProps["components"]}
+      >
+        {safeChildren}
+      </StreamdownRenderer>
+    );
+  }
+
   return (
-    <Streamdown
-      className={proseClass}
-      controls={false}
-      mode={streaming ? "streaming" : "static"}
-      parseIncompleteMarkdown={streaming}
-      translations={translations}
-      linkSafety={linkSafety}
-      components={components}
-    >
-      {safeChildren}
-    </Streamdown>
+    <div className={proseClass} data-coach-markdown-light="">
+      <ReactMarkdown
+        remarkPlugins={REMARK_PLUGINS}
+        components={components}
+        urlTransform={passthroughUrlTransform}
+      >
+        {safeChildren}
+      </ReactMarkdown>
+    </div>
   );
 });

@@ -4249,7 +4249,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/ai-coach-client-loader.tsx",
-          "line": 61
+          "line": 105
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/layout.tsx",

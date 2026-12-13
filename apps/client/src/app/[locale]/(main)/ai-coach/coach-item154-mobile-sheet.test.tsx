@@ -288,8 +288,8 @@ describe("Item 154: Mobile BottomSheet unification and PC split preservation", (
     });
     fireEvent.click(calendarHeaderBtn);
 
-    expect(screen.getByRole("tablist")).toBeInTheDocument();
-    expect(screen.getByTestId("mock-calendar-editor")).toBeInTheDocument();
+    expect(await screen.findByRole("tablist")).toBeInTheDocument();
+    expect(await screen.findByTestId("mock-calendar-editor")).toBeInTheDocument();
     expect(screen.queryByTestId("mock-drawer-root")).toBeNull();
   });
 

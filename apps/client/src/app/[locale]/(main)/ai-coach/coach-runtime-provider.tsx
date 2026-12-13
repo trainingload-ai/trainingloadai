@@ -6,6 +6,7 @@ import { consumeCoachSidExpandingKeepalive } from "@/components/coach-panel/coac
 import { getRestoredPlanDecisionApply } from "@shared/plan-proposal-receipt";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
 
+import dynamic from "next/dynamic";
 import {
   useCallback,
   useEffect,
@@ -43,7 +44,6 @@ import {
   subscribeToAiDataConsentRequired,
 } from "@/lib/ai-data-consent-events";
 import type { AiDataConsentStatus } from "@/api/ai-data-consent";
-import { AiDataConsentDialog } from "@/components/ai-consent/AiDataConsentDialog";
 import { apiFetchErrorFromResponse } from "@/lib/api";
 import { resolveCoachVisibleErrorMessage } from "./coach-visible-error";
 import type { CoachUiMessage, CoachUiDataParts } from "@/lib/ai-coach-ui-parts";
@@ -105,6 +105,14 @@ import {
   COACH_QUESTION_STALE_ERROR_CODE,
   COACH_TURN_ERROR_PART_TYPE,
 } from "@shared/coach-turn-error";
+
+const AiDataConsentDialog = dynamic(
+  () =>
+    import("@/components/ai-consent/AiDataConsentDialog").then(
+      (module) => module.AiDataConsentDialog,
+    ),
+  { ssr: false },
+);
 
 export type CoachConversationRuntimeProps = {
   children?: ReactNode;

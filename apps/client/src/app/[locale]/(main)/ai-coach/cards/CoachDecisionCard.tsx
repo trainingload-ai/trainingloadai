@@ -2,6 +2,7 @@
 
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
 
+import dynamic from "next/dynamic";
 import * as React from "react";
 import {
   Alert02Icon,
@@ -41,7 +42,6 @@ import {
 } from "@shared/plan-proposal";
 import { parsePlanQualityContract } from "@shared/plan-quality";
 import { safeParseCoachPlanDraftData } from "@shared/ai-coach-schema";
-import { CoachPlanDraftCalendarPreview } from "../coach-plan-draft-calendar-preview";
 import { CoachSchedulePreviewContext } from "../coach-preview-panel";
 import {
   CalendarAdjustmentControls,
@@ -53,6 +53,14 @@ import { CoachPlanChangeComparison } from "./coach-plan-change-comparison";
 import { CoachPlanProposalContext } from "./coach-plan-proposal-context";
 import { CoachPlanReviewCard } from "./coach-plan-review-card";
 import { getRestoredStartDecisionApply } from "../coach-plan-decision-state";
+
+const CoachPlanDraftCalendarPreview = dynamic(
+  () =>
+    import("../coach-plan-draft-calendar-preview").then(
+      (module) => module.CoachPlanDraftCalendarPreview,
+    ),
+  { ssr: false },
+);
 import { rejectCoachDecision } from "@/api/ai-coach";
 import { parseRollingStartSettings } from "@shared/rolling-plan";
 import { RollingStartSummary } from "@/components/plan/rolling-start-summary";

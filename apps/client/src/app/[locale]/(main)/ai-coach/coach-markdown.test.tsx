@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CoachMarkdown,
   classifyCoachMarkdownHref,
+  needsRichStreamdown,
   parseCoachMarkdownEntityTarget,
 } from "./coach-markdown";
 import { CoachInternalLinkContext } from "./coach-preview-panel";
@@ -317,5 +318,28 @@ describe("Coach Markdown external links", () => {
     expect(container.textContent).toContain(
       "配速建议 Z2 | 5:30/km，心率区间 1 < 2，恢复良好。",
     );
+  });
+
+  it("renders static prose and tables with the lightweight markdown path and reserves Streamdown for streaming, code fences, mermaid, or math", () => {
+    expect(needsRichStreamdown("本周总跑量 52km，状态稳定。", false)).toBe(
+      false,
+    );
+    expect(
+      needsRichStreamdown("| 日期 | 距离 |\n| --- | --- |\n| 周一 | 10km |", false),
+    ).toBe(false);
+    expect(needsRichStreamdown("正在流式输出...", true)).toBe(true);
+    expect(needsRichStreamdown("```ts\nconst x = 1;\n```", false)).toBe(true);
+    expect(needsRichStreamdown("```mermaid\ngraph TD; A-->B;\n```", false)).toBe(
+      true,
+    );
+    expect(needsRichStreamdown("公式：$$TSS = \\frac{IF^2 \\times t}{36}$$", false)).toBe(
+      true,
+    );
+
+    const { container } = render(
+      <CoachMarkdown>{"本周恢复良好，继续保持 **有氧基础**。"}</CoachMarkdown>,
+    );
+    expect(container.querySelector("[data-coach-markdown-light]")).not.toBeNull();
+    expect(container.textContent).toContain("有氧基础");
   });
 });

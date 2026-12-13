@@ -1,8 +1,17 @@
 "use client";
 
-import { useCallback, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { Calendar03Icon } from "@hugeicons/core-free-icons";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { getActivePlan } from "@/api/plans";
 import { Button } from "@/components/ui/button";
@@ -16,10 +25,8 @@ import { cn } from "@/lib/utils";
 import { isCalendarDate } from "@shared/plan-calendar";
 import { coachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
 import { CoachCourseDetailProvider } from "@/components/coach-panel/CoachCourseChangeTarget";
-import { CalendarEditor } from "../calendar/components/calendar-editor";
+import type { CalendarEditor as CalendarEditorType } from "../calendar/components/calendar-editor";
 import { calendarToday } from "../calendar/components/calendar-move-model";
-import { CoachPlanGenerationCalendar } from "./coach-plan-generation-calendar";
-import { CoachPlanDraftCalendarPreview } from "./coach-plan-draft-calendar-preview";
 import {
   CoachConversationLayout,
   CoachDetailHostContext,
@@ -52,6 +59,30 @@ import {
   useCoachReadTabs,
 } from "./coach-read-workspace";
 
+const CalendarEditor = dynamic(
+  () =>
+    import("../calendar/components/calendar-editor").then(
+      (module) => module.CalendarEditor,
+    ),
+  { ssr: false },
+);
+
+const CoachPlanGenerationCalendar = dynamic(
+  () =>
+    import("./coach-plan-generation-calendar").then(
+      (module) => module.CoachPlanGenerationCalendar,
+    ),
+  { ssr: false },
+);
+
+const CoachPlanDraftCalendarPreview = dynamic(
+  () =>
+    import("./coach-plan-draft-calendar-preview").then(
+      (module) => module.CoachPlanDraftCalendarPreview,
+    ),
+  { ssr: false },
+);
+
 export function CoachDraftCalendar({
   artifact,
 }: {
@@ -73,7 +104,7 @@ export function CoachEditableCalendar({
   artifact,
   ...editor
 }: Omit<
-  ComponentProps<typeof CalendarEditor>,
+  ComponentProps<typeof CalendarEditorType>,
   "planId" | "initialDate" | "adjustmentId" | "presentation"
 > & {
   artifact:
@@ -159,11 +190,22 @@ export function CoachConversationWorkspace({
   const workspaceT = useTranslations("AiCoachPage.workspace");
   const activityDetailT = useTranslations("ActivityDetail");
   const router = useRouter();
+  const queryClient = useQueryClient();
   const isPc = usePcViewport();
   const artifacts = useCoachCalendarArtifacts();
+  // Avoid fetching the ~172KB `/plans/active` payload on initial /ai-coach
+  // mount. Reuse cached data if present, and fetch on demand only when the user
+  // explicitly opens the calendar drawer without an existing calendar artifact.
+  const [activePlanRequested, setActivePlanRequested] = useState(false);
+  const [openingCalendar, setOpeningCalendar] = useState(false);
+  const [pendingCalendarOpen, setPendingCalendarOpen] = useState<{
+    planId: string;
+    date?: string;
+  } | null>(null);
   const { data: activePlan } = useQuery({
     queryKey: queryKeys.plans.active(),
     queryFn: () => getActivePlan(),
+    enabled: activePlanRequested,
     retry: false,
     meta: { errorSurface: "inline" },
   });
@@ -217,15 +259,6 @@ export function CoachConversationWorkspace({
       calendarTargetKey &&
       activeCalendarKey === calendarTargetKey,
   );
-  const toggleCalendarDrawer = () => {
-    if (!calendarTargetKey) return;
-    if (isCalendarDrawerOpen) {
-      if (closeEditor.current) closeEditor.current();
-      else read.close();
-      return;
-    }
-    workspace.openTab(calendarTargetKey);
-  };
   const openCalendar = useCallback(
     (
       kind:
@@ -242,6 +275,57 @@ export function CoachConversationWorkspace({
     [workspace],
   );
 
+  useEffect(() => {
+    if (!pendingCalendarOpen) return;
+    const matched = allArtifacts.find(
+      (artifact): artifact is CoachPublishedCalendarArtifact =>
+        artifact.kind === "published-calendar" &&
+        artifact.planId === pendingCalendarOpen.planId,
+    );
+    if (!matched) return;
+    setPendingCalendarOpen(null);
+    openCalendar("published-calendar", matched.id, {
+      initialDate: pendingCalendarOpen.date ?? matched.initialDate,
+      planId: matched.planId,
+    });
+  }, [allArtifacts, openCalendar, pendingCalendarOpen]);
+
+  const ensureActivePlanAndOpen = useCallback(
+    async (date?: string) => {
+      if (openingCalendar) return false;
+      setActivePlanRequested(true);
+      setOpeningCalendar(true);
+      try {
+        const fetched = await queryClient.fetchQuery({
+          queryKey: queryKeys.plans.active(),
+          queryFn: () => getActivePlan(),
+        });
+        const planId = fetched?.plan?.id;
+        if (!planId) return false;
+        setPendingCalendarOpen({ planId, date });
+        return true;
+      } catch {
+        return false;
+      } finally {
+        setOpeningCalendar(false);
+      }
+    },
+    [openingCalendar, queryClient],
+  );
+
+  const toggleCalendarDrawer = () => {
+    if (isCalendarDrawerOpen) {
+      if (closeEditor.current) closeEditor.current();
+      else read.close();
+      return;
+    }
+    if (calendarTargetKey) {
+      workspace.openTab(calendarTargetKey);
+      return;
+    }
+    void ensureActivePlanAndOpen();
+  };
+
   const openSplitCalendar = useCallback(
     (date?: string) => {
       const normalized =
@@ -257,12 +341,15 @@ export function CoachConversationWorkspace({
         });
         return;
       }
-      if (validDate) {
-        coachWorkspaceBridge.setFocusDate(validDate);
-      }
-      router.push(buildCalendarDateHref(validDate));
+      void ensureActivePlanAndOpen(validDate).then((opened) => {
+        if (opened) return;
+        if (validDate) {
+          coachWorkspaceBridge.setFocusDate(validDate);
+        }
+        router.push(buildCalendarDateHref(validDate));
+      });
     },
-    [calendarTarget, openCalendar, router],
+    [calendarTarget, ensureActivePlanAndOpen, openCalendar, router],
   );
 
   const openSplitActivity = useCallback(
@@ -309,7 +396,7 @@ export function CoachConversationWorkspace({
           );
           return;
         }
-        if (pathname === "/calendar" && calendarTarget) {
+        if (pathname === "/calendar") {
           const dateParam = parsed.searchParams.get("date") ?? undefined;
           openSplitCalendar(dateParam);
           return;
@@ -319,7 +406,7 @@ export function CoachConversationWorkspace({
       }
       router.push(href);
     },
-    [activityDetailT, calendarTarget, openSplitCalendar, read, router],
+    [activityDetailT, openSplitCalendar, read, router],
   );
 
   const handleClosePreview = () =>
@@ -399,8 +486,12 @@ export function CoachConversationWorkspace({
           ...read.tabs,
         ]
       : [];
-  const activePreviewTab =
-    activeKey ? (previewTabs.find((tab) => tab.id === activeKey) ?? null) : null;
+  const activePreviewTab = activeKey
+    ? (previewTabs.find((tab) => tab.id === activeKey) ?? null)
+    : null;
+  const shouldRenderMobileSheet = Boolean(
+    isPc === false && workspace.visible && activePreviewTab,
+  );
 
   const editingAdjustmentId =
     adjustment && workspace.drafts[adjustment.id] ? adjustment.id : undefined;
@@ -433,72 +524,73 @@ export function CoachConversationWorkspace({
 
   return (
     <CoachDetailHostContext.Provider value={detailHostValue}>
-    <CoachInternalLinkContext.Provider value={navigateInternal}>
-    <CoachReadViewProvider read={read}>
-      <CoachSchedulePreviewContext.Provider value={schedulePreviewValue}>
-        <CoachPlanDraftPreviewContext.Provider value={openPlanDraftPreview}>
-          <CoachPlanGenerationPreviewContext.Provider
-            value={openPlanGenerationPreview}
-          >
-            <CoachCourseDetailProvider mode="page">
-            <CoachConversationLayout
-              conversation={children}
-              conversationHeaderAction={
-                calendarTargetKey ? (
-                  <Button
-                    type="button"
-                    variant={isCalendarDrawerOpen ? "secondary" : "ghost"}
-                    size="sm"
-                    className={cn(
-                      "h-8 gap-2 rounded-control px-3 text-caption font-medium",
-                      !isCalendarDrawerOpen &&
-                        "text-muted-foreground hover:text-foreground",
-                    )}
-                    aria-pressed={isCalendarDrawerOpen}
-                    aria-label={workspaceT("calendar")}
-                    onClick={toggleCalendarDrawer}
-                  >
-                    <HugeIcon
-                      icon={Calendar03Icon}
-                      className="size-4"
-                      aria-hidden="true"
-                    />
-                    <span>{workspaceT("calendar")}</span>
-                  </Button>
-                ) : null
-              }
-              conversationRef={workspace.conversationRef}
-              mobileView={workspace.mobileView}
-              onMobileViewChange={workspace.setMobileView}
-              previewLabel={read.activeLabel}
-              preview={
-                isPc === true && workspace.visible && activeKey ? (
-                  <CoachPreviewPanel
-                    onClose={handleClosePreview}
-                    onTabClose={workspace.closeTab}
-                    tabOrder={workspace.openedIds}
-                    value={activeKey}
-                    onValueChange={workspace.setSelection}
-                    tabs={previewTabs}
+      <CoachInternalLinkContext.Provider value={navigateInternal}>
+        <CoachReadViewProvider read={read}>
+          <CoachSchedulePreviewContext.Provider value={schedulePreviewValue}>
+            <CoachPlanDraftPreviewContext.Provider value={openPlanDraftPreview}>
+              <CoachPlanGenerationPreviewContext.Provider
+                value={openPlanGenerationPreview}
+              >
+                <CoachCourseDetailProvider mode="page">
+                  <CoachConversationLayout
+                    conversation={children}
+                    conversationHeaderAction={
+                      calendarTargetKey || isPc === true ? (
+                        <Button
+                          type="button"
+                          variant={isCalendarDrawerOpen ? "secondary" : "ghost"}
+                          size="sm"
+                          disabled={openingCalendar}
+                          className={cn(
+                            "h-8 gap-2 rounded-control px-3 text-caption font-medium",
+                            !isCalendarDrawerOpen &&
+                              "text-muted-foreground hover:text-foreground",
+                          )}
+                          aria-pressed={isCalendarDrawerOpen}
+                          aria-label={workspaceT("calendar")}
+                          onClick={toggleCalendarDrawer}
+                        >
+                          <HugeIcon
+                            icon={Calendar03Icon}
+                            className="size-4"
+                            aria-hidden="true"
+                          />
+                          <span>{workspaceT("calendar")}</span>
+                        </Button>
+                      ) : null
+                    }
+                    conversationRef={workspace.conversationRef}
+                    mobileView={workspace.mobileView}
+                    onMobileViewChange={workspace.setMobileView}
+                    previewLabel={read.activeLabel}
+                    preview={
+                      isPc === true && workspace.visible && activeKey ? (
+                        <CoachPreviewPanel
+                          onClose={handleClosePreview}
+                          onTabClose={workspace.closeTab}
+                          tabOrder={workspace.openedIds}
+                          value={activeKey}
+                          onValueChange={workspace.setSelection}
+                          tabs={previewTabs}
+                        />
+                      ) : null
+                    }
+                    mobileSheet={
+                      shouldRenderMobileSheet ? (
+                        <CoachPreviewBottomSheet
+                          open
+                          onClose={handleClosePreview}
+                          tab={activePreviewTab}
+                        />
+                      ) : null
+                    }
                   />
-                ) : null
-              }
-              mobileSheet={
-                isPc === false ? (
-                  <CoachPreviewBottomSheet
-                    open={Boolean(workspace.visible && activePreviewTab)}
-                    onClose={handleClosePreview}
-                    tab={activePreviewTab}
-                  />
-                ) : null
-              }
-            />
-            </CoachCourseDetailProvider>
-          </CoachPlanGenerationPreviewContext.Provider>
-        </CoachPlanDraftPreviewContext.Provider>
-      </CoachSchedulePreviewContext.Provider>
-    </CoachReadViewProvider>
-    </CoachInternalLinkContext.Provider>
+                </CoachCourseDetailProvider>
+              </CoachPlanGenerationPreviewContext.Provider>
+            </CoachPlanDraftPreviewContext.Provider>
+          </CoachSchedulePreviewContext.Provider>
+        </CoachReadViewProvider>
+      </CoachInternalLinkContext.Provider>
     </CoachDetailHostContext.Provider>
   );
 }

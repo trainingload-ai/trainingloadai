@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { memo, useCallback, useContext, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calendar03Icon } from "@hugeicons/core-free-icons";
@@ -37,7 +38,6 @@ import {
 import { MutationAppliedCard } from "./cards/MutationAppliedCard";
 import { CoachPreviewCard } from "./cards/coach-preview-card";
 import { COACH_READ_TOOL_CARD_NAMES } from "./coach-conversation-items";
-import { CoachPlanDraftCalendarPreview } from "./coach-plan-draft-calendar-preview";
 import { CoachPlanDraftPreviewContext } from "./coach-preview-panel";
 import { CoachQuestionCard } from "./coach-question-card";
 import {
@@ -58,6 +58,14 @@ import {
   isMutationAppliedPayload,
   isValidDecisionPayload,
 } from "./coach-assistant-card-model";
+
+const CoachPlanDraftCalendarPreview = dynamic(
+  () =>
+    import("./coach-plan-draft-calendar-preview").then(
+      (module) => module.CoachPlanDraftCalendarPreview,
+    ),
+  { ssr: false },
+);
 
 function useCurrentCoachUiMessage(): CoachUiMessage | null {
   const serializedMessage = useCoachMessage((message) =>

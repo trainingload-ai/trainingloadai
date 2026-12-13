@@ -150,7 +150,7 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Open metric tab" }));
-    const metricLink = screen.getByRole("link", { name: "在完整页面打开" });
+    const metricLink = await screen.findByRole("link", { name: "在完整页面打开" });
     expect(metricLink).toHaveAttribute(
       "href",
       "/metrics/pmc?from=2026-10-01&to=2026-12-01",

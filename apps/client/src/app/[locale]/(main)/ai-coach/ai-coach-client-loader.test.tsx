@@ -222,4 +222,112 @@ describe("AiCoachClientLoader", () => {
       container.remove();
     }
   });
+
+  it("preloads coach-client chunk in parallel while runtime capabilities are pending and skips preload when disabled", () => {
+    const preloadChunk = vi.fn(() => Promise.resolve());
+
+    // While capabilities are pending, preload starts immediately instead of waiting serially.
+    runtimeOverride = {
+      data: undefined,
+      isPending: true,
+      isError: false,
+      isFetching: true,
+    };
+    const { rerender } = render(
+      <NextIntlClientProvider locale="zh" messages={messages}>
+        <AiCoachClientLoader preloadChunk={preloadChunk} />
+      </NextIntlClientProvider>,
+    );
+    expect(preloadChunk).toHaveBeenCalledTimes(1);
+
+    // When AI capability is confirmed disabled, do not preload the coach chunk.
+    preloadChunk.mockClear();
+    runtimeOverride = null;
+    rerender(
+      <NextIntlClientProvider locale="zh" messages={messages}>
+        <AiCoachClientLoader preloadChunk={preloadChunk} />
+      </NextIntlClientProvider>,
+    );
+    expect(preloadChunk).not.toHaveBeenCalled();
+  });
+
+  it("renders immediately after hydration without React #418 when RSC provides initialRuntimeCapabilities", async () => {
+    const preloadChunk = vi.fn(() => Promise.resolve());
+    const initialRuntimeCapabilities = {
+      schemaVersion: 1 as const,
+      deployment: "managed" as const,
+      mode: "managed" as const,
+      ready: true,
+      startupErrors: [],
+      startupWarnings: [],
+      map: {
+        provider: "none" as const,
+        styleUrl: null,
+        tileUrl: null,
+        attribution: null,
+        maxZoom: 18,
+        publicToken: null,
+        tilePolicy: { browserOnly: false, bulkDownloadAllowed: false as const },
+      },
+      authenticationMethods: {
+        emailPassword: true,
+        registration: { enabled: true, requiresEmailVerification: false },
+        emailVerification: false,
+        passwordReset: false,
+        social: {},
+      },
+      capabilities: {
+        ai: {
+          name: "ai" as const,
+          required: false,
+          state: "enabled" as const,
+          provider: "openai",
+          code: "OK",
+          issues: [],
+        },
+      },
+    } as any;
+
+    runtimeOverride = {
+      data: undefined,
+      isPending: true,
+      isError: false,
+      isFetching: true,
+    };
+
+    const element = (
+      <NextIntlClientProvider locale="zh" messages={messages}>
+        <AiCoachClientLoader
+          initialRuntimeCapabilities={initialRuntimeCapabilities}
+          preloadChunk={preloadChunk}
+        />
+      </NextIntlClientProvider>
+    );
+
+    const ssrHtml = renderToString(element);
+    expect(ssrHtml).not.toContain("AI coach");
+
+    const container = document.createElement("div");
+    container.innerHTML = ssrHtml;
+    document.body.appendChild(container);
+    const recoverableErrors: unknown[] = [];
+    let root: ReturnType<typeof hydrateRoot> | null = null;
+    try {
+      await act(async () => {
+        root = hydrateRoot(container, element, {
+          onRecoverableError: (error) => {
+            recoverableErrors.push(error);
+          },
+        });
+      });
+      expect(recoverableErrors).toEqual([]);
+      expect(container.textContent).toContain("AI coach");
+      expect(preloadChunk).toHaveBeenCalled();
+    } finally {
+      await act(async () => {
+        root?.unmount();
+      });
+      container.remove();
+    }
+  });
 });

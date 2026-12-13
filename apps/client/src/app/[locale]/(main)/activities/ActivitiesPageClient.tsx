@@ -20,7 +20,7 @@ import type {
   ActivityTimelineItem,
   V2ActivityListItem,
 } from "@/api/v2-activities";
-import { getActivityTimeline, warmV2ActivitiesFeed } from "@/api/v2-activities";
+import { getActivityTimeline } from "@/api/v2-activities";
 import { useTranslations } from "next-intl";
 import { ActivityUploadCard } from "@/components/activities/ActivityUploadCard";
 import { ActivitiesEmptyState } from "@/components/activities/ActivitiesEmptyState";
@@ -366,6 +366,11 @@ export function ActivitiesPageClient({
     }
   };
 
+  const activityCount = React.useMemo(
+    () => items.filter((item) => item.kind === "activity").length,
+    [items],
+  );
+
   React.useEffect(() => {
     if (!nextCursor || isFetchingMore || isRefreshing) return;
     const scrollElement = getFeedScrollElement();
@@ -378,18 +383,52 @@ export function ActivitiesPageClient({
     scrollElement.addEventListener("scroll", handleFeedScroll, {
       passive: true,
     });
-    handleFeedScroll();
-    return () => scrollElement.removeEventListener("scroll", handleFeedScroll);
-  }, [getFeedScrollElement, isFetchingMore, isRefreshing, loadMore, nextCursor]);
+
+    // Defer any non-scroll auto-fill check until idle, and only when the
+    // rendered list does not fill the viewport (avoids a premature page-2
+    // timeline fetch during initial load on desktop).
+    let cancelIdle: (() => void) | undefined;
+    if (items.length < V2_ACTIVITIES_FEED_PAGE_SIZE) {
+      const checkShortViewport = () => {
+        if (scrollElement.scrollHeight <= scrollElement.clientHeight + 48) {
+          void loadMore();
+        }
+      };
+      const maybeWindow = window as Window & {
+        requestIdleCallback?: (
+          callback: IdleRequestCallback,
+          options?: IdleRequestOptions,
+        ) => number;
+        cancelIdleCallback?: (handle: number) => void;
+      };
+      if (typeof maybeWindow.requestIdleCallback === "function") {
+        const idleId = maybeWindow.requestIdleCallback(checkShortViewport, {
+          timeout: 2_000,
+        });
+        cancelIdle = () => maybeWindow.cancelIdleCallback?.(idleId);
+      } else {
+        const timer = window.setTimeout(checkShortViewport, 1_500);
+        cancelIdle = () => window.clearTimeout(timer);
+      }
+    }
+
+    return () => {
+      scrollElement.removeEventListener("scroll", handleFeedScroll);
+      cancelIdle?.();
+    };
+  }, [
+    getFeedScrollElement,
+    isFetchingMore,
+    isRefreshing,
+    items.length,
+    loadMore,
+    nextCursor,
+  ]);
 
   const prefetchSearchPage = React.useCallback(() => {
     if (searchPrefetchedRef.current) return;
     searchPrefetchedRef.current = true;
     router.prefetch("/activities/search");
-    warmV2ActivitiesFeed({
-      page: 1,
-      perPage: V2_ACTIVITIES_FEED_PAGE_SIZE,
-    });
   }, [router]);
 
   const prefetchStatsPage = React.useCallback(() => {
@@ -397,26 +436,6 @@ export function ActivitiesPageClient({
     statsPrefetchedRef.current = true;
     router.prefetch("/activities/stats");
   }, [router]);
-
-  React.useEffect(() => {
-    if (typeof window === "undefined") return;
-    const maybeWindow = window as Window & {
-      requestIdleCallback?: (
-        callback: IdleRequestCallback,
-        options?: IdleRequestOptions,
-      ) => number;
-      cancelIdleCallback?: (handle: number) => void;
-    };
-    if (typeof maybeWindow.requestIdleCallback === "function") {
-      const idleId = maybeWindow.requestIdleCallback(
-        () => prefetchSearchPage(),
-        { timeout: 1200 },
-      );
-      return () => maybeWindow.cancelIdleCallback?.(idleId);
-    }
-    const timer = window.setTimeout(prefetchSearchPage, 600);
-    return () => window.clearTimeout(timer);
-  }, [prefetchSearchPage]);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col pb-3 @min-[860px]/main:min-h-0 @min-[860px]/main:flex-1 @min-[860px]/main:pb-0">
@@ -581,19 +600,26 @@ export function ActivitiesPageClient({
           )}
         >
           <Panel className="overflow-hidden">
-            <div className="overflow-hidden">
+            <div className="h-[200px] overflow-hidden rounded-card bg-card p-0 shadow-card pc:p-4">
               <Link
                 href="/map"
-                className="group block h-[200px] overflow-hidden rounded-card bg-card p-0 shadow-card transition-colors hover:bg-muted/60 pc:p-4"
+                className="group mb-2 hidden items-center justify-between transition-colors hover:text-foreground pc:flex"
               >
-                <div className="mb-2 hidden items-center justify-between pc:flex">
-                  <p className="text-mobile-caption pc:text-caption text-muted-foreground">
-                    {t("map.description")}
-                  </p>
-                  <HugeIcon icon={ArrowRight02Icon} className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                </div>
-                <DeferredActivitiesMiniMap ready={!isRefreshing} />
+                <p className="text-mobile-caption pc:text-caption text-muted-foreground transition-colors group-hover:text-foreground">
+                  {t("map.description")}
+                </p>
+                <HugeIcon icon={ArrowRight02Icon} className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
               </Link>
+              <DeferredActivitiesMiniMap
+                ready={!isRefreshing}
+                title={t("map.description")}
+                actionLabel={t("map.open")}
+                routeSummary={
+                  activityCount > 0
+                    ? t("statsCard.subtitle", { count: activityCount })
+                    : undefined
+                }
+              />
             </div>
           </Panel>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
@@ -9,6 +9,7 @@ import { AiCoachPageSkeleton } from "./coach-page-skeleton";
 import {
   runtimeCapabilityAvailable,
   useRuntimeCapabilities,
+  type RuntimeCapabilitySnapshot,
 } from "@/api/runtime-capabilities";
 import { Button } from "@/components/ui/button";
 import { useRuntimeEnvironment } from "@/hooks/use-runtime-environment";
@@ -18,19 +19,50 @@ const subscribeNoop = () => () => {};
 const getClientHydratedSnapshot = () => true;
 const getServerHydratedSnapshot = () => false;
 
-const AiCoachClient = dynamic(
-  () => import("./coach-client").then((module) => module.AiCoachClient),
-  {
-    ssr: false,
-    loading: AiCoachPageSkeleton,
-  },
-);
+const loadAiCoachClient = () =>
+  import("./coach-client").then((module) => module.AiCoachClient);
 
-export function AiCoachClientLoader() {
+let coachClientPreloadPromise: Promise<unknown> | null = null;
+
+/**
+ * Starts downloading the `coach-client` chunk without waiting for client-side
+ * `/api/runtime/capabilities` resolution to complete.
+ */
+export function preloadAiCoachClientChunk(
+  loader: () => Promise<unknown> = loadAiCoachClient,
+): Promise<unknown> | null {
+  if (typeof window === "undefined") return null;
+  if (!coachClientPreloadPromise) {
+    coachClientPreloadPromise = Promise.resolve(loader()).catch(() => {
+      coachClientPreloadPromise = null;
+    });
+  }
+  return coachClientPreloadPromise;
+}
+
+/** Test-only helper to reset the module-level preload memo. */
+export function resetAiCoachClientPreloadForTests() {
+  coachClientPreloadPromise = null;
+}
+
+const AiCoachClient = dynamic(loadAiCoachClient, {
+  ssr: false,
+  loading: AiCoachPageSkeleton,
+});
+
+export function AiCoachClientLoader({
+  initialRuntimeCapabilities,
+  preloadChunk = preloadAiCoachClientChunk,
+}: {
+  initialRuntimeCapabilities?: RuntimeCapabilitySnapshot;
+  preloadChunk?: () => Promise<unknown> | null;
+} = {}) {
   const runtime = useRuntimeCapabilities();
-  const capability = runtime.data?.capabilities.ai;
+  const effectiveRuntimeData = runtime.data ?? initialRuntimeCapabilities;
+  const capability = effectiveRuntimeData?.capabilities.ai;
   const { isDesktopSelfHost } = useRuntimeEnvironment();
   const t = useTranslations("AiCoachPage.transcript");
+
   // Streaming SSR shell components (e.g. PersonalFocusSync) can populate the
   // shared QueryClient runtime-capabilities cache before ai-coach's async
   // RouteIntlProvider subtree hydrates. Keep SSR and the initial hydration pass
@@ -40,14 +72,26 @@ export function AiCoachClientLoader() {
     getClientHydratedSnapshot,
     getServerHydratedSnapshot,
   );
+
+  // Kick off the `coach-client` dynamic chunk fetch immediately unless AI is
+  // already confirmed unavailable (or the runtime capability request errored).
+  const shouldPreloadCoachChunk =
+    !runtime.isError &&
+    (!capability || runtimeCapabilityAvailable(capability));
+
+  useEffect(() => {
+    if (!shouldPreloadCoachChunk) return;
+    void preloadChunk();
+  }, [preloadChunk, shouldPreloadCoachChunk]);
+
   const capabilitiesPending =
     !isClientHydrated ||
-    (Boolean(runtime.isPending) && !runtime.data && !runtime.isError);
+    (Boolean(runtime.isPending) && !effectiveRuntimeData && !runtime.isError);
   if (isDesktopSelfHost && !runtimeCapabilityAvailable(capability)) {
     return (
       <DesktopCoachCapabilityState
         capability={capability}
-        loading={runtime.isPending}
+        loading={runtime.isPending && !effectiveRuntimeData}
         onRetry={() => void runtime.refetch()}
       />
     );
@@ -57,7 +101,7 @@ export function AiCoachClientLoader() {
   }
   if (!runtimeCapabilityAvailable(capability)) {
     const selfHosted =
-      runtime.data?.deployment === "self-host" ||
+      effectiveRuntimeData?.deployment === "self-host" ||
       (!runtime.isError && Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE));
     const confirmedDisabled = !runtime.isError && Boolean(capability);
     return (

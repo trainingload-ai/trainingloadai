@@ -266,7 +266,7 @@ it("keeps superseded proposals visible without any confirm controls", () => {
 
 it.each(["START", "SCHEDULE"] as const)(
   "renders a dated %s candidate with the saved week start and confirms the same decision",
-  (mode) => {
+  async (mode) => {
     saveCalendarWeekStart("sunday");
     const onConfirm = vi.fn();
     render(
@@ -321,8 +321,11 @@ it.each(["START", "SCHEDULE"] as const)(
     );
     if (mode === "SCHEDULE") openReview("开始已保存计划");
     expect(
-      screen.getAllByRole("button", { name: "周日轻松跑 · S1 · 2026-11-22" })
-        .length,
+      (
+        await screen.findAllByRole("button", {
+          name: "周日轻松跑 · S1 · 2026-11-22",
+        })
+      ).length,
     ).toBeGreaterThan(0);
     const mobile = screen.getByTestId("coach-plan-draft-mobile-calendar");
     expect(within(mobile).getByText("2026-11-28")).toBeInTheDocument();
@@ -543,7 +546,7 @@ const scheduleProposal: CoachDecisionDraftToolResult = {
     },
   },
 };
-it("shows the actual schedule rules and range before explicit confirmation", () => {
+it("shows the actual schedule rules and range before explicit confirmation", async () => {
   const confirm = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -574,7 +577,9 @@ it("shows the actual schedule rules and range before explicit confirmation", () 
     "2026-12-20",
   );
   expect(
-    screen.getByRole("button", { name: "协调后的轻松跑 · S1 · 2026-11-23" }),
+    await screen.findByRole("button", {
+      name: "协调后的轻松跑 · S1 · 2026-11-23",
+    }),
   ).toBeInTheDocument();
   expect(confirm).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "确认并调整课表" }));
