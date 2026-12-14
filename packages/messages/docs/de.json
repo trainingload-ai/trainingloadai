@@ -13845,9 +13845,9 @@
     },
     "collection": {
       "title": "Planungs-Hubs für Rad, Schwimmen und Triathlon",
-      "subtitle": "Diese Seiten sind Planungs-Hubs, keine offiziellen Wochen-Produktvorlagen. Offizielle Finish-Pläne decken derzeit 5K, 10K, Halbmarathon und Marathon im Laufen ab.",
+      "subtitle": "Strukturierte Periodisierungs-Frameworks für Belastung, FTP, CSS und Koppeltraining – ideal, um mit dem KI-Coach individuelle Tageseinheiten zu gestalten.",
       "cardCta": "Planungs-Hub öffnen",
-      "cardBadge": "Phasenmodell, kein Vorlagen-Export",
+      "cardBadge": "Periodisierungs-Framework",
       "toolsGroup": "Planungs-Hubs"
     },
     "pages": {
@@ -14056,8 +14056,8 @@
         ],
         "appIntent": "cycling",
         "cardTitle": "Rad-Trainingsplan",
-        "cardDescription": "Belastungsbasierter Radsport-Hub für Gran Fondo, Radmarathon und FTP-Aufbau. Phasenmodell statt offiziellem Wochen×Tage-Export.",
-        "cardMeta": "12–16 Wochen · Hub"
+        "cardDescription": "Belastungsbasierte Radsport-Periodisierung für Gran Fondo, Radmarathon und FTP-Aufbau – mit dem KI-Coach auf deinen Alltag anpassbar.",
+        "cardMeta": "12–16 Wochen · Radsport"
       },
       "ironman-70-3-training-plan": {
         "slug": "ironman-70-3-training-plan",
@@ -14268,8 +14268,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "IRONMAN 70.3 Trainingsplan",
-        "cardDescription": "Multisport-Hub für 70.3 / Mitteldistanz. Phasenmodell plus belastungsbasierte Planung – kein offizieller Vorlagen-Export.",
-        "cardMeta": "12–16 Wochen · Hub"
+        "cardDescription": "Multisport-Periodisierung für 70.3 / 113 mit abgestimmter Belastungssteuerung, Koppeltraining und individueller Tagesplanung per KI-Coach.",
+        "cardMeta": "12–16 Wochen · 70.3"
       },
       "olympic-triathlon-training-plan": {
         "slug": "olympic-triathlon-training-plan",
@@ -14476,7 +14476,7 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "Olympischer Triathlon-Trainingsplan",
-        "cardDescription": "12–16-Wochen-Rahmen für 1,5 / 40 / 10 mit Koppeltraining, CSS/FTP-Kontext und bestätigungspflichtiger KI – kein erfundener Tagesplan.",
+        "cardDescription": "12–16-Wochen-Struktur für 1,5 / 40 / 10 mit Koppeltraining, CSS-/FTP-Kontext und bestätigungspflichtiger KI-Tagesplanung.",
         "cardMeta": "1,5 km / 40 km / 10 km"
       },
       "swim-training-plan": {
@@ -14674,7 +14674,7 @@
         ],
         "appIntent": "swimming",
         "cardTitle": "Schwimm-Trainingsplan",
-        "cardDescription": "Planungs-Hub für aerobe Grundlage, Technik, CSS-Serien und Wettkampfvorbereitung. Keine offizielle wochentagsgenaue Vorlage.",
+        "cardDescription": "Strukturierter Schwimm-Rahmen für aerobe Grundlage, Technik, CSS-Serien und Wettkampfvorbereitung – flexibel anpassbar mit dem KI-Coach.",
         "cardMeta": "8–16 Wochen · CSS"
       }
     }

@@ -13847,9 +13847,9 @@
     },
     "collection": {
       "title": "Centros de planificación de ciclismo, natación y triatlón",
-      "subtitle": "Estas páginas son centros de planificación, no plantillas oficiales semana a semana del producto. Hoy las plantillas oficiales para completar distancia cubren carrera a pie en 5K, 10K, media maratón y maratón.",
+      "subtitle": "Marcos de periodización estructurados para gestionar carga, FTP, CSS y sesiones brick, listos para adaptarse a entrenamientos diarios con el entrenador IA.",
       "cardCta": "Abrir centro de planificación",
-      "cardBadge": "Marco de referencia, no plantilla exportable",
+      "cardBadge": "Marco de periodización",
       "toolsGroup": "Centros de planes"
     },
     "pages": {
@@ -14058,8 +14058,8 @@
         ],
         "appIntent": "cycling",
         "cardTitle": "Plan de entrenamiento de ciclismo",
-        "cardDescription": "Centro ciclista basado en carga para gran fondo, century y trabajo de FTP. Marco de referencia, no plantilla oficial semana×día.",
-        "cardMeta": "12–16 semanas · centro"
+        "cardDescription": "Periodización ciclista basada en carga para gran fondo, century y progreso de FTP, adaptable a sesiones diarias con el entrenador IA.",
+        "cardMeta": "12–16 semanas · Ciclismo"
       },
       "ironman-70-3-training-plan": {
         "slug": "ironman-70-3-training-plan",
@@ -14270,8 +14270,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "Plan de entrenamiento IRONMAN 70.3",
-        "cardDescription": "Centro multideporte para 70.3 / 113. Marco por fases y planificación por carga, no una plantilla oficial exportable.",
-        "cardMeta": "12–16 semanas · centro"
+        "cardDescription": "Periodización multideporte para 70.3 / 113 que combina equilibrio de carga, progresión brick y planificación diaria con el entrenador IA.",
+        "cardMeta": "12–16 semanas · 70.3"
       },
       "olympic-triathlon-training-plan": {
         "slug": "olympic-triathlon-training-plan",
@@ -14478,7 +14478,7 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "Plan de entrenamiento de triatlón olímpico",
-        "cardDescription": "Marco de 12–16 semanas para 1,5 / 40 / 10 con sesiones brick, contexto CSS/FTP e IA confirmable, sin calendario diario falso.",
+        "cardDescription": "Estructura de 12–16 semanas para 1,5 / 40 / 10 con sesiones brick, referencias CSS/FTP y programación diaria confirmable con IA.",
         "cardMeta": "1,5 km / 40 km / 10 km"
       },
       "swim-training-plan": {
@@ -14676,7 +14676,7 @@
         ],
         "appIntent": "swimming",
         "cardTitle": "Plan de entrenamiento de natación",
-        "cardDescription": "Centro de marco por fases para base aeróbica, técnica, series CSS y preparación de prueba. No es una plantilla oficial día a día.",
+        "cardDescription": "Marco de natación para base aeróbica, técnica, series CSS y puesta a punto, listo para convertirse en sesiones diarias con el entrenador IA.",
         "cardMeta": "8–16 semanas · CSS"
       }
     }

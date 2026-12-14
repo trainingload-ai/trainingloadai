@@ -728,13 +728,8 @@ export default async function PlanCollectionPage({
                       className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground"
                     />
                   </div>
-                  <div className="mt-6 flex flex-wrap items-center gap-2 text-xs font-semibold">
-                    <span className="rounded-control bg-brand-soft px-2.5 py-1 text-brand-strong">
-                      {hubCollection.cardBadge}
-                    </span>
-                    <span className="text-muted-foreground">
-                      {hub.cardMeta}
-                    </span>
+                  <div className="mt-6 text-xs font-semibold text-muted-foreground">
+                    {hub.cardMeta}
                   </div>
                   <h3 className="mt-4 text-xl font-bold tracking-[-0.015em]">
                     {hub.cardTitle}

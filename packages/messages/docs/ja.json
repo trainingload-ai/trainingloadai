@@ -14655,9 +14655,9 @@
     },
     "collection": {
       "title": "サイクリング・スイム・トライアスロン計画ハブ",
-      "subtitle": "これらは計画ハブであり、公式の週ごと製品テンプレートではありません。公式の完走スケジュールは現在、ランニングの5K、10K、ハーフ、マラソンです。",
+      "subtitle": "負荷・FTP・CSS・ブリック練習を整理した期分けフレームワークです。AIコーチと組み合わせて、あなたの状態に合わせた日々のメニューへ展開できます。",
       "cardCta": "計画ハブを開く",
-      "cardBadge": "枠組みであり、テンプレート書き出しではない",
+      "cardBadge": "期分け計画フレームワーク",
       "toolsGroup": "プランハブ"
     },
     "pages": {
@@ -14865,8 +14865,8 @@
         ],
         "appIntent": "cycling",
         "cardTitle": "サイクリング トレーニングプラン",
-        "cardDescription": "グランフォンド、センチュリー、FTP向けの負荷ハブ。枠組みであり、公式な週×日の書き出しではない。",
-        "cardMeta": "12〜16週 · ハブ"
+        "cardDescription": "グランフォンド、センチュリーライド、FTP向上に向けた負荷ベースの期分け計画。AIコーチで日々の練習メニューを最適化できます。",
+        "cardMeta": "12〜16週 · サイクリング"
       },
       "ironman-70-3-training-plan": {
         "slug": "ironman-70-3-training-plan",
@@ -15076,8 +15076,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "アイアンマン70.3 トレーニングプラン",
-        "cardDescription": "70.3 / 113向けの複数種目ハブ。期分け枠と負荷計画であり、公式テンプレート書き出しではない。",
-        "cardMeta": "12〜16週 · ハブ"
+        "cardDescription": "70.3 / 113向けの複数種目期分けフレームワーク。負荷バランスとブリック走の組み立てに加え、AIコーチで日々の練習を調整できます。",
+        "cardMeta": "12〜16週 · 70.3"
       },
       "olympic-triathlon-training-plan": {
         "slug": "olympic-triathlon-training-plan",
@@ -15284,8 +15284,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "オリンピックディスタンス トレーニングプラン",
-        "cardDescription": "1.5／40／10の12–16週フレームワーク。ブリック、CSS/FTP、確認できるAI。偽の逐日スケジュールではない。",
-        "cardMeta": "1.5 km／40 km／10 km"
+        "cardDescription": "1.5 / 40 / 10 km向けの12〜16週フレームワーク。ブリック練習やCSS/FTPの目安をもとに、確認可能なAIコーチで日々の予定を組めます。",
+        "cardMeta": "1.5 km / 40 km / 10 km"
       },
       "swim-training-plan": {
         "slug": "swim-training-plan",
@@ -15482,7 +15482,7 @@
         ],
         "appIntent": "swimming",
         "cardTitle": "スイム練習メニュー",
-        "cardDescription": "有酸素、技術、CSSセット、レース準備の枠ハブ。公式の週×日テンプレートではありません。",
+        "cardDescription": "有酸素ベース、技術ドリル、CSSメインセット、レース調整を網羅するスイム計画。AIコーチと組み合わせて日々のメニューを作成できます。",
         "cardMeta": "8〜16週 · CSS"
       }
     }

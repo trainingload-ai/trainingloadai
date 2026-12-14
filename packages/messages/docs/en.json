@@ -14743,9 +14743,9 @@
     },
     "collection": {
       "title": "Cycling, swim, and triathlon planning hubs",
-      "subtitle": "These pages are planning hubs, not official week-by-week product templates. Official finish schedules today cover running 5K, 10K, half marathon, and marathon.",
+      "subtitle": "Structured periodization frameworks covering training load, FTP, CSS, and brick sessions—ready to turn into tailored daily workouts with the AI Coach alongside our 5K to marathon running plans.",
       "cardCta": "Open planning hub",
-      "cardBadge": "Framework, not a template export",
+      "cardBadge": "Periodized framework",
       "toolsGroup": "Plan hubs"
     },
     "pages": {
@@ -14954,8 +14954,8 @@
         ],
         "appIntent": "cycling",
         "cardTitle": "Cycling training plan",
-        "cardDescription": "Load-based cycling hub for gran fondo, century, and FTP work. Framework, not an official week×day export.",
-        "cardMeta": "12–16 weeks · hub"
+        "cardDescription": "Load-based cycling periodization for gran fondo, century rides, and FTP progression—pair with the AI Coach to shape daily sessions.",
+        "cardMeta": "12–16 weeks · Cycling"
       },
       "ironman-70-3-training-plan": {
         "slug": "ironman-70-3-training-plan",
@@ -15166,8 +15166,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "IRONMAN 70.3 training plan",
-        "cardDescription": "Multi-sport hub for 70.3 / 113. Phase framework plus load-based planning—not an official template export.",
-        "cardMeta": "12–16 weeks · hub"
+        "cardDescription": "Multi-sport periodization for 70.3 / 113 combining swim-bike-run load balance, brick progression, and tailored AI Coach scheduling.",
+        "cardMeta": "12–16 weeks · 70.3"
       },
       "olympic-triathlon-training-plan": {
         "slug": "olympic-triathlon-training-plan",
@@ -15374,7 +15374,7 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "Olympic triathlon training plan",
-        "cardDescription": "12–16 week framework for 1.5 / 40 / 10 with bricks, CSS/FTP context, and confirmable AI—not a fake daily schedule.",
+        "cardDescription": "12–16 week structure for 1.5 / 40 / 10 with brick workouts, CSS and FTP pacing context, and confirmable AI Coach daily planning.",
         "cardMeta": "1.5 km / 40 km / 10 km"
       },
       "swim-training-plan": {
@@ -15572,7 +15572,7 @@
         ],
         "appIntent": "swimming",
         "cardTitle": "Swim training plan",
-        "cardDescription": "Framework hub for aerobic base, technique, CSS sets, and race prep. Not an official week-by-day template.",
+        "cardDescription": "Structured swim framework for aerobic base, technique, CSS main sets, and race prep—adaptable into daily sessions with the AI Coach.",
         "cardMeta": "8–16 weeks · CSS"
       }
     }

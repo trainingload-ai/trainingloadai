@@ -13848,9 +13848,9 @@
     },
     "collection": {
       "title": "사이클링·수영·트라이애슬론 훈련 플랜 허브",
-      "subtitle": "이 페이지들은 공식 주차·요일별 제품 템플릿이 아닌 플래닝 허브입니다. 현재 공식 완주 일정 템플릿은 러닝 5K, 10K, 하프 마라톤, 마라톤을 지원합니다.",
+      "subtitle": "부하, FTP, CSS, 브릭 훈련을 체계화한 주기화 플래닝 허브입니다. AI 코치와 함께 현재 컨디션에 맞춘 일일 훈련 일정으로 맞춤 구성할 수 있습니다.",
       "cardCta": "플래닝 허브 열기",
-      "cardBadge": "템플릿 내보내기 아닌 프레임워크",
+      "cardBadge": "주기화 플래닝 프레임워크",
       "toolsGroup": "플랜 허브"
     },
     "pages": {
@@ -14059,8 +14059,8 @@
         ],
         "appIntent": "cycling",
         "cardTitle": "사이클링 훈련 플랜",
-        "cardDescription": "그란폰도, 센추리, FTP 훈련을 위한 부하 기반 사이클링 허브. 공식 주차×요일 템플릿 내보내기가 아닌 프레임워크입니다.",
-        "cardMeta": "12–16주 · 허브"
+        "cardDescription": "그란폰도, 센추리 라이드, FTP 향상을 위한 부하 기반 주기화 계획. AI 코치와 함께 일일 훈련을 맞춤 구성하세요.",
+        "cardMeta": "12–16주 · 사이클링"
       },
       "ironman-70-3-training-plan": {
         "slug": "ironman-70-3-training-plan",
@@ -14271,8 +14271,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "IRONMAN 70.3 훈련 플랜",
-        "cardDescription": "70.3 / 113을 위한 멀티스포츠 허브. 공식 템플릿 내보내기가 아닌 단계별 프레임워크와 부하 기반 플래닝을 제공합니다.",
-        "cardMeta": "12–16주 · 허브"
+        "cardDescription": "70.3 / 113을 위한 멀티스포츠 주기화 프레임워크. 종목별 부하 균형과 브릭 훈련을 바탕으로 AI 코치가 일일 일정을 맞춤 조율합니다.",
+        "cardMeta": "12–16주 · 70.3"
       },
       "olympic-triathlon-training-plan": {
         "slug": "olympic-triathlon-training-plan",
@@ -14479,7 +14479,7 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "올림픽 트라이애슬론 훈련 플랜",
-        "cardDescription": "가짜 일일 일정이 아니라 브릭, CSS/FTP 맥락, 승인 기반 AI를 갖춘 1.5 / 40 / 10 km용 12–16주 프레임워크입니다.",
+        "cardDescription": "1.5 / 40 / 10 km를 위한 12–16주 프레임워크. 브릭 훈련, CSS/FTP 강도 기준, 승인 기반 AI 코치로 매일의 일정을 설계합니다.",
         "cardMeta": "1.5 km / 40 km / 10 km"
       },
       "swim-training-plan": {
@@ -14677,7 +14677,7 @@
         ],
         "appIntent": "swimming",
         "cardTitle": "수영 훈련 플랜",
-        "cardDescription": "유산소 베이스, 기술, CSS 세트, 레이스 준비를 위한 프레임워크 허브. 공식 요일별 템플릿이 아닙니다.",
+        "cardDescription": "유산소 베이스, 기술 드릴, CSS 메인 세트, 레이스 테이퍼를 아우르는 수영 주기화 계획. AI 코치로 일일 세션을 맞춤 구성할 수 있습니다.",
         "cardMeta": "8–16주 · CSS"
       }
     }

@@ -14713,9 +14713,9 @@
     },
     "collection": {
       "title": "骑行、游泳与铁人三项规划中心",
-      "subtitle": "这些页面是规划中心，不是官方逐日产品课表。目前官方完赛课表覆盖跑步 5 公里、10 公里、半马和全马。",
+      "subtitle": "提供骑行、游泳与铁人三项的周期结构，以及负荷、FTP、CSS 与砖块训练规划；结合智能教练，即可按你的状态定制每日课表。",
       "cardCta": "打开规划中心",
-      "cardBadge": "框架，不是课表导出",
+      "cardBadge": "周期规划框架",
       "toolsGroup": "计划中心"
     },
     "pages": {
@@ -14923,8 +14923,8 @@
         ],
         "appIntent": "cycling",
         "cardTitle": "骑行训练计划",
-        "cardDescription": "面向格兰芬多、百公里和 FTP 的负荷规划中心。是框架，不是官方逐日导出。",
-        "cardMeta": "12–16 周 · 中心页"
+        "cardDescription": "面向格兰芬多、百公里耐力骑行与 FTP 提升的周期负荷规划，可结合智能教练定制每日训练课表。",
+        "cardMeta": "12–16 周 · 骑行"
       },
       "ironman-70-3-training-plan": {
         "slug": "ironman-70-3-training-plan",
@@ -15135,8 +15135,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "半程铁人 / 70.3 训练计划",
-        "cardDescription": "面向 70.3 / 113 的多项中心。分期框架加负荷规划，不是官方模板导出。",
-        "cardMeta": "12–16 周 · 中心页"
+        "cardDescription": "面向 70.3 / 113 的三项分期框架，涵盖游骑跑负荷平衡与砖块训练递进，支持通过智能教练安排每日课表。",
+        "cardMeta": "12–16 周 · 70.3"
       },
       "olympic-triathlon-training-plan": {
         "slug": "olympic-triathlon-training-plan",
@@ -15343,8 +15343,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "奥运距离铁人三项训练计划",
-        "cardDescription": "1.5／40／10 的 12–16 周框架，含砖块、CSS/FTP 语境和需确认的 AI——不是虚构逐日课表。",
-        "cardMeta": "1.5 公里／40 公里／10 公里"
+        "cardDescription": "面向 1.5 / 40 / 10 的 12–16 周三项周期框架，融合砖块训练、CSS/FTP 强度语境与可确认的智能教练每日编排。",
+        "cardMeta": "1.5 公里 / 40 公里 / 10 公里"
       },
       "swim-training-plan": {
         "slug": "swim-training-plan",
@@ -15541,7 +15541,7 @@
         ],
         "appIntent": "swimming",
         "cardTitle": "游泳训练计划",
-        "cardDescription": "有氧基础、技术、CSS 主项和赛前的框架中心。不是官方逐日模板。",
+        "cardDescription": "覆盖有氧基础、技术打磨、CSS 主项与赛前减量的游泳周期规划，可结合智能教练生成每日训练安排。",
         "cardMeta": "8–16 周 · CSS"
       }
     }

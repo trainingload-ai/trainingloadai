@@ -13845,9 +13845,9 @@
     },
     "collection": {
       "title": "Hubs de planification cyclisme, natation et triathlon",
-      "subtitle": "Ces pages sont des hubs de planification, et non des modèles officiels semaine par semaine. Les programmes officiels prêts à l'emploi couvrent aujourd'hui la course à pied : 5 km, 10 km, semi-marathon et marathon.",
+      "subtitle": "Des cadres de périodisation structurés autour de la charge, de la FTP, de la CSS et des enchaînements brick, à personnaliser au quotidien avec le coach IA.",
       "cardCta": "Ouvrir le hub de planification",
-      "cardBadge": "Cadre méthodologique, pas d'export de modèle",
+      "cardBadge": "Cadre de périodisation",
       "toolsGroup": "Hubs de plans"
     },
     "pages": {
@@ -14056,8 +14056,8 @@
         ],
         "appIntent": "cycling",
         "cardTitle": "Plan d'entraînement cyclisme",
-        "cardDescription": "Hub cyclisme basé sur la charge pour gran fondo, century et travail FTP. Cadre méthodologique, pas d'export semaine×jour officiel.",
-        "cardMeta": "12–16 semaines · hub"
+        "cardDescription": "Périodisation cycliste guidée par la charge pour gran fondo, longue distance et progression FTP, adaptable au quotidien avec le coach IA.",
+        "cardMeta": "12–16 semaines · Cyclisme"
       },
       "ironman-70-3-training-plan": {
         "slug": "ironman-70-3-training-plan",
@@ -14268,8 +14268,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "Plan d'entraînement IRONMAN 70.3",
-        "cardDescription": "Hub multisport pour format 70.3 / 113. Cadre par phases et gestion de charge — pas d'export de modèle officiel.",
-        "cardMeta": "12–16 semaines · hub"
+        "cardDescription": "Périodisation multisport pour 70.3 / 113 alliant équilibre de charge, progression brick et planification quotidienne avec le coach IA.",
+        "cardMeta": "12–16 semaines · 70.3"
       },
       "olympic-triathlon-training-plan": {
         "slug": "olympic-triathlon-training-plan",
@@ -14476,7 +14476,7 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "Plan d'entraînement triathlon olympique",
-        "cardDescription": "Cadre de 12–16 semaines pour 1,5 / 40 / 10 km avec bricks, repères CSS/FTP et IA confirmable — sans faux planning quotidien.",
+        "cardDescription": "Structure de 12–16 semaines pour 1,5 / 40 / 10 km avec séances brick, repères CSS/FTP et programmation quotidienne confirmable par IA.",
         "cardMeta": "1,5 km / 40 km / 10 km"
       },
       "swim-training-plan": {
@@ -14674,7 +14674,7 @@
         ],
         "appIntent": "swimming",
         "cardTitle": "Plan d'entraînement natation",
-        "cardDescription": "Hub méthodologique pour base aérobie, technique, séries CSS et préparation course. Pas un modèle officiel jour par jour.",
+        "cardDescription": "Cadre de natation pour base aérobie, technique, séries CSS et affûtage, prêt à être décliné en séances quotidiennes avec le coach IA.",
         "cardMeta": "8–16 semaines · CSS"
       }
     }

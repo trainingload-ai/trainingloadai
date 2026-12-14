@@ -13846,9 +13846,9 @@
     },
     "collection": {
       "title": "Hubs de planejamento de ciclismo, natação e triatlo",
-      "subtitle": "Estas páginas são hubs de planejamento, não modelos oficiais semana a semana do produto. Hoje os cronogramas oficiais de conclusão cobrem corrida de 5K, 10K, meia maratona e maratona.",
+      "subtitle": "Estruturas de periodização para carga, FTP, CSS e treinos brick, prontas para virar sessões diárias sob medida com o treinador de IA.",
       "cardCta": "Abrir hub de planejamento",
-      "cardBadge": "Estrutura, não exportação de modelo",
+      "cardBadge": "Estrutura de periodização",
       "toolsGroup": "Hubs de planos"
     },
     "pages": {
@@ -14057,8 +14057,8 @@
         ],
         "appIntent": "cycling",
         "cardTitle": "Plano de ciclismo",
-        "cardDescription": "Hub de ciclismo baseado em carga para gran fondo, century e trabalho de FTP. Estrutura de referência, não exportação oficial semana×dia.",
-        "cardMeta": "12–16 semanas · hub"
+        "cardDescription": "Periodização de ciclismo orientada por carga para gran fondo, century e evolução de FTP, personalizável no dia a dia com o treinador de IA.",
+        "cardMeta": "12–16 semanas · Ciclismo"
       },
       "ironman-70-3-training-plan": {
         "slug": "ironman-70-3-training-plan",
@@ -14269,8 +14269,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "Plano de treino IRONMAN 70.3",
-        "cardDescription": "Hub multiesporte para 70.3 / 113. Estrutura de fases e planejamento por carga — não uma exportação de modelo oficial.",
-        "cardMeta": "12–16 semanas · hub"
+        "cardDescription": "Periodização multiesporte para 70.3 / 113 unindo equilíbrio de carga, progressão de bricks e planejamento diário com o treinador de IA.",
+        "cardMeta": "12–16 semanas · 70.3"
       },
       "olympic-triathlon-training-plan": {
         "slug": "olympic-triathlon-training-plan",
@@ -14477,7 +14477,7 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "Plano de triatlo olímpico",
-        "cardDescription": "Estrutura de 12–16 semanas para 1,5 / 40 / 10 com bricks, contexto de CSS/FTP e IA confirmável — não um cronograma diário falso.",
+        "cardDescription": "Estrutura de 12–16 semanas para 1,5 / 40 / 10 com treinos brick, referências de CSS/FTP e programação diária confirmável com IA.",
         "cardMeta": "1,5 km / 40 km / 10 km"
       },
       "swim-training-plan": {
@@ -14675,7 +14675,7 @@
         ],
         "appIntent": "swimming",
         "cardTitle": "Plano de natação",
-        "cardDescription": "Hub de estrutura para base aeróbica, técnica, séries de CSS e preparação para prova. Não é um modelo oficial semana por dia.",
+        "cardDescription": "Estrutura de natação para base aeróbica, técnica, séries de CSS e polimento de prova, adaptável a sessões diárias com o treinador de IA.",
         "cardMeta": "8–16 semanas · CSS"
       }
     }

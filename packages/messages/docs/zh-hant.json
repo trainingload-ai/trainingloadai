@@ -14697,9 +14697,9 @@
     },
     "collection": {
       "title": "騎行、游泳與鐵人三項規劃中心",
-      "subtitle": "這些頁面是規劃中心，不是官方逐日產品課表。目前官方完賽課表涵蓋跑步 5 公里、10 公里、半馬和全馬。",
+      "subtitle": "提供騎行、游泳與鐵人三項的週期結構，以及負荷、FTP、CSS 與磚塊訓練規劃；結合智能教練，即可依你的狀態客製每日課表。",
       "cardCta": "打開規劃中心",
-      "cardBadge": "框架，不是課表匯出",
+      "cardBadge": "週期規劃框架",
       "toolsGroup": "計畫中心"
     },
     "pages": {
@@ -14907,8 +14907,8 @@
         ],
         "appIntent": "cycling",
         "cardTitle": "騎行訓練計畫／課表",
-        "cardDescription": "面向格蘭芬多、百公里和 FTP 的負荷規劃中心。是框架，不是官方逐日匯出。",
-        "cardMeta": "12–16 週 · 中心頁"
+        "cardDescription": "面向格蘭芬多、百公里耐力騎行與 FTP 提升的週期負荷規劃，可結合智能教練客製每日訓練課表。",
+        "cardMeta": "12–16 週 · 騎行"
       },
       "ironman-70-3-training-plan": {
         "slug": "ironman-70-3-training-plan",
@@ -15118,8 +15118,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "半程鐵人／70.3 訓練計畫",
-        "cardDescription": "面向 70.3／113 的多項中心。分期框架加負荷規劃，不是官方模板匯出。",
-        "cardMeta": "12–16 週 · 中心頁"
+        "cardDescription": "面向 70.3／113 的三項分期框架，涵蓋游騎跑負荷平衡與磚塊訓練遞進，支援透過智能教練安排每日課表。",
+        "cardMeta": "12–16 週 · 70.3"
       },
       "olympic-triathlon-training-plan": {
         "slug": "olympic-triathlon-training-plan",
@@ -15326,8 +15326,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "奧運距離鐵人三項訓練計畫",
-        "cardDescription": "1.5／40／10 的 12–16 周框架，含磚塊、CSS/FTP 語境和需確認的 AI——不是虛構逐日課表。",
-        "cardMeta": "1.5 公裏／40 公裏／10 公裏"
+        "cardDescription": "面向 1.5／40／10 的 12–16 週三項週期框架，融合磚塊訓練、CSS/FTP 強度語境與可確認的智能教練每日編排。",
+        "cardMeta": "1.5 公里 / 40 公里 / 10 公里"
       },
       "swim-training-plan": {
         "slug": "swim-training-plan",
@@ -15524,7 +15524,7 @@
         ],
         "appIntent": "swimming",
         "cardTitle": "游泳訓練計畫",
-        "cardDescription": "有氧基礎、技術、CSS 主項和賽前的框架中心。不是官方逐日模板。",
+        "cardDescription": "涵蓋有氧基礎、技術打磨、CSS 主項與賽前減量的游泳週期規劃，可結合智能教練生成每日訓練課表。",
         "cardMeta": "8–16 週 · CSS"
       }
     }

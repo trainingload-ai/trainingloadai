@@ -1,4 +1,4 @@
-export const PRODUCT_SCREENSHOT_SEARCH = "?v=20261213";
+export const PRODUCT_SCREENSHOT_SEARCH = "?v=20261214";
 
 /** @param {string} path */
 export function productScreenshotUrl(path) {

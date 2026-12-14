@@ -52,7 +52,7 @@ export function HomeTrainingPlanSpotlight({
     <section
       id="free-running-plans"
       aria-labelledby="free-running-plans-title"
-      className="marketing-section relative overflow-hidden bg-secondary/70 text-foreground"
+      className="marketing-section relative overflow-hidden bg-secondary/70 text-foreground dark:bg-surface"
     >
       <div className="relative mx-auto grid max-w-7xl gap-10 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-14">
         <div className="lg:sticky lg:top-24 lg:self-start">
@@ -124,10 +124,10 @@ export function HomeTrainingPlanSpotlight({
                     position: index + 1,
                   }}
                   className={[
-                    "group relative flex h-full min-h-full flex-col overflow-hidden p-4 transition-[background-color,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5",
+                    "group relative flex h-full min-h-full flex-col overflow-hidden p-4 transition-[background-color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5",
                     index === 0
-                      ? "rounded-overlay bg-brand text-brand-foreground hover:-translate-y-0.5 hover:bg-brand/88"
-                      : "rounded-surface bg-card text-card-foreground shadow-xs ring-1 ring-border/70 hover:-translate-y-0.5 hover:bg-muted",
+                      ? "rounded-overlay bg-brand text-brand-foreground hover:-translate-y-0.5 hover:bg-brand/88 dark:bg-[#144B32] dark:text-[#F0FDF4] dark:ring-1 dark:ring-brand/35 dark:hover:bg-[#17573A] dark:hover:ring-brand/50"
+                      : "rounded-surface bg-card text-card-foreground shadow-xs ring-1 ring-border/70 hover:-translate-y-0.5 hover:bg-muted dark:bg-card dark:ring-divider dark:hover:bg-surface-strong dark:hover:ring-white/15",
                   ].join(" ")}
                 >
                   <span
@@ -135,8 +135,8 @@ export function HomeTrainingPlanSpotlight({
                     className={[
                       "pointer-events-none absolute -right-2 -top-5 select-none font-black tabular-nums tracking-[-0.08em] transition-transform duration-300 group-hover:-translate-x-1",
                       index === 0
-                        ? "text-[clamp(4.5rem,10vw,8.5rem)] text-brand-foreground/[0.1]"
-                        : "text-[clamp(4rem,7vw,6.5rem)] text-foreground/[0.035]",
+                        ? "text-[clamp(4.5rem,10vw,8.5rem)] text-brand-foreground/[0.1] dark:text-brand/[0.16]"
+                        : "text-[clamp(4rem,7vw,6.5rem)] text-foreground/[0.035] dark:text-foreground/[0.06]",
                     ].join(" ")}
                   >
                     {plan.marker}
@@ -147,8 +147,8 @@ export function HomeTrainingPlanSpotlight({
                       className={[
                         "inline-flex min-h-8 items-center rounded-compact border px-2.5 text-xs font-black tabular-nums tracking-tight",
                         index === 0
-                          ? "border-brand-foreground/20 bg-brand-foreground text-brand"
-                          : "border-border bg-secondary text-foreground",
+                          ? "border-brand-foreground/20 bg-brand-foreground text-brand dark:border-brand/30 dark:bg-brand dark:text-brand-foreground"
+                          : "border-border bg-secondary text-foreground dark:border-divider dark:bg-surface-strong",
                       ].join(" ")}
                     >
                       {plan.marker}
@@ -157,8 +157,8 @@ export function HomeTrainingPlanSpotlight({
                       className={[
                         "grid size-9 place-items-center rounded-control border transition-transform duration-200 group-hover:translate-x-1",
                         index === 0
-                          ? "border-brand-foreground/20 text-brand-foreground"
-                          : "border-border text-muted-foreground group-hover:text-foreground",
+                          ? "border-brand-foreground/20 text-brand-foreground dark:border-brand/35 dark:bg-brand/15 dark:text-[#D1FAE5]"
+                          : "border-border text-muted-foreground group-hover:text-foreground dark:border-divider dark:bg-surface/40 dark:group-hover:border-white/15",
                       ].join(" ")}
                     >
                       <ArrowRight aria-hidden="true" className="size-4" />
@@ -185,7 +185,7 @@ export function HomeTrainingPlanSpotlight({
                       className={[
                         "mt-2 max-w-sm text-xs font-medium leading-5 sm:mt-3 sm:text-sm sm:leading-6",
                         index === 0
-                          ? "text-brand-foreground/85"
+                          ? "text-brand-foreground/85 dark:text-[#C4F1DA]"
                           : "text-muted-foreground",
                       ].join(" ")}
                     >
@@ -198,7 +198,7 @@ export function HomeTrainingPlanSpotlight({
                       "relative z-10 mt-5 text-xs font-black uppercase tracking-[0.14em]",
                       index === 0 ? "block" : "hidden sm:block",
                       index === 0
-                        ? "text-brand-foreground/75"
+                        ? "text-brand-foreground/75 dark:text-[#A7F3D0]"
                         : "text-muted-foreground",
                     ].join(" ")}
                   >

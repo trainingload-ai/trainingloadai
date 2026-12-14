@@ -156,6 +156,63 @@ async function waitNoMainSkeleton(page: Page) {
     .catch(() => {});
 }
 
+async function waitForPlanTemplateCardsReady(page: Page) {
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const main = document.querySelector("main");
+          if (!main) return { ok: false, reason: "missing-main" };
+          const skeletons = main.querySelectorAll(
+            '[data-testid*="skeleton"], .animate-pulse',
+          ).length;
+          if (skeletons > 0) {
+            return { ok: false, reason: `skeletons=${skeletons}` };
+          }
+          const articles = Array.from(main.querySelectorAll("article"));
+          if (articles.length < 3) {
+            return { ok: false, reason: `articles=${articles.length}` };
+          }
+          const cardsReady = articles.every((article) => {
+            const title =
+              article.querySelector("h2")?.textContent?.trim() ?? "";
+            const text = article.textContent?.trim() ?? "";
+            const cta = article.querySelector('a[href*="/plans/templates/"]');
+            return (
+              title.length > 0 &&
+              /\d+/.test(text) &&
+              Boolean(cta && cta.textContent?.trim())
+            );
+          });
+          if (!cardsReady) {
+            return { ok: false, reason: "card-content-incomplete" };
+          }
+          const hasRecommendedBadge = articles.some((article) =>
+            /为你推荐|為你推薦|Recommended|おすすめ/i.test(
+              article.textContent ?? "",
+            ),
+          );
+          if (!hasRecommendedBadge) {
+            return { ok: false, reason: "waiting-recommendation-badge" };
+          }
+          const sidebarLinks = document.querySelectorAll(
+            'aside a, [data-sidebar="sidebar"] a',
+          ).length;
+          if (sidebarLinks < 3) {
+            return { ok: false, reason: `sidebarLinks=${sidebarLinks}` };
+          }
+          return { ok: true, reason: "ready" };
+        }),
+      {
+        timeout: 30_000,
+        intervals: [250, 500, 1000],
+        message:
+          "Expected 3 populated plan template cards with recommendation badge, sidebar nav, and 0 skeletons",
+      },
+    )
+    .toEqual({ ok: true, reason: "ready" });
+}
+
 test.describe("Group A1: Live Public Demo v2 Docs Web Captures (45 unique sets = 180 WebP)", () => {
   for (const locale of DOCS_LOCALES) {
     const isZh = locale === "zh";
@@ -600,8 +657,9 @@ test.describe("Group A1: Live Public Demo v2 Docs Web Captures (45 unique sets =
           page,
           `/${locale}/plans/templates/half-marathon`,
           theme,
-          { extraWaitMs: 1400 },
+          { waitForSelector: "main article h2", extraWaitMs: 600 },
         );
+        await waitForPlanTemplateCardsReady(page);
         await saveCapture(
           page,
           `docs/captures/${locale}/plan-templates-lightweight-import${suffix}.webp`,
@@ -731,8 +789,9 @@ test.describe("Group B: Marketing Home & 5K/10K/Half-Marathon/Marathon Web PNGs 
             page,
             `/${locale}/plans/templates/${tpl.slug}`,
             theme,
-            { viewport, extraWaitMs: 1200 },
+            { viewport, waitForSelector: "main article h2", extraWaitMs: 600 },
           );
+          await waitForPlanTemplateCardsReady(page);
           await saveCapture(
             page,
             `${tpl.dir}/web-plan${suffix}-v2-${locale}.png`,
