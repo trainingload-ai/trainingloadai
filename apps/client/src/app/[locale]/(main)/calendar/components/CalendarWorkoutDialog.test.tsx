@@ -367,9 +367,8 @@ describe("Item 264: Unified centered workout detail, manual editor, and create d
     });
   });
 
-  it("opens centered Dialog in /ai-coach preview calendar (both wide and compact views) without replacing the calendar, and stages edits into the draft", async () => {
+  function renderCoachPreview() {
     const onEdit = vi.fn().mockResolvedValue(undefined);
-    const onAdd = vi.fn();
     renderWithProviders(
       <CalendarMovePreviewCalendar
         planId="plan-1"
@@ -382,16 +381,25 @@ describe("Item 264: Unified centered workout detail, manual editor, and create d
           value: null,
           disabled: false,
           move: vi.fn(),
-          add: onAdd,
+          add: vi.fn(),
           remove: vi.fn(),
         }}
       />,
     );
 
-    const calendarContainer = document.querySelector("[data-calendar-proposal]")!;
+    const calendarContainer = document.querySelector<HTMLElement>(
+      "[data-calendar-proposal]",
+    )!;
     expect(calendarContainer).not.toBeNull();
+    const monthView = calendarContainer.firstElementChild as HTMLElement;
+    const compactSection = calendarContainer.querySelector<HTMLElement>(
+      "section[aria-label]",
+    )!;
+    return { calendarContainer, compactSection, monthView, onEdit };
+  }
 
-    // 1) Wide month view card opens the unified centered Dialog
+  it("stages an edit from the wide Coach preview while keeping the calendar visible", async () => {
+    const { calendarContainer, monthView, onEdit } = renderCoachPreview();
     const wideCard = calendarContainer.querySelector<HTMLButtonElement>(
       '[data-calendar-workout="wk-tempo-1"]',
     )!;
@@ -405,8 +413,7 @@ describe("Item 264: Unified centered workout detail, manual editor, and create d
       expect(dialog).toHaveAttribute("data-workout-dialog-mode", "edit");
     });
 
-    // Underlying calendar preview MUST stay mounted and visible (never hidden/replaced!)
-    const monthView = calendarContainer.firstElementChild as HTMLElement;
+    expect(monthView).toBeInTheDocument();
     expect(monthView).not.toHaveClass("hidden");
 
     // Draft save button stages edit into draft and closes dialog
@@ -424,13 +431,13 @@ describe("Item 264: Unified centered workout detail, manual editor, and create d
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(monthView).not.toHaveClass("hidden");
+  });
 
-    // 2) Compact narrow calendar view workout item opens the SAME centered Dialog
-    const compactSection = calendarContainer.querySelector("section[aria-label]")!;
-    const compactWorkoutButton = within(compactSection as HTMLElement).getByRole(
-      "button",
-      { name: /阈值节奏跑/ },
-    );
+  it("opens and dismisses the editor from the compact Coach preview without hiding the calendar", async () => {
+    const { compactSection, monthView } = renderCoachPreview();
+    const compactWorkoutButton = within(compactSection).getByRole("button", {
+      name: /阈值节奏跑/,
+    });
     fireEvent.click(compactWorkoutButton);
     const compactDialog = await screen.findByRole("dialog");
     expect(compactDialog).toHaveAttribute("data-workout-dialog-mode", "detail");
@@ -440,19 +447,23 @@ describe("Item 264: Unified centered workout detail, manual editor, and create d
     await waitFor(() => {
       expect(compactDialog).toHaveAttribute("data-workout-dialog-mode", "edit");
     });
+    expect(monthView).toBeInTheDocument();
     expect(monthView).not.toHaveClass("hidden");
     fireEvent.keyDown(compactDialog, { key: "Escape" });
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
+  });
 
-    // 3) Compact narrow calendar view (+) opens centered create Dialog without hiding calendar
-    const addButton = screen.getByRole("button", {
+  it("opens workout creation from the compact Coach preview without hiding the calendar", async () => {
+    const { compactSection, monthView } = renderCoachPreview();
+    const addButton = within(compactSection).getByRole("button", {
       name: zh.CalendarExperience.createWorkoutButton,
     });
     fireEvent.click(addButton);
     const createDialog = await screen.findByRole("dialog");
     expect(createDialog).toHaveAttribute("data-workout-create-dialog");
+    expect(monthView).toBeInTheDocument();
     expect(monthView).not.toHaveClass("hidden");
   });
 
