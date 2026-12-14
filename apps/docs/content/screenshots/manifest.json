@@ -13,7 +13,7 @@
       "platform": "web",
       "status": "ready",
       "route": "/",
-      "state": "Home v2 with 3-item navigation sidebar, today's suggestion card, weekly load, and current training state",
+      "state": "Overview workspace with 3-item navigation sidebar, today's suggestion card, weekly load, and current training state",
       "asset": "docs/daily/en/getting-started-home.webp",
       "localizedAssets": {
         "en": "docs/daily/en/getting-started-home.webp",
@@ -111,7 +111,7 @@
       "platform": "web",
       "status": "ready",
       "route": "/",
-      "state": "Home v2 workspace showing 3-item primary navigation, Ask Trainingload AI toggle, and bottom account menu",
+      "state": "Overview workspace showing 3-item primary navigation, Ask Trainingload AI toggle, and bottom account menu",
       "asset": "docs/daily/en/getting-started-home.webp",
       "localizedAssets": {
         "en": "docs/daily/en/getting-started-home.webp",
@@ -396,7 +396,7 @@
       "platform": "web",
       "status": "ready",
       "route": "/",
-      "state": "Home v2 today guidance, weekly load overview, multisport volume, and current fitness state cards",
+      "state": "Overview today guidance, weekly load summary, multisport volume, and current fitness state cards",
       "asset": "docs/daily/en/getting-started-home.webp",
       "localizedAssets": {
         "en": "docs/daily/en/getting-started-home.webp",
@@ -460,7 +460,7 @@
       "platform": "web",
       "status": "ready",
       "route": "/",
-      "state": "Home v2 scrolled to multisport volume, fitness trends, and current state cards",
+      "state": "Overview scrolled to multisport volume, fitness trends, and current state cards",
       "asset": "docs/analysis/en/dashboard-trend-review.webp",
       "localizedAssets": {
         "en": "docs/analysis/en/dashboard-trend-review.webp",
@@ -586,7 +586,7 @@
       "platform": "web",
       "status": "ready",
       "route": "/?section=pmc",
-      "state": "Home v2 PMC chart displaying current CTL/ATL/TSB, daily training load bars, and 91-day trend with forecast",
+      "state": "Overview PMC chart displaying current CTL/ATL/TSB, daily training load bars, and 91-day trend with forecast",
       "asset": "docs/analysis/en/pmc-forecast-overview.webp",
       "localizedAssets": {
         "en": "docs/analysis/en/pmc-forecast-overview.webp",
@@ -835,7 +835,7 @@
       "platform": "web",
       "status": "ready",
       "route": "/?section=pmc",
-      "state": "Home v2 deep analytics workbench showing PMC performance curve, zone distribution, and multisport thresholds",
+      "state": "Overview deep analytics workbench showing PMC performance curve, zone distribution, and multisport thresholds",
       "asset": "docs/captures/en/analysis-hub-tools.webp",
       "localizedAssets": {
         "en": "docs/captures/en/analysis-hub-tools.webp",
@@ -866,7 +866,7 @@
       "platform": "web",
       "status": "ready",
       "route": "/?section=power&sport=CYCLING",
-      "state": "Home v2 highlighted Cycling Power Curve (MMP) widget with 5s/1m/5m/20m/60m peak outputs and 30d/90d/YTD selector",
+      "state": "Overview highlighted Cycling Power Curve (MMP) widget with 5s/1m/5m/20m/60m peak outputs and 30d/90d/YTD selector",
       "asset": "docs/captures/en/power-analysis-tabs.webp",
       "localizedAssets": {
         "en": "docs/captures/en/power-analysis-tabs.webp",

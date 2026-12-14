@@ -200,7 +200,7 @@ describe("homepage product positioning", () => {
     expect(zh.pricingPage.plans.plus.items[3]).not.toContain("确认");
     expect(zh.pricingPage.plans.pro.desc).toContain("与 PLUS 完全相同");
     expect(home.pricingPreview.subtitle).toContain("功能完全相同");
-    expect(home.pricingPreview.subtitle).toContain("积分额度不同");
+    expect(home.pricingPreview.subtitle).toContain("每月积分不同");
   });
 
   it("keeps the free-plan promise static and the homepage capability story focused", () => {

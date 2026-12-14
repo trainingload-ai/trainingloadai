@@ -3479,7 +3479,7 @@
             "Today's workout",
             "Recent feedback"
           ],
-          "preview": "Home and plan preview"
+          "preview": "Overview and plan preview"
         },
         "context": {
           "title": "Calendar, load, and AI review",
@@ -6028,7 +6028,7 @@
     "pricingPreview": {
       "eyebrow": "Plans & pricing",
       "title": "Start free—upgrade when you need AI Coach",
-      "subtitle": "Official plans, the calendar, and core analysis are free. Finish setup to receive {days} days of PLUS and {credits} credits. PLUS and PRO include exactly the same features; only the monthly allowance differs at 4,000 or 10,000 credits."
+      "subtitle": "Official plans, the calendar, and core analysis are free. Finish setup to receive {days} days of PLUS and {credits} credits. PLUS and PRO include exactly the same features; only the monthly credits differ at 4,000 or 10,000 credits."
     },
     "sections": {
       "coreFeatures": "Core Features",
@@ -7891,7 +7891,7 @@
     }
   },
   "commonLinks": {
-    "demoOverviewBack": "Back to home",
+    "demoOverviewBack": "Back to Overview",
     "home": "Home",
     "tools": "Tools",
     "allTools": "All tools",

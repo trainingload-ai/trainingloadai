@@ -23,7 +23,7 @@ keywords:
 | 上手方式 | 打开应用注册账号即可使用 | 下载官方签名发行包，按安装指南在本地设备上部署 |
 | 数据存放位置 | Trainingload.ai 云端 | 你的本地设备，包含活动记录、训练计划和上传文件 |
 | 活动导入与课表推表 | 支持第三方 OAuth 同步活动与健康数据，支持向 Garmin、Intervals.icu、Wahoo、COROS、Suunto 和 Apple Watch（通过 iOS 端）自动推送未来 7 天计划课表，也支持上传文件 | 支持上传 FIT/GPX/TCX 文件；可用个人 API Key 连接 **Intervals.icu**（含计划课表同步）或 **Garmin Personal API**（只读活动与健康数据） |
-| 智能教练 | 按云端套餐与 AI 额度使用智能教练（右侧侧栏与 `/ai-coach` 独立工作台）、长期训练记忆与单次活动 AI 解读 | 默认关闭；配置自有 OpenAI-compatible 服务商后即可使用完整的智能教练、长期训练记忆与单次活动 AI 解读，费用由服务商收取 |
+| 智能教练 | 按云端套餐与 AI 积分使用智能教练（右侧侧栏与 `/ai-coach` 独立工作台）、长期训练记忆与单次活动 AI 解读 | 默认关闭；配置自有 OpenAI-compatible 服务商后即可使用完整的智能教练、长期训练记忆与单次活动 AI 解读，费用由服务商收取 |
 | 账号与人数 | 使用云端账号，支持 Web 与移动端 | 每个自托管实例仅供一人使用，本地网页端访问 |
 | 备份与恢复 | 由 Trainingload.ai 托管维护 | 由你自行备份、异地保存并按需恢复 |
 | 版本更新 | 由 Trainingload.ai 自动更新 | 由你按升级指南验证并升级新版本 |
@@ -40,7 +40,7 @@ keywords:
 
 - 手动上传 **FIT、GPX、TCX** 活动文件；
 - 使用个人 API Key 连接 **Intervals.icu**（同步活动、健康数据及计划课表）；
-- 使用个人 API Key 连接 **Garmin Personal API**（只读已完成活动，以及展示在首页健康卡片和智能教练中的睡眠、HRV、恢复等 24×7 数据，不向 Garmin 推送计划课表）。
+- 使用个人 API Key 连接 **Garmin Personal API**（只读已完成活动，以及展示在概览健康卡片和智能教练中的睡眠、HRV、恢复等 24×7 数据，不向 Garmin 推送计划课表）。
 
 如果你依赖向 Garmin、Wahoo、COROS 或 Suunto 自动推表，或需要平台 OAuth 一键直连，建议先核对[连接数据](/zh/docs/guide/connect-data)和[自托管连接设置](/zh/docs/self-host/configuration#连接-intervalsicu)。其他暂未直连的平台（如 COROS）只要能导出 FIT/GPX/TCX 文件，或者能同步到 Intervals.icu，同样可以导入自托管实例。
 
