@@ -10,7 +10,8 @@ export function DocsTable(props: ComponentProps<"table">) {
     <ScrollableRegion
       label={props["aria-label"] ?? t("dataTable")}
       role="group"
-      className="overflow-auto prose-no-margin my-6"
+      data-docs-table="true"
+      className="my-6 max-w-full overflow-x-auto prose-no-margin"
     >
       <table {...props} />
     </ScrollableRegion>

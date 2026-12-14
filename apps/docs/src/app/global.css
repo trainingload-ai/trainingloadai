@@ -200,6 +200,33 @@
     margin-bottom: var(--tl-space-four);
   }
 
+  /* Prevent auto-layout prose tables from squeezing short CJK headers or
+     first-column labels into single-character vertical columns while keeping
+     custom .not-prose tables untouched. */
+  :is(.docs-prose, [data-docs-table="true"])
+    :where(th):not(:where(.not-prose, .not-prose *)) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  :is(.docs-prose, [data-docs-table="true"])
+    :where(th:first-child, td:first-child):not(:where(.not-prose, .not-prose *)) {
+    min-width: 5.5rem;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  @media (max-width: 639px) {
+    /* Let 4+ column prose tables scroll horizontally at a readable width on
+       narrow mobile screens instead of crushing trailing columns. */
+    :is(.docs-prose, [data-docs-table="true"])
+      :where(
+        table:has(thead th:nth-child(4), tbody tr:first-child > td:nth-child(4))
+      ):not(:where(.not-prose, .not-prose *)) {
+      min-width: 36rem;
+    }
+  }
+
   .docs-prose :where(code):not(:where(pre *)) {
     @apply rounded-xs bg-muted px-1.5 py-0.5 text-[0.88em] text-foreground;
   }
