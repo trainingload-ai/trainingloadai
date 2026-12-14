@@ -1,8 +1,8 @@
 ---
 title: Understand Effective VO2max in Endurance Training
-description: Open the VO2Max detail view from Overview to inspect per-run estimates, history trends, and the four-week outlook, read the uncertainty band, and ask AI Coach with context.
-seoTitle: "VO2Max History and Forecast Guide | Trainingload.ai"
-seoDescription: "Use VO2Max history tabs on Overview to review run estimates, the four-week outlook and range, handle unavailable forecasts, and ask AI Coach with your data."
+description: Open the VO2max card and history dialog on Overview to inspect per-run estimates, switch 7–60 day windows, read the four-week outlook, and ask AI Coach with context.
+seoTitle: "VO2max History and Forecast Guide | Trainingload.ai"
+seoDescription: "Open the VO2max card and history dialog on Overview to inspect run estimates, switch 7–60 day windows, read the four-week outlook, and ask AI Coach."
 keywords: ["effective VO2max", "VO2max forecast", "VO2max history", "running performance trend", "Trainingload.ai guide"]
 ---
 
@@ -10,76 +10,85 @@ keywords: ["effective VO2max", "VO2max forecast", "VO2max history", "running per
 
 Trainingload.ai estimates your **effective VO2max / VDOT** from your pace and heart-rate data during runs, letting you see whether aerobic running fitness is climbing or holding steady—and, once you have enough comparable runs, showing a four-week outlook. Because it is a model estimate built from everyday running data, it works best for tracking your own trend over time rather than replacing a lab gas-exchange test.
 
-Want to preview the screen? [Open Overview in Demo](https://demo.trainingload.ai/en) and select the **VO2Max** card. The forecast screenshot below uses sample running data rendered by the app.
+Want to preview the screen? [Open Overview in Demo](https://demo.trainingload.ai/en) and click the **VO2max** card in the **Current State** column to open the history dialog. The forecast screenshot below uses sample running data rendered by the app.
 
 ## Before you begin
 
-- Import recent running activities and wait for them to finish processing. The forecast uses qualifying running records—switching the Overview sport filter does not create cycling or swimming forecasts.
-- Verify your max heart rate, selected estimation source, and any correction factor in your profile.
+- Import recent running activities and wait for them to finish processing. The four-week outlook uses qualifying running records—switching the Overview sport filter does not create cycling or swimming forecasts.
+- Verify your max heart rate, selected estimation source, and any VO2max correction factor in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones).
 - When reading trends, favor comparable runs and note changes in heat, hills, or heart-rate sensors.
 
-## 1. Open the VO2Max detail view
+## 1. Check the VO2max card and history dialog on Overview
 
-On **Overview**, click the **VO2Max** card to open its history and outlook view. Inside you will find your current value, any available four-week outlook, historical activity points and curve, history-range tabs, explanatory notes, and **Ask Coach**.
+In the **Current State** column on **Overview**, the **VO2max** card shows your current value, level badge, and a compact **Expected in four weeks** preview whenever a forecast is available. (If you prefer an always-visible chart on Overview, click **Edit dashboard** to place **VO2max** in the left column with a 7 / 14 / 30-day inline chart.)
 
-Your current value can still appear even when there is not yet enough data for a future curve; check the status note at the top to see whether a forecast is available.
+Click the **VO2max** card to open the **VO2max history dialog** (a bottom sheet on mobile), which brings everything together in one place:
 
-## 2. Choose a history window
+- **Current VO2max** and **Expected in four weeks**, along with direction, uncertainty band, and cutoff date;
+- **7**, **14**, **30**, and **60**-day history window tabs;
+- Historical trend line, per-run activity estimates, and the projected four-week curve when available;
+- Explanatory notes and an **Ask coach** button.
 
-Switch between **7**, **14**, **30**, and **60** day tabs above the chart. Starting with **30** or **60** days usually gives enough comparable runs to see a real trend without overreacting to one off day.
+Your current value still appears even when there is not yet enough data for a future curve; check the status note at the top of the dialog to see whether a forecast is ready. To inspect the single-session estimate for a specific run, open that workout in [Activity Detail](/docs/guide/activity-detail) and check the **Pace** tab.
 
-When a forecast is available, the future span on the chart scales with your chosen tab (capped at 30 days): the 7-day tab displays a shorter future slice than the 30-day tab, while the **In four weeks** summary at the top always reports the four-week endpoint.
+## 2. Switch history windows
+
+Click the **7**, **14**, **30**, and **60** day tabs above the chart in the history dialog. Starting with **30** or **60** days usually gives enough comparable runs to see a real trend without overreacting to one off day.
+
+When a forecast is available, the future span on the chart scales with your chosen tab (capped at 30 days): the 7-day tab displays a shorter future slice than the 30-day tab, while **Expected in four weeks** at the top always reports the four-week endpoint.
 
 <DocsScreenshot
   id="effective-vo2max-trend"
   title="Read the current value, history and future estimates separately"
-  description="Running example. The detail view shows your current value, four-week outlook, and range at the top, with a 60-day history window and future curve below."
+  description="Running example. Click the VO2max card on Overview to open the history dialog showing current value, four-week outlook, range, and 7–60 day history tabs."
   imageSrc="/docs/analysis/en/effective-vo2max-trend.webp"
-  imageAlt="VO2Max detail example showing current value, four-week estimate, reference range, historical activity points and a future curve"
-  route="Overview → VO2Max → 60 days"
+  imageAlt="VO2max history dialog example showing current value, four-week estimate, reference range, historical activity points and a future curve"
+  route="Overview"
 />
 
 ## 3. Know what each number means
 
 | Label | What it shows |
 | --- | --- |
-| Current VO2Max | The latest effective value shown by the product. |
+| Current VO2max | The latest effective value shown by the product. |
 | Historical values and activity points | Individual run estimates available inside the selected window. |
-| Current estimated level | The model's fitted baseline at the end of recorded history (shown when available). |
-| In four weeks | The projected endpoint four weeks ahead. |
+| Current estimate | The model's fitted baseline at the end of recorded history (shown when available). |
+| Expected in four weeks | The projected endpoint four weeks ahead. |
 | Reference range or 80% prediction interval | The uncertainty band around the outlook, shown with the exact label used by the model. |
 
 Single-run points move easily with heat, hills, wind, or optical HR drift, so small gaps between your current product value and the model's fitted level are normal. Hover over any unusual point to check its date, then open that run in **Activities** to inspect pace and heart rate before concluding fitness changed.
 
 ## 4. Read the four-week outlook and range
 
-When the outlook is available, read **In four weeks**, the change direction, the range band, and the history cutoff date together:
+When the outlook is available, read **Expected in four weeks**, the change direction, the range band, and the history cutoff date together:
 
-- **Uncertainty band:** depending on data density, the screen labels this either a **reference range** or an **80% prediction interval**. Either label signals natural spread around the forecast—the wider the band, the more uncertainty—so keep the exact label shown on screen when noting it down.
-- **How it differs from PMC forecasts:** [PMC forecasts](/docs/guide/pmc-forecast) project workload from your scheduled calendar workouts, while the VO2Max outlook extrapolates strictly from your completed running history. Adding future workouts to your calendar will not move this curve directly.
+- **Uncertainty band:** depending on data density, the dialog labels this either a **Reference range** or an **80% prediction interval**. Either label signals natural spread around the forecast—the wider the band, the more uncertainty—so keep the exact label shown on screen when noting it down.
+- **How it differs from PMC forecasts:** [PMC forecasts](/docs/guide/pmc-forecast) project workload from your scheduled calendar workouts, while the VO2max outlook extrapolates strictly from your completed running history. Adding future workouts to your calendar will not move this curve directly.
 
-Pair effective VO2max with PMC load and workout execution: steady load growth alongside a gently rising effective VO2max is a strong sign you are absorbing the block well.
+Pair effective VO2max with PMC load on Overview and workout execution: steady load growth alongside a gently rising effective VO2max is a strong sign you are absorbing the block well.
 
 ## 5. When a forecast is unavailable
 
-Check the on-screen message before touching profile settings:
+Check the message at the top of the history dialog before touching profile settings:
 
 | Message | What to do |
 | --- | --- |
-| More running history is needed | Keep syncing completed runs; having a current value does not always mean enough runs exist for a trend. |
-| New running records are needed | Recent qualifying runs are getting stale—import newer runs to refresh the outlook. |
-| The calculation method changed | Your source or correction settings changed recently; log a few comparable runs under the new baseline. |
-| Forecast unavailable | Continue using your recorded history and check activity processing or refresh later. |
+| More running records are needed for a four-week forecast. | Keep syncing completed runs; having a current value does not always mean enough runs exist for a trend. |
+| New running records will update this forecast. | Recent qualifying runs are getting stale—import newer runs to refresh the outlook. |
+| More records with the current VO2max method are needed. | Your source or correction settings changed recently; log a few comparable runs under the new baseline. |
+| Forecast is currently unavailable. | Continue using your recorded history and check activity processing or refresh later. |
 
 If the history chart itself looks empty on the **7-day** tab, switch to **30** or **60** days first—you may simply have no qualifying runs in the past week (missing estimates are left blank, not counted as zero). Avoid tweaking max heart rate or correction factors just to nudge the forecast, since that breaks period-to-period comparability.
 
 ## 6. Ask AI Coach about your trend
 
-Click **Ask Coach** inside the detail view to load a ready-made prompt covering your current level, recent history, and four-week outlook. Before sending, add any specific dates or key runs you want explained so the coach separates hard data from weather, terrain, or sensor noise. Opening the prompt never sends a message automatically or changes your calendar; any suggested plan edit still goes through the standard [AI Coach confirmation flow](/docs/guide/ai-coach).
+Click **Ask coach** inside the VO2max history dialog to open **AI Coach** with a ready-made prompt covering your current level, recent history, and four-week forecast. You can also open the right-side **AI Coach** panel (or full-screen **AI Coach**) anytime and ask Coach to evaluate your recent VO2max trend and display inline metric cards.
+
+Before sending, add any specific dates or key runs you want explained so the coach separates hard data from weather, terrain, or sensor noise. Clicking **Ask coach** never sends a message automatically or changes your calendar or thresholds; any suggested edit still goes through the standard [AI Coach confirmation flow](/docs/guide/ai-coach).
 
 ## Verify your interpretation
 
-Before drawing a training conclusion from this screen, check three points:
+Before drawing a training conclusion from this dialog, check three points:
 
 - You inspected a long enough history window (typically 30–60 days) rather than reacting to one run.
 - You separated recorded activity points from the projected curve and noted the displayed range band.
@@ -87,9 +96,13 @@ Before drawing a training conclusion from this screen, check three points:
 
 ## Troubleshooting
 
-### Why does the four-week summary stay the same when I select 7 days?
+### Why did an old bookmark to the standalone VO2max page redirect to Overview?
 
-The summary card always reports the four-week endpoint; switching 7, 14, 30, or 60-day tabs only changes how much history and future curve appear in the chart below.
+The earlier standalone metric page has been integrated into **Overview**, so old bookmarks redirect back to **Overview**. Click the **VO2max** card directly on **Overview** to open the full history and four-week outlook dialog, or ask **AI Coach** in chat.
+
+### Why does Expected in four weeks stay the same when I select 7 days?
+
+The summary at the top always reports the four-week endpoint; switching 7, 14, 30, or 60-day tabs only changes how much history and future curve appear in the chart below.
 
 ### Why is there a current value but no forecast?
 
@@ -101,7 +114,7 @@ Per-run estimates reflect that specific day's pace-to-heart-rate relationship an
 
 ### Will scheduling future workouts change this forecast?
 
-No. PMC projects future training load from your scheduled workouts, whereas the VO2Max outlook models completed running history alone.
+No. PMC projects future training load from your scheduled workouts, whereas the VO2max outlook models completed running history alone.
 
 ### Why does it differ from my watch or a lab test?
 

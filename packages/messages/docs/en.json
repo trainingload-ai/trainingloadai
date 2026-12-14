@@ -3614,8 +3614,8 @@
           "icon": "Bot",
           "summary": "AI reads the plan, real workouts, load, and readiness signals before explaining what should change.",
           "bullets": [
-            "Daily review",
-            "Weekly review",
+            "Workout breakdown",
+            "Weekly trend check-in",
             "Evidence explained"
           ],
           "cta": "Use AI to adjust training load"
@@ -3867,7 +3867,7 @@
             "Data not attached by Trainingload.ai: your name, email address, account ID, complete GPS track, and raw HealthKit samples. Your own prompt can still contain identifying or sensitive information, so do not include information that is unnecessary for the request.",
             "Purpose and provider use: data is sent to generate the Coach reply, plan, adjustment, or review you request. DeepSeek's current public terms state that, after secure encryption and strict irreversible de-identification, it may use inputs and outputs to a minimal extent to provide, maintain, operate, develop, or improve its services. We do not claim that DeepSeek provides zero retention or zero training.",
             "Storage: Trainingload.ai stores submitted prompts, transcripts, generated replies, plans, and reviews in your account to provide the feature and history. Coach conversations remain until you delete the conversation or account; reviews and plans remain with the related record until that record or account is deleted, subject to legal retention requirements.",
-            "Control: you may decline AI and continue using non-AI features. You can withdraw permission in Mobile Me > Privacy & AI or Web Account Settings > Privacy & AI; this blocks new AI requests and automated reviews but does not delete existing results. A provider or material disclosure change requires permission again.",
+            "Control: you may decline AI and continue using non-AI features. You can withdraw permission in Mobile Me > Privacy & AI or Web Account Settings > Privacy & AI; this blocks new AI requests but does not delete existing results. A provider or material disclosure change requires permission again.",
             "Safeguards and limits: requests use encrypted transport, direct account identifiers are removed from generated training context, and AI content is not copied to a separate AI observability provider. AI output can be inaccurate and is for informational and training-support purposes, not diagnosis or medical advice."
           ],
           "note": "For a provider-side deletion request concerning an AI request, contact support@trainingload.ai. We will assess and route applicable requests according to the provider's process and applicable law."
@@ -8122,7 +8122,7 @@
     "ui": {
       "eyebrow": "AI coach",
       "title": "An AI training plan should read your workouts, not stay fixed.",
-      "subtitle": "Trainingload.ai is built around the training plan. AI reviews real workouts, training load, and readiness signals to support daily reviews, weekly reviews, and confirmable workout adjustments.",
+      "subtitle": "Trainingload.ai is built around the training plan. AI reviews real workouts, training load, and readiness signals to support workout feedback, weekly check-ins, and confirmable workout adjustments.",
       "primary": "Start with AI coach",
       "secondary": "Learn training load",
       "workflowTitle": "A planning loop where humans and AI can collaborate",
@@ -8497,9 +8497,9 @@
         "items": [
           "Everything in Free",
           "{credits} subscription credits added each month",
-          "AI Coach conversations with read-only access to past reviews",
+          "AI Coach conversations for workouts and training trends",
           "AI Coach guidance with dynamic adjustment suggestions",
-          "On-demand AI activity insights",
+          "Single-activity analysis in AI Coach chat",
           "Deeper fitness and zone insights"
         ]
       },
@@ -8639,13 +8639,13 @@
           "pro": "y"
         },
         {
-          "label": "Read-only access to past reviews",
+          "label": "AI Coach athlete memory & conversation history",
           "free": "n",
           "plus": "y",
           "pro": "y"
         },
         {
-          "label": "AI insights for a single activity",
+          "label": "Single-activity analysis in AI Coach chat",
           "free": "n",
           "plus": "y",
           "pro": "y"
@@ -8676,7 +8676,7 @@
         }
       ]
     },
-    "creditNote": "Credits are based on actual input, cached input, and output. Standard is 1× and Deep is 3×. On-demand activity insights and AI Coach conversations use credits based on actual usage; past reviews remain readable.",
+    "creditNote": "Credits are based on actual input, cached input, and output. Standard is 1× and Deep is 3×. AI Coach conversations use credits based on actual usage and never spend credits automatically in the background.",
     "creditPacks": {
       "title": "Credit packs",
       "subtitle": "Add credits when needed without changing your membership.",
