@@ -83,6 +83,7 @@ function MainSidebarFallback() {
 }
 
 function getBrowserNavigation() {
+  if (typeof window === "undefined") return undefined;
   return (
     window as Window & {
       navigation?: EventTarget & { canGoBack: boolean; canGoForward: boolean };
@@ -90,10 +91,31 @@ function getBrowserNavigation() {
   ).navigation;
 }
 
+// Next.js App Router's HistoryUpdater calls history.pushState/replaceState inside
+// useInsertionEffect, which synchronously dispatches Navigation's currententrychange
+// event in browsers implementing the Navigation API. Deferring the store notification
+// to a microtask keeps React's useSyncExternalStore rerender outside useInsertionEffect.
 function subscribeToNavigation(callback: () => void) {
   const navigation = getBrowserNavigation();
-  navigation?.addEventListener("currententrychange", callback);
-  return () => navigation?.removeEventListener("currententrychange", callback);
+  if (!navigation) return () => {};
+  let active = true;
+  let queued = false;
+  const handleCurrentEntryChange = () => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      if (active) callback();
+    });
+  };
+  navigation.addEventListener("currententrychange", handleCurrentEntryChange);
+  return () => {
+    active = false;
+    navigation.removeEventListener(
+      "currententrychange",
+      handleCurrentEntryChange,
+    );
+  };
 }
 
 function WorkspaceToolbar({
