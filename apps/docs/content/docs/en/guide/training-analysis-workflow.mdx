@@ -1,6 +1,6 @@
 ---
 title: Training Analysis Workflow
-description: Turn plan execution, completed activity evidence, training load, response trends, and AI review into one conservative training decision.
+description: Turn plan execution, completed workouts, PMC load trends, recovery signals, and AI Coach review into one calm, conservative training decision.
 keywords:
   [
     "training analysis app",
@@ -12,58 +12,56 @@ keywords:
 
 # Training Analysis Workflow
 
-Training analysis is useful only when it improves a real decision. This workflow prevents a dashboard full of metrics from becoming a collection of unrelated scores.
+Training data is only worth opening when it helps you answer a real question—like whether to run tomorrow's workout as written or dial it back. Run through these six steps in a few minutes to connect your plan, completed workouts, load trends, and how your body feels into one clear call.
 
 ## Before you begin
 
-- Choose one decision and time range, such as whether to keep tomorrow's key workout.
-- Let relevant activities reach Ready status.
-- Confirm thresholds, time zone, sport filter, and load-source priority.
-- Link completed activities to planned workouts when the plan is part of the question.
-- Record subjective context such as session RPE, calendar day markers (rest, sick, injured, vacation), and 24×7 health trends on Home (or mobile `account/health-records`) when available.
+- Pick one concrete decision and window—for example, whether to keep tomorrow's threshold session.
+- Wait for recent activities to finish processing, and verify your thresholds, time zone, sport filter, and load-source priority.
+- Link completed workouts to their scheduled sessions whenever your plan is part of the review.
+- Keep subjective and recovery context handy: session RPE, calendar day markers (rest, sick, injured, vacation), and 24×7 health cards on Home (or **Me → Health records** on mobile).
 
-## 1. Define the question
+## 1. Start with a question, not a chart
 
-Start with a decision, not a metric:
+Name the training call you actually need to make before browsing metrics:
 
-- Should the next key workout remain as planned?
-- Did this week deliver the intended training stress?
-- Is a repeated execution problem caused by schedule, load, or workout design?
+- Should tomorrow's key session stay as planned or be scaled back?
+- Did this week build the workload I was aiming for?
+- Are repeated rough sessions coming from a busy calendar, mounting fatigue, or an overly aggressive workout?
 
-Set the relevant sport and date range. Do not mix a seven-day execution question with an all-time chart.
+Match the sport filter and date window to that question—avoid staring at an all-time chart to make a call about the last seven days.
 
-## 2. Compare plan and actual
+## 2. Check plan vs. actual first
 
-Before reading any score, answer:
+Before digging into scores, open **Calendar** and see how the week actually unfolded:
 
-- What was planned?
-- What was completed, skipped, moved, or left unlinked?
-- Which key sessions differed in duration, intensity, structure, or load?
-- Was the difference intentional?
+- What was scheduled?
+- Which sessions were completed, skipped, moved, or left unlinked?
+- Did key workouts match the planned duration, pace/power, and structure?
+- Were changes intentional, or forced by fatigue and life?
 
-If this step is skipped, load metrics lose their training purpose.
+Without that plan context, load numbers lose their training meaning.
 
-## 3. Validate the evidence
+## 3. Inspect the workouts behind the numbers
 
-Open the activities behind the totals and check:
+Open the sessions driving your weekly totals or curve bends and do a quick sanity check:
 
-- Processing status and source provider.
-- Sensor availability and obvious data errors.
-- Threshold and zone context.
-- Which source produced activity load.
-- Terrain, weather, equipment, or other execution context that changes interpretation.
+- Confirm processing finished and the source platform is right.
+- Scan heart-rate, power, or GPS charts for obvious dropouts or spikes.
+- Check that thresholds, zones, and the chosen load source look current.
+- Factor in heat, wind, hills, or equipment changes that naturally shift pace and heart rate.
 
-An explicit missing signal is better than filling the gap with a precise-looking guess.
+If data is missing or noisy, note the gap rather than forcing a conclusion out of bad numbers.
 
-## 4. Read load and response together
+## 4. Read load and response side by side
 
-Use the PMC signals as a set:
+Review the three PMC signals together:
 
-- [CTL](/docs/metrics/pmc/chronic-training-load) describes the longer load trend.
-- [ATL](/docs/metrics/pmc/acute-training-load) describes recent training pressure.
-- [TSB](/docs/metrics/pmc/training-stress-balance) shows the difference between longer and recent modeled load.
+- [CTL](/docs/metrics/pmc/chronic-training-load) tracks your multi-week workload trend.
+- [ATL](/docs/metrics/pmc/acute-training-load) shows whether recent pressure jumped over the past week or two.
+- [TSB](/docs/metrics/pmc/training-stress-balance) shows how far recent load sits above or below your longer baseline.
 
-Then compare them with execution quality, subjective fatigue, and a relevant response trend. Load describes applied pressure; it does not prove adaptation by itself.
+Pair those curves with workout execution, 24×7 sleep and HRV trends, and how your legs feel. Rising load with crisp execution and solid sleep usually means you are absorbing the block well; flat load paired with heavy legs and poor sleep points toward extra recovery.
 
 <DocsScreenshot
   id="training-analysis-decision"
@@ -72,44 +70,36 @@ Then compare them with execution quality, subjective fatigue, and a relevant res
   route="Home → PMC"
 />
 
-## 5. Draft one conservative change
+## 5. Make one small, conservative tweak
 
-Change one primary variable first:
+When a change is warranted, adjust one variable at a time instead of rewriting the whole month:
 
-- Keep frequency and reduce one session's intensity.
-- Keep the workout purpose and shorten duration.
-- Move one key session by 24–48 hours.
-- Leave the plan unchanged and collect the next key-session result.
+- Keep your weekly rhythm and swap one quality workout for an easy aerobic session.
+- Keep the workout's purpose while trimming total duration or dropping a rep.
+- Shift one key session back by 24–48 hours and insert an easy or rest day.
+- Leave the plan untouched and check again after the next key session.
 
-State what should remain unchanged so the adjustment does not silently rewrite the entire training block.
+Decide up front which anchor session for the week stays protected (such as the weekend long run) so a small tweak does not unravel your whole block.
 
-## 6. Confirm and record the rationale
+## 6. Confirm the edit and pick a check-in point
 
-Before applying a plan change, record:
+Before applying a schedule change, be clear on four basics: what triggered the review, which future workout you are editing, what weekly goal stays protected, and which upcoming session will test whether the adjustment worked.
 
-- **Trigger:** the plan/execution or load pattern that prompted review.
-- **Decision:** the exact workout and field that changes.
-- **Protected intent:** what the plan should still accomplish.
-- **Expected result:** what should improve or stabilize.
-- **Review point:** the next activity or date that will test the decision.
-
-When AI Coach prepares the adjustment, inspect the proposed workout in the grouped confirmation bar and confirm it only after these five items are clear.
+If **AI Coach** drafts the edit for you, inspect each proposed date and workout change in the confirmation bar before clicking confirm.
 
 ## Verify the decision
 
-- Every conclusion can be traced to a plan, activity, setting, or trend visible in Trainingload.ai.
-- Observed data is separated from interpretation and uncertainty.
-- Only the intended future workout changes.
-- Completed and skipped history remains intact.
-- A specific next review point is defined.
+- Your reasoning ties directly to visible workouts, calendar sessions, or PMC trends rather than guesswork.
+- Only the intended future workout changed; completed and skipped history stayed intact.
+- You have a specific next session picked out to check how the tweak landed.
 
 ## Troubleshooting
 
-- **The metrics disagree:** compare date range, sport, thresholds, and load sources before choosing one signal as “correct.”
-- **The chart changed after a settings edit:** identify the changed threshold or source priority and reinterpret history consistently.
-- **Plan and actual cannot be compared:** link the correct activity and confirm the planned workout has enough structure for expected load.
-- **AI suggests a large rewrite:** ask for one conservative change with protected constraints and require confirmation.
-- **There is not enough evidence:** keep the plan unchanged or make the safest reversible adjustment, then collect the next relevant session.
+- **Metrics seem to disagree:** verify date range, sport filter, thresholds, and load source first, then weigh how your body actually feels.
+- **Charts moved after editing settings:** note the date thresholds or load-source priority changed and review history under the new baseline.
+- **Plan and actual will not line up:** link the completed activity to its planned session and confirm upcoming workouts have enough structure for expected load.
+- **AI Coach proposes a sweeping rewrite:** ask for one conservative tweak, name the workouts to keep untouched, and review before confirming.
+- **Evidence still feels thin:** keep the plan as is—or make the smallest reversible tweak—and reassess after your next key session.
 
 ## Next steps
 

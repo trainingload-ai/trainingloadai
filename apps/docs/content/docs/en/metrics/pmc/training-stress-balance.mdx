@@ -1,63 +1,55 @@
 ---
 title: Form (TSB)
-description: Learn how Trainingload.ai calculates Form (TSB) from same-day Fitness and Fatigue, and how to use load balance without mistaking it for readiness.
+description: "Training Stress Balance (TSB) equals same-day CTL minus ATL, showing where recent workload sits against your longer-term baseline. Learn the formula and how to use it during builds and tapers."
 keywords: ["form", "training stress balance", "TSB", "TSB formula", "load balance", "how to read TSB"]
 ---
 
-# What is Form (TSB)?
+# Form (TSB)
 
-**Form (TSB)**, or Training Stress Balance, is the difference between Fitness (CTL) and Fatigue (ATL). It shows where fast-moving recent load sits relative to the slower long-term load model.
-
-“Form” is a readable UI label. TSB is derived from two modeled load curves; it is not a direct readiness, recovery, health, or performance measurement.
+**Form (TSB, Training Stress Balance)** is same-day [Fitness (CTL)](/docs/metrics/pmc/chronic-training-load) minus same-day [Fatigue (ATL)](/docs/metrics/pmc/acute-training-load). It shows at a glance whether your recent workload sits above or below your longer-term baseline. “Form” is a readable chart label—TSB compares two modeled load curves and is not a direct readiness, recovery, health, or performance measurement.
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <TsbStatPreviewCard
     value="-12"
     metricLabel="TSB"
     valuePopoverTitle="TSB value"
-    valuePopoverBody="Trainingload.ai subtracts same-day Fatigue (ATL) from same-day Fitness (CTL)."
+    valuePopoverBody="Same-day Fitness (CTL) minus same-day Fatigue (ATL)."
     rangePopoverTitle="TSB context"
-    rangePopoverBody="Positive and negative values describe the relationship between recent and long-term modeled load; they are not universal readiness zones."
+    rangePopoverBody="Positive and negative numbers compare recent load against your long-term baseline; read them against your own past blocks."
     helpTitle="Load balance"
-    details="Use TSB to compare the two load curves, then inspect activities, performance, and subjective state."
+    details="Use TSB to check where your two load curves sit relative to each other, then pair it with workouts and how you feel."
   />
 </div>
 
 _Example values are for interface preview only._
 
-## Where the value comes from
+## Formula and date convention
 
-TSB has no separate activity input. Trainingload.ai first calculates same-day CTL with a 42-day time constant and same-day ATL with a seven-day time constant, using the same daily-load series. Any activity, threshold, or load-source change that affects either curve can also change TSB.
-
-TSB uses the same modeled load scale as CTL and ATL. It is not a percentage or physiological unit.
-
-## Formula
-
-Trainingload.ai follows the same-day convention used by Intervals.icu:
+TSB has no separate input of its own. Trainingload.ai computes CTL (42-day default) and ATL (7-day default) from the same daily-load series, then subtracts them on the same load scale:
 
 ```text
 TSB_today = CTL_today − ATL_today
 ```
 
-For example, if today’s CTL is 50 and ATL is 65, TSB is `50 − 65 = −15`.
+For example, if today's CTL is 50 and ATL is 65, today's TSB is `50 − 65 = −15`.
 
-Platforms do not all use the same date convention. Intervals.icu uses same-day CTL minus ATL, while TrainingPeaks publicly describes today’s Form using yesterday’s Fitness minus yesterday’s Fatigue. Before comparing platforms, verify the date convention, time constants, and load source.
+**Watch the date convention when comparing platforms:** Trainingload.ai uses same-day CTL minus ATL, matching Intervals.icu. TrainingPeaks publicly defines today's Form using yesterday's Fitness minus yesterday's Fatigue. Before comparing two tools side by side, confirm the date offset, time constants, and load source match.
 
-## Reading Form
+## How to read positive and negative TSB
 
-- **Negative TSB:** ATL is above CTL; recent modeled load is above the slower long-term level.
-- **Near-zero TSB:** the two load curves are close; this does not prove physiological balance.
-- **Positive TSB:** ATL is below CTL; recent modeled load is below the slower long-term level.
+- **Negative TSB:** recent load (ATL) is higher than your longer-term baseline (CTL)—normal during build weeks or dense training blocks.
+- **Near-zero TSB:** recent load closely tracks your longer-term baseline—common during steady maintenance weeks.
+- **Positive TSB:** recent load sits below your longer-term baseline—common during rest days, recovery weeks, or race tapers.
 
-When load increases, ATL usually rises faster than CTL and TSB falls. During rest or tapering, ATL usually decays faster and TSB rises. The sign describes a load relationship—not how the athlete must feel.
+When you ramp up training, ATL rises faster than CTL and TSB dips. When you back off, ATL falls faster than CTL and TSB climbs back up.
 
-## Use and limits
+## How to use TSB in builds and tapers
 
-TSB can help you check whether a build, recovery week, or taper changed the relationship between recent and long-term load as planned. It is most useful when compared with the athlete’s own similar historical periods.
+- **Expect negative numbers during solid builds:** a moderately negative TSB is part of stacking productive training. Focus on confirming the dip came from planned key workouts and that sleep, soreness, and workout quality are holding up.
+- **Use rising TSB to verify recovery weeks and tapers:** seeing TSB move toward zero or positive confirms recent workload is genuinely dropping ahead of a race. Pair that trend with how shakeout runs or rides feel.
+- **Learn your own normal range:** tolerances vary widely across sports, load methods, and athletes. Instead of chasing generic “peak” or “high-risk” charts online, check what your own TSB looked like during past blocks where you felt sharp and raced well.
 
-TSB alone cannot establish race readiness, label a negative value as dangerous, label a positive value as optimal, prescribe rest days, or explain pain and illness.
-
-Avoid chasing universal “peak,” “optimal,” or “high-risk” bands. Such bands depend on the load method, sport, training history, individual response, and data quality. Use [Fitness (CTL)](/docs/metrics/pmc/chronic-training-load), [Fatigue (ATL)](/docs/metrics/pmc/acute-training-load), source activities, performance trends, and subjective state together.
+Before changing upcoming sessions, read TSB together with [Fitness (CTL)](/docs/metrics/pmc/chronic-training-load), [Fatigue (ATL)](/docs/metrics/pmc/acute-training-load), completed workout execution, and how your body feels.
 
 ## References
 

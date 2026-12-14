@@ -1,6 +1,6 @@
 ---
 title: Performance Analysis Views
-description: Open PMC, Power, Pace, Heart Rate, Health Records, and Fitness Metric history from the Home analytics workbench or mobile, keep filters consistent, and trace every trend back to real activities.
+description: Switch between PMC, Power, Pace, Heart Rate, Health Records, and Fitness Metric history from Home or mobile, keep filters consistent, and trace trends back to real workouts.
 keywords:
   [
     "training performance analysis",
@@ -13,117 +13,111 @@ keywords:
 
 # Performance Analysis Views
 
-Trainingload.ai places its core performance modules directly inside the **Home** analytics workbench on web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`) together with inline **Health** and **Fitness Metric** cards and **AI Coach** cards. On mobile, open **Me → Analysis**, **Me → Health records** (`account/health-records`), or tap any metric card on **Overview**.
-
-> **Migration note:** The legacy standalone `/analysis`, `/health`, and `/dashboard/fitness-metric` web pages and placeholder Progression card have been retired; visiting those paths redirects back to the **Home** workbench (`/`).
+On Web, all four core analysis modules—**PMC**, **Power**, **Pace**, and **Heart Rate**—live right inside **Home**, alongside clickable **Health** and **Fitness Metric** cards (and inline cards inside **AI Coach**). On mobile, open **Me → Analysis**, **Me → Health records**, or tap any metric card on **Overview**.
 
 ## Before you begin
 
-- Wait for relevant activities to finish processing so their charts and load values are complete.
+- Wait for recent workouts to finish processing so charts and load totals are complete.
 - Check your thresholds and sport-specific zones in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) before reading zone distributions.
-- Choose one sport and one decision window before switching tabs.
-- Confirm that the activities contain the sensor stream required by the view: power, heart rate, or usable distance and time.
-- Keep the same unit system and time zone when comparing views across web and mobile.
+- Pick one sport and date window up front and keep them fixed as you switch tabs.
+- Make sure target activities include the sensor stream each view needs (power, heart rate, or clean distance and time), and keep units and time zones consistent between web and mobile.
 
-## 1. Choose the right analysis view from Home
+## 1. Pick the view that fits your question
 
-From the **Home** analytics workbench (or the breadcrumb subpages under **Home** and **Activities**), pick the view that matches your question:
-
-| Question | View & Web Entry | What it shows |
+| What you want to know | Where to open it | What you will see |
 | --- | --- | --- |
-| How has recent training load changed? | **PMC** (`/?section=pmc`) | CTL, ATL, TSB, daily load bars, and 21-day primary-plan forecast |
-| How has my power capability changed? | **Power** (`/?section=power`) | Power-duration curve, maximum power, power-zone distribution, and power profile |
-| How has pace changed for one sport? | **Pace** (`/?section=pace`) | Pace curve across distances and pace-zone distribution |
-| What heart-rate efforts and zone time appear? | **Heart Rate** (`/?section=hr`) | Sustained heart-rate curve and heart-rate zone distribution |
-| How are sleep, HRV, and resting baselines trending? | **Home** health cards & AI Coach (mobile: `account/health-records`) | 24/7 recovery metrics, sleep stages, and health observations |
-| How is Effective VO2max or another fitness metric evolving? | **Home** fitness metric cards & AI Coach | Historical metric series (including Effective VO2max trends and outlook) |
-| How much did I train and what are my best efforts? | **Activity Stats** (`/activities/stats`), **Best Distance** (`/pace/best-distance`), **Map** (`/map`) | Annual heatmap, ranked distance/time records, and route coverage |
+| How are training load and form trending? | **Home → PMC** | CTL, ATL, TSB, daily load bars, and your 28-day forecast |
+| How has power output changed? | **Home → Power** | Power-duration curve, peak power, power-zone split, and power profile |
+| How is pace progressing for one sport? | **Home → Pace** | Best-pace curve across standard distances and pace-zone split |
+| How is heart-rate response trending? | **Home → Heart Rate** | Sustained heart-rate curve and heart-rate zone split |
+| Are sleep, HRV, and resting baselines steady? | **Home health cards** (mobile: **Me → Health records**) | 24×7 recovery metrics, sleep stages, and health trends |
+| Is running fitness trending up over time? | **Home fitness metric cards** (such as VO2Max) | Historical estimates and four-week outlook |
+| What are my yearly totals, PRs, and routes? | **Activity Stats**, **Best Distance**, and **Map** | Annual heatmap, ranked distance/time records, and route coverage |
 
 <DocsScreenshot
   id="analysis-hub-tools"
   title="Home deep-analysis workbench"
-  description="Switch between PMC, Power, Pace, and Heart Rate directly inside the Home analytics workbench, or open Health Records and Fitness Metric history."
+  description="Switch between PMC, Power, Pace, and Heart Rate directly on Home, or open Health Records and Fitness Metric history."
   route="Home → Performance analysis"
 />
 
-## 2. Set filters before reading a chart
+## 2. Lock filters before reading charts
 
-Inside **Power**, **Pace**, and **Heart Rate**, lock your sport and date range first, then keep them fixed while switching tabs:
+Inside **Power**, **Pace**, and **Heart Rate**, set your sport and date range first and keep them unchanged across tabs:
 
-- Use a single date range to inspect current training state.
-- Add multiple ranges only when comparing two equal blocks (for example, the latest 90 days vs. the prior 90 days).
-- **Pace** requires a specific sport (running, cycling, or swimming) and does not offer an all-sports view.
-- **Power** and **Heart Rate** support all-sports views, though single-sport filtering is usually clearer.
-- An empty chart typically means no qualifying sensor stream exists inside the selected date window.
+- Use a single date range when checking where you stand right now.
+- Add a second range only when comparing equal blocks (such as the last 90 days vs. the prior 90 days).
+- **Pace** requires a specific sport (running, cycling, or swimming) and does not mix sports together.
+- **Power** and **Heart Rate** allow all-sports views, though filtering to one sport is usually cleaner.
+- An empty chart generally means no qualifying sensor stream exists in that date window.
 
-## 3. Use the Power tabs
+## 3. Read the four Power tabs
 
-The **Power** module (`/?section=power`) provides four complementary tabs:
+**Home → Power** gives you four complementary angles:
 
-- **Curve**: sustained best power across durations, with multi-period comparison.
-- **Maximum**: historical peak power points for the selected sport and window.
-- **Zones**: distribution of time or work across configured power zones.
-- **Profile**: power-profile context across short, medium, and sustained durations.
+- **Curve:** best sustained power across durations, with multi-period comparison.
+- **Maximum:** peak power points across your chosen sport and window.
+- **Zones:** time or work spent in each configured power zone.
+- **Profile:** short-, mid-, and long-duration output side by side to highlight strengths and limiters.
 
-Use **Curve** for duration-specific capability, **Zones** for training distribution, and **Profile** for shape context—do not collapse them into one generic score.
+Use **Curve** to spot duration PRs, **Zones** to check intensity balance, and **Profile** to see overall shape—together they tell a far clearer story than average power alone.
 
 <DocsScreenshot
   id="power-analysis-tabs"
   title="Power analysis with consistent filters"
-  description="Keep the sport fixed while moving between Curve, Maximum, Zones, and Profile inside the Home Power module."
+  description="Keep the sport fixed while moving between Curve, Maximum, Zones, and Profile inside Home → Power."
   route="Home → Power"
 />
 
 ## 4. Use Pace and Heart Rate
 
-The **Pace** module (`/?section=pace`) includes:
+**Home → Pace** includes:
 
-- **Curve**: best sustained pace across standard distances.
-- **Zones**: time or work distributed across configured pace zones.
+- **Curve:** best sustained pace across standard distances.
+- **Zones:** time or work distributed across configured pace zones.
 
-Swimming pace uses swimming distance units (`min/100m` or `min/100yd`), while running uses `min/km` or `min/mi`—never compare raw pace numbers across different sports.
+Swimming uses `min/100m` or `min/100yd`, while running uses `min/km` or `min/mi`, so keep sports separate when comparing pace numbers.
 
-The **Heart Rate** module (`/?section=hr`) includes:
+**Home → Heart Rate** includes:
 
-- **Curve**: sustained heart-rate curve.
-- **Zones**: time across configured heart-rate zones.
+- **Curve:** sustained heart-rate curve across durations.
+- **Zones:** time spent in each heart-rate zone.
 
-Heart rate is a physiological response signal. Always interpret it alongside duration, pace or power, weather, fatigue, 24/7 recovery in [Health Records](/docs/guide/health-records), and sensor quality.
+Because heart rate reacts quickly to heat, humidity, caffeine, sleep, and fatigue, read it alongside pace or power, weather, and 24×7 recovery in [Health Records](/docs/guide/health-records).
 
 ## 5. Combine PMC load, Fitness Metrics, and Health Records
 
-- Open **PMC** (`/?section=pmc`) to review CTL, ATL, TSB, daily load bars, and future primary-plan projections; follow [Read PMC History and Forecasts](/docs/guide/pmc-forecast).
-- Click any **Fitness Metric** card on **Home** (or inspect inline **AI Coach** cards) for long-term capability trends such as [Understand Effective VO2max](/docs/guide/effective-vo2max-for-endurance).
-- Review **Home** 24/7 health cards on web (or **Me → Health records** on mobile) to cross-check sleep stages, HRV, and resting heart rate alongside load spikes; see [Health Records and 24/7 Recovery Metrics](/docs/guide/health-records).
+- Open **Home → PMC** to pair long-term load with your 28-day forecast; see [Read PMC History and Forecasts](/docs/guide/pmc-forecast).
+- Click a **Fitness Metric** card on **Home** (or inline cards in AI Coach) to follow longer-term capability trends like [Understand Effective VO2max](/docs/guide/effective-vo2max-for-endurance).
+- Cross-check **Home** 24×7 health cards (or **Me → Health records** on mobile) to view sleep stages, HRV, and resting heart rate alongside workload spikes; see [Health Records and 24/7 Recovery Metrics](/docs/guide/health-records).
 
-## 6. Trace every chart point back to source activities
+## 6. Trace standout points back to real workouts
 
-Whenever a curve jump, zone shift, or load spike matters for a training decision:
+Whenever a curve jump, zone shift, or load spike is about to influence a training decision:
 
-1. Note the sport, date range, tab, duration, and value.
-2. Open the source session via [Activity Detail](/docs/guide/activity-detail) or [Activity Feed and Search](/docs/guide/activity-feed-search).
-3. Check sensor coverage, thresholds, and obvious GPS/power/HR dropouts or spikes.
-4. Separate observed numbers from interpretation and make the smallest evidence-backed adjustment.
+1. Note the sport, date window, tab, duration, and value.
+2. Find the underlying workout via [Activity Detail](/docs/guide/activity-detail) or [Activity Feed and Search](/docs/guide/activity-feed-search).
+3. Check sensor coverage, thresholds, and obvious GPS drift, power-meter spikes, or HR dropouts.
+4. Once you confirm the change is real, make the smallest practical plan adjustment.
 
 ## Verify the analysis
 
-- The chosen view (`/?section=pmc|power|pace|hr`, Home health cards, or Home fitness metric dialogs) matches your question.
-- Sport, date window, unit system, and zone settings are consistent across tabs.
-- Results reflect fully processed activities with valid sensor streams.
-- Any sensor gap or outlier is noted rather than silently averaged away.
+- The chosen view fits your question, and sport, date range, and units stay consistent across tabs.
+- Underlying workouts are finished processing and contain valid sensor streams.
+- Sensor gaps or obvious outliers are checked directly instead of mistaken for true breakthroughs.
 
 ## Troubleshooting
 
-- **An old bookmark to `/analysis` redirected me:** the legacy `/analysis` directory has been retired and now routes into the Home analytics workbench; use the PMC, Power, Pace, and Heart Rate controls on Home.
-- **A curve or zone chart is empty:** widen the date range, pick the specific sport (required for Pace), and confirm recent activities contain the required sensor stream.
-- **Zone totals shifted after editing thresholds:** updating FTP, LTHR, or pace thresholds recalculates zone boundaries; note the update date before comparing periods.
-- **Power, pace, and heart rate disagree:** they capture different inputs and physiological responses—inspect conditions, terrain, 24/7 recovery cards on Home, and source activities rather than picking only the most flattering chart.
-- **All-sports charts look noisy:** filter to a single sport before comparing time blocks.
+- **An old bookmark redirected back to Home:** earlier standalone analysis, health, and fitness-metric pages now live inside the Home workspace—switch directly to PMC, Power, Pace, Heart Rate, or the matching card on Home.
+- **A curve or zone chart is empty:** widen the date range, pick a specific sport (required for Pace), and confirm recent workouts contain power or heart-rate data.
+- **Zone totals shifted after editing thresholds:** updating FTP, LTHR, or pace thresholds recalculates zone boundaries—note the edit date before comparing blocks.
+- **Power, pace, and heart rate disagree:** they capture external output vs. internal physiological response; check weather, terrain, 24×7 recovery cards, and source workouts rather than picking the most flattering chart.
+- **All-sports charts look noisy:** filter to a single sport before comparing training blocks.
 
 ## Next steps
 
 - [Health Records and 24/7 Recovery Metrics](/docs/guide/health-records)
 - [Activity History and Best Efforts](/docs/guide/activity-history-insights)
 - [Training Analysis Workflow](/docs/guide/training-analysis-workflow)
-- [Understand Effective VO2max](/docs/guide/effective-vo2max-for-endurance)
+- [Understand Effective VO2max in Endurance Training](/docs/guide/effective-vo2max-for-endurance)
 - [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones)

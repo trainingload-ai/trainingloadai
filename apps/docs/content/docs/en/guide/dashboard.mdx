@@ -1,6 +1,6 @@
 ---
 title: Dashboard
-description: Use the Trainingload.ai dashboard to review training trends, filter by time and sport, customize cards, and connect summary signals with deeper metric pages.
+description: Use the Trainingload.ai Home dashboard to check recent volume, load trends, and customizable summary cards, filter by time and sport, and jump into PMC, Power, Pace, and Heart Rate views.
 keywords:
   [
     "Trainingload.ai dashboard",
@@ -12,28 +12,28 @@ keywords:
 
 # Dashboard
 
-On Web, the dashboard sections live directly on **Home** (`/` — the legacy `/dashboard` path redirects here). Home is the fastest way to understand your recent training pattern, combining today's primary-plan context, fitness status cards, configurable overview metrics, and deep analysis sections (`PMC`, `Power`, `Pace`, and `Heart Rate`).
+On Web, **Home** is your all-in-one training dashboard. It puts today's workout context, recent load status, customizable summary cards, and deep analysis views (**PMC**, **Power**, **Pace**, and **Heart Rate**) on one screen so you can see in seconds how much you have trained, where load is heading, and what deserves a closer look.
 
-Use it when you want to answer:
+Use it to answer four everyday questions:
 
-- How much have I trained recently?
-- Is my load rising, stable, or falling?
+- How much have I trained over the past week or month?
+- Is my training load building, holding steady, or easing off?
 - Which sport is driving the trend?
-- Do I need to look deeper at activities, 24×7 health cards on Home, PMC, power, pace, or heart rate?
+- Should I inspect a specific workout, 24×7 health cards, PMC, power, pace, or heart rate next?
 
 ## Before you begin
 
-- Import enough recent activities for the selected time range to be meaningful.
-- Configure thresholds and load-source priority before comparing intensity-based metrics.
-- Use one sport at a time when running, cycling, and swimming rely on different thresholds.
+- Import enough recent activities for the selected date range to show a meaningful trend.
+- Set your thresholds and load-source priority in your profile before comparing intensity metrics.
+- If you run, ride, and swim, filter to one sport at a time so different thresholds and load scales do not mix together.
 
-## Trend review workflow
+## Suggested review order
 
-1. Select the intended time range and sport.
-2. Read fitness status as a trend, not a diagnosis or readiness verdict.
-3. Identify the card or chart that changed.
-4. Open the activities behind that change.
-5. Continue to the relevant PMC, power, pace, or heart-rate page before changing the plan.
+1. Pick your **time range** and **sport** at the top first.
+2. Glance at the fitness status cards to check the overall direction of recent load.
+3. Spot any card or chart that moved noticeably.
+4. Open the workouts behind that date to see what caused the shift.
+5. Dive into **PMC**, **Power**, **Pace**, or **Heart Rate** below before tweaking your training plan.
 
 <DocsScreenshot
   id="dashboard-trend-review"
@@ -44,84 +44,69 @@ Use it when you want to answer:
 
 ## Filters
 
-The dashboard supports global filters:
+Global filters at the top update every card and chart on screen together:
 
-- **Time range**: switch between recent periods.
-- **Sport type**: focus on running, cycling, swimming, or all activity.
-
-When you change filters, the cards and charts update to match the selected context.
+- **Time range:** switch quickly between recent periods.
+- **Sport type:** focus on running, cycling, swimming, or all activities.
 
 ## Fitness status
 
-Fitness status cards summarize the current training picture. They are meant for scanning, not final decisions.
+Fitness status cards group your core load signals at the top for a ten-second daily check-in:
 
-Common signals include:
+- Longer-term load trend ([Fitness / CTL](/docs/metrics/pmc/chronic-training-load))
+- Short-term workload pressure ([Fatigue / ATL](/docs/metrics/pmc/acute-training-load))
+- Balance between long-term and recent load ([Form / TSB](/docs/metrics/pmc/training-stress-balance))
+- Training consistency and fitness estimates
 
-- Long-term load and fitness trend.
-- Recent fatigue.
-- Readiness/form context.
-- Training consistency.
+Whenever a card shifts sharply, click into its detail view and source workouts rather than reacting to a single number on its own.
 
-For the underlying model, read:
+## Overview cards and deep-dive modules
 
-- [Chronic Training Load](/docs/metrics/pmc/chronic-training-load)
-- [Acute Training Load](/docs/metrics/pmc/acute-training-load)
-- [Training Stress Balance](/docs/metrics/pmc/training-stress-balance)
+Overview cards summarize volume and performance metrics—distance, duration, elevation, heart rate, power, cadence, and more—based on your data. Once you spot something interesting, jump straight into the matching module:
 
-## Overview cards
+- **Activities:** inspect the exact workouts behind the totals.
+- **Home health cards** (mobile: **Me → Health records**): review 24×7 sleep stages, HRV, resting heart rate, stress, Body Battery, SpO2, and steps.
+- **Home → PMC:** inspect CTL, ATL, TSB history and your 28-day load forecast.
+- **Home → Power:** check FTP, Critical Power (CP), Normalized Power (NP), Variability Index (VI), and your power-duration curve.
+- **Home → Pace:** review running pace curves, GAP, NGP, and best-distance efforts.
+- **Home → Heart Rate:** inspect sustained heart-rate curves, zone distribution, Efficiency Factor (EF), and aerobic decoupling.
 
-Overview cards summarize activity volume and performance-related metrics. Depending on your data, they can include distance, duration, elevation, heart rate, power, cadence, and other training fields.
+## Customize desktop layout
 
-Use overview cards to spot changes, then open the relevant section or page for detail:
+On desktop, rearrange key Home sections so the metrics that matter most for your current phase sit right at the top:
 
-- **Activities** (`/activities`) for the workouts behind the numbers.
-- **Home health cards & AI Coach** (mobile: `account/health-records`) for 24×7 sleep stages, HRV, resting heart rate, stress, Body Battery, SpO2, and steps (the legacy standalone `/health` route redirects back to `/`).
-- **PMC** (`/?section=pmc`) for load trend and forecast.
-- **Power** (`/?section=power`) for FTP, CP, NP, VI, and power curve context.
-- **Pace** (`/?section=pace`) for running pace, GAP, NGP, and best-distance views (`/pace/best-distance`).
-- **Heart Rate** (`/?section=hr`) for HR response, zones, EF, and decoupling.
+- **Base building:** keep load and consistency front and center.
+- **Race-specific block:** move power or pace cards higher up.
+- **Peak or recovery weeks:** keep fatigue and 24×7 recovery cards in clear view.
 
-## Edit layout
+Click **Save** after rearranging so Home opens in the same order next time.
 
-On desktop, the dashboard supports editing the layout of key sections. Use this when you want the dashboard to match your training focus.
+## How to handle a sudden shift
 
-Examples:
+Avoid rewriting your plan over a single day's bump. Run through four quick checks instead:
 
-- Put load and consistency first during base training.
-- Put power or pace metrics first during a race-specific block.
-- Keep recovery and fatigue visible when returning from a high-load week.
-
-After editing, save the layout so the dashboard opens in the same structure next time.
-
-## How to interpret dashboard changes
-
-Do not overreact to one card changing for one day. A better workflow:
-
-1. Check whether the time range and sport filter are correct.
-2. Open recent activities behind the change.
-3. Compare load with subjective fatigue.
-4. Open the right-hand **AI Coach** side panel (or `/ai-coach`) if you want a plan-aware interpretation alongside your current view.
-
-The dashboard is your starting point. The decision should still consider the plan, recent workouts, and how you feel.
+1. Confirm your time range and sport filter match what you meant to check.
+2. Open the recent workouts behind the movement.
+3. Weigh the load shift against sleep, soreness, and how your body feels.
+4. Open the right-hand **AI Coach** side panel (or the full AI Coach page) if you want help reading the trend alongside your primary plan and health data.
 
 ## Verify the result
 
-- The active filters match the question you intended to answer.
-- The visible activities and totals cover the same date and sport scope.
-- A trend can be traced back to specific completed activities.
-- Threshold-dependent metrics use current profile values.
-- A saved desktop layout remains after reopening the dashboard.
+- Active time and sport filters match the question you are checking.
+- Totals and the activity list cover the same dates.
+- Threshold-based metrics reflect your current profile settings.
+- Saved desktop layout changes remain in place after reloading Home.
 
 ## Troubleshooting
 
-- **Cards are empty:** widen the time range, clear the sport filter, and confirm activities are Ready.
-- **A total differs from the activity list:** compare time zone, date range, sport filter, and processing status.
-- **Load or status changed unexpectedly:** check threshold history and load-source priority before assuming the training changed.
-- **A layout did not persist:** save the edit and confirm the account is signed in before refreshing.
-- **One card looks extreme:** open the underlying activity and check sensor quality before acting on the outlier.
+- **Cards look empty:** widen the time range, switch back to All sports, and make sure recent activities finished processing.
+- **Totals differ from the activity list:** check time zone, date range, sport filter, and whether any uploads are still processing.
+- **Load or status jumped unexpectedly:** check whether thresholds or load-source priority were edited recently.
+- **Layout changes did not save:** click Save after editing and confirm you are signed in before refreshing.
+- **One card shows an extreme value:** open the underlying workout and check for heart-rate, power, or GPS sensor spikes.
 
 ## Next steps
 
 - [Training Analysis Workflow](/docs/guide/training-analysis-workflow)
 - [Activity Detail](/docs/guide/activity-detail)
-- [Training Load](/docs/metrics/training-load)
+- [What Is Training Load?](/docs/metrics/training-load)

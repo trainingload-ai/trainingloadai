@@ -1,14 +1,12 @@
 ---
 title: Fatigue (ATL)
-description: Learn how Trainingload.ai models Fatigue (ATL) from daily training load, and how to read the trend without treating ATL as a direct measure of fatigue.
+description: "Acute Training Load (ATL) uses a 7-day exponential average to track recent training pressure. Learn the formula and how to spot stacked hard days or verify recovery weeks."
 keywords: ["fatigue", "acute training load", "ATL", "ATL formula", "recent training load", "how to read ATL"]
 ---
 
-# What is Fatigue (ATL)?
+# Fatigue (ATL)
 
-**Fatigue (ATL)**, or Acute Training Load, is a fast exponential average of daily training load. It gives more weight to recent days and moves faster than Fitness (CTL). Trainingload.ai uses a seven-day time constant by default.
-
-“Fatigue” is a readable UI label. ATL summarizes modeled recent load; it does not directly measure physiological or subjective fatigue, recovery, health, or adaptation.
+**Fatigue (ATL, Acute Training Load)** is the fast-moving line on your PMC. It takes an exponential average of daily training load using a default 7-day time constant, highlighting how heavily you have trained over the past week or two, alongside a percentage of your historical peak ATL. “Fatigue” is a convenient chart label: ATL summarizes modeled recent load and does not directly measure physiological or subjective fatigue.
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <AtlStatPreviewCard
@@ -16,11 +14,11 @@ keywords: ["fatigue", "acute training load", "ATL", "ATL formula", "recent train
     percent={72}
     metricLabel="ATL"
     valuePopoverTitle="ATL value"
-    valuePopoverBody="A fast exponential average calculated from the daily loads selected by your load-source settings."
+    valuePopoverBody="A fast 7-day exponential average of daily load based on your load-source priority."
     percentPopoverTitle="ATL percent"
-    percentPopoverBody="Your current ATL relative to your historical maximum; it is not a universal fatigue percentile."
+    percentPopoverBody="Today's ATL relative to your historical highest ATL, useful for comparing against past heavy blocks."
     helpTitle="Recent load"
-    details="Use ATL to see how modeled load has changed over the past several days, then inspect the sessions and recovery context behind it."
+    details="Use ATL to track how workload shifted over the past week, then check the sessions and recovery behind it."
   />
 </div>
 
@@ -28,36 +26,40 @@ _Example values are for interface preview only._
 
 ## Where the value comes from
 
-Trainingload.ai selects one available load value for each activity according to your load-source priority. Depending on the activity and settings, that value may come from power, heart rate, pace, or session RPE. Loads from multiple activities on the same day are added together as `daily_load`.
+Trainingload.ai selects one available load value per activity according to your load-source priority—power, heart rate, pace, or session RPE—and adds multiple sessions on the same day into `daily_load`.
 
-Missing or duplicate activities, threshold changes, and load-source changes can all alter ATL. A day with no recorded load contributes zero; the previous ATL then decays rather than dropping immediately to zero.
+- Missing, edited, or duplicate activities shift recent ATL right away.
+- Changing thresholds or load-source priority recalculates activity load and updates the ATL line.
+- Rest days contribute `0`, so ATL drops noticeably over a few quiet days without resetting to zero overnight.
 
 ## Formula
+
+Trainingload.ai uses exponential time-constant decay with a default 7-day constant for ATL:
 
 ```text
 decay_ATL = exp(-1 / 7)
 ATL_today = ATL_yesterday × decay_ATL + daily_load × (1 − decay_ATL)
 ```
 
-Here, `exp` is the natural exponential function. With the default time constant, `decay_ATL ≈ 0.866878`, so today’s load receives a weight of about `0.133122`.
+Here `exp` is the natural exponential function. With the 7-day default, `decay_ATL ≈ 0.866878`, giving today's load roughly `13.31%` weight.
 
-Seven days is a **time constant**, not a simple average or total of the last seven calendar days. Older training still contributes with progressively smaller weight. After a step to a constant daily load, ATL completes about 63.2% of the change in one time constant and about 95.0% in three.
+Seven days is a **time constant**, not a simple seven-day average—older workouts keep fading weight in the background. If you jump to a steady new daily load, ATL covers about 63.2% of the shift in one time constant (7 days) and about 95.0% in three (21 days).
 
-## Reading the trend
+## How to read the ATL trend
 
-- **Rising ATL:** recent daily load is generally above the current ATL.
-- **Stable ATL:** recent load is broadly maintaining the modeled level.
-- **Falling ATL:** recent load is below the modeled level, as during rest, recovery, or tapering.
+- **Rising ATL:** recent daily loads sit above your current ATL—common during big weekends, stacked key sessions, or build weeks.
+- **Steady ATL:** recent days are keeping pace with the prior week.
+- **Falling ATL:** recent loads are lighter—common during rest days, recovery weeks, or race tapers.
 
-Because ATL reacts quickly, one large day can move it noticeably. A rise only shows that modeled recent load increased; it does not show whether that load was absorbed successfully.
+Because ATL responds quickly, one big long run or race creates a clear bump, while a few genuinely easy days bring it down much faster than CTL.
 
-## What ATL can—and cannot—answer
+## How to use ATL in training
 
-ATL can help you locate stacked high-load sessions, verify that a recovery week is reducing recent load, and explain changes against the training plan.
+- **Spot stacked hard days:** if legs feel heavy or heart rate drifts, check whether you stacked more high-load days in the last week than planned.
+- **Verify recovery weeks and tapers:** confirm that ATL is actually coming down during planned easy stretches instead of staying high by accident.
+- **Read it with CTL and TSB:** during a build, ATL typically climbs above [Fitness (CTL)](/docs/metrics/pmc/chronic-training-load); during a taper, it drops below CTL faster. The same-day gap between the two is [Form (TSB)](/docs/metrics/pmc/training-stress-balance).
 
-ATL alone cannot tell you whether an athlete is physiologically fatigued, whether a value is safe, whether the next session should be cancelled, or whether the athlete is recovered and race-ready.
-
-Read it alongside [Fitness (CTL)](/docs/metrics/pmc/chronic-training-load), [Form (TSB)](/docs/metrics/pmc/training-stress-balance), completed-session quality, sleep, pain, illness signals, session RPE, and subjective state.
+Whenever ATL moves sharply, open the workouts behind that stretch to check duration, intensity, and sensor quality, then weigh sleep, soreness, illness, and session execution before adjusting what comes next.
 
 ## References
 
