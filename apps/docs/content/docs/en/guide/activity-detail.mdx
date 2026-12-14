@@ -1,38 +1,38 @@
 ---
 title: Activity Detail
-description: Review a completed workout in Trainingload.ai using its summary, timeline, laps, best efforts, heart rate, power, route, training load, and plan context.
+description: Review a completed workout in Trainingload.ai with its route map, summary, timeline, laps, best efforts, heart rate, power, training load, and plan link.
 seoTitle: "Activity Analysis Guide | Trainingload.ai"
-seoDescription: "Learn how to review a workout, choose an analysis tab, check sensor and load data, compare the session with your plan, and ask AI Coach with context."
+seoDescription: "Review a completed workout in Trainingload.ai, switch analysis tabs, check sensor data and training load, compare with your plan, and run on-demand AI Review."
 keywords: ["activity analysis", "workout review", "activity detail", "training timeline", "Trainingload.ai guide"]
 ---
 
 # Activity Detail
 
-Use activity detail to understand one completed workout. It brings together the recorded activity, route, charts, sport-specific metrics, and available coach review. Start with the source and summary, investigate a specific effort, then compare the evidence with the workout's purpose.
+Activity Detail brings a single workout's route map, summary metrics, charts, training load, and planned-workout comparison into one view. Check the source and summary first, dive into the tabs below for specific segments, and trigger an on-demand **AI Review** whenever you want a quick execution breakdown.
 
-[Open the 10 km race demo](https://demo.trainingload.ai/en/activities/17921623926005309429). It opens a real activity in a read-only demo account. You can inspect its tabs and charts. Saving changes requires your own account.
+[Open the 10 km race demo](https://demo.trainingload.ai/en/activities/17921623926005309429). It loads a real activity in a read-only demo account so you can explore tabs and charts freely; saving changes requires your own account.
 
 ## Before you begin
 
-- Import or record an activity and wait for processing to complete.
-- Confirm the activity's sport and date. Check your unit system and relevant thresholds in your profile.
-- Use an activity containing the data you want to examine. A heart-rate analysis needs heart-rate samples, power analysis needs power data, and the route needs GPS.
-- To compare planned and completed training, identify the intended plan workout and its activity association.
+- Import or record an activity and wait until its status shows **Ready**.
+- Verify your unit system and thresholds in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) so intensity zones reflect your current fitness.
+- Make sure the workout recorded the sensors you want to inspect (heart-rate samples for heart rate, power meter data for power, GPS for the map).
+- If you are comparing against a scheduled workout, confirm the activity is linked to the right session on **Calendar**.
 
-An activity with summary values alone can still be reviewed, but it may have fewer charts. Available tabs depend on the sport and recorded data.
+Summary-only files still open cleanly with basic totals, though they show fewer charts. Which tabs appear depends on the sport and the sensors recorded.
 
-## 1. Open the activity and check its source
+## 1. Open the activity and check processing status
 
-Open **Activities**, select a workout, and check its title, sport, start time, source, distance, and duration. You can also reach an activity from search, the map, calendar, or its linked plan workout.
+Open any workout from **Activities**, search, the map, or a linked session on **Calendar**. Check the title, sport, start time, source badge, distance, and duration first.
 
-If processing is still running, wait before judging missing charts. An activity can appear before every analysis is ready.
+If charts are not visible right after import, check the processing badge at the top:
 
-| Processing state | What to do |
+| Processing status | What it means and what to do |
 | --- | --- |
-| Analyzing | Wait for the activity to finish processing, then refresh. |
-| Ready | Continue reviewing the available data. |
-| Partial failed | Check which analysis is missing and use the completed portions. |
-| Failed | Check the file and failure information before retrying or importing again. |
+| Analyzing | Charts and metrics are still calculating; wait a moment and refresh. |
+| Ready | All available charts and metrics are complete. |
+| Partial failed | Some chart sections could not be generated; you can still review the completed tabs. |
+| Failed | Read the error note (such as a damaged file) before retrying or re-uploading. |
 
 <DocsScreenshot
   id="activity-detail-review"
@@ -43,83 +43,85 @@ If processing is still running, wait before judging missing charts. An activity 
   demoLabel="Open this demo activity"
 />
 
-## 2. Choose the view for your question
+## 2. Pick the right analysis tab
 
-On desktop Web, the analysis tabs sit below the route. Start in **Overview**, then open the tab that matches your question. On mobile, use the detail and chart views available for that sport. The synchronized Timeline described below is a desktop Web workflow.
+On desktop web, analysis tabs sit right beneath the route map. Start on **Overview** for the big picture, then open the tab that answers your question. Mobile shows the matching detail and chart sections for that sport, while the synchronized Timeline workflow below is for desktop web.
 
-| View | Use it to investigate | Data or scope |
+| Tab | Best for | Requirements |
 | --- | --- | --- |
-| Overview | Session summary, available data charts, weather, and sport-specific context | Fields depend on the activity. |
-| Timeline | A point or a selected segment across synchronized charts and the route | Running or cycling with usable time-series data on desktop Web. |
-| Laps | Compare recorded laps and their summary metrics | Available when the activity provides laps and the sport supports the view. |
-| Best efforts | Find sustained efforts by distance or duration and examine their statistics | Availability depends on the sport and recorded streams. |
-| Heart Rate | Cardiovascular response, zones, and supported derived metrics | Requires heart-rate data for the corresponding analysis. |
-| Power | Power output, zones, and efficiency-related metrics | Requires the corresponding power data. Estimated power is labelled. |
-| Pace | Pacing and pace-related analysis | Shown for supported running activities. |
-| Running Dynamics | Recorded technique-related measurements | Running with the relevant sensor streams. |
+| Overview | Session totals, key charts, weather, and sport context | Available on every activity; fields vary by data. |
+| Timeline | Inspecting a point or dragging across a segment with synced charts and map | Desktop web, running or cycling with second-by-second streams. |
+| Laps | Comparing watch-recorded laps and splits | Activity includes laps and the sport supports lap view. |
+| Best efforts | Finding your fastest sustained distance or duration efforts | Depends on sport and recorded streams. |
+| Heart Rate | Heart-rate curve, zone distribution, and aerobic decoupling | Requires heart-rate samples. |
+| Power | Power output, zones, and efficiency metrics | Requires power data (estimated power is labeled separately). |
+| Pace | Pace stability and grade-adjusted pace analysis | Supported running activities. |
+| Running Dynamics | Cadence, stride, ground contact, and form metrics | Running sessions with compatible sensor streams. |
 
-Swimming and other sports have their own detail policies. A missing tab can reflect the sport or missing data rather than a processing failure.
+Swimming and other sports follow their own detail layouts. A missing tab usually reflects the sport or unrecorded sensors rather than an error.
 
-## 3. Inspect an effort in context
+## 3. Drill into a climb, surge, or interval
 
-To investigate a climb, surge, or interval, open **Timeline**. Locate a point to compare the readings, or select a range to examine its average, minimum, and maximum values alongside its route section.
+Open **Timeline** whenever you want to dissect a climb, interval set, or late-race fade. Hover a single point to compare instant readings on the map, or drag across a range to inspect its average, min, and max alongside the exact route segment.
 
-Follow [Analyze a Workout with Timeline](/docs/guide/activity-timeline) for the complete selection workflow, chart configuration, and analysis segment editing.
+See [Analyze a Workout with Timeline](/docs/guide/activity-timeline) for range selection, chart setup, and custom analysis segments.
 
-Use **Laps** to compare the device's recorded laps. Use **Best efforts** when your question is about the strongest sustained work. In Best efforts, switch between distance and time where offered. **Edit columns** controls which available statistics appear and their order. Selecting an effort's first column or value locates its route section when location data is available.
+Use **Laps** to review your device's recorded splits. Open **Best efforts** to spot your strongest sustained segments—switch between distance and time modes, customize metrics with **Edit columns**, and click any effort to highlight that section on the map when GPS is available.
 
-## 4. Read intensity and training load
+## 4. Check intensity and training load
 
-Check the available pace, heart-rate, and power analysis with the activity's sport and thresholds in mind. The load source matters when comparing sessions.
+Read pace, heart-rate, and power breakdowns alongside which sensor drove the activity's training load:
 
-- Power-based load uses power and the applicable threshold.
-- Running pace-based load depends on the available pace, terrain, and threshold context.
-- Heart-rate-based load uses the available heart-rate record and profile settings.
-- Other load methods can apply when those signals are unavailable.
+- Power-based load uses power meter data and your FTP or CP.
+- Running pace-based load uses pace, terrain, and threshold pace.
+- Heart-rate load uses your heart-rate stream and heart-rate thresholds.
+- When none of those sensors are present, Trainingload.ai falls back to methods such as Session RPE.
 
-Read [Training Load](/docs/metrics/training-load) for the supported concepts. Check [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) when zones or intensity look implausible.
+See [Training Load](/docs/metrics/training-load) for definitions, and check [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) if zones look off.
 
-In supported heart-rate analysis, aerobic decoupling compares the output-to-heart-rate relationship across the activity. Use [Aerobic Decoupling](/docs/metrics/heart-rate/aerobic-decoupling) to check its conditions before interpreting Pw:Hr or Pa:Hr. A variable or interrupted workout needs different context from a steady effort.
+On supported heart-rate tabs, **aerobic decoupling** (`Pa:Hr` or `Pw:Hr`) shows whether heart rate drifted upward relative to output. It works best on steady aerobic sessions rather than variable intervals or stop-and-go efforts; see [Aerobic Decoupling](/docs/metrics/heart-rate/aerobic-decoupling).
 
-## 5. Add route and plan context
+## 5. Compare with terrain and your training plan
 
-Use the route to relate effort changes to terrain. Hills, stops, and environmental conditions can explain changes in pace or heart rate. Without GPS, use the remaining recorded evidence.
+Read curves alongside the route map to tell whether a pace drop or heart-rate spike came from a hill, traffic stop, or fatigue. For indoor sessions without GPS, rely on heart rate, power, or pace directly.
 
-If the session belongs to a planned workout, check the association in the calendar or plan. Verify that it is the intended session before comparing planned content, completion, and load. Correct an incorrect association before requesting a plan review. Follow [Manage an Active Plan](/docs/guide/manage-active-plan) for the association workflow.
+If the workout belongs to a scheduled session, check that it is linked to the right workout on **Calendar** before comparing execution and load. Fix any wrong link first; see [Manage an Active Plan](/docs/guide/manage-active-plan).
 
-## 6. Trigger an on-demand AI review or ask a focused question
+## 6. Run an on-demand AI Review or ask AI Coach
 
-Activity AI reviews are **user-initiated on demand**—importing or recording a workout no longer runs automatic background AI reviews. On the activity detail page, select the **AI Review** action when you want Trainingload.ai to summarize execution, intensity, and plan alignment for that session. If you have not yet granted AI data sharing consent, the page prompts you to review that choice first. Use the displayed retry action if a review request fails.
+Activity **AI Review** is strictly on demand—importing a workout will not spend credits automatically in the background. Whenever you want a concise summary of pacing, intensity, and plan alignment, click **AI Review** on the activity detail page. If AI data sharing is not enabled yet, the page prompts you to turn it on first; if a request fails, click retry.
 
-To investigate further, open the right-hand AI Coach side panel (or the full `/ai-coach` workspace) with the activity in context. Useful starting points include whether the workout matched the planned intensity, what changed late in the session, and how the activity fits recent training. Verify the activity, date range, and evidence used in the answer before confirming any proposed plan change in the grouped confirmation bar.
-
-See [AI Coach](/docs/guide/ai-coach) for the review and confirmation workflow.
+To ask follow-up questions (such as why heart rate drifted late or whether to adjust this week's volume), open the right-hand AI Coach side panel or the full AI Coach page with this workout in context. Any proposed schedule changes wait in the pending changes bar until you click **Confirm Changes**; see [AI Coach](/docs/guide/ai-coach).
 
 ## Verify your review
 
-You should be able to identify the activity and its data source, explain the effort you inspected, and state which recorded signals support your conclusion. For planned training, check the linked workout on the calendar. Write down any missing sensor data or uncertain interpretation before making the next training decision.
+Before making training adjustments from a single workout, do a quick three-point check:
+
+- Source badge, sport, date, and duration match the actual session, with no unexpected sensor dropouts.
+- Scheduled sessions are linked to the intended workout on **Calendar**.
+- Zones and training load feel consistent with effort—if not, double-check thresholds or sensor accuracy before changing your plan.
 
 ## Troubleshooting
 
 ### Why are some charts or tabs missing?
 
-Check processing status, sport, and sensor coverage. Summary-only files do not provide the same analysis as files with recorded samples. Desktop Web and native mobile also expose different detail workflows.
+Check whether the top status still says **Analyzing**, then confirm the original file recorded those sensors (for example, no heart-rate strap means no Heart Rate tab, and summary-only files cannot open a second-by-second Timeline). Synchronized Timeline is also desktop-web only.
 
-### Why is there no automatic AI review after import?
+### Why didn't an AI Review generate automatically after import?
 
-Trainingload.ai generates activity AI reviews only when you explicitly request one on the activity detail page. Click the **AI Review** action for that activity (after enabling AI data consent in account settings if prompted).
+Activity AI Review runs only when you click **AI Review** on the activity page so it never spends credits unexpectedly. If prompted, enable AI data sharing under **Account → Privacy & AI**.
 
-### Why does a value differ between views?
+### Why do numbers differ slightly across views?
 
-Check the unit, selected range, and calculation being displayed. Timeline's range statistics describe the full or selected range, while a cursor reading describes one sample. Recorded lap summaries and recalculated analysis segments can also use different inputs.
+Check the selected range and definition: Timeline's left panel summarizes the whole session or your selected range, while the cursor shows a single sample point. Device-recorded laps and recalculated analysis segments can also differ slightly.
 
-### Why is the route missing?
+### Why is the route map missing?
 
-The file may lack GPS, privacy handling may remove location data, or the map request may have failed. Inspect the available charts and the map's error state separately.
+The session may be indoor or recorded without GPS, privacy settings on the source platform may strip location, or the map failed to load. If only the map tile request failed, refresh or retry.
 
 ### Can I edit the demo activity?
 
-The public demo lets you inspect the example. Activity edits, saved analysis segments, and plan changes require an appropriate signed-in account.
+No. The public demo is read-only for exploration; editing activities, saving custom segments, or running AI Review requires your own signed-in account.
 
 ## Next steps
 

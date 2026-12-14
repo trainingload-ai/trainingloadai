@@ -1,8 +1,8 @@
 ---
 title: Health Records and 24/7 Recovery Metrics
-description: Track 24/7 sleep stages, HRV, resting heart rate, stress, Body Battery, SpO2, steps, and health observations in Trainingload.ai, with source priority and monthly baseline calibration.
+description: Track daily sleep stages, HRV, resting heart rate, stress, Body Battery, SpO2, steps, and health observations in Trainingload.ai, with source priority and monthly baseline calibration.
 seoTitle: "24/7 Health Records, Sleep, HRV & Baselines | Trainingload.ai"
-seoDescription: "Review 24/7 sleep stages, HRV, resting heart rate, stress, Body Battery, SpO2, steps, and health observations in Trainingload.ai with monthly baseline calibration."
+seoDescription: "Review daily sleep stages, HRV, resting heart rate, stress, Body Battery, SpO2, steps, and health observations in Trainingload.ai with monthly baseline calibration."
 keywords:
   [
     "24/7 health records",
@@ -15,20 +15,20 @@ keywords:
 
 # Health Records and 24/7 Recovery Metrics
 
-Trainingload.ai brings daily recovery and wellness data alongside your training load so you can judge sleep, heart rate variability, and resting trends in the same calendar day as your workouts. Health data in Trainingload.ai is for training context and self-tracking, not medical diagnosis.
+Trainingload.ai places daily sleep, heart rate variability (HRV), and resting heart rate trends alongside your training load on the same calendar day so you can weigh recovery before adjusting workouts. Health metrics here are for training context and self-tracking, not medical diagnosis.
 
 ## Before you begin
 
-- Confirm your account time zone in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones), because daily health boundaries follow your local calendar day.
-- Connect at least one health data source such as Apple Health (via the mobile app), Garmin, COROS, Polar, Suunto, or Intervals.icu.
-- Allow health permissions on mobile under **Me → Menu → Data authorization** or enable wellness/health sync in the provider dialog on web.
+- Confirm your account time zone in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones), since daily health rollups follow your local calendar day.
+- Connect at least one health source such as Apple Health (through the iPhone app), Garmin, COROS, Polar, Suunto, or Intervals.icu.
+- Grant health permissions under **Me → Menu → Data authorization** on mobile, or turn on health/wellness sync in the provider dialog on the web.
 
 ## 1. Open Health Records on web and mobile
 
-- **Web**: inspect 24/7 recovery and health cards directly inside the **Home** workbench and in **AI Coach** conversations (the legacy standalone `/health` route has been retired and redirects back to `/`).
-- **Mobile**: open **Me → Health records** (`account/health-records`) to inspect daily records, observations, and source attribution on the same account.
+- **Web**: Review daily recovery cards right on **Home** and inside **AI Coach** conversations.
+- **Mobile**: Open **Me → Health records** to inspect daily summaries, nutrition and body observations, and each reading's source platform.
 
-The 24/7 overview on **Home** highlights daily recovery trends over 1, 3, or 7 days with period-over-period comparisons, while **AI Coach** cards and mobile **Health Records** let you inspect 1-, 7-, or 30-day logs including daily quantities, blood pressure readings, breathing variations, and source reports when provided by your connected platforms.
+The overview on **Home** lets you compare 1-, 3-, or 7-day trends against the previous equal period. Pair it with **AI Coach** cards or mobile **Health records** to inspect 1-, 7-, and 30-day logs including nutrition and hydration, skin temperature deviations, blood pressure, overnight breathing variations, and source labels.
 
 <DocsScreenshot
   id="health-records-overview"
@@ -37,69 +37,69 @@ The 24/7 overview on **Home** highlights daily recovery trends over 1, 3, or 7 d
   route="Home"
 />
 
-## 2. Understand the 7+1 24/7 health metrics and observations
+## 2. Supported daily health metrics and observations
 
-Trainingload.ai normalizes provider-neutral daily metrics into a unified health layer:
+Trainingload.ai brings daily readings from different platforms into one consistent view covering 8 core metrics:
 
-| Metric | What is shown | Typical sources |
+| Metric | What is shown | Common sources |
 | --- | --- | --- |
-| **Sleep (4 stages)** | Total sleep plus Awake, REM, Light, and Deep stage composition (falls back to total sleep when a source omits stages) | Garmin, COROS, Polar, Suunto, Apple Health, Intervals.icu |
-| **HRV** | Nightly or daily heart rate variability trend against the previous equal period | Garmin, COROS, Apple Health, Intervals.icu |
-| **Resting heart rate** | Daily resting heart rate trend in bpm | Garmin, COROS, Apple Health, Intervals.icu |
-| **Sleep heart rate** | Overnight heart rate summary when reported by the device | Garmin, COROS, Polar, Suunto |
-| **Stress** | Daily stress summary where supported | Garmin (and supported provider feeds) |
-| **Body Battery** | Device-reported energy reserve summary | Garmin |
+| **Sleep (4 stages)** | Total sleep plus Awake, REM, Light, and Deep stacked bars (shows total sleep only when a source omits stages) | Garmin, COROS, Polar, Suunto, Apple Health, Intervals.icu |
+| **HRV** | Nightly or daily heart rate variability trend compared with the previous period | Garmin, COROS, Apple Health, Intervals.icu |
+| **Resting heart rate** | Daily resting heart rate trend (`bpm`) | Garmin, COROS, Apple Health, Intervals.icu |
+| **Sleep heart rate** | Overnight heart rate summary reported by your device | Garmin, COROS, Polar, Suunto |
+| **Stress** | Daily stress summary where supported | Garmin (and other supported feeds) |
+| **Body Battery** | Energy reserve summary | Garmin |
 | **SpO2** | Blood oxygen saturation summary when recorded | Garmin, COROS, Apple Health |
-| **Steps** | Daily step count | Garmin, COROS, Polar, Suunto, Apple Health |
+| **Steps** | Daily step total | Garmin, COROS, Polar, Suunto, Apple Health |
 
-When your connected sources supply additional clinical or wellness observations, **Health Records** also displays daily nutrition/hydration quantities, skin temperature deviation, blood pressure logs, and overnight breathing variation summaries—each labeled with its originating provider.
+When your connected platforms provide additional observations—such as daily calories and macros, hydration, skin temperature deviation, blood pressure, or overnight breathing variations—**Health records** lists them too, each labeled with its source platform.
 
-Missing days stay blank rather than being filled with synthetic zeros or interpolated lines.
+Days without recordings stay blank rather than being filled with zeros or connected by guessed lines.
 
-## 3. How source priority works across multiple platforms
+## 3. Which source wins when multiple platforms report the same day
 
-If more than one connected platform reports the same metric on the same local date, Trainingload.ai selects one authoritative value per metric and date in the unified health layer while keeping source attribution visible:
+If two connected platforms report the same metric on the same local date, Trainingload.ai selects the most reliable primary value while keeping source attribution visible:
 
-- Direct wearable or health-hub syncs (such as Garmin, COROS, or Apple Health) are preferred over downstream re-forwarded summaries.
-- Alternate readings (for example, secondary blood pressure or device sources) remain clearly labeled so you can verify where a number came from.
-- Avoid connecting redundant forwarding chains for the same wearable unless you deliberately want a fallback source.
+- Direct wearable or health-hub connections (such as Garmin, COROS, or Apple Health) take priority over re-forwarded summaries.
+- Alternate readings (for example, blood pressure or body measurements from a second device) stay labeled so you can verify where each number came from.
+- For your everyday wearable, keep one primary health sync path unless you deliberately want a backup source.
 
 ## 4. Monthly resting heart rate and weight baseline calibration
 
-To prevent outdated profile values from skewing heart-rate reserve zones or relative power (`W/kg`), Trainingload.ai can automatically calibrate your **resting heart rate** and **body weight** baselines on a monthly cycle from qualifying health records:
+So outdated profile numbers do not skew heart-rate reserve zones or relative power (`W/kg`), Trainingload.ai can automatically calibrate your **resting heart rate** and **body weight** baselines once a month from valid health records:
 
-- Calibration evaluates recent valid daily samples, filters statistical outliers, and excludes days marked **Sick** in your calendar Day Markers so temporary illness does not distort your baseline.
-- A manual entry triggers a cooldown window so automatic calibration does not immediately overwrite a value you just entered by hand.
-- Small fluctuations within a deadband, insufficient sample counts, or physiologically implausible jumps are skipped automatically.
-- Same-day health measurements are preserved alongside system-calculated monthly updates.
+- Reviews recent valid daily samples, ignores statistical outliers, and skips days marked **Sick** on your Calendar so short-term illness does not raise your resting heart rate baseline.
+- Respects a cooldown after manual edits so a number you just typed in is not overwritten immediately.
+- Skips very small day-to-day changes, weeks with too few samples, or physiologically unrealistic jumps.
+- Keeps same-day recorded health measurements intact alongside monthly baseline updates.
 
-You can review your current profile baselines and automatic update behavior in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) and [Account, Permissions, Exports, and AI Usage](/docs/guide/account-permissions-and-usage).
+You can check your current baselines in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) and [Account, Permissions, Exports, and AI Usage](/docs/guide/account-permissions-and-usage).
 
 ## 5. Use health data with AI Coach
 
-AI Coach can render rich health cards covering all 7+1 metrics (daily granularity up to 30 days with 4-stage sleep stacking up to 14 days, and weekly averages from 31 to 90 days) when you ask about recovery, sleep debt, or readiness.
+Ask AI Coach about recent recovery, sleep debt, or readiness and it displays health summary cards covering all 8 core metrics (daily detail up to 30 days with 4-stage sleep bars up to 14 days, and weekly averages from 31 to 90 days).
 
-- On web in the right-hand Coach side panel, health cards render the metrics inline and route back to **Home** (`/`) when opened in the main workspace.
-- On the full `/ai-coach` workspace, clicking a health card opens a persistent snapshot detail tab in the preview panel without leaving the conversation, with a link back to **Home**.
-- Health data informs today's guidance and training discussions alongside your training load and calendar Day Markers—it never overrides your explicit medical judgement or auto-edits your plan without confirmation.
+- In the right-hand Coach side panel on the web, health cards appear right inside the chat and link back to **Home** when you want the broader view.
+- On the full AI Coach page, clicking a health card opens a detail tab on the right side without interrupting the conversation, with a quick link back to **Home**.
+- AI Coach weighs health data alongside your training load and calendar markers, but never replaces medical advice or changes your plan without your confirmation.
 
 ## Verify the setup
 
-- Opening **Home** health cards on web (or **Me → Health records** on mobile) displays recent dates aligned with your local time zone.
-- Each metric or observation row shows the expected provider name.
-- Sleep displays stacked stages when your source supplies stage breakdowns, and missing days show gaps rather than zeros.
-- Asking AI Coach about your recent sleep or HRV cites the same dates and values shown on Home and mobile Health Records.
+- Opening **Home** health cards on the web (or **Me → Health records** on mobile) shows recent dates aligned with your local time zone.
+- Each metric and observation displays the expected source platform name.
+- Sleep shows stacked stages when your device records them, and days without data stay blank rather than showing zero.
+- Asking AI Coach about your recent sleep or HRV cites the same dates and values shown on Home and mobile Health records.
 
 ## Troubleshooting
 
-- **Health Records is empty after connecting a platform:** confirm that the health/wellness sync switch is enabled in **Account → Third Party Connections** (or **Me → Menu → Data authorization** on mobile), then run one manual health sync if the provider separates activity and health sync (such as COROS).
-- **Sleep shows total duration without stages:** the source platform only exposed a daily total rather than stage intervals. Check whether your watch recorded sleep stages in the vendor app.
-- **Resting heart rate or weight did not auto-calibrate this month:** confirm you have enough valid daily samples, check whether a recent manual update triggered the cooldown period, and verify that days were not excluded by illness markers or outlier checks.
-- **A reading appears on the wrong date:** verify your account time zone in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) before comparing overnight sleep boundaries.
-- **Two devices show slightly different values:** check the source label on each row and keep one primary wearable source for 24/7 health metrics.
+- **Health records are empty after connecting a platform:** Confirm the health/wellness sync switch is on under **Account → Third Party Connections** (or **Me → Menu → Data authorization** on mobile). If a platform separates activity and health sync (such as COROS), run one manual health sync.
+- **Sleep shows total duration without stages:** The source platform only shared a daily total rather than stage intervals. Check whether your watch recorded sleep stages in the vendor app.
+- **Resting heart rate or weight did not auto-calibrate this month:** Check that enough valid daily readings synced, confirm you are not in the cooldown period after a manual edit, and check whether days were skipped due to illness markers or outlier filtering.
+- **A reading appears on the wrong date:** Check your account time zone in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) and review overnight sleep dates.
+- **Two devices show slightly different numbers:** Check the source label on each row and keep one primary wearable source for daily health metrics.
 
 ## Next steps
 
-- Calibrate thresholds and baseline settings in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones).
-- Connect or verify health providers in [Connect Strava, Garmin, and COROS](/docs/guide/connect-third-party-platforms).
-- Combine recovery context with your schedule in [Today and Current State](/docs/guide/today-and-current-state) and [AI Coach](/docs/guide/ai-coach).
+- Review thresholds and baseline settings in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones).
+- Check health sync switches in [Connect Strava, Garmin, and COROS](/docs/guide/connect-third-party-platforms).
+- Combine recovery context with daily scheduling in [Today and Current State](/docs/guide/today-and-current-state) and [AI Coach](/docs/guide/ai-coach).

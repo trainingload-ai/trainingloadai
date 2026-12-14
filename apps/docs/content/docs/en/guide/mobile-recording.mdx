@@ -1,111 +1,111 @@
 ---
-title: Mobile Recording, BLE Sensors, and Apple Watch
-description: Configure location and Health permissions, pair BLE heart rate sensors, sync and record structured workouts with Apple Watch WorkoutKit, and verify uploaded mobile activities.
+title: Mobile Recording, Bluetooth Sensors, and Apple Watch
+description: Record workouts on iPhone, pair Bluetooth heart-rate sensors, sync and mirror structured workouts with Apple Watch, and recover safely if your phone loses signal or closes.
 keywords:
   [
     "mobile workout recording",
-    "BLE heart rate sensor iOS",
-    "Apple Watch WorkoutKit recording",
+    "Bluetooth heart rate sensor iOS",
+    "Apple Watch workout recording",
     "Trainingload.ai recording",
     "GPS workout app",
   ]
 ---
 
-# Mobile Recording, BLE Sensors, and Apple Watch
+# Mobile Recording, Bluetooth Sensors, and Apple Watch
 
-Record structured or freeform endurance workouts directly from iPhone—with optional Bluetooth Low Energy (BLE) sensors and native Apple Watch WorkoutKit scheduling and live mirroring—and verify that the finished session arrives cleanly in your Trainingload.ai history.
+Record structured or freeform endurance workouts right on your iPhone, pair standard Bluetooth heart-rate or cycling sensors, and sync or mirror workouts with Apple Watch. Even if you lose cell service or the app closes mid-workout, your session is saved locally on your phone so you can pick up right where you left off.
 
 ## Before you begin
 
-- Sign in to the mobile app with the same Trainingload.ai account you use on web.
-- Allow **Location** permission (and background location when offered) for outdoor GPS tracking, and allow **Bluetooth** permission if you pair an external BLE sensor.
-- Disable aggressive battery restrictions if your device suspends background recording.
-- Confirm your iPhone (and paired Apple Watch, if used) has enough battery and storage for the session.
+- Sign in to the mobile app with the same Trainingload.ai account you use on the web.
+- Allow **Location** permission (including background location for screen-off GPS tracking) for outdoor sessions, and allow **Bluetooth** if you wear an external sensor.
+- Turn off restrictive battery-saving modes that pause background tracking.
+- Make sure your iPhone (and paired Apple Watch, if you use one) has enough battery and free storage.
 
-## 1. Check permissions and BLE sensors
+## 1. Check permissions and pair Bluetooth sensors
 
-1. Open **Me → Menu → Data authorization** and verify **Location** and **Health** permissions. Connecting a third-party cloud platform does not grant phone GPS or HealthKit permissions—they are separate states.
-2. If you wear a standard **BLE heart rate strap** (or supported BLE sensor), open **Me → Menu → Sensors** (`account/sensors`, when Bluetooth sensor support is enabled on your build):
-   - Scan and pair your preferred standard BLE heart rate sensor (CoreBluetooth BLE Central only; ANT+ and proprietary protocols are not supported).
-   - The app remembers your preferred sensor and pre-connects automatically before a session starts, but a disconnected sensor never blocks you from tapping start.
-   - If a BLE strap drops briefly mid-workout, the app reconnects automatically and captures incoming notifications in a durable local journal before merging them into the multi-sensor FIT timeline. Manually disconnecting or forgetting a sensor prevents automatic reconnection until you reconnect it.
+1. Open **Me → Menu → Data authorization** and confirm **Location** and **Health** permissions are enabled. Phone permissions are separate from third-party cloud connections.
+2. To use a standard **Bluetooth heart-rate strap** or supported cycling sensor, open **Me → Menu → Sensors** (shown when Bluetooth sensor support is enabled in your build):
+   - Scan and pair your standard Bluetooth Low Energy sensor (ANT+ and proprietary protocols are not supported on iPhone).
+   - The app remembers your preferred sensor and reconnects automatically before you start, while never blocking you from starting if the sensor is off.
+   - If the strap drops briefly mid-session, the app reconnects automatically and keeps saving sensor data safely on your phone—even when the screen is locked—then merges everything into the finished workout file. Reconnect stays off only if you manually disconnect or forget the sensor.
 
 <DocsScreenshot
   id="mobile-sensors-ble"
-  title="Pair and manage BLE sensors"
-  description="Scan for standard BLE heart rate straps and cycling sensors, inspect live connection status, and manage preferred devices before recording."
+  title="Pair and manage Bluetooth sensors"
+  description="Scan for standard Bluetooth heart-rate straps and cycling sensors, inspect live connection status, and manage preferred devices before recording."
   route="Me → Menu → Sensors"
   platform="mobile"
 />
 
-## 2. Sync and record with Apple Watch (WorkoutKit)
+## 2. Sync and record with Apple Watch
 
-Trainingload.ai uses native iOS **WorkoutKit** (`WorkoutScheduler`) to deliver structured endurance workouts from your single primary plan directly onto your paired Apple Watch (Apple does not provide a cloud workout-push API).
+Because Apple does not offer cloud workout push, the Trainingload.ai iPhone app syncs upcoming structured endurance workouts directly to your paired Apple Watch (see [Sync Planned Workouts to Watches and Bike Computers](/docs/guide/workout-sync-to-devices)).
 
-- Open the iPhone app while online so upcoming structured sessions schedule onto Apple Watch automatically (see [Sync Planned Workouts to Watches and Bike Computers](/docs/guide/workout-sync-to-devices)).
-- When recording on Apple Watch, the iPhone app supports a **Watch recording mirror** (`record/watch`) and **Live Activity** so you can monitor live metrics, route map, and session phase (`preparing`, `recording`, `paused`, `interrupted`, or `ended`) without starting a duplicate iPhone recording.
+- Open the iPhone app while online so upcoming structured sessions transfer automatically to Apple Watch.
+- When recording on Apple Watch, your iPhone can mirror live metrics, the route map, and workout status—plus show key stats on the lock screen via Live Activity—without starting a second duplicate recording on your phone.
 
-## 3. Open the recorder and inspect the preparation header
+## 3. Check GPS, sensor, and watch status before starting
 
-On **Overview (Today)** or your **Plan** tab, open today's scheduled workout to inspect its steps and targets, then select **Start today's workout** (or launch a free recording from the recorder entry).
+On **Today** or **Plan**, open today's scheduled workout to review its steps and targets, then tap **Start today's workout** (or open the recorder for a freeform session).
 
-The refreshed recording header displays GPS readiness, connected BLE sensor status, and Apple Watch sync/mirror indicators clearly at the top before you start.
+The top status bar on the recording screen shows GPS readiness, connected Bluetooth sensors, and Apple Watch sync status in one glance so you know everything is ready before tapping start.
 
 <DocsScreenshot
   id="mobile-recording-ready"
   title="Start recording from today's workout"
-  description="Review today's workout structure, check GPS, sensor, and Watch readiness in the recording header, and start the session."
+  description="Review today's workout structure, check GPS, sensor, and Watch readiness at the top of the screen, and start the session."
   route="Today → Scheduled workout → Start today's workout"
   platform="mobile"
 />
 
-## 4. Start, monitor, and recover safely
+## 4. Record safely with automatic on-device recovery
 
-1. Tap start once and wait for the countdown to finish.
-2. Confirm elapsed time increases and—for outdoor sessions—distance/pace updates and BLE heart rate reads live if paired.
-3. Lock the screen only after recording is visibly running (Live Activity keeps key stats accessible on the lock screen).
+1. Tap start once and wait for the countdown.
+2. Confirm elapsed time is running—plus distance/pace outdoors and live heart rate if your strap is paired.
+3. Lock your screen once tracking is steady; Live Activity keeps core metrics visible on the lock screen.
 
-If the app returns to the foreground after an interruption or OS suspension, let the local SQLite recovery flow restore the active session. Never start a second recording while recovery is underway.
+If the app closes unexpectedly or your phone loses connection mid-workout, your recording stays safely stored on your phone. Reopen the app and let it restore your active session instead of starting a second workout.
 
 ## 5. Finish, save, and upload
 
-1. Stop the recording and inspect duration, distance, sport, and sensor summary.
-2. Save the workout and keep the app online until the FIT file upload handoff finishes.
-3. Analysis charts and derived training load complete asynchronously on the server after the initial activity entry appears.
+1. Tap stop and check the duration, distance, sport, and sensor summary.
+2. Save the workout and stay online until the upload completes.
+3. The activity appears in your list right away, while charts and training load finish calculating moments later.
 
 ## Verify the result
 
-Open **Me → Activities** or the matching calendar day and confirm:
+Open **Me → Activities** or the matching day on **Calendar** and check:
 
-- Exactly one activity exists for the session (no duplicate between phone and Apple Watch/HealthKit).
-- Start time, sport, duration, and distance look plausible.
-- Outdoor GPS sessions show a route map, and paired BLE sensor sessions show continuous heart rate streams (excluding paused intervals from active averages).
-- The completed activity links cleanly to your planned workout in [Calendar](/docs/guide/calendar).
+- Only one activity exists for the session (no duplicate between iPhone recording and Apple Watch/Apple Health).
+- Start time, sport, duration, and distance match what you recorded.
+- Outdoor sessions include a GPS route, and Bluetooth strap sessions show a continuous heart-rate curve (with paused time excluded from active averages).
+- Scheduled sessions link cleanly to the right workout on [Calendar](/docs/guide/calendar).
 
 ## Troubleshooting
 
-### Time increases but distance stays at zero
+### Time increases, but distance stays at zero
 
-Check **Location** permission, GPS lock, and whether the chosen sport expects outdoor GPS distance. Move to an open area before starting.
+Check **Location** permission, GPS lock, and whether your chosen sport tracks outdoor GPS distance. Move to an open area and wait for GPS lock before starting.
 
-### BLE heart rate strap will not connect or drops out
+### Bluetooth heart-rate strap will not connect or keeps dropping
 
-Confirm Bluetooth is enabled for Trainingload.ai in iOS Settings, wake the strap (moisten electrodes), and check whether another app or watch is holding an exclusive connection. Remember that only standard BLE Central sensors are supported (not ANT+).
+Confirm Bluetooth is allowed for Trainingload.ai in iOS Settings, moisten the electrodes to wake the strap, and make sure another watch or app is not holding the connection. Only standard Bluetooth Low Energy sensors are supported (not ANT+-only straps).
 
 ### Apple Watch does not show today's structured workout
 
-Open the Trainingload.ai iPhone app while online so WorkoutKit can refresh scheduled workouts, and verify Apple Watch connectivity and Health permissions.
+Open the Trainingload.ai iPhone app while online so it can refresh upcoming workouts onto your watch, and verify Apple Watch pairing and Health permissions.
 
 ### Recording stops when the screen locks
 
-Enable background location permission for Trainingload.ai and turn off restrictive battery saving.
+Allow background location access for Trainingload.ai and disable aggressive battery saving for the app.
 
-### The activity appears twice
+### The same workout appears twice
 
-Do not manually upload a local file while mobile upload or HealthKit import is still pending. Compare start time and source badges, then delete only the confirmed duplicate.
+Avoid uploading a file manually while mobile upload or Apple Health sync is still finishing. Compare start time and source badges, then delete only the confirmed duplicate.
 
 ## Next steps
 
-- Inspect splits, zones, and on-demand AI explanations in [Activity Detail](/docs/guide/activity-detail).
-- Review watch sync rules across all 6 platforms in [Sync Planned Workouts to Watches and Bike Computers](/docs/guide/workout-sync-to-devices).
-- Link completed sessions to your primary plan in [Manage an Active Plan](/docs/guide/manage-active-plan).
+- Review splits, charts, and on-demand AI Review in [Activity Detail](/docs/guide/activity-detail).
+- Check watch sync across all 6 platforms in [Sync Planned Workouts to Watches and Bike Computers](/docs/guide/workout-sync-to-devices).
+- Link completed workouts to your plan in [Manage an Active Plan](/docs/guide/manage-active-plan).

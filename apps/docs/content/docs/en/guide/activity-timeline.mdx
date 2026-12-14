@@ -1,30 +1,28 @@
 ---
 title: Analyze a Workout with Timeline
-description: Use Trainingload.ai's desktop activity timeline to inspect synchronized charts, select a workout segment, compare range statistics, and locate the effort on the route.
+description: Use Trainingload.ai's desktop activity timeline to compare synchronized charts, drag-select any climb or interval, inspect range stats, and locate the segment on the map.
 seoTitle: "Activity Timeline and Segment Analysis | Trainingload.ai"
-seoDescription: "Follow the activity timeline workflow for running and cycling. Select an effort, inspect its statistics and route, configure charts, and save analysis segments."
+seoDescription: "Inspect running and cycling workouts on desktop Web with synchronized charts, drag-to-zoom range stats, route highlights, custom chart layouts, and saved segments."
 keywords: ["activity timeline", "workout segment analysis", "running interval analysis", "cycling charts", "Trainingload.ai timeline"]
 ---
 
 # Analyze a Workout with Timeline
 
-Timeline aligns an activity's recorded streams on a shared horizontal axis. Use it to inspect one moment or compare a selected effort's pace, power, heart rate, cadence, and route. The range statistics and the point reading answer different questions.
+Timeline lines up your workout's pace, power, heart rate, cadence, and other streams on one shared horizontal axis. Hover to check a single second, or drag across a climb or interval to see that segment's averages, peaks, and exact route section side by side.
 
-This guide covers **desktop Web** for running and cycling. The available charts depend on the activity's recorded data. For the broader review workflow, start with [Activity Detail](/docs/guide/activity-detail).
+This guide covers **desktop Web** for running and cycling. Which charts appear depends on what your device recorded; for the full workout review flow, start with [Activity Detail](/docs/guide/activity-detail).
 
-## Open the example
+## Try it on the demo workout
 
-[Open the 10 km race demo activity](https://demo.trainingload.ai/en/activities/17921623926005309429), then select **Timeline** below the route. The activity opens in Overview first. The demo is read-only, so saved segment editing is disabled.
+[Open the 10 km race demo activity](https://demo.trainingload.ai/en/activities/17921623926005309429), then click **Timeline** beneath the route map (activities open on Overview first). The demo is read-only, so custom segment saving is disabled there.
 
-For your own activity, wait for processing to complete and confirm it has recorded samples. Summary-only activities do not provide a synchronized timeline. Indoor sessions can have usable charts without GPS. Check your sport, thresholds, and units before interpreting the data.
+On your own workouts, wait for status to reach **Ready** and confirm the file has second-by-second samples (summary-only files cannot open Timeline; indoor sessions without GPS still display heart-rate, power, and pace charts).
 
-## 1. Read the full activity
+## 1. Read the full workout first
 
-After selecting **Timeline**, locate the segment headers at the top, metric controls and range statistics on the left, and aligned charts on the right. The horizontal axis starts in time mode. The route remains above the tabs when the activity has location data.
+Inside **Timeline**, segment headers run across the top, metric controls and range stats sit on the left, and synchronized charts align on the right. The horizontal axis starts in time mode, with the route map above when GPS is available.
 
-Long activities extend beyond the visible chart width. Scroll horizontally to see later times. Range statistics still describe the full activity until you select a range.
-
-Initially, the left-side **Average**, **Min**, and **Max** describe the full activity. A metric with no usable samples may be absent, and gaps within a stream appear as breaks in its chart.
+Longer sessions scroll horizontally. Before you select a segment, the left-hand **Average**, **Min**, and **Max** cover the entire workout. Missing sensor data leaves a clean gap in the curve rather than filling in fake zeros.
 
 <DocsScreenshot
   id="activity-timeline-full"
@@ -35,28 +33,26 @@ Initially, the left-side **Average**, **Min**, and **Max** describe the full act
   demoLabel="Open this timeline example"
 />
 
-## 2. Inspect a moment
+## 2. Inspect a single moment
 
-Move the pointer across a chart. Read the floating value inside each chart at the same horizontal position. Where GPS is available, the map shows the corresponding position.
+Move your pointer across any chart to read the live values at that exact timestamp across every row, while the map pin tracks your spot along the route.
 
-Click to keep a location selected. Moving the pointer out of the charts hides the temporary hover readings. The left-side range statistics stay attached to the full activity or selected range.
+Click a curve to hold that point; moving the pointer off the charts clears the temporary hover tooltip. You can also focus the timeline scrubber and step through samples with the left and right arrow keys, or jump to either end with **Home** and **End** (the keyboard readout clears when focus leaves the control).
 
-You can focus the timeline's positioning control and use the left and right arrow keys to inspect samples, or **Home** and **End** to reach its boundaries. Keyboard readings hide when the control loses focus.
-
-| Question | Where to look |
+| What you want to know | Where to look |
 | --- | --- |
-| What was recorded at this moment? | The point reading inside each chart. |
-| What was typical across this effort? | The average in the left-side range statistics. |
-| What were the valid recorded extremes? | The minimum and maximum for that same range. |
+| Instant value at one second | The floating tooltip inside each chart |
+| Overall effort for the range | The **Average** in the left-side stats |
+| Valid highs and lows in that range | **Min** and **Max** in the left-side stats |
 
-## 3. Select an effort and compare it
+## 3. Select a climb, interval, or split
 
-You can select a recorded lap or draw your own range.
+Use either recorded laps or your own drag selection:
 
-1. Select a segment header to highlight that segment and update its statistics. Select it again to clear the segment selection.
-2. To inspect a different range, drag horizontally across a chart and release. The shared chart range zooms to your selection.
-3. Compare the selected range's average, minimum, and maximum with the visible effort. Move the pointer to inspect individual samples within it.
-4. Check the highlighted route section when location data is available. Use the surrounding map to understand where the selected effort took place.
+1. Click a segment header at the top to highlight it and update the left-side stats; click it again to clear.
+2. To inspect any custom stretch, drag horizontally across a chart and release—every chart zooms together to that range.
+3. Compare the updated **Average**, **Min**, and **Max** on the left, then hover inside the zoomed view to inspect individual seconds.
+4. When GPS is available, check the highlighted section on the map to see whether a pace dip or heart-rate jump lined up with a hill or stop.
 
 <DocsScreenshot
   id="activity-timeline-selection"
@@ -67,68 +63,66 @@ You can select a recorded lap or draw your own range.
   demoLabel="Inspect the same demo activity"
 />
 
-For a long steady effort, check whether pace or power remains similar while heart rate changes. For repeated intervals, compare work periods and recoveries with the session's purpose. Explain the pattern using duration, terrain, stops, and available sensor data. If you want a coaching interpretation without leaving the activity, open the right-hand **AI Coach** side panel and describe the interval or time window you inspected.
+On steady endurance runs or rides, compare early vs. late blocks at similar pace or power to see if heart rate drifted upward. On intervals, compare work reps against recoveries. Want coaching feedback without leaving the charts? Open the right-hand **AI Coach** side panel and reference the time window you are inspecting.
 
-## 4. Return to the full activity or change the axis
+## 4. Reset to full view or switch to distance
 
-Open **Timeline options** next to **Segments** and choose **Show full activity** to clear the range and restore the full chart view. Double-clicking a chart or pressing **Escape** in the timeline also resets the selection and zoom.
+Open **Timeline options** beside **Segments** and click **Show full activity** to reset zoom—or simply double-click a chart or press **Escape**.
 
-In the same menu, switch **Horizontal axis** between **Time** and **Distance**. Distance requires a usable cumulative distance record. The selected effort keeps its original time boundaries when the axis changes.
+In the same menu, switch **Horizontal axis** between **Time** and **Distance** (when cumulative distance is available). Your selected range stays anchored to the same portion of the workout when you switch.
 
-## 5. Configure the charts
+## 5. Customize your charts
 
-Select a metric name, such as **Pace** or **Heart rate**, to open its settings. You can choose the available metric, line color, chart height, and smoothing. Use **Move up**, **Move down**, or **Remove chart** to arrange the visible rows.
+Click any metric label (such as **Pace** or **Heart rate**) to change the stream, line color, chart height, or smoothing, or use **Move up**, **Move down**, and **Remove chart** to reorder rows.
 
-Use **Add chart** at the bottom to add another available stream. You can add the same metric more than once, for example to compare raw and smoothed displays. **Expand** opens a larger view of an individual chart.
+Click **Add chart** at the bottom to add another stream—you can even display the same metric twice to compare raw vs. smoothed curves—or click **Expand** for a larger single chart. Smoothing only adjusts how the line draws; hover tooltips and range stats still reflect the recorded samples. Your layout saves to your browser preferences without altering the activity itself.
 
-Smoothing changes the drawn curve. Point readings and range statistics retain their recorded-data meaning. The chart layout is stored in this browser's preferences and does not change the source activity.
+## 6. Edit custom analysis segments
 
-## 6. Edit analysis segments in your account
+When watch laps do not line up with the intervals you want to analyze, click **Edit segments** (requires your own signed-in account):
 
-Use **Edit segments** when you want analysis ranges that differ from the device laps. This requires a signed-in account with permission to edit the activity.
+1. Open **Edit segments** and check each segment's name, start, and end.
+2. Rename segments, adjust boundaries, or use **Add segment in a gap**, **Split in half**, **Merge next**, and **Remove**.
+3. Keep boundaries inside the workout with each start before its end and no overlaps.
+4. Click **Save segments** to see recalculated stats on Timeline, or **Cancel** to discard changes.
 
-1. Open **Edit segments** and review each segment's name, start, and end.
-2. Rename a segment or change its boundaries. The editor also offers **Add segment in a gap**, **Split in half**, **Merge next**, and **Remove** where applicable.
-3. Keep the boundaries inside the activity, with each start before its end and no overlapping segments.
-4. Select **Save segments**, then inspect the updated segment statistics. **Cancel** closes the draft without saving.
-
-Saved analysis segments leave the original file, device laps, and whole-activity load intact. Modified boundaries use the recorded streams to recalculate that range's statistics. **Restore device laps** returns the editor's definitions to the original lap ranges, which you can then save.
-
-If another window has changed the definitions, close and reopen the editor to load the latest version before editing again. A failed save keeps the draft available for retry. The public demo disables this editing workflow.
+Saving custom segments leaves your original file, device laps, and full-activity training load untouched; only edited segments recalculate from the recorded streams. Click **Restore device laps** and save whenever you want the original laps back. If another tab modified segments, close and reopen the editor to load the latest version first.
 
 ## Check the result
 
-After selecting an effort, confirm its boundaries, range statistics, and route section refer to the same part of the activity. Restore the full view and confirm the statistics return to the full activity. If you saved analysis segments in your account, reopen the activity and verify the definitions remain available.
+- Selecting a lap or dragging a range updates the zoomed charts, left-side stats, and map highlight for the exact same section.
+- Double-clicking or clicking **Show full activity** returns the left-side stats to the full workout.
+- After saving custom segments, reopening the activity keeps your segment definitions intact.
 
 ## Common questions
 
-### Why do the left-side numbers stay unchanged as I move the pointer?
+### Why don't the left-side numbers change as I move my mouse?
 
-They summarize the full activity or selected range. Use the floating chart readings for the point under the pointer.
+The left column summarizes the full workout or selected range; single-second values appear in the floating tooltips inside each chart.
 
-### Why are there gaps or dashes?
+### Why are there gaps or dashes in a curve?
 
-A missing stream, a sampling gap, or an invalid value can leave a gap or a dash. Recorded zero speed, cadence, or power can be valid. A stopped sample has no usable pace, and missing heart-rate samples are not replaced with zero.
+Sensor dropouts, pauses, or missing streams leave gaps. True zeros in speed, cadence, or power are kept, stopped moments have no pace, and missing heart-rate samples are never replaced with zero.
 
-### Why does a lap differ after I edit its boundaries?
+### Why did a lap's numbers change after I edited its boundaries?
 
-An unchanged device lap can use its imported summary. A modified or custom analysis segment is recalculated from the valid recorded samples in that range. Missing coverage and the chosen boundaries affect the result.
+Unedited watch laps use the imported lap summary, whereas edited or custom segments recalculate directly from the second-by-second samples inside your new boundaries.
 
-### Why is a power value labelled Estimated?
+### Why is power labeled Estimated?
 
-That stream uses estimated power. Keep its source in mind when comparing it with a power-meter recording or interpreting intensity.
+No power meter stream was present, so power is modeled rather than measured—keep that in mind when comparing against power-meter sessions.
 
-### Why does the route not highlight the selected range?
+### Why isn't the map highlighting my selected range?
 
-The activity may lack valid GPS at those times, or the map may be unavailable. Continue with the recorded charts and check the map state separately.
+GPS may have dropped during that stretch or the map failed to load. The charts below still work normally while you check map status separately.
 
-### Why can I not see Timeline on my phone?
+### Why can't I find Timeline on mobile?
 
-This workflow is provided on desktop Web. Use mobile activity detail and data charts for the views supported by that app and sport, or open the activity on desktop.
+The synchronized multi-chart Timeline is a desktop Web feature. Mobile shows sport-specific detail charts, and you can open the same activity on desktop anytime.
 
-### What if a chart fails to load?
+### What if one chart fails to load?
 
-Use its retry action when offered. Other loaded charts can remain usable. If a refresh fails, the page may keep the previous result and display that state. Check missing data separately from a failed request.
+Click the retry action on that chart; other loaded charts remain usable. Check separately whether the original file lacked that sensor stream or a network request failed.
 
 ## Continue
 

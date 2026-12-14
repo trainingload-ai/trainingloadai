@@ -1,6 +1,6 @@
 ---
 title: Profile, Thresholds, and Zones
-description: Configure athlete profile basics, default swim pool length, thresholds, pace-first zones with circuit-breaker checks, load-source priority, and monthly baseline calibration.
+description: Set your profile basics, default swim pool length, training thresholds, pace-zone safety checks, load-source priority, and monthly resting heart rate and weight calibration.
 keywords:
   [
     "athlete profile",
@@ -14,24 +14,24 @@ keywords:
 
 # Profile, Thresholds, and Zones
 
-Set your profile, thresholds, default swim pool length, and sport-specific zones so training load estimates, structured workouts, watch sync, and AI Coach context reflect your real capabilities.
+Configure your profile, thresholds, default swim pool length, and sport-specific zones so training load estimates, structured workouts, watch sync, and AI Coach advice match your real fitness.
 
-You do not need every field on day one. Start with the values you trust, then refine them after tests, races, or consistent training data. On web, jump straight to your zone settings via **Account → Zones** (`/account#zones`), or open **Me → Menu → Account → Personal / Zones** on mobile.
+You do not have to fill in every field on day one. Start with the numbers you know, then update them as you test, race, or log consistent data. On the web, go to **Account → Zones**; on mobile, open **Me → Menu → Account → Personal / Zones**.
 
 ## Before you begin
 
-- Use current values from a recent trusted test, race, device, or coach.
-- Know which sports, sensors, and pool length (`25m`, `50m`, or `25yd`) you actually train with.
+- Use current numbers from a recent test, race, reliable device, or coach.
+- Know which sports, sensors, and pool length (`25m`, `50m`, or `25yd`) you train with.
 - Do not copy another athlete's thresholds or zones.
-- Record the date and method behind a value when its history matters.
+- Jot down the date and method behind a benchmark when you want to compare training blocks later.
 
-## Calibration workflow
+## Recommended setup order
 
-1. Set time zone, unit system (`metric` or `imperial`), default swim pool length, and basic profile values.
-2. Add only current thresholds supported by evidence.
-3. Choose load-source priority based on sensor reliability.
-4. Select or define zones separately for each relevant sport under `/account#zones`.
-5. Save, then review a recent completed activity to confirm units, zones, and load context.
+1. Set your time zone, unit system (metric or imperial), default swim pool length, and basic profile.
+2. Enter only the current thresholds you have good evidence for.
+3. Order your load-source priority based on your most reliable sensor.
+4. Choose or customize zones for each sport under **Account → Zones**.
+5. Save, then open a recent completed workout to confirm the units, zones, and load source look right.
 
 <DocsScreenshot
   id="profile-thresholds-calibration"
@@ -42,103 +42,102 @@ You do not need every field on day one. Start with the values you trust, then re
 
 ## Basic profile and default swim pool length
 
-Basic profile values govern calendar dates, display units, and workout export accuracy:
+These settings control calendar dates, display units, and watch workout conversions:
 
-- **Time zone**: controls local calendar days, 7-day device sync windows, and review boundaries.
+- **Time zone**: sets local calendar days, your 7-day watch sync window, and review boundaries.
 - **Unit system**: switches between metric (`km`, `kg`, `m`, `min/km`) and imperial (`mi`, `lb`, `yd`, `min/mi`).
-- **Default swim pool length (`25m`, `50m`, or `25yd`)**: used automatically when creating or AI-generating pool swimming workouts and when syncing swim sessions to watches like Garmin. Non-rest swimming steps must be integer multiples of your pool length (for example, multiples of 50m in a 50m pool).
-- **Body weight**: used for relative power (`W/kg`) and weight-related metrics.
-- **Height, birthday, and gender**: used where age or demographic context applies.
-- **Primary sport**: guides sport-specific defaults.
+- **Default swim pool length (`25m`, `50m`, or `25yd`)**: used when building or AI-generating pool swim sessions and syncing them to watches such as Garmin. Non-rest swimming intervals must be whole multiples of your pool length (for example, multiples of 50m in a 50m pool).
+- **Body weight**: powers relative power (`W/kg`) and weight-based metrics.
+- **Height, birthday, and gender**: used when age or reference ranges apply.
+- **Primary sport**: sets default sport displays.
 
-If your time zone is wrong, a workout can land on the wrong calendar day. Fix your time zone before judging calendar alignment or review summaries.
+If your time zone is wrong, workouts can show up on the wrong day. Check it first whenever calendar dates look shifted.
 
 ## Key thresholds
 
-Thresholds convert raw workout streams into intensity zones, structured targets, and training load:
+Thresholds turn raw workout recordings into intensity zones, structured targets, and training load:
 
 - **FTP**: functional threshold power, mainly for cycling power zones and load.
-- **CP & W' (W Prime) & Pmax**: critical power, anaerobic work capacity above CP, and peak power for power profiling.
-- **LTHR & Max heart rate**: lactate threshold heart rate and maximum heart rate for heart-rate zones.
-- **Resting heart rate**: used alongside max HR for heart-rate reserve calculations.
-- **CS & TP**: critical speed and threshold pace (running `min/km` or `min/mi`, swimming `min/100m` or `min/100yd`).
+- **CP, W', and Pmax**: critical power, anaerobic work capacity above CP, and peak power.
+- **LTHR and max heart rate**: lactate threshold heart rate and max HR for heart-rate zones.
+- **Resting heart rate**: paired with max HR for heart-rate reserve zones.
+- **CS and TP**: critical speed and threshold pace (running in `min/km` or `min/mi`, swimming in `min/100m` or `min/100yd`).
 
-Use your **current** reliable benchmark rather than an all-time personal best. You can also ask AI Coach to propose a threshold update—any accepted update is staged under the **Fitness metrics** group in the confirmation bar and recalculates zones only after you confirm.
+Enter your **current** reliable level rather than an all-time personal best. You can also ask AI Coach to suggest threshold updates—any proposed change waits under the **Fitness metrics** group in the pending changes bar until you confirm it.
 
 ## Monthly resting heart rate and weight baseline calibration
 
-When 24/7 health data is connected (see [Health Records and 24/7 Recovery Metrics](/docs/guide/health-records)), Trainingload.ai can calibrate your **resting heart rate** and **body weight** baselines automatically once per monthly cycle:
+Once daily health data is connected (see [Health Records and 24/7 Recovery Metrics](/docs/guide/health-records)), Trainingload.ai can automatically calibrate your **resting heart rate** and **body weight** baselines once a month:
 
-- Evaluates recent valid daily health samples and discards statistical outliers.
-- Excludes days marked **Sick** in your calendar Day Markers so illness spikes do not raise your resting heart rate baseline.
-- Respects a manual-entry cooldown so a fresh value you entered by hand is not overwritten right away.
-- Preserves same-day health measurements alongside system-calculated monthly calibrations.
+- Reviews recent valid daily readings and ignores statistical outliers.
+- Excludes days marked **Sick** on your Calendar so temporary illness spikes do not raise your resting heart rate baseline.
+- Respects a cooldown after any manual edit so a value you just entered is not overwritten right away.
+- Keeps same-day logged health readings intact alongside the monthly baseline update.
 
 ## Load-source priority
 
-When an activity contains multiple sensor streams, load-source priority determines which signal drives training load first:
+When a workout includes more than one sensor stream, load-source priority chooses which signal drives training load first:
 
 - **Power**
 - **Heart rate**
 - **Pace**
 - **Session RPE**
 
-Put your most reliable signal first:
+Put your most dependable sensor at the top:
 
 - Cycling with a calibrated power meter: **Power** first.
-- Running without running power: **Pace** or **Heart rate** first, depending on terrain and GPS reliability.
+- Running without running power: **Pace** or **Heart rate** first, depending on terrain and GPS quality.
 - Indoor or sensor-limited sessions: **Heart rate** or **Session RPE**.
 
-Changing load-source priority can alter how historical load is interpreted—adjust it only when your measurement setup genuinely changes.
+Changing priority can shift how past load reads, so adjust it only when your measurement setup genuinely changes.
 
-## Zone models and pace-first strategy
+## Zone models and pace-first targets
 
-Trainingload.ai supports model-based and custom zones per sport under **Account → Zones** (`/account#zones`):
+Under **Account → Zones**, choose model-based or custom zones per sport:
 
-- **Heart rate zones**: Max HR, heart-rate reserve, LTHR, or custom bpm ranges.
+- **Heart rate zones**: Max HR, heart-rate reserve, LTHR, or custom `bpm` ranges.
 - **Power zones**: FTP, CP, or custom watt ranges.
-- **Pace zones**: CS/TP or custom pace ranges (running per `km`/`mi`, swimming per `100m`/`100yd`).
+- **Pace zones**: CS/TP or custom pace ranges (running per km/mi, swimming per 100m/100yd).
 
-**Pace-first workout strategy**: for running and swimming sessions, Trainingload.ai anchors structured targets on pace first. When your pace zones are valid, workouts resolve cleanly to pace targets; if pace zones are unset, AI Coach prescribes concrete fixed pace ranges (for example, `6:30–7:00/km` or `1:55–2:05/100m`) rather than falling back to vague effort-only text.
+**Pace-first targets**: For running and swimming sessions, Trainingload.ai anchors structured targets on pace first. When your pace zones are set, workouts map straight to them; even if you have not set pace zones yet, AI Coach gives concrete fixed pace ranges (such as `6:30–7:00/km` or `1:55–2:05/100m`) rather than vague effort-only text.
 
-### Three-layer dirty pace zone protection
+### Automatic pace-zone safety checks
 
-Corrupted or mistyped pace zone percentages (for example, reversed bounds or impossible speeds) can otherwise produce unsafe targets on a watch. Trainingload.ai protects pace zones at three layers:
+Reversed or mistyped pace zones can send unrealistic targets to your watch. Trainingload.ai automatically checks your pace setup when you edit, save, and prepare workouts:
 
-1. **Editor validation**: blocks inverted min/max boundaries and invalid units when you edit zones in `/account#zones`.
-2. **Write-layer validation**: rejects malformed percentage ranges on save (`INVALID_ZONE_PERCENT_RANGE`).
-3. **Parse & export circuit breaker**: checks resolved speeds against physiological bounds (`0.8–8.5 m/s` for running, `0.25–3.0 m/s` for swimming) and raises a `DIRTY_ZONE_CONFIG` guard instead of pushing nonsensical speeds to your watch or AI workouts.
+- **Blocked on edit and save**: Inverted slow/fast boundaries, invalid percentage ranges, or mixed units are caught immediately with a prompt to fix them.
+- **Checked before watch or coach export**: Any resolved pace outside realistic human bounds (`0.8–8.5 m/s` for running, `0.25–3.0 m/s` for swimming) triggers a safety warning instead of pushing bad speeds to your watch or AI Coach workouts.
 
 ## Custom zones
 
-Use custom zones when your coach, lab test, or field test gives you exact boundaries. Enter absolute values:
+Use custom zones when a coach or lab/field test gives you exact boundaries:
 
 - Power in watts (`W`)
 - Heart rate in `bpm`
-- Running pace in seconds per km (or configured pace unit)
-- Swimming pace in seconds per 100 m (or 100 yd)
+- Running pace in seconds per km (or your configured pace unit)
+- Swimming pace in seconds per 100m (or 100yd)
 
-Keep zone labels short and ordered so charts, watch targets, and AI Coach explanations remain clear.
+Keep zone names short and ordered so charts, watch alerts, and AI Coach references stay easy to read.
 
 ## When to update thresholds
 
-Update thresholds only when sustained evidence shows your baseline changed: a credible field or lab test, a representative race, several weeks of consistent trend shift, a sensor change, or returning from illness or injury. Avoid chasing one unusually good or bad workout.
+Update thresholds only when steady evidence shows your fitness changed—a reliable test, a representative race, several weeks of consistent shifts, a new sensor, or returning from time off. Avoid changing numbers after a single unusually good or tired day.
 
 ## Verify the setup
 
-- Calendar dates match your local training day.
-- Distance, pace, pool length (`25m`/`50m`/`25yd`), and weight use your intended units.
-- Opening `/account#zones` shows valid ordered sport-specific zones with no boundary warnings.
-- A recent activity's load source matches your priority order when the sensor data is present.
-- Asking AI Coach about your zones or thresholds cites the same saved values.
+- Calendar dates line up with your local training days.
+- Distance, pace, default pool length (`25m`/`50m`/`25yd`), and weight match your preferred unit system.
+- Opening **Account → Zones** shows clean, ordered zones with no warning banners.
+- A recent workout with sensor data uses the load source at the top of your priority list.
+- Asking AI Coach for your thresholds or zones returns the same values you saved.
 
 ## Troubleshooting
 
-- **An activity moved to another day:** correct your account time zone, then check the activity's original start time.
-- **Pace zones will not save or trigger a warning:** verify that slower pace bounds are not inverted relative to faster bounds and that running vs. swimming units were not mixed (`min/km` vs. `min/100m`).
-- **Swimming workout rejected by pool length validation:** set your **default swim pool length** (`25m`, `50m`, or `25yd`) and keep every non-rest swim step an integer multiple of that pool length.
-- **Load changed after editing thresholds:** updating a threshold or load-source priority updates how intensity is interpreted; record the change date before comparing old and new blocks.
-- **Resting heart rate or weight did not calibrate automatically:** check that 24/7 health sync has enough valid daily samples and that you are not inside a manual-edit cooldown.
+- **A workout landed on the wrong day:** Fix your account time zone, then check the workout's original start time.
+- **Pace zones will not save or show a warning:** Make sure slower and faster bounds are not swapped and that running pace (`min/km`) was not mixed with swimming pace (`min/100m`).
+- **A swim workout fails pool-length validation:** Set your **default swim pool length** (`25m`, `50m`, or `25yd`) and make sure every non-rest swim distance is a whole multiple of it.
+- **Training load changed after editing thresholds:** New thresholds or load-source priorities update how intensity is scored; note the date before comparing across blocks.
+- **Resting heart rate or weight did not auto-calibrate this month:** Check that enough valid daily health readings were synced and that you are not inside the cooldown window after a manual edit.
 
 ## Next steps
 

@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: Diagnose common Trainingload.ai problems with sign-in, synchronization, activity processing, plans, mobile recording, AI Coach, and missing metrics.
+description: Fix common Trainingload.ai issues with sign-in, platform sync, incomplete activity charts, workout saving, watch sync, mobile recording, and AI Coach.
 keywords:
   [
     "Trainingload.ai troubleshooting",
@@ -11,104 +11,103 @@ keywords:
 
 # Troubleshooting
 
-Start with the observable symptom. Avoid reconnecting providers, deleting activities, or recreating plans until you know which stage failed.
+Start with what you can see on screen. Avoid repeatedly disconnecting platforms, deleting workouts, or rebuilding your plan until you know which step failed.
 
 ## Sign-in or authorization loops
 
-1. Confirm that the browser or mobile app can reach the service.
-2. Finish the OAuth flow in the same browser session that started it.
-3. Check that the account uses an available login method before disconnecting another one.
-4. Retry once after refreshing the sign-in page.
+1. Confirm your browser or mobile app can reach Trainingload.ai.
+2. Finish the sign-in or OAuth flow in the same browser session where you started it.
+3. Make sure your account has a password or another sign-in method before disconnecting an existing one.
+4. Refresh the sign-in page and try once more.
 
-If a provider authorization succeeds but Trainingload.ai still shows disconnected, reopen the provider dialog and check for a callback or permission error.
+If a platform says authorization succeeded but Trainingload.ai still shows disconnected, reopen the platform dialog and check for a permission or callback notice.
 
-## A synchronized activity is missing
+## A synced activity is missing
 
-1. Confirm the workout exists in the source provider.
-2. Check the provider connection state.
-3. Run one manual sync or reconciliation action if available.
-4. Wait for the import batch to finish.
-5. Search Activities by date and sport.
+1. Confirm the workout actually exists in the source platform (Garmin, Strava, COROS, and so on).
+2. Check that the platform still shows **Connected** under **Account → Third Party Connections** (or **Me → Menu → Data authorization** on mobile).
+3. Run **Sync now** once if the platform offers manual sync.
+4. Wait for the current import batch to finish.
+5. Search **Activities** by date and sport in case an active filter is hiding it.
 
-Do not disconnect and reconnect repeatedly; that can create overlapping import work without fixing a source permission problem.
+Avoid disconnecting and reconnecting repeatedly—that can queue duplicate jobs without fixing a missing permission.
 
-## Activity is visible but analysis is incomplete
+## Activity appears, but charts or metrics are incomplete
 
-An activity can be materialized before every derived chart is ready. Refresh after processing finishes. If only one metric family is missing, inspect the source streams:
+Activities often appear a few seconds before charts and training load finish calculating. Wait a moment and refresh. If only one metric family is missing, check whether the original file recorded that sensor:
 
-- Heart-rate analysis needs heart-rate samples.
-- Power analysis needs power samples and an appropriate sport/profile context.
-- Route and elevation views need GPS/elevation data.
-- Pace and distance analysis needs usable distance and time data.
+- Heart-rate charts need heart-rate samples.
+- Power charts need power meter data (and an eligible sport/profile).
+- Maps and elevation need GPS data.
+- Pace and distance charts need usable time and distance samples.
 
 ## A metric looks wrong
 
-Check, in order:
+Check these in order before changing anything:
 
-1. Sport type and sport definition.
-2. Units and time zone.
-3. Threshold value and effective date.
+1. Sport type on the activity.
+2. Account units (metric/imperial) and time zone.
+3. Threshold values and when they took effect.
 4. Zone model and custom boundaries.
-5. Selected load-source priority.
-6. Raw activity streams.
+5. Load-source priority order.
+6. Raw sensor streams for spikes or dropouts.
 
-Changing a threshold can affect interpretation of later calculations. Record why the value changed rather than tuning it until one workout looks ideal.
+Avoid tweaking thresholds just to make one workout's score look nicer.
 
 ## A workout cannot be saved
 
-For endurance workouts, verify that each structured step has a valid duration or distance, uses a supported target (cycling supports primary `power` + secondary `cadence`), stays within the step limit (expanded step count ≤ 60 recommended, hard limit 100, no nested repeats), and for swimming uses non-rest step distances that are exact integer multiples of the selected pool length. For strength workouts, verify that:
+For endurance workouts, check that every step has a valid duration or distance and a supported target (cycling supports primary power plus secondary cadence), keep expanded steps within the limit (up to 60 recommended, 100 maximum, no nested repeats), and make sure pool swim work steps are whole multiples of your default pool length. For strength workouts, confirm:
 
-- At least one exercise exists.
+- At least one exercise is present.
 - Every exercise has a name.
 - Every exercise has at least one set group.
 - Every exercise includes at least one work set.
 
-The editor shows a localized validation message and keeps the invalid draft open for correction.
+The editor keeps your unsaved draft open and highlights what needs fixing.
 
-## 409 draft conflict or plan changed elsewhere
+## Calendar or draft changed on another device
 
-Because Trainingload.ai uses one continuous primary plan on **Calendar**, editing the calendar from another browser tab, the mobile app, or a separate AI Coach session can advance the plan or draft revision. When the app returns a `409` version or draft conflict:
+Because your web and mobile apps share one live Calendar, editing your schedule in another tab, on mobile, or in a separate AI Coach chat can make an older screen out of date:
 
-1. Refresh **Calendar** (or reload the pending confirmation bar in AI Coach) to fetch the latest state.
-2. Verify which workouts already changed.
-3. Re-apply only the remaining edits—do not blindly retry an outdated delete or overwrite action.
+1. Refresh **Calendar** (or reload the pending changes bar in AI Coach) to pull the latest version.
+2. Check which workouts already saved.
+3. Re-apply only the remaining edits instead of overwriting newer changes.
 
-## Calendar Day Marker or competition conflicts
+## Workouts clash with a calendar marker or race day
 
-If a drafted workout lands on a date marked with a **Day Marker** (`REST`, `SICK`, `INJURED`, or `VACATION`) or a **Competition** event:
+When a drafted workout lands on a day marked **Rest, Sick, Injured, Vacation**, or a **Competition** event:
 
-- The unified confirmation bar highlights the affected row with an amber conflict warning.
-- Clicking **Confirm Changes** opens a secondary confirmation dialog listing every conflicting date and reason.
-- Either move/remove the conflicting workout first (or withdraw the row with `×`), or explicitly confirm **Apply anyway** when the overlap is intentional.
+- The pending changes bar highlights that row with an amber conflict warning.
+- Clicking **Confirm Changes** opens a confirmation popup listing every clashing date and reason.
+- Move or remove the clashing workout (click `×` on that row), or confirm **Apply anyway** if you intentionally want both on that day.
 
-## Planned workout sync shows `DEGRADED` or `UNSUPPORTED`
+## Planned workout synced with notes or skipped on your watch
 
-Automatic planned workout push covers supported platforms (Garmin, Intervals.icu, Wahoo, COROS, Suunto, and Apple Watch WorkoutKit) over a rolling 7-day window when the platform's planned-workout sync toggle (`exportPlannedWorkouts`) is enabled.
+When **Export planned workouts** is enabled for Garmin, Intervals.icu, Wahoo, COROS, Suunto, or via the iPhone app for Apple Watch, your next 7 days of published workouts sync automatically.
 
-- **`DEGRADED`**: The workout was exported using a platform-compatible fallback (for example, simplifying a target, preserving RPE cues in workout notes, or falling back on an unmapped strength exercise). Inspect the sync details and adjust the step only if you need exact native target fidelity.
-- **`UNSUPPORTED`**: The target platform rejected or cannot represent the workout structure—common causes include a swim step distance that is not an integer multiple of the configured pool length (for Garmin), an unsupported sport/target combination, or exceeding device step limits. Edit the workout on **Calendar** to fix the flagged issue and save to trigger a near-real-time re-sync.
-- **No workouts pushed at all**: Confirm the platform is connected, `exportPlannedWorkouts` is turned on in **Account → Connections**, and the workout date is within the next 7 days.
+- **Synced with step notes**: The workout is on your watch with its core steps and main targets intact, while details your watch does not support natively (such as RPE effort cues, rep ranges, or unmapped custom strength exercises) were placed in the step notes. Open the step notes on your watch or vendor app to view them.
+- **Skipped as unsupported**: The platform cannot represent that sport or structure—common causes include sending swim or strength sessions to Wahoo, swim steps that are not whole multiples of your pool length on Garmin, or exceeding device step limits. Edit and save the workout on **Calendar** to trigger a fresh sync within seconds.
+- **Nothing synced at all**: Check that the platform is connected, **Export planned workouts** is enabled under **Account → Third Party Connections**, the workout is published within the next 7 days, and your watch has synced with its vendor app.
 
 ## Mobile recording did not finish syncing
 
-Keep the app installed and avoid clearing local storage while recovery is possible. Reopen the recording screen, let the app restore the session, and reconnect to the network. See [Mobile Recording](/docs/guide/mobile-recording).
+Do **not** uninstall the app or clear its local data while recovery is still possible. Reopen the recording screen, let the app restore your saved session, and connect to the internet so it can finish uploading. See [Mobile Recording](/docs/guide/mobile-recording).
 
-## AI Coach or activity AI review is unavailable
+## AI Coach or activity AI Review is unavailable
 
-- **AI data consent not enabled**: Both AI Coach and on-demand Activity AI Review require explicit AI data sharing consent. Open **Account → Privacy & AI** (`/account/privacy-ai`), enable AI data consent, and retry. (Activity AI reviews are triggered on demand from the activity detail page; scheduled automatic background reviews are retired.)
-- **Request too large or validation failed**: Shorten very large requests or split them into smaller windows (AI Coach plans in 8–14 day windows by default). If a structured proposal shows **Needs attention** (`NEEDS_ATTENTION`), read the blocking reason at the top of the confirmation bar and ask AI Coach to fix it.
-- **Missing context or quota**: Confirm the activity or calendar workout still exists and check AI usage limits on `/usage`.
-- **Confirmation required**: AI Coach never commits plan, day marker, metric, competition, memory, or activity changes from text alone—review the grouped confirmation bar and click **Confirm Changes**.
+- **AI data consent is off**: Both AI Coach and on-demand Activity AI Review require your AI data sharing permission. Enable it under **Account → Privacy & AI** and try again. (Activity AI Review is triggered manually from the activity detail page.)
+- **Request too large or blocked by checks**: Break very long planning requests into smaller windows (AI Coach drafts 8–14 days ahead by default). If the pending changes bar shows a red **Needs attention** banner, read the blocking reason at the top and ask AI Coach to fix it.
+- **Missing item or usage limit reached**: Confirm the activity or workout still exists, and check remaining credits under **Account → AI Usage**.
+- **Button confirmation required**: Typing "yes" in chat never edits your Calendar, thresholds, competitions, memory, or activities—always review the pending changes bar and click **Confirm Changes**.
 
-## Collect useful evidence
+## Helpful details when contacting support
 
-When reporting a problem, include:
+If you need to report an issue, include:
 
-- Approximate time and time zone.
-- Web or mobile, operating system, and app/browser version.
-- The page or workflow, not credentials.
-- Activity hash ID, plan ID, or provider name when safe.
-- Exact localized error text.
-- A screenshot with personal data hidden.
+- Approximate time and your time zone.
+- Web or mobile, operating system, and app or browser version.
+- The page and step where it happened.
+- The platform name or activity reference (without private credentials).
+- The exact error message shown on screen and a screenshot with personal info hidden.
 
-Do not include passwords, OAuth tokens, API keys, or precise home coordinates.
+Never share passwords, OAuth tokens, API keys, or your exact home address.
