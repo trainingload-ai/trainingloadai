@@ -22,6 +22,8 @@ import { CalendarCreateWorkoutSheet } from "./calendar-create-workout-sheet";
 const state = vi.hoisted(() => ({
   pc: true,
   isMobile: false,
+  coachPanelVisible: false,
+  coachPanelOpenWithPrompt: vi.fn(),
   updatePlanWorkout: vi.fn(),
   createPlanWorkout: vi.fn(),
   getActivePlan: vi.fn(),
@@ -131,7 +133,11 @@ vi.mock("@/hooks/useActivities", () => ({
 }));
 
 vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({
-  useCoachPanel: () => ({ openWithPrompt: vi.fn() }),
+  useCoachPanel: () => ({
+    visible: state.coachPanelVisible,
+    open: state.coachPanelVisible,
+    openWithPrompt: state.coachPanelOpenWithPrompt,
+  }),
 }));
 
 vi.mock("@/components/plan/use-workout-detail-commands", () => ({
@@ -236,6 +242,7 @@ function renderWithProviders(ui: React.ReactElement) {
 beforeEach(() => {
   state.pc = true;
   state.isMobile = false;
+  state.coachPanelVisible = false;
   vi.clearAllMocks();
   if (typeof globalThis.ResizeObserver === "undefined") {
     globalThis.ResizeObserver = class {
@@ -534,5 +541,219 @@ describe("Item 264: Unified centered workout detail, manual editor, and create d
       zh.CalendarExperience.createWorkout.success,
     );
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe("Item 266: Desktop non-blocking draggable floating workout dialog", () => {
+  function dispatchPointer(
+    target: Element,
+    type: "pointerdown" | "pointermove" | "pointerup",
+    init: { button?: number; pointerId?: number; clientX: number; clientY: number },
+  ) {
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      button: init.button ?? 0,
+      clientX: init.clientX,
+      clientY: init.clientY,
+    });
+    Object.defineProperty(event, "pointerId", {
+      value: init.pointerId ?? 1,
+      configurable: true,
+    });
+    fireEvent(target, event);
+  }
+
+  it("renders without backdrop blur/overlay on desktop, drags from top handle with viewport clamping, and keeps single close button in edit mode", async () => {
+    const prevInnerWidth = window.innerWidth;
+    const prevInnerHeight = window.innerHeight;
+    Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 900, configurable: true });
+
+    try {
+      const onOpenChange = vi.fn();
+      renderWithProviders(
+        <CalendarWorkoutDialog
+          open
+          onOpenChange={onOpenChange}
+          workout={sampleWorkout}
+        />,
+      );
+
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveAttribute("data-workout-dialog-floating", "true");
+      // No modal backdrop overlay or backdrop-blur on desktop
+      expect(document.querySelector('[data-slot="dialog-overlay"]')).toBeNull();
+      expect(dialog.className).toContain("pc:shadow-2xl");
+      expect(dialog.className).toContain("pc:ring-1");
+
+      // Top drag handle moves dialog smoothly via translate3d
+      const handle = dialog.querySelector<HTMLElement>(
+        "[data-workout-dialog-drag-handle]",
+      )!;
+      expect(handle).not.toBeNull();
+      expect(handle.className).toContain("cursor-grab");
+
+      dispatchPointer(handle, "pointerdown", {
+        button: 0,
+        pointerId: 1,
+        clientX: 500,
+        clientY: 200,
+      });
+      dispatchPointer(handle, "pointermove", {
+        pointerId: 1,
+        clientX: 620,
+        clientY: 260,
+      });
+      dispatchPointer(handle, "pointerup", {
+        pointerId: 1,
+        clientX: 620,
+        clientY: 260,
+      });
+      expect(dialog.style.transform).toBe(
+        "translate3d(calc(-50% + 120px), calc(-50% + 60px), 0)",
+      );
+
+      // Extreme drag is clamped within viewport safe bounds (never dragged off screen)
+      dispatchPointer(handle, "pointerdown", {
+        button: 0,
+        pointerId: 2,
+        clientX: 620,
+        clientY: 260,
+      });
+      dispatchPointer(handle, "pointermove", {
+        pointerId: 2,
+        clientX: 5000,
+        clientY: -3000,
+      });
+      dispatchPointer(handle, "pointerup", {
+        pointerId: 2,
+        clientX: 5000,
+        clientY: -3000,
+      });
+      // For 1440px viewport & 400px fallback width, baseLeft=520, maxLeft=1440-400-16=1024 -> maxX=504
+      expect(dialog.style.transform).toContain("calc(-50% + 504px)");
+
+      // Keyboard arrow movement on grip button works and updates position
+      const grip = dialog.querySelector<HTMLButtonElement>(
+        "[data-workout-dialog-drag-grip]",
+      )!;
+      fireEvent.keyDown(grip, { key: "ArrowLeft" });
+      expect(dialog.style.transform).toContain("calc(-50% + 488px)");
+
+      // Enter two-column edit mode -> strictly ONE close (×) button, no duplicate in editor column
+      fireEvent.click(within(dialog).getByRole("button", { name: "手动编辑" }));
+      await waitFor(() => {
+        expect(dialog).toHaveAttribute("data-workout-dialog-mode", "edit");
+      });
+      const closeButtons = dialog.querySelectorAll('[data-slot="dialog-close"]');
+      expect(closeButtons).toHaveLength(1);
+      // Top bar provides clean "返回详情" button to collapse edit column
+      fireEvent.click(
+        within(handle).getByRole("button", {
+          name: zh.WorkoutEditor.buttons.backToDetails,
+        }),
+      );
+      await waitFor(() => {
+        expect(dialog).toHaveAttribute("data-workout-dialog-mode", "detail");
+      });
+    } finally {
+      Object.defineProperty(window, "innerWidth", {
+        value: prevInnerWidth,
+        configurable: true,
+      });
+      Object.defineProperty(window, "innerHeight", {
+        value: prevInnerHeight,
+        configurable: true,
+      });
+    }
+  });
+
+  it("shifts left to avoid CoachSidePanel when open, does not dismiss on clicks inside CoachSidePanel, and still closes on Escape", async () => {
+    const prevInnerWidth = window.innerWidth;
+    const prevInnerHeight = window.innerHeight;
+    Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 900, configurable: true });
+
+    try {
+      const onOpenChange = vi.fn();
+      const { rerender } = renderWithProviders(
+        <div>
+          <aside
+            data-coach-surface=""
+            style={{ "--coach-panel-width": "420px" } as React.CSSProperties}
+          >
+            <input aria-label="Coach input" />
+            <button type="button">Send to Coach</button>
+          </aside>
+          <CalendarWorkoutDialog
+            open
+            onOpenChange={onOpenChange}
+            workout={sampleWorkout}
+          />
+        </div>,
+      );
+
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog.style.transform).toBe(
+        "translate3d(calc(-50% + 0px), calc(-50% + 0px), 0)",
+      );
+
+      // Simulate CoachSidePanel opening (e.g. after clicking "问 Trainingload AI")
+      state.coachPanelVisible = true;
+      rerender(
+        <QueryClientProvider
+          client={
+            new QueryClient({
+              defaultOptions: { queries: { retry: false } },
+            })
+          }
+        >
+          <NextIntlClientProvider locale="zh" messages={zh}>
+            <div>
+              <aside
+                data-coach-surface=""
+                style={{ "--coach-panel-width": "420px" } as React.CSSProperties}
+              >
+                <input aria-label="Coach input" />
+                <button type="button">Send to Coach</button>
+              </aside>
+              <CalendarWorkoutDialog
+                open
+                onOpenChange={onOpenChange}
+                workout={sampleWorkout}
+              />
+            </div>
+          </NextIntlClientProvider>
+        </QueryClientProvider>,
+      );
+
+      // Dialog automatically shifts left by -210px (centered in the 1020px left area)
+      await waitFor(() => {
+        expect(dialog.style.transform).toBe(
+          "translate3d(calc(-50% + -210px), calc(-50% + 0px), 0)",
+        );
+      });
+
+      // Clicking & focusing inside CoachSidePanel MUST NOT close the workout dialog
+      const coachInput = screen.getByLabelText("Coach input");
+      fireEvent.pointerDown(coachInput);
+      fireEvent.focusIn(coachInput);
+      fireEvent.click(screen.getByRole("button", { name: "Send to Coach" }));
+      expect(onOpenChange).not.toHaveBeenCalledWith(false);
+
+      // Pressing Escape still closes the dialog
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    } finally {
+      Object.defineProperty(window, "innerWidth", {
+        value: prevInnerWidth,
+        configurable: true,
+      });
+      Object.defineProperty(window, "innerHeight", {
+        value: prevInnerHeight,
+        configurable: true,
+      });
+    }
   });
 });

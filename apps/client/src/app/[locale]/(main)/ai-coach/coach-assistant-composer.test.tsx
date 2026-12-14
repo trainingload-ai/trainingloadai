@@ -1,8 +1,13 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../../../../packages/messages/client-core/zh.json";
 import { CoachComposer } from "./coach-assistant-composer";
+import {
+  CoachComposerPrefillContext,
+  type CoachComposerPrefillBus,
+  type CoachComposerPrefillPayload,
+} from "./coach-preview-panel";
 vi.mock("@/components/coach-panel/CoachPendingChangesBar", () => ({
   CoachPendingChangesBar: () => null,
 }));
@@ -158,3 +163,78 @@ describe.each(["start", "footer", "embedded"] as const)(
     });
   },
 );
+
+describe("Item 266: CoachComposer prefill + focus from /ai-coach preview calendar", () => {
+  it("prefills and focuses the composer textarea and sends calendar_draft_saved context on submit", async () => {
+    const listeners = new Set<(payload: CoachComposerPrefillPayload) => void>();
+    const bus: CoachComposerPrefillBus = {
+      prefill: (payload) => {
+        for (const listener of listeners) listener(payload);
+      },
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    };
+    const rafSpy = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb) => {
+        cb(0);
+        return 0;
+      });
+    try {
+      render(
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CoachComposerPrefillContext.Provider value={bus}>
+            <CoachComposer variant="footer" showPendingChanges={false} />
+          </CoachComposerPrefillContext.Provider>
+        </NextIntlClientProvider>,
+      );
+
+      const textarea = screen.getByRole("textbox");
+      expect(textarea).toHaveValue("");
+
+      act(() => {
+        bus.prefill({
+          text: "请帮我评估这 1 项课表调整合不合理",
+          calendarDraftSaved: {
+            planId: "plan-1",
+            draftId: "draft-1",
+            revision: 5,
+            title: "半马计划",
+            changes: 1,
+          },
+        });
+      });
+
+      expect(textarea).toHaveValue("请帮我评估这 1 项课表调整合不合理");
+      expect(document.activeElement).toBe(textarea);
+
+      const send = screen.getByRole("button", { name: "发送" });
+      fireEvent.click(send);
+      expect(runtime.append).toHaveBeenCalledWith({
+        role: "user",
+        content: [
+          { type: "text", text: "请帮我评估这 1 项课表调整合不合理" },
+          {
+            type: "data",
+            name: "coach-user-tool-result",
+            data: {
+              toolUseId: "client:calendar_draft_saved",
+              content: {
+                kind: "calendar_draft_saved",
+                planId: "plan-1",
+                draftId: "draft-1",
+                revision: 5,
+                title: "半马计划",
+                changes: 1,
+              },
+            },
+          },
+        ],
+      });
+    } finally {
+      rafSpy.mockRestore();
+    }
+  });
+});

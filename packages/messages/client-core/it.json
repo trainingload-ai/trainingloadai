@@ -3775,6 +3775,8 @@
       }
     },
     "workoutDetails": "Mostra dettagli",
+    "dragDialogHandle": "Trascina la finestra dell’allenamento. Usa i tasti freccia per spostarla.",
+    "dragDialogMoved": "Finestra dell’allenamento spostata",
     "writeComment": "Scrivi un commento",
     "sendComment": "Invia commento",
     "interactions": {

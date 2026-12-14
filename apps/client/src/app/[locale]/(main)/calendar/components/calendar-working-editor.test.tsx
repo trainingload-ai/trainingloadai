@@ -486,3 +486,119 @@ it("keeps other courses editable and allows accumulating edits/adds once auto-re
   });
   expect(screen.queryByRole("button", { name: "保存" })).toBeNull();
 });
+
+describe("Item 266: Unified /ai-coach preview calendar bottom action bar (Cancel / Save / Ask Trainingload AI)", () => {
+  it("renders Cancel, Save, and Ask Trainingload AI in hideConfirmActions EDITING mode; Cancel discards and Ask Coach invokes handler", async () => {
+    const onAskCoach = vi.fn();
+    api.write.mockImplementation(async (d: CalendarWorkingDraft, action: string) => {
+      if (action === "discard") {
+        server = { ...server, revision: server.revision + 1, stage: "DISCARDED" };
+        return structuredClone(server);
+      }
+      server = { ...server, revision: server.revision + 1 };
+      return structuredClone(server);
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CalendarWorkingEditor
+            planId="plan"
+            initialDate="2099-12-01"
+            hideConfirmActions
+            showStatus={false}
+            onAskCoach={onAskCoach}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    const cancelBtn = await screen.findByRole("button", { name: "取消" });
+    const saveBtn = screen.getByRole("button", { name: "保存" });
+    const askBtn = screen.getByRole("button", { name: "问 Trainingload AI" });
+    expect(cancelBtn).toBeVisible();
+    expect(saveBtn).toBeVisible();
+    expect(askBtn).toBeVisible();
+
+    // Clicking Ask Trainingload AI passes the active draft to prefill the composer
+    fireEvent.click(askBtn);
+    expect(onAskCoach).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "draft", revision: 5 }),
+    );
+
+    // Clicking Cancel discards the working draft cleanly
+    fireEvent.click(cancelBtn);
+    await waitFor(() => {
+      expect(api.write).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "draft", revision: 5 }),
+        "discard",
+        undefined,
+        undefined,
+      );
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "取消" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "保存" })).toBeNull();
+    });
+  });
+
+  it("reviews and confirms (applies) an EDITING draft when clicking Save without onSaveDraft", async () => {
+    api.write.mockImplementation(async (d: CalendarWorkingDraft, action: string) => {
+      if (action === "review") {
+        server = {
+          ...server,
+          revision: d.revision + 1,
+          stage: "READY",
+          review: {
+            adjustmentId: "adj-1",
+            versionId: "ver-1",
+            revision: d.revision + 1,
+          },
+        };
+        return structuredClone(server);
+      }
+      if (action === "confirm") {
+        server = { ...server, revision: d.revision + 1, stage: "APPLIED" };
+        return structuredClone(server);
+      }
+      return structuredClone(server);
+    });
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CalendarWorkingEditor
+            planId="plan"
+            initialDate="2099-12-01"
+            hideConfirmActions
+            showStatus={false}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    const saveBtn = await screen.findByRole("button", { name: "保存" });
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => {
+      expect(api.write).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ id: "draft", revision: 5 }),
+        "review",
+      );
+      expect(api.write).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ id: "draft", revision: 6, stage: "READY" }),
+        "confirm",
+        undefined,
+        undefined,
+        undefined,
+      );
+    });
+  });
+});

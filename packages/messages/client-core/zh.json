@@ -4118,6 +4118,8 @@
       }
     },
     "workoutDetails": "查看详情",
+    "dragDialogHandle": "拖动训练课窗口，可使用方向键移动",
+    "dragDialogMoved": "训练课窗口已移动",
     "writeComment": "写评论",
     "sendComment": "发送评论",
     "interactions": {

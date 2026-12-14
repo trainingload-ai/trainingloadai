@@ -54,18 +54,20 @@ function DialogContent({
   children,
   showCloseButton = true,
   showFallbackTitle = true,
+  showOverlay = true,
   desktopLayout = "default",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
   showFallbackTitle?: boolean;
+  showOverlay?: boolean;
   desktopLayout?: "default" | "workspace";
 }) {
   const t = useTranslations("SharedUI");
 
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      {showOverlay ? <DialogOverlay /> : null}
       <DialogPrimitive.Content
         data-slot="dialog-content"
         data-desktop-layout={desktopLayout}

@@ -3774,6 +3774,8 @@
       }
     },
     "workoutDetails": "詳細を表示",
+    "dragDialogHandle": "ワークアウトウィンドウをドラッグ。矢印キーでも移動できます。",
+    "dragDialogMoved": "ワークアウトウィンドウを移動しました",
     "writeComment": "コメントを書く",
     "sendComment": "コメントを送信",
     "interactions": {

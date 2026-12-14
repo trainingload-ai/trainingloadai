@@ -26,7 +26,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { CoachPendingChangesBar } from "@/components/coach-panel/CoachPendingChangesBar";
-import { CoachPendingChangesEnabledContext } from "./coach-preview-panel";
+import {
+  CoachComposerPrefillContext,
+  type CoachComposerPrefillPayload,
+  CoachPendingChangesEnabledContext,
+} from "./coach-preview-panel";
 import { cn } from "@/lib/utils";
 import { CoachContextUsage } from "./coach-context-usage";
 import { readCoachStatusSnapshot } from "./coach-composer-status";
@@ -63,10 +67,29 @@ export function CoachComposer({
   const actions = useCoachActions();
   const consentGate = useCoachConsentGate();
   const [draft, setDraft] = useState("");
+  const [pendingCalendarDraft, setPendingCalendarDraft] = useState<
+    CoachComposerPrefillPayload["calendarDraftSaved"] | null
+  >(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const composerPrefill = useContext(CoachComposerPrefillContext);
   const searchParams = useSearchParams();
   const forecastText = useTranslations("VdotForecast");
   const isStart = variant === "start";
   const isEmbedded = variant === "embedded";
+  useEffect(() => {
+    if (!composerPrefill) return;
+    return composerPrefill.subscribe((payload) => {
+      setDraft(payload.text);
+      setPendingCalendarDraft(payload.calendarDraftSaved ?? null);
+      requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        if (!el) return;
+        el.focus();
+        const end = el.value.length;
+        el.setSelectionRange?.(end, end);
+      });
+    });
+  }, [composerPrefill]);
   useEffect(() => {
     if (isEmbedded) return;
     const metricInquiry =
@@ -200,11 +223,9 @@ export function CoachComposer({
         <PromptInput
           onSubmit={({ text }) => {
             if (!demoReadOnly && !isRunning && text.trim()) {
-              const payload = pmcSelection
-                ? {
-                    role: "user" as const,
-                    content: [
-                      { type: "text" as const, text },
+              const extraParts = [
+                ...(pmcSelection
+                  ? [
                       {
                         type: "data" as const,
                         name: "coach-user-tool-result",
@@ -213,13 +234,36 @@ export function CoachComposer({
                           content: pmcSelection,
                         },
                       },
-                    ],
-                  }
-                : text;
+                    ]
+                  : []),
+                ...(pendingCalendarDraft
+                  ? [
+                      {
+                        type: "data" as const,
+                        name: "coach-user-tool-result",
+                        data: {
+                          toolUseId: "client:calendar_draft_saved",
+                          content: {
+                            kind: "calendar_draft_saved",
+                            ...pendingCalendarDraft,
+                          },
+                        },
+                      },
+                    ]
+                  : []),
+              ];
+              const payload =
+                extraParts.length > 0
+                  ? {
+                      role: "user" as const,
+                      content: [{ type: "text" as const, text }, ...extraParts],
+                    }
+                  : text;
               const submitMessage = () => {
                 setDraft("");
                 void actions.append(payload);
                 setPmcSelection(null);
+                setPendingCalendarDraft(null);
               };
               if (consentGate?.requestConsentIfNeeded(submitMessage)) {
                 return;
@@ -235,8 +279,13 @@ export function CoachComposer({
           {isStart ? (
             <div className="flex flex-col gap-2 sm:block">
               <PromptInputTextarea
+                ref={textareaRef}
                 value={draft}
-                onChange={(event) => setDraft(event.target.value)}
+                onChange={(event) => {
+                  const nextValue = event.target.value;
+                  setDraft(nextValue);
+                  if (!nextValue.trim()) setPendingCalendarDraft(null);
+                }}
                 disabled={demoReadOnly}
                 aria-label={t("composer.placeholder")}
                 rows={1}
@@ -265,8 +314,13 @@ export function CoachComposer({
           ) : (
             <div className="flex flex-col gap-2 sm:gap-3">
               <PromptInputTextarea
+                ref={textareaRef}
                 value={draft}
-                onChange={(event) => setDraft(event.target.value)}
+                onChange={(event) => {
+                  const nextValue = event.target.value;
+                  setDraft(nextValue);
+                  if (!nextValue.trim()) setPendingCalendarDraft(null);
+                }}
                 disabled={demoReadOnly}
                 aria-label={t("composer.placeholder")}
                 rows={1}

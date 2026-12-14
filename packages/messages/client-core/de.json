@@ -3775,6 +3775,8 @@
       }
     },
     "workoutDetails": "Details anzeigen",
+    "dragDialogHandle": "Trainingsfenster ziehen. Pfeiltasten zum Verschieben verwenden.",
+    "dragDialogMoved": "Trainingsfenster verschoben",
     "writeComment": "Kommentar schreiben",
     "sendComment": "Kommentar senden",
     "interactions": {

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import {
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -12,7 +13,7 @@ import {
 } from "react";
 import { Calendar03Icon } from "@hugeicons/core-free-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { getActivePlan } from "@/api/plans";
 import { Button } from "@/components/ui/button";
 import { HugeIcon } from "@/components/ui/huge-icon";
@@ -26,8 +27,10 @@ import { isCalendarDate } from "@shared/plan-calendar";
 import { coachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
 import { CoachCourseDetailProvider } from "@/components/coach-panel/CoachCourseChangeTarget";
 import type { CalendarEditor as CalendarEditorType } from "../calendar/components/calendar-editor";
+import { buildCalendarDraftCoachPrompt } from "../calendar/components/CalendarDraftActionBar";
 import { calendarToday } from "../calendar/components/calendar-move-model";
 import {
+  CoachComposerPrefillContext,
   CoachConversationLayout,
   CoachDetailHostContext,
   CoachInternalLinkContext,
@@ -51,8 +54,7 @@ import {
   type CoachScheduleArtifact,
 } from "./coach-calendar-artifact";
 import { useCoachCalendarMovePreview } from "./coach-calendar-move-recovery-card";
-import { useCoachActions, useCoachThread } from "./coach-chat-provider";
-import { toast } from "sonner";
+import { useCoachThread } from "./coach-chat-provider";
 
 import {
   CoachReadViewProvider,
@@ -102,6 +104,7 @@ export function CoachDraftCalendar({
 
 export function CoachEditableCalendar({
   artifact,
+  onFocusConversation,
   ...editor
 }: Omit<
   ComponentProps<typeof CalendarEditorType>,
@@ -111,9 +114,11 @@ export function CoachEditableCalendar({
     | CoachPublishedCalendarArtifact
     | CoachCalendarAdjustmentArtifact
     | CoachScheduleArtifact;
+  onFocusConversation?: () => void;
 }) {
-  const { append } = useCoachActions();
   const coachRunning = useCoachThread((state) => state.isRunning);
+  const composerPrefill = useContext(CoachComposerPrefillContext);
+  const locale = useLocale();
   const workingT = useTranslations("CalendarMove.workingDraft");
   const initialDate =
     artifact.kind === "schedule-calendar"
@@ -127,38 +132,26 @@ export function CoachEditableCalendar({
       {...editor}
       hideConfirmActions
       coachRunning={coachRunning}
-      onSaveDraft={async (draft) => {
-        try {
-          await append({
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text: workingT("reviewPrompt", {
-                  title: draft.title,
-                  count: draft.edits.length,
-                }),
-              },
-              {
-                type: "data",
-                name: "coach-user-tool-result",
-                data: {
-                  toolUseId: "client:calendar_draft_saved",
-                  content: {
-                    kind: "calendar_draft_saved",
-                    planId: draft.planId,
-                    draftId: draft.id,
-                    revision: draft.revision,
-                    title: draft.title,
-                    changes: draft.edits.length,
-                  },
-                },
-              },
-            ],
-          });
-        } catch {
-          toast.error(workingT("reviewFailed"));
-        }
+      onAskCoach={(draft) => {
+        const prompt = buildCalendarDraftCoachPrompt(
+          draft,
+          locale,
+          workingT("reviewPrompt", {
+            title: draft.title,
+            count: draft.edits.length,
+          }),
+        );
+        composerPrefill?.prefill({
+          text: prompt,
+          calendarDraftSaved: {
+            planId: draft.planId,
+            draftId: draft.id,
+            revision: draft.revision,
+            title: draft.title,
+            changes: draft.edits.length,
+          },
+        });
+        onFocusConversation?.();
       }}
       showStatus={false}
       planId={artifact.planId}
@@ -468,6 +461,12 @@ export function CoachConversationWorkspace({
                     artifact={artifact}
                     followDate={focus?.date}
                     followDateSeq={focus?.seq}
+                    onFocusConversation={() => {
+                      if (isPc === false) {
+                        workspace.setMobileView("conversation");
+                        workspace.close();
+                      }
+                    }}
                     closeRef={
                       !read.activeId && key === activeCalendarKey
                         ? closeEditor

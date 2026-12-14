@@ -43,6 +43,27 @@ export const CoachInlineAskContext = createContext<
   ((prompt: string) => void) | null
 >(null);
 
+export type CoachComposerPrefillPayload = {
+  text: string;
+  calendarDraftSaved?: {
+    planId: string;
+    draftId: string;
+    revision: number;
+    title: string;
+    changes: number;
+  };
+};
+
+export type CoachComposerPrefillBus = {
+  prefill: (payload: CoachComposerPrefillPayload) => void;
+  subscribe: (
+    listener: (payload: CoachComposerPrefillPayload) => void,
+  ) => () => void;
+};
+
+export const CoachComposerPrefillContext =
+  createContext<CoachComposerPrefillBus | null>(null);
+
 export type CoachDetailHostMode =
   | "standalone"
   | "coach-page"

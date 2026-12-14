@@ -113,6 +113,7 @@ export function CoachSidePanelToggleButton({
       type="button"
       variant="default"
       size="sm"
+      data-coach-surface-control=""
       className={cn(
         "h-8 shrink-0 gap-2 whitespace-nowrap rounded-control px-3 text-caption font-medium shadow-none",
         "bg-primary text-primary-foreground hover:bg-primary/90",

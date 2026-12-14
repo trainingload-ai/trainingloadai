@@ -79,11 +79,14 @@ import { CoachThread, type CoachContainerSurface } from "./coach-thread";
 import { CoachConversationWorkspace } from "./coach-conversation-workspace";
 import { CoachMarkdownSessionIdContext } from "./coach-markdown";
 import {
+  CoachComposerPrefillContext,
   CoachConversationVariantContext,
   CoachDetailHostContext,
   CoachInlineAskContext,
   CoachPendingChangesEnabledContext,
   useCoachDetailHost,
+  type CoachComposerPrefillBus,
+  type CoachComposerPrefillPayload,
   type CoachDetailHostContextValue,
 } from "./coach-preview-panel";
 import { readAiOperationFromPartData } from "./coach-operation-event";
@@ -1181,6 +1184,25 @@ export function CoachRuntimeProvider({
     },
     [runtime, courseChangeT],
   );
+  const composerPrefillListenersRef = useRef(
+    new Set<(payload: CoachComposerPrefillPayload) => void>(),
+  );
+  const composerPrefillBus = useMemo<CoachComposerPrefillBus>(
+    () => ({
+      prefill: (payload) => {
+        for (const listener of composerPrefillListenersRef.current) {
+          listener(payload);
+        }
+      },
+      subscribe: (listener) => {
+        composerPrefillListenersRef.current.add(listener);
+        return () => {
+          composerPrefillListenersRef.current.delete(listener);
+        };
+      },
+    }),
+    [],
+  );
   const handleAskCoach = useCallback(
     (text: string) => {
       const sendNow = () => {
@@ -1310,6 +1332,7 @@ export function CoachRuntimeProvider({
           value={pendingChangesEnabled}
         >
           <CoachDetailHostContext.Provider value={fallbackDetailHost}>
+          <CoachComposerPrefillContext.Provider value={composerPrefillBus}>
           <CoachInlineAskContext.Provider
             value={variant === "page" ? handleAskCoach : null}
           >
@@ -1321,6 +1344,7 @@ export function CoachRuntimeProvider({
               </CoachCourseDetailProvider>
             )}
           </CoachInlineAskContext.Provider>
+          </CoachComposerPrefillContext.Provider>
           </CoachDetailHostContext.Provider>
         </CoachPendingChangesEnabledContext.Provider>
     </CoachConversationVariantContext.Provider>

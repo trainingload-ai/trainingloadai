@@ -46,6 +46,13 @@ import {
 } from "./components/utils";
 import { useCalendarScrollPosition } from "./components/use-calendar-scroll-position";
 import { requestCalendarDateCenter } from "./components/use-calendar-week-scroll";
+import { toast } from "sonner";
+import type { CalendarDateContext } from "@shared/plan-calendar-draft";
+import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
+import {
+  buildCalendarDraftCoachPrompt,
+  CalendarDraftActionBar,
+} from "./components/CalendarDraftActionBar";
 import { useCalendarWorkingDraft } from "./components/use-calendar-working-draft";
 import { calendarWorkingProjection } from "./components/calendar-working-draft-model";
 import {
@@ -400,7 +407,9 @@ export function CalendarPageClient({
   const tMove = useTranslations("CalendarMove");
   const tDialog = useTranslations("ViewWorkoutDialog");
   const tCreate = useTranslations("CalendarExperience.createWorkout");
+  const tWorkingDraft = useTranslations("CalendarMove.workingDraft");
   const locale = useLocale();
+  const coachPanel = useCoachPanel();
   const searchParams = useSearchParams();
   const rawDateParam = searchParams?.get("date") ?? null;
   const urlDateParam = isCalendarDate(rawDateParam) ? rawDateParam : null;
@@ -513,11 +522,22 @@ export function CalendarPageClient({
     initialDateRef.current,
     true,
   );
+  const [draftConflictContext, setDraftConflictContext] =
+    React.useState<CalendarDateContext | null>(null);
+  const workingDraft = useCalendarWorkingDraft(activePlanId ?? "", undefined, {
+    onDateConflict: setDraftConflictContext,
+  });
   const {
     draft: workingDraftData,
     mutation: draftMutation,
     busy: draftBusy,
-  } = useCalendarWorkingDraft(activePlanId ?? "");
+  } = workingDraft;
+  const activeWorkingDraft =
+    workingDraftData &&
+    workingDraftData.edits.length > 0 &&
+    !["DISCARDED", "APPLIED"].includes(workingDraftData.stage)
+      ? workingDraftData
+      : null;
   const draftProjectionModel = React.useMemo(
     () => calendarWorkingProjection(workingDraftData),
     [workingDraftData],
@@ -906,12 +926,38 @@ export function CalendarPageClient({
     (workout: PlanWorkout, targetDate: string) => {
       if (!canEditInDraft(workout) || !canDropCalendarWorkout(workout, targetDate))
         return;
+      const original = workingDraftData?.workouts[workout.id] as
+        | PlanWorkout
+        | undefined;
+      const baseWorkout = original ?? workout;
+      if (
+        typeof baseWorkout.dayOffset === "number" &&
+        baseWorkout.scheduledDate
+      ) {
+        const deltaDays = dayjs(targetDate)
+          .startOf("day")
+          .diff(dayjs(baseWorkout.scheduledDate).startOf("day"), "day");
+        if (baseWorkout.dayOffset + deltaDays < 0) {
+          toast.error(
+            locale.startsWith("zh")
+              ? "无法移至主计划开始日期之前"
+              : "Cannot move workout before the plan start date",
+          );
+          return;
+        }
+      }
       draftMutation.mutate({
         action: "patch",
         edits: [stageDraftUpdate(workout, targetDate)],
       });
     },
-    [canEditInDraft, draftMutation, stageDraftUpdate],
+    [
+      canEditInDraft,
+      draftMutation,
+      locale,
+      stageDraftUpdate,
+      workingDraftData,
+    ],
   );
 
   const saveWorkoutEditInDraft = React.useCallback(
@@ -982,9 +1028,12 @@ export function CalendarPageClient({
     [draftBusy, draftMutation],
   );
 
-  const getMoveDraftWorkout = React.useCallback(
+  const getCalendarMoveWorkout = React.useCallback(
     (workout: PlanWorkout) => {
-      if (!projection || draftBusy) return undefined;
+      if (draftBusy) return undefined;
+      if (!projection) {
+        return canMoveCalendarWorkout(workout) ? workout : undefined;
+      }
       const mark = projection.marks.get(workout.id);
       const counterpart =
         mark?.side === "before"
@@ -1033,7 +1082,7 @@ export function CalendarPageClient({
           saveLabel: tMove("stageEdit"),
           onDelete: deletable ? () => removeWorkoutInDraft(workout) : undefined,
           onUndo: mark ? () => undoWorkoutInDraft(workout) : undefined,
-          undoLabel: tMove("workingDraft.undo"),
+          undoLabel: tWorkingDraft("undo"),
           undoDisabled: draftBusy,
         },
         contextMenu: !isOriginalPreview
@@ -1054,7 +1103,7 @@ export function CalendarPageClient({
                         disabled={draftBusy}
                         onSelect={() => undoWorkoutInDraft(workout)}
                       >
-                        {tMove("workingDraft.undo")}
+                        {tWorkingDraft("undo")}
                       </ContextMenuItem>
                     ) : null}
                     {deletable ? (
@@ -1081,6 +1130,7 @@ export function CalendarPageClient({
       saveWorkoutEditInDraft,
       tDialog,
       tMove,
+      tWorkingDraft,
       undoWorkoutInDraft,
     ],
   );
@@ -1102,11 +1152,23 @@ export function CalendarPageClient({
     [applySelectedDate, draftBusy, editing],
   );
 
-  const effectiveMoveWorkout = projection
-    ? draftBusy
-      ? undefined
-      : moveWorkoutInDraft
-    : editing.moveWorkout;
+  const stageWorkingMove = React.useCallback(
+    (workout: PlanWorkout, targetDate: string) => {
+      if (
+        !projection &&
+        (!activePlanId ||
+          workout.planId !== activePlanId ||
+          !canMoveCalendarWorkout(workout))
+      ) {
+        void editing.moveWorkout(workout, targetDate);
+        return;
+      }
+      moveWorkoutInDraft(workout, targetDate);
+    },
+    [activePlanId, editing, moveWorkoutInDraft, projection],
+  );
+
+  const effectiveMoveWorkout = draftBusy ? undefined : stageWorkingMove;
   const effectiveCreateOnDate = projection
     ? draftBusy
       ? undefined
@@ -1182,7 +1244,7 @@ export function CalendarPageClient({
               onSelectWorkout: handlePcSelectWorkout,
               onSelectActivity: handlePcSelectActivity,
               onMoveWorkout: effectiveMoveWorkout,
-              getMoveWorkout: projection ? getMoveDraftWorkout : undefined,
+              getMoveWorkout: getCalendarMoveWorkout,
               ...scroll,
               onScrollWeek: handleScrollWeek,
               onScrollMonth: navigateMonth,
@@ -1218,7 +1280,7 @@ export function CalendarPageClient({
                   onSelectDate={applySelectedDate}
                   onCreateOnDate={effectiveCreateOnDate}
                   onMoveWorkout={effectiveMoveWorkout}
-                  getMoveWorkout={projection ? getMoveDraftWorkout : undefined}
+                  getMoveWorkout={getCalendarMoveWorkout}
                   onRequestMoveWorkout={
                     projection ? undefined : editing.requestMove
                   }
@@ -1290,6 +1352,39 @@ export function CalendarPageClient({
             currentCompetitionEvent.startDate ??
             selectedDate.format("YYYY-MM-DD")
           }
+        />
+      ) : null}
+      {activeWorkingDraft ? (
+        <CalendarDraftActionBar
+          onCancel={() => workingDraft.mutation.mutate({ action: "discard" })}
+          onSave={() => workingDraft.mutation.mutate({ action: "apply" })}
+          onAskCoach={() => {
+            const prompt = buildCalendarDraftCoachPrompt(
+              activeWorkingDraft,
+              locale,
+              tWorkingDraft("reviewPrompt", {
+                title: activeWorkingDraft.title,
+                count: activeWorkingDraft.edits.length,
+              }),
+            );
+            coachPanel.openWithPrompt({
+              prompt,
+              intent: "plan-followup",
+            });
+          }}
+          cancelDisabled={workingDraft.pending}
+          saveDisabled={workingDraft.busy}
+          askCoachDisabled={workingDraft.busy}
+          saving={workingDraft.busy}
+          conflictContext={draftConflictContext}
+          onDismissConflict={() => setDraftConflictContext(null)}
+          onConfirmConflict={(token) => {
+            setDraftConflictContext(null);
+            workingDraft.mutation.mutate({
+              action: "apply",
+              conflictAcknowledgement: token,
+            });
+          }}
         />
       ) : null}
       <CalendarEditingDialogs editing={editing} planId={activePlanId} />

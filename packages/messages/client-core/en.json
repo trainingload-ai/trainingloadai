@@ -4137,6 +4137,8 @@
       }
     },
     "workoutDetails": "View details",
+    "dragDialogHandle": "Drag workout window. Use arrow keys to move.",
+    "dragDialogMoved": "Workout window moved",
     "writeComment": "Write a comment",
     "sendComment": "Send comment",
     "interactions": {

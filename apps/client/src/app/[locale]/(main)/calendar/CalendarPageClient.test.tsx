@@ -16,6 +16,7 @@ const {
   mockViewModelState,
   mockWorkingDraftState,
   mockCalendarMonthViewProps,
+  mockCoachOpenWithPrompt,
 } = vi.hoisted(() => ({
   mockSearchParams: { value: new URLSearchParams() },
   mockSetSelectedDate: vi.fn(),
@@ -25,13 +26,17 @@ const {
     workoutsByDate: {} as Record<string, any[]>,
   },
   mockWorkingDraftState: {
-    draft: undefined as any,
+    draft: undefined as
+      | import("@shared/plan-calendar-draft").CalendarWorkingDraft
+      | null
+      | undefined,
     busy: false,
     pending: false,
     mutate: vi.fn(),
     mutateAsync: vi.fn(),
   },
   mockCalendarMonthViewProps: { current: null as any },
+  mockCoachOpenWithPrompt: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -116,7 +121,7 @@ vi.mock("./components/useCalendarViewModel", () => ({
 vi.mock("./components/use-calendar-working-draft", () => ({
   useCalendarWorkingDraftQuery: () => ({ data: mockWorkingDraftState.draft }),
   useCalendarWorkingDraft: () => ({
-    query: { data: mockWorkingDraftState.draft },
+    query: { data: mockWorkingDraftState.draft, isPending: false },
     draft: mockWorkingDraftState.draft,
     mutation: {
       mutate: mockWorkingDraftState.mutate,
@@ -124,6 +129,14 @@ vi.mock("./components/use-calendar-working-draft", () => ({
     },
     pending: mockWorkingDraftState.pending,
     busy: mockWorkingDraftState.busy,
+  }),
+}));
+
+vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({
+  useCoachPanel: () => ({
+    open: false,
+    visible: false,
+    openWithPrompt: mockCoachOpenWithPrompt,
   }),
 }));
 
@@ -198,6 +211,7 @@ describe("CalendarPageClient narrow-screen Today button badge (ST-5)", () => {
     mockWorkingDraftState.mutate.mockReset();
     mockWorkingDraftState.mutateAsync.mockReset().mockResolvedValue(undefined);
     mockCalendarMonthViewProps.current = null;
+    mockCoachOpenWithPrompt.mockClear();
   });
 
   afterEach(() => {
@@ -330,6 +344,7 @@ describe("CalendarPageClient multi-edit accumulation with active working draft (
     mockWorkingDraftState.mutate.mockReset();
     mockWorkingDraftState.mutateAsync.mockReset().mockResolvedValue(undefined);
     mockCalendarMonthViewProps.current = null;
+    mockCoachOpenWithPrompt.mockClear();
   });
 
   afterEach(() => {
@@ -443,5 +458,92 @@ describe("CalendarPageClient multi-edit accumulation with active working draft (
     expect(
       typeof mockCalendarMonthViewProps.current?.grid?.onCreateOnDate,
     ).toBe("function");
+  });
+});
+
+describe("Item 266: /calendar bottom floating draft action bar (Cancel / Save / Ask Trainingload AI)", () => {
+  beforeEach(() => {
+    mockUsePcViewport.value = true;
+    mockSearchParams.value = new URLSearchParams("date=2026-12-14");
+    mockViewModelState.activePlanId = "plan-1";
+    mockViewModelState.workoutsByDate = {};
+    mockWorkingDraftState.busy = false;
+    mockWorkingDraftState.pending = false;
+    mockWorkingDraftState.mutate.mockReset();
+    mockWorkingDraftState.mutateAsync.mockReset().mockResolvedValue(undefined);
+    mockCalendarMonthViewProps.current = null;
+    mockCoachOpenWithPrompt.mockClear();
+    mockWorkingDraftState.draft = {
+      id: "draft-cal-1",
+      planId: "plan-1",
+      title: "半马备赛计划",
+      revision: 2,
+      stage: "EDITING",
+      edits: [
+        {
+          kind: "UPDATE",
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-18",
+          intent: "MOVE",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          planId: "plan-1",
+          revision: 1,
+          scheduledDate: "2026-12-16",
+          name: "阈值节奏跑",
+          sportType: "RUN",
+          status: "PLANNED",
+          links: [],
+        },
+      },
+      progress: { completed: 1, total: 1 },
+      updatedAt: "2026-12-14T08:00:00.000Z",
+    };
+  });
+
+  afterEach(() => {
+    cleanup();
+    mockWorkingDraftState.draft = undefined;
+    vi.clearAllMocks();
+  });
+
+  it("renders Cancel, Save, and Ask Trainingload AI buttons on /calendar and wires discard, apply, and CoachSidePanel handoff", () => {
+    render(
+      <MobileNavigationProvider>
+        <CalendarPageClient initialAnchorDate="2026-12-14" />
+      </MobileNavigationProvider>,
+    );
+
+    const bar = document.querySelector("[data-calendar-draft-actions]")!;
+    expect(bar).not.toBeNull();
+
+    const cancelBtn = screen.getByRole("button", { name: "cancel" });
+    const saveBtn = screen.getByRole("button", { name: "save" });
+    const askBtn = screen.getByRole("button", { name: "askCoach" });
+    expect(cancelBtn).toBeVisible();
+    expect(saveBtn).toBeVisible();
+    expect(askBtn).toBeVisible();
+
+    fireEvent.click(cancelBtn);
+    expect(mockWorkingDraftState.mutate).toHaveBeenCalledWith({
+      action: "discard",
+    });
+
+    fireEvent.click(saveBtn);
+    expect(mockWorkingDraftState.mutate).toHaveBeenCalledWith({
+      action: "apply",
+    });
+
+    fireEvent.click(askBtn);
+    expect(mockCoachOpenWithPrompt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        intent: "plan-followup",
+        prompt: expect.stringContaining("2026-12-16 → 2026-12-18"),
+      }),
+    );
   });
 });

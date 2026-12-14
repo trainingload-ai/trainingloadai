@@ -3775,6 +3775,8 @@
       }
     },
     "workoutDetails": "Voir les détails",
+    "dragDialogHandle": "Faire glisser la fenêtre d’entraînement. Utilisez les flèches pour la déplacer.",
+    "dragDialogMoved": "Fenêtre d’entraînement déplacée",
     "writeComment": "Écrire un commentaire",
     "sendComment": "Envoyer le commentaire",
     "interactions": {

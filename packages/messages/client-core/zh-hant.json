@@ -3867,6 +3867,8 @@
       }
     },
     "workoutDetails": "檢視詳情",
+    "dragDialogHandle": "拖曳訓練課視窗，可使用方向鍵移動",
+    "dragDialogMoved": "訓練課視窗已移動",
     "writeComment": "寫評論",
     "sendComment": "傳送評論",
     "interactions": {
