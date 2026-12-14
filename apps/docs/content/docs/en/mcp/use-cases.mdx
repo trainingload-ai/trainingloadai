@@ -5,23 +5,23 @@ description: Prompts you can copy, the expected tool path, and the evidence a go
 
 # MCP use cases
 
-Paste any prompt below into a client connected to TrainingLoad. The client does not need every listed tool; it should use the smallest combination that answers the question.
+Paste any prompt below into an AI client connected to Trainingload.ai. The client does not need to call every tool listed—it should use the smallest combination that answers your question accurately.
 
 ## Current state and perceived fatigue
 
-> Use TrainingLoad to summarize my training state as of today. Compare the last 7 days with the previous 7, include form and my next three planned workouts, and separate facts from inference.
+> Use Trainingload.ai to summarize my training state as of today. Compare the last 7 days with the previous 7, include form and my next three planned workouts, and separate facts from inference.
 
 Expected path: `get_training_snapshot` → `get_training_readiness` → `list_planned_workouts` when needed.
 
-The answer should state `asOf`, timezone, load difference, whether ATL/CTL/TSB are available, and that readiness output is an observational load signal—not a medical or “safe to train” verdict.
+The answer should state `asOf`, timezone, load difference, whether ATL/CTL/TSB values are available, and note that readiness indicators are load-based signals rather than a medical or “safe to train” verdict.
 
 ## Compare two training blocks
 
-> Compare September 1–28, 2026 with October 1–28, 2026. Break load down by running, cycling, and swimming, and identify only changes supported by the data.
+> Compare September 1–28, 2026 with October 1–28, 2026. Break load down by running, cycling, and swimming, and highlight only changes supported by the data.
 
 Expected path: `compare_training_periods` + `get_training_breakdown`.
 
-For a repeatable version, select the native `compare-training-blocks` prompt. Add `get_activity_statistics` when session count, duration, or distance changed independently of load, and `get_training_consistency` when frequency, streaks, or variability matters.
+For a repeatable workflow, select the built-in `compare-training-blocks` prompt. Add `get_activity_statistics` when session count, duration, or distance moved differently from load, and `get_training_consistency` when frequency, streaks, or daily variability matters.
 
 ## Inspect one completed activity
 
@@ -41,9 +41,9 @@ Expected path: `get_fitness_trends` + `get_training_zones` + `get_personal_bests
 
 Expected path: `get_plan_adherence` + `list_planned_workouts`.
 
-`get_plan_adherence` uses workout status rather than guessing whether an activity matches a plan. Only `DONE` counts as complete; future `PLANNED` workouts remain in the selected range's denominator.
+`get_plan_adherence` relies on workout status instead of guessing whether an activity matches a planned workout. Only workouts marked `DONE` count as completed; future `PLANNED` workouts inside the selected window remain in the denominator.
 
-For the athlete's continuous primary plan, use `list_training_plans` to discover its opaque ID (continuous plans report `null` for `periodWeeks` and `endDate`, with `generatedThrough` showing the latest published date rather than a fixed plan end), then call `get_plan_summary` for window-scoped completion, actual-versus-estimated load, weekly progress, and sport mix (`workoutWindow` totals rather than lifetime totals). Note that interactive ChatGPT / MCP plan-preview drafts remain isolated in the Managed MCP preview DTO until explicitly saved.
+To review your continuous primary training plan, the client looks up the plan with `list_training_plans` and then calls `get_plan_summary` for completion rates, planned-versus-actual load, weekly progress, and sport mix over the requested date window (scoped to that window rather than lifetime totals). In clients that support interactive plan previews, preview drafts stay separate from your live calendar until you explicitly confirm and save them.
 
 ## Race preparation
 
@@ -51,7 +51,7 @@ For the athlete's continuous primary plan, use `list_training_plans` to discover
 
 Expected path: `list_competitions` → `get_competition` → `list_training_plans` / `get_plan_summary` → `get_training_readiness` → `list_planned_workouts`.
 
-Clients that support MCP prompts can select `race-preparation-check` instead of copying the full request.
+Clients that support MCP prompts can select `race-preparation-check` directly instead of copying the full prompt.
 
 ## Sync troubleshooting
 
@@ -61,12 +61,12 @@ Expected path: `get_integration_status`.
 
 ## Health context (separate consent)
 
-> After I authorize health access, summarize the available wellness changes from the last 14 days. Mark missing values and do not diagnose.
+> After I authorize health access, summarize the available sleep, HRV, and recovery changes from the last 14 days. Mark missing values clearly and do not diagnose.
 
-Expected path: `get_health_summary`. If `health:read` has not been granted, the client should show incremental consent rather than ask for a token.
+Expected path: `get_health_summary`. If `health:read` has not been granted yet, the client should trigger incremental consent rather than ask for a token.
 
 ## Make any answer easier to verify
 
-Append this to a prompt:
+Append this to any prompt:
 
-> List the TrainingLoad tools you actually called, each date range, and the returned fields supporting the conclusion. Do not fill in missing values.
+> List the Trainingload.ai tools you actually called, each date range, and the returned fields supporting the conclusion. Do not fill in missing values.

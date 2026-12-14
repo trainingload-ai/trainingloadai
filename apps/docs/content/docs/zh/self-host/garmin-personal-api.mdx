@@ -1,62 +1,62 @@
 ---
 title: Garmin Personal API
-description: 使用本人的 Garmin 个人 Key，在自托管实例中连接账号、同步活动并读取睡眠与恢复数据。
+description: 在自托管实例中使用本人的 Garmin Personal API Key 连接账号，导入已完成活动并读取睡眠与恢复数据。
 seoTitle: "Garmin Personal API：自托管活动与恢复数据接入"
-seoDescription: 在 Self-host 用 Garmin Personal API Key 连接账号，导入活动、读取恢复数据，并了解地区与只读限制。
+seoDescription: 在自托管实例中使用 Garmin Personal API Key 连接账号，导入已完成活动、读取睡眠与恢复数据，并了解地区与只读限制。
 keywords: ["Garmin Personal API", "Garmin 自托管", "Garmin 个人 Key", "Garmin 活动导入"]
 ---
 
 # Garmin Personal API
 
-在自托管版中，用自己的 Garmin Personal API Key 导入已完成活动，以及设备和账号可提供的睡眠、HRV、静息心率等数据。
+在自托管版中，你可以使用本人的 Garmin Personal API Key 导入已完成活动，并同步设备与账号提供的睡眠、HRV、静息心率等恢复数据。
 
-本页仅适用于自托管。云服务的 Garmin 授权和历史导入请看[平台连接指南](/zh/docs/guide/connect-third-party-platforms#连接-garmin-接收新数据)。
+本页仅适用于自托管版。如果你使用云服务，请查看[平台连接指南](/zh/docs/guide/connect-third-party-platforms#连接-garmin-接收新数据)。
 
 ## 连接自己的账号
 
-1. 在 Garmin Connect 的[个人 API Key 设置](https://connect.garmin.com/app/settings/personalApiToken)中创建 Key。中国区账号使用对应地区的 Garmin Connect。
-2. 在 Trainingload.ai 打开**账号 → 第三方连接 → Garmin → 连接设置**。
-3. 选择账号地区，核对 Garmin 账号时区，例如 `Asia/Shanghai`。
-4. 选择要导入的活动、睡眠与恢复数据，以及是否定期同步；粘贴 Key 后连接。
-5. 点击**立即同步**。留空日期时默认同步最近 30 天，也可以选择历史范围。
+1. 登录 Garmin Connect，打开[个人 API Key 设置](https://connect.garmin.com/app/settings/personalApiToken)创建一枚 Key（中国区账号请登录对应地区的 Garmin Connect）。
+2. 在 Trainingload.ai 中进入 **账号 → 第三方连接 → Garmin → 连接设置**。
+3. 选择对应的账号地区，并核对 Garmin 账号时区（例如 `Asia/Shanghai`）。
+4. 按需勾选活动导入、睡眠与恢复数据以及定期同步选项，粘贴 Key 后保存连接。
+5. 点击 **立即同步**。日期留空时默认同步最近 30 天，也可以自定义历史日期范围。
 
-无需提供 Garmin 密码或浏览器 Cookie。Key 加密保存在自己的实例中，不要发到聊天、Issue 或日志里。创建后妥善保存，并在撤销或到期后更换；有效期以 Garmin 创建页面为准。
+连接过程不需要填写 Garmin 密码或浏览器 Cookie。你的 Key 会加密保存在本地实例数据库中，请勿发到聊天、Issue 或日志里；创建后妥善留存，到期或撤销时及时更换（有效期以 Garmin 创建页面显示为准）。
 
-## 同步后检查什么
+## 同步后可以检查什么
 
-| 内容 | 你可以检查的结果 |
+| 数据类型 | 同步后的展示位置与说明 |
 | --- | --- |
-| 已完成活动 | 活动列表出现对应记录，可以打开详情查看来源、时间和可用图表 |
-| 睡眠、HRV、静息心率、步数 | 对应日期在**首页**健康卡片与智能教练（及移动端 `account/health-records`）展示 Garmin 提供的数据；缺失值不会作为 0 填入 |
-| 体重、压力、血氧、Body Battery | 在首页健康卡片与移动端健康记录中保留 Garmin 提供的含义，不会替代训练负荷中的 ATL、CTL 或 TSB |
-| 额外指标 | 可在**高级数据与操作**中按日期读取；不会自动修改本地运动设置 |
-| 营养和经期 | 不参与定期同步，额外读取需要单独确认 |
+| 已完成活动 | 出现在活动列表中，点开即可查看来源、时间、轨迹与可用图表 |
+| 睡眠、HRV、静息心率、步数 | 对应日期展示在**首页**健康卡片、智能教练以及移动端健康记录页面；某天没有数据时直接留空，不会补成 0 |
+| 体重、压力、血氧、Body Battery | 按 Garmin 原始定义展示在首页健康卡片和移动端健康记录中，与训练负荷（ATL、CTL、TSB）分开计算，互不覆盖 |
+| 额外指标 | 可在**高级数据与操作**中按日期手动读取，不会自动改写你的本地运动阈值设置 |
+| 营养与经期数据 | 不包含在定期自动同步中，需要时再单独确认读取 |
 
-数据是否可用取决于设备记录、地区和 Garmin 授权。表中项目不保证每个账号都有数据；连接后请检查同步结果。未识别的数据会显示错误，不能把空结果当作零值。
+实际能拉取到哪些项目取决于你的手表型号、账号地区和 Garmin 授权范围，并非每个账号都包含上表全部内容。如果某项数据无法识别，同步日志会给出错误提示；缺失项会直接留空，不会误算成 0。
 
-此连接只读取个人数据，不向 Garmin 创建或推送未来计划课表（未来 7 天 Garmin 计划课表自动推表需使用云服务的 Garmin OAuth 连接）。
+此连接为只读模式，不能向 Garmin 推送未来计划课表（如需未来 7 天 Garmin 计划课表自动推表，请使用云服务的 Garmin OAuth 连接）。
 
-## 历史同步与进度
+## 历史同步与进度说明
 
-- 选择合适的日期范围，日期按账号时区解释。
-- **已加入队列**表示请求已保存；活动完成下载和导入后，才计入**已导入**。
-- 刷新页面不会清空正在处理的任务。大量导入时等待本次处理完成，不要反复提交。
-- 历史范围最多一次选择十年，实际耗时取决于活动数量和 Garmin 限制。
-- 再次同步会检查并更新已有 Garmin 记录，不会每次创建一条新活动。
-- 某项读取失败时，查看显示的错误。其他成功读取的内容仍可能完成导入。
+- 日期范围按你所选的账号时区计算。
+- **已加入队列**代表同步任务已提交；活动完成下载并写入数据库后，才会计入**已导入**。
+- 刷新浏览器不会中断正在运行的同步任务；批量拉取多年历史时请耐心等待本次完成，不要反复点击提交。
+- 单次历史回溯最长可选 10 年，耗时取决于活动总数以及 Garmin 接口限速。
+- 重复同步同一时间段时，系统会检查并更新已有的 Garmin 记录，不会重复创建相同活动。
+- 如果某一条记录同步失败，请查看页面提示的错误原因；同一批次里其余正常读取的数据仍会照常导入。
 
-需要定期同步时，在连接设置中开启对应选项。不要把“发现记录数”当作“成功导入数”。
+如需自动保持更新，请在连接设置中开启定期同步。注意“发现记录数”仅表示从 Garmin 查到的条数，实际入库结果请以“已导入”数量为准。
 
 ## Key 到期、断开与备份
 
-Key 过期或被撤销时，使用**更换 Key 或重新授权**。请核对地区和账号，避免把新 Key 用到另一个连接上。
+当 Key 过期或被你在 Garmin 侧撤销时，点击 **更换 Key 或重新授权** 更新凭据。更换前先核对地区与账号，避免把新 Key 绑到错误的连接上。
 
-断开连接会停止后续同步，但不能清除你已经保存的离线备份。备份数据库时，按[备份与恢复指南](/zh/docs/self-host/operations)安全保管原实例密钥，恢复后才能继续使用已有连接。
+断开连接后会停止后续同步，但不会删除你此前已导入的活动和离线备份。备份实例时，请按[管理自托管实例](/zh/docs/self-host/operations)保管好原始实例密钥；恢复数据库时带上原密钥，已有 Garmin 连接即可继续正常使用。
 
-此连接用于读取自己的 Garmin 数据。不要收集他人的 Key，在同一个个人实例中提供多人服务。更多说明见 [Garmin Personal API 官方介绍](https://developer.garmin.com/gc-developer-program/personal/personal-api/)。
+此连接仅供读取你本人的 Garmin 数据，请勿收集他人的 Key 在单个自托管实例上提供多人服务。更多接口说明见 [Garmin Personal API 官方介绍](https://developer.garmin.com/gc-developer-program/personal/personal-api/)。
 
 ## 下一步
 
-- [活动详情](/zh/docs/guide/activity-detail)：核对一次同步后的训练记录。
-- [连接数据](/zh/docs/guide/connect-data)：选择主要来源，避免重复导入。
-- [自托管故障排查](/zh/docs/self-host/troubleshooting)：处理连接或同步错误。
+- [活动详情](/zh/docs/guide/activity-detail)：打开刚同步的活动，检查数据与图表是否完整。
+- [连接数据](/zh/docs/guide/connect-data)：规划主数据源，避免多平台重复导入。
+- [自托管故障排查](/zh/docs/self-host/troubleshooting)：排查同步报错或密钥恢复问题。

@@ -1,8 +1,8 @@
 ---
 title: 自托管还是云服务
-description: 比较使用方式、数据保存、活动导入、AI 费用和日常维护，选择适合自己的版本。
+description: 对比上手成本、数据保存位置、活动导入、AI 费用和日常维护，选择适合自己的版本。
 seoTitle: "Trainingload.ai 自托管与云服务对比：应该如何选择"
-seoDescription: 对比 Trainingload.ai 云服务和自托管在安装成本、数据位置、本地文件、BYOK AI、第三方集成、备份、升级与可用性方面的差异。
+seoDescription: 对比 Trainingload.ai 云服务和自托管在安装维护、数据存储、活动导入、自有 AI 服务、备份和升级方面的差异。
 keywords:
   [
     "自托管与云服务对比",
@@ -14,55 +14,55 @@ keywords:
 
 # 自托管还是云服务
 
-想直接开始使用，可以选择云服务；希望把训练数据保存在自己的电脑或服务器上，并愿意自行安装和维护，可以选择自托管。
+想省心上手、打开浏览器直接训练复盘，选云服务；希望把训练数据保存在自己的电脑或服务器上，并愿意自行维护和备份，选自托管。
 
 ## 快速对比
 
 | 你关心的事 | 云服务 | 自托管 |
 | --- | --- | --- |
-| 怎么开始 | 打开应用并注册账号 | 下载发行包，按安装指南在自己的设备上安装 |
-| 数据存在哪里 | Trainingload.ai 云服务 | 你的设备，包括活动、计划和上传文件 |
-| 导入训练与课表推表 | 支持第三方 OAuth 同步活动与健康数据，以及向 Garmin、Intervals.icu、Wahoo、COROS、Suunto 和 Apple Watch WorkoutKit（通过 iOS 端）等 6 个平台自动推送未来 7 天计划课表，或上传活动文件 | 上传 FIT/GPX/TCX 文件；使用个人 Key 连接 **Intervals.icu**（含计划课表同步）或 **Garmin Personal API**（只读活动与健康数据） |
-| 使用智能教练 | 按账号套餐与 AI 额度使用双容器智能教练（伴随侧栏 + `/ai-coach`）、`athlete.md` 长期记忆与按需活动 AI 解读 | 默认关闭；配置自有 OpenAI-compatible 服务后即可解锁同一套双容器智能教练、`athlete.md` 记忆与按需活动 AI 解读，费用由服务商收取 |
-| 使用账号 | 使用云端账号 | 每个自托管实例仅供一人使用 |
-| 备份与恢复 | 由 Trainingload.ai 维护云端服务 | 由你保存备份，并在需要时恢复 |
-| 软件更新 | 由 Trainingload.ai 更新 | 由你按升级指南安装新版本 |
+| 上手方式 | 打开应用注册账号即可使用 | 下载官方签名发行包，按安装指南在本地设备上部署 |
+| 数据存放位置 | Trainingload.ai 云端 | 你的本地设备，包含活动记录、训练计划和上传文件 |
+| 活动导入与课表推表 | 支持第三方 OAuth 同步活动与健康数据，支持向 Garmin、Intervals.icu、Wahoo、COROS、Suunto 和 Apple Watch（通过 iOS 端）自动推送未来 7 天计划课表，也支持上传文件 | 支持上传 FIT/GPX/TCX 文件；可用个人 API Key 连接 **Intervals.icu**（含计划课表同步）或 **Garmin Personal API**（只读活动与健康数据） |
+| 智能教练 | 按云端套餐与 AI 额度使用智能教练（右侧侧栏与 `/ai-coach` 独立工作台）、长期训练记忆与单次活动 AI 解读 | 默认关闭；配置自有 OpenAI-compatible 服务商后即可使用完整的智能教练、长期训练记忆与单次活动 AI 解读，费用由服务商收取 |
+| 账号与人数 | 使用云端账号，支持 Web 与移动端 | 每个自托管实例仅供一人使用，本地网页端访问 |
+| 备份与恢复 | 由 Trainingload.ai 托管维护 | 由你自行备份、异地保存并按需恢复 |
+| 版本更新 | 由 Trainingload.ai 自动更新 | 由你按升级指南验证并升级新版本 |
 
 ## 哪种更适合你
 
-**选择云服务：** 你希望打开应用就能使用，把时间花在训练和复盘上，不想自己安装、更新软件或管理备份。
+**选择云服务：** 你希望把精力放在训练和复盘上，不想自己折腾容器部署、版本升级和硬盘备份，或者需要手机端与多平台自动推表。
 
-**选择自托管：** 你希望自己保存训练数据，能够维护一台运行应用的设备，也愿意定期更新和备份。自托管适合个人使用，不支持在同一个实例中创建多个用户。
+**选择自托管：** 你看重训练数据的本地掌控，手头有适合长期运行的电脑或服务器，也愿意定期执行备份和版本更新。自托管面向个人使用，不支持在同一实例中开设多个账号。
 
 ## 导入训练前需要确认什么
 
-自托管目前支持：
+自托管版目前支持三种数据来源：
 
-- 上传 **FIT、GPX、TCX** 活动文件；
-- 使用个人 API Key 连接 **Intervals.icu**（支持活动、健康与计划课表同步）；
-- 使用个人 API Key 连接 **Garmin Personal API**（只读已完成活动与展示在首页健康卡片和智能教练的 24×7 睡眠/HRV/恢复数据，不支持向 Garmin 推送计划课表）。
+- 手动上传 **FIT、GPX、TCX** 活动文件；
+- 使用个人 API Key 连接 **Intervals.icu**（同步活动、健康数据及计划课表）；
+- 使用个人 API Key 连接 **Garmin Personal API**（只读已完成活动，以及展示在首页健康卡片和智能教练中的睡眠、HRV、恢复等 24×7 数据，不向 Garmin 推送计划课表）。
 
-如果你依赖特定平台的 OAuth 连接或向 Garmin、Wahoo、COROS、Suunto 推送计划课表，请先查看[连接数据](/zh/docs/guide/connect-data)和[自托管连接设置](/zh/docs/self-host/configuration#连接-intervalsicu)。云服务和自托管提供的连接方式不同；其他平台若能导出受支持的活动文件，也可以通过文件上传导入。
+如果你依赖向 Garmin、Wahoo、COROS 或 Suunto 自动推表，或需要平台 OAuth 一键直连，建议先核对[连接数据](/zh/docs/guide/connect-data)和[自托管连接设置](/zh/docs/self-host/configuration#连接-intervalsicu)。其他暂未直连的平台（如 COROS）只要能导出 FIT/GPX/TCX 文件，或者能同步到 Intervals.icu，同样可以导入自托管实例。
 
-**自托管版仅限网页/桌面端，不提供独立 Apple Watch App。** 云服务用户可通过 iOS 移动端使用 Apple Watch WorkoutKit 同步计划课表。
+**自托管版目前仅支持网页端访问，不提供独立 Apple Watch 应用。** 需要通过 iOS 向 Apple Watch 同步计划课表，请使用云服务。
 
-## 自托管的 AI 怎么用，怎么收费
+## 自托管的 AI 怎么用、怎么收费
 
-AI 默认关闭，不配置也可以使用非 AI 功能。需要智能教练时，在设置中选择服务商并填写自己的 API Key；详见[配置 AI](/zh/docs/self-host/configuration#在-client-中配置-ai)。
+AI 功能默认关闭，不配置也不影响活动分析、日历排课和训练负荷计算。想启用智能教练时，在应用设置中选择服务商并填入自己的 API Key，步骤见[在应用中配置 AI](/zh/docs/self-host/configuration#在应用中配置-ai)。
 
-自托管不使用 Trainingload.ai 云端会员或 AI 积分。AI 请求的费用由你配置的服务商收取。
+自托管版不涉及 Trainingload.ai 云端会员或 AI 积分，所有模型调用费用由你所选的 AI 服务商直接收取。
 
-使用外部 AI 服务时，本次分析所需的训练信息会发送给该服务商。把应用装在本机，并不意味着外部 AI 也在本机运行。连接训练平台时，同步同样需要联网。
+启用外部 AI 后，回答当前问题所需的训练数据会发送给你配置的服务商——应用部署在本机并不等于模型运行在本机。同样，连接 Intervals.icu 或 Garmin 同步数据时也需要联网。
 
-## 自托管后需要自己做什么
+## 自托管后需要自己负责什么
 
-- 保持设备有足够的可用空间，并按需要运行应用。
-- 在更新前备份，并把备份保存到应用设备之外的位置。
-- 确认备份能够恢复，设备故障时才有可用的数据副本。
-- 按[升级和管理指南](/zh/docs/self-host/operations)更新应用。
+- 保证运行设备有充足的磁盘空间，并按需启停实例。
+- 每次升级前先做备份，并将备份复制到运行设备之外的存储介质。
+- 定期演练一次恢复流程，确保备份在真正需要时可用。
+- 按[管理实例指南](/zh/docs/self-host/operations)规范执行版本升级。
 
 ## 下一步
 
-选择云服务，可以[打开应用](https://app.trainingload.ai/zh)，再按[快速上手](/zh/docs/guide/getting-started)导入第一条活动。
+选择云服务，直接[打开应用](https://app.trainingload.ai/zh)，再参考[快速上手](/zh/docs/guide/getting-started)导入第一条活动。
 
-选择自托管，请从[快速安装](/zh/docs/self-host/installation)开始。安装、备份和更新的具体步骤都放在对应指南中。
+选择自托管，请从[快速安装](/zh/docs/self-host/installation)开始。安装、配置、备份与升级都有对应的分步指南。

@@ -1,6 +1,6 @@
 ---
 title: 连接 Codex
-description: 使用 Codex CLI 或 config.toml 连接 TrainingLoad MCP。
+description: 使用 Codex CLI 或 config.toml 连接 Trainingload.ai MCP。
 ---
 
 # 连接 Codex
@@ -20,8 +20,8 @@ codex mcp list
 url = "https://api.trainingload.ai/mcp"
 ```
 
-`codex mcp login` 会打开浏览器完成 OAuth。授权后可问：“使用 TrainingLoad 比较最近 7 天和此前 7 天，并引用返回字段。”
+`codex mcp login` 会打开浏览器完成 OAuth 授权。授权后可提问：“使用 Trainingload.ai 对比最近 7 天和此前 7 天，并列出依据的返回字段。”
 
-如果 `codex mcp list` 能看到服务但工具调用未授权，请在 Codex 中重新触发登录；不要在 TOML 中加入 access token。
+如果 `codex mcp list` 能看到服务但调用时提示未授权，请在 Codex 中重新触发登录；不要在 TOML 配置文件中写入访问令牌。
 
 [Codex MCP 官方说明](https://developers.openai.com/codex/mcp/)

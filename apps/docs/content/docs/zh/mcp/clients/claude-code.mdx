@@ -1,6 +1,6 @@
 ---
 title: 连接 Claude Code
-description: 通过 Claude Code 的远程 HTTP MCP 支持连接 TrainingLoad。
+description: 通过 Claude Code 的远程 HTTP MCP 支持连接 Trainingload.ai。
 ---
 
 # 连接 Claude Code
@@ -12,10 +12,10 @@ claude mcp add --transport http --scope user trainingload https://api.traininglo
 claude mcp list
 ```
 
-只想在当前项目使用时，省略 `--scope user`。进入 Claude Code 后运行 `/mcp`，选择 TrainingLoad 并完成浏览器 OAuth。
+如果只想在当前项目中使用，省略 `--scope user` 即可。进入 Claude Code 后运行 `/mcp`，选择 `trainingload`（Trainingload.ai）并在浏览器中完成 OAuth 授权。
 
-验证问题：“检查我最近两个 28 天训练周期的差异，并说明哪些结论只是推断。”应使用 `compare_training_periods`，必要时再使用细节工具。
+验证提问：“对比我最近两个 28 天训练周期的差异，并说明哪些结论属于推论。”客户端应优先调用 `compare_training_periods`，必要时再补充细节工具。
 
-如果状态未连接，先用 `claude mcp list` 检查 URL，再通过 `/mcp` 重试 OAuth。
+如果状态显示未连接，先运行 `claude mcp list` 核对 URL，再通过 `/mcp` 重试 OAuth 授权。
 
 [Claude Code MCP 官方说明](https://docs.anthropic.com/en/docs/claude-code/mcp)

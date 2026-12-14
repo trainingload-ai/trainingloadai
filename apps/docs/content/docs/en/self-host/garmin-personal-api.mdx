@@ -1,62 +1,62 @@
 ---
 title: Garmin Personal API
-description: Connect your own Garmin key to a self-hosted instance, import activities and read sleep and recovery data.
+description: Connect your own Garmin Personal API key to a self-hosted instance to import completed activities and read sleep and recovery metrics.
 seoTitle: "Garmin Personal API: Self-Hosted Activity and Recovery Imports"
-seoDescription: Connect Garmin on Self-host with a Personal API key. Import activities, read recovery data, and understand regions and read-only limits.
+seoDescription: Connect Garmin on self-host with your Personal API key to import activities, read sleep and recovery metrics, and understand region and read-only limits.
 keywords: ["Garmin Personal API", "Garmin self-hosted", "Garmin personal key", "Garmin activity import"]
 ---
 
 # Garmin Personal API
 
-In a self-hosted instance, use your own Garmin Personal API key to import completed activities and available sleep, HRV, resting heart rate, and other data from your device and account.
+On a self-hosted instance, you can connect your own Garmin Personal API key to import completed activities along with available sleep, HRV, resting heart rate, and other recovery data from your device and account.
 
-This page covers self-hosting only. For Cloud authorization and history import, use the [platform connection guide](/docs/guide/connect-third-party-platforms#connect-garmin-for-new-data).
+This page applies to self-hosting only. For Cloud authorization and historical export imports, see the [platform connection guide](/docs/guide/connect-third-party-platforms#connect-garmin-for-new-data).
 
 ## Connect your own account
 
-1. Create a key in Garmin Connect's [personal API key settings](https://connect.garmin.com/app/settings/personalApiToken). Use the matching Garmin Connect region for a China account.
+1. Sign in to Garmin Connect and create a key in [personal API key settings](https://connect.garmin.com/app/settings/personalApiToken) (use the matching Garmin Connect region for a China account).
 2. In Trainingload.ai, open **Account → Third Party Connections → Garmin → Connection settings**.
-3. Choose the account region and confirm its time zone, such as `Asia/Shanghai`.
-4. Choose activity import, sleep and recovery data, and scheduled sync as needed. Paste the key and connect.
-5. Select **Sync now**. Blank dates default to the most recent 30 days; you can also choose a historical range.
+3. Select your account region and confirm its time zone, such as `Asia/Shanghai`.
+4. Choose whether to import activities, sleep and recovery data, and enable scheduled sync. Paste your key and save.
+5. Select **Sync now**. Leaving the dates blank syncs the most recent 30 days by default, or you can pick a custom historical range.
 
-You do not need to supply a Garmin password or browser cookies. The key is encrypted in your own instance. Do not send it in chat, issues, or logs. Keep it safe after creation and replace it if revoked or expired; use the expiry options shown by Garmin.
+No Garmin password or browser cookies are needed. Your key is encrypted in your local instance database—keep it out of chat, issues, and logs, and replace it when it expires or is revoked (expiry is set on Garmin's key creation page).
 
 ## What to check after syncing
 
-| Data | Result to check |
+| Data type | Where it appears and what to expect |
 | --- | --- |
-| Completed activities | A matching record appears in Activities; open it to inspect the source, time, and available charts |
-| Sleep, HRV, resting heart rate, steps | The relevant date shows data supplied by Garmin in the **Home** health cards and **AI Coach** (and mobile `account/health-records`); missing values are not filled with zero |
-| Weight, stress, oxygen saturation, Body Battery | Garmin's meaning is preserved across Home health cards and mobile health records; these values do not replace ATL, CTL, or TSB |
-| Additional metrics | Read by date in **Advanced data and operations**, without automatically changing local sport settings |
-| Nutrition and menstrual data | Excluded from scheduled sync; additional reads require separate confirmation |
+| Completed activities | Appear in Activities; open any workout to check its source, timestamp, map, and available charts |
+| Sleep, HRV, resting heart rate, steps | Appear for each matching date in **Home** health cards, **AI Coach**, and the mobile Health Records screen; missing days stay blank rather than zero |
+| Weight, stress, oxygen saturation, Body Battery | Shown with Garmin's original definitions in Home health cards and mobile health records, tracked separately from training load (ATL, CTL, TSB) |
+| Additional metrics | Available on demand by date in **Advanced data and operations**, without overwriting your local sport threshold settings |
+| Nutrition and menstrual data | Excluded from scheduled sync; read separately only when you confirm |
 
-Availability depends on device records, region, and Garmin permissions. Not every account has every item in this table. Check the sync result after connecting. Unrecognized data produces an error; an empty result does not mean zero.
+Available fields depend on your watch model, account region, and Garmin permissions—not every account returns every item above. Unrecognized items surface an error in the sync log, and missing values stay blank rather than being treated as zero.
 
-This connection reads personal data only. It does not create or push future planned workouts to Garmin (automatic 7-day Garmin planned-workout push requires Cloud Garmin OAuth).
+This connection is read-only and does not push future planned workouts to Garmin (automatic 7-day planned-workout push to Garmin requires Cloud Garmin OAuth).
 
-## History and progress
+## History sync and progress
 
-- Choose the relevant dates; ranges use the account time zone.
-- **Queued** means the request was saved. An activity counts as **Imported** only after download and import finish.
-- Refreshing does not clear a running task. Wait for a large import instead of repeatedly submitting it.
-- One history request can cover up to ten years. Duration depends on activity volume and Garmin limits.
-- Syncing again checks and updates existing Garmin records rather than creating a new copy every time.
-- Read the displayed error if an item fails. Other successfully read items may still finish importing.
+- Date ranges are evaluated in your configured account time zone.
+- **Queued** means the sync job has been accepted; an activity counts as **Imported** once download and database import finish.
+- Refreshing the browser does not cancel a running sync job. When pulling years of history, wait for the current run to finish instead of submitting duplicates.
+- Each history request spans up to 10 years; total time depends on workout volume and Garmin rate limits.
+- Re-syncing an overlapping window updates existing Garmin records rather than creating duplicates.
+- If one item fails, inspect the displayed error; other items in the same batch can still finish importing.
 
-Enable the relevant options in connection settings for scheduled sync. A discovered-record count is not a successful-import count.
+Turn on scheduled sync in connection settings to keep new workouts flowing automatically. Keep in mind that the discovered-record count shows how many entries Garmin returned, while the **Imported** count reflects what actually saved.
 
 ## Expired keys, disconnection, and backups
 
-Use **Replace key or reauthorize** when a key expires or is revoked. Check the region and account before entering its replacement.
+When a key expires or is revoked, use **Replace key or reauthorize** to enter a new one. Double-check the region and account first so you do not pair a key with the wrong connection.
 
-Disconnecting stops future sync but does not erase offline backups you already saved. Follow the [backup and recovery guide](/docs/self-host/operations) to keep the original instance keys safe with your database backup. Restored connections need those keys.
+Disconnecting stops future syncs without deleting previously imported activities or offline backups. Follow [Managing your instance](/docs/self-host/operations) to store your original instance keys alongside database backups so restored instances keep existing Garmin connections working.
 
-This connection is for your own Garmin data. Do not collect other people's keys to provide a multi-user service from one personal instance. See the [official Garmin Personal API introduction](https://developer.garmin.com/gc-developer-program/personal/personal-api/) for more information.
+This integration is meant for your own Garmin data only—do not collect other people's keys to serve multiple users from a single personal instance. For full API details, see Garmin's [Personal API overview](https://developer.garmin.com/gc-developer-program/personal/personal-api/).
 
 ## Next steps
 
-- [Activity Detail](/docs/guide/activity-detail): check a workout after syncing.
-- [Connect data](/docs/guide/connect-data): choose a primary source and avoid duplicates.
-- [Self-host troubleshooting](/docs/self-host/troubleshooting): investigate connection or sync errors.
+- [Activity Detail](/docs/guide/activity-detail): inspect a newly synced workout.
+- [Connect data](/docs/guide/connect-data): pick your primary source to prevent duplicate imports.
+- [Self-host troubleshooting](/docs/self-host/troubleshooting): resolve connection or sync errors.

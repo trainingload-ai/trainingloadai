@@ -1,18 +1,18 @@
 ---
 title: 连接 ChatGPT
-description: 在 ChatGPT 中添加 TrainingLoad custom MCP server 并完成 OAuth。
+description: 在 ChatGPT 中添加 Trainingload.ai 自定义 MCP 服务并完成 OAuth 授权。
 ---
 
 # 连接 ChatGPT
 
-1. 打开 ChatGPT 的 **Plugins**，选择加号，再选择 **Add custom MCP server**。如果工作区要求 developer mode，请先按管理员策略启用。
-2. 名称填写 `TrainingLoad`，服务地址填写 `https://api.trainingload.ai/mcp`。
-3. 扫描工具并选择 **Connect**。浏览器会打开 TrainingLoad 授权页。
-4. 检查客户端名称和只读 scopes，然后批准。
-5. 在新对话中启用 TrainingLoad，发送：“总结我当前的训练状态，并列出使用的工具和日期范围。”
+1. 打开 ChatGPT 的 **Plugins**，点击加号，再选择 **Add custom MCP server**。如果所在工作区要求开启开发者模式（developer mode），请先按管理员策略启用。
+2. 名称填写 `Trainingload.ai`，服务地址填写 `https://api.trainingload.ai/mcp`。
+3. 扫描工具并点击 **Connect**，浏览器会打开 Trainingload.ai 授权页。
+4. 核对客户端名称和只读权限范围，然后点击批准。
+5. 在新对话中启用 Trainingload.ai，发送提问：“总结我当前的训练状态，并列出使用的工具和日期范围。”
 
-应首先看到 `get_training_snapshot`。需要健康数据时再调用 `get_health_summary` 并完成单独的 `health:read` 授权。
+首次调用应优先出现 `get_training_snapshot`。需要读取健康数据时，再请求 `get_health_summary` 并完成单独的 `health:read` 增量授权。
 
-如果工具未刷新，先从当前对话移除并重新启用 TrainingLoad；如果 OAuth 失败，从 TrainingLoad 授权页面撤销旧连接后重连。
+如果工具列表没有刷新，先在当前对话中移除并重新启用 Trainingload.ai；如果 OAuth 报错，先到 Trainingload.ai 账号授权页面撤销旧连接，再重新连接。
 
 [ChatGPT MCP 官方说明](https://developers.openai.com/plugins/build/app-quickstart)

@@ -1,26 +1,26 @@
 ---
 title: Configure a self-host instance
-description: Choose the local data path, control network exposure, and configure an Owner-managed OpenAI-compatible AI provider.
+description: Choose your local data path, control local network access, and connect Intervals.icu or your own OpenAI-compatible AI provider.
 ---
 
 # Configure a self-host instance
 
-Choose the data location and local access port before installation. After installation, select or change an AI provider in the application settings.
+Set your data directory and local port before installation. Once the instance is running, connect training platforms and configure an AI provider directly in the web app settings.
 
 ## Before you begin
 
-- Use only settings declared in the release bundle's `.env.example` and instance schema.
-- Run the matching `--dry-run --json` before every lifecycle mutation.
-- Do not paste `.env.selfhost`, passwords, API keys, or tokens into chat, an issue, or a shared terminal transcript.
-- The existing data directory contains your training records. Do not replace or empty it manually.
+- Use only settings declared in the release bundle's `.env.example`.
+- Run the matching `--dry-run --json` command before restarting or changing instance state.
+- Never paste `.env.selfhost`, API keys, passwords, or tokens into chat, issues, or shared terminal transcripts.
+- An existing data directory holds your training history—never overwrite or empty it manually.
 
 ## Choose the local data path
 
-The default is `./data` inside the release directory. It contains PostgreSQL data, uploads, operation records, backups, and caches. The application mounts uploads from that host path into `/data/uploads`; you do not need a separate object-storage service.
+By default, data lives in `./data` inside the extracted release folder, holding PostgreSQL data, uploaded activity files, operation records, backups, and caches. Uploaded files mount directly into `/data/uploads`, so no separate object storage is needed.
 
-To choose another path before the first installation:
+To use a dedicated drive or custom path before your first installation:
 
-1. In the extracted, verified release directory, create a private instance configuration from the bundled template:
+1. In the extracted, verified release folder, create a private config file from the template:
 
    ```bash
    umask 077
@@ -28,27 +28,27 @@ To choose another path before the first installation:
    chmod 600 .env.selfhost
    ```
 
-2. Locally generate three different 32-byte values with `openssl rand -hex 32`, then replace the three secret placeholders in `.env.selfhost`. The normal installer does this automatically.
-3. Uncomment `SELF_HOST_DATA_ROOT` and set it to a dedicated path, for example:
+2. Run `openssl rand -hex 32` three times locally to generate three distinct 32-byte secrets and replace the three placeholder values in `.env.selfhost`. (When you run the installer without pre-creating `.env.selfhost`, it generates these secrets automatically.)
+3. Uncomment `SELF_HOST_DATA_ROOT` and point it to your dedicated directory, for example:
 
    ```dotenv
    SELF_HOST_DATA_ROOT=/srv/trainingload-data
    ```
 
-4. Run the normal installer dry run and continue only when it returns `"ok": true`:
+4. Run the installer dry run and proceed only when it returns `"ok": true`:
 
    ```bash
    ./install.sh --dry-run --json
    ./install.sh --json
    ```
 
-The target may be absent or dedicated to this instance. The management CLI rejects filesystem roots, release ancestors, signed release subtrees, unsafe symbolic links, and unrelated existing files.
+The target directory can be a new path or an empty directory dedicated to this instance. The management CLI rejects filesystem roots, ancestors of the release directory, subdirectories inside the signed release bundle, unsafe symlinks, and directories containing unrelated files.
 
-Do not change `SELF_HOST_DATA_ROOT` on a running instance as a file-migration shortcut. Moving an existing instance requires a verified backup and restore into a newly initialized target.
+Do not edit `SELF_HOST_DATA_ROOT` on a running instance as a shortcut to move files. To relocate an existing instance, create a verified backup and restore it into a freshly initialized target instance.
 
 ## Control network exposure
 
-Only the Client HTTP port is published, on loopback by default:
+By default, only the web HTTP port is published on loopback:
 
 ```dotenv
 SELF_HOST_SITE_ADDRESS=http://localhost:43210
@@ -56,9 +56,9 @@ SELF_HOST_HTTP_BIND=127.0.0.1
 SELF_HOST_HTTP_PORT=43210
 ```
 
-Choose another free port by changing both the site address and HTTP port. Keep PostgreSQL and Server on the private Compose network. For another computer, use an SSH tunnel while keeping the browser origin local. The application bundle has no Caddy, HTTPS port, or Docs profile.
+If port `43210` is busy, update both `SELF_HOST_SITE_ADDRESS` and `SELF_HOST_HTTP_PORT`. PostgreSQL and the backend server remain on the private Compose network. To reach the app from another computer, use an SSH tunnel so the browser still connects to a local address. The release bundle does not include Caddy, HTTPS ports, or the docs site.
 
-Validate host changes through the lifecycle entry point:
+After editing `.env.selfhost`, validate and restart through the management CLI:
 
 ```bash
 ./self-host start --dry-run --json
@@ -68,91 +68,90 @@ Validate host changes through the lifecycle entry point:
 
 ### Local request path
 
-Access the application in a browser at its configured local address. The database and internal application services do not need public ports. Do not expose them to the internet to work around a connection problem.
+Open the app in a browser at your configured local address. The database and internal services do not need public ports; never expose them to the internet to work around a connection issue.
 
 ## Your personal account
 
-Enter a username on first opening, then follow setup. One instance is for one person; it does not support public registration or multiple accounts.
+Enter a username on first launch and follow the onboarding steps. Each instance is strictly single-user—there is no public signup or multi-account mode.
 
-Self-hosting uses a local account rather than the Cloud signup or social-login flow. An expired local session is restored automatically. Confirming account deletion removes that account's data and returns the instance to username setup when finished. Manage backups and instance configuration separately; deleting an account does not remove those files.
+Self-hosting uses a local account whose session restores automatically when it expires. Confirming account deletion clears that account's data from the database and returns the instance to the initial username screen. Deleting an account does not erase offline backups or `.env.selfhost`; manage those files separately.
 
 ## Connect Intervals.icu
 
-Self-host connects Intervals.icu with the Owner's **personal API key**. An Intervals.icu OAuth client, redirect URI and webhook are neither required nor supported.
+Self-host connects to Intervals.icu with your **personal API key**. No OAuth app, redirect URI, or webhook is required or supported.
 
-Self-host also supports [Garmin Personal API](/docs/self-host/garmin-personal-api). COROS MCP is not enabled. No extra host secret is required for either personal connection.
+Self-host also supports [Garmin Personal API](/docs/self-host/garmin-personal-api). For COROS workouts, see [Import COROS data on self-host](/docs/self-host/coros-mcp). Neither personal connection requires extra environment variables in `.env.selfhost`.
 
 To connect Intervals.icu:
 
-1. Open [Intervals.icu Settings](https://intervals.icu/settings) and copy the personal API key near the bottom of the page. The **Get API Key** button in the Client connection dialog opens this page directly.
-2. Choose **Intervals.icu** in the onboarding Import activity step, or later open **Account → Third-party connections → Intervals.icu**.
-3. Enter the API key, choose the activity, planned-workout (`exportPlannedWorkouts`, covering a rolling 7-day window), wellness, and sport-setting sync directions you need, then save.
-4. Run one manual sync and verify the latest sync time and imported result.
+1. Open [Intervals.icu Settings](https://intervals.icu/settings) and copy your personal API key near the bottom of the page. The **Get API Key** button inside the app's connection dialog opens this page directly.
+2. Pick **Intervals.icu** during onboarding, or open **Account → Third-party connections → Intervals.icu** later.
+3. Paste your API key, choose the sync directions you want for activities, planned workouts (a rolling 7-day window), wellness metrics, and sport settings, then save.
+4. Run a manual sync and verify the latest sync timestamp and imported activities.
 
-[Intervals.icu's Open API documentation](https://www.intervals.icu/features/open-api/) states that every user can call the REST API with a personal API key, including activity upload/download, wellness data, and planned workouts. The key is submitted only to your local Server. The Server encrypts it with AES-256-GCM using a dedicated integration secret generated during installation, stores the ciphertext in PostgreSQL, and never returns the plaintext through later API responses.
+As documented in the [Intervals.icu Open API](https://www.intervals.icu/features/open-api/), a personal API key grants REST access to activities, wellness data, and planned workouts. Your key is sent only to your local server, encrypted with AES-256-GCM using a dedicated integration secret generated at install time, stored in PostgreSQL, and never returned in plaintext.
 
-This is not an offline feature. Once enabled, the local Server connects directly to `intervals.icu` and reads or sends data according to the selected directions. The key belongs to an individual Intervals.icu user; do not put it in shared environment variables or paste it into logs, issues, or chat.
+Intervals.icu sync requires internet access. Once enabled, your local server communicates directly with `intervals.icu` according to the sync options you select. Keep your personal API key out of shared configs, logs, issues, and chat.
 
-Backups contain API-key ciphertext, but the instance secrets must be kept separately in a secure location. Restore the original authentication and integration secrets with the database so stored credentials remain decryptable. The management tools do not print or export these secrets. See the release bundle's `BACKUP_RESTORE.md` for the complete procedure.
+Backups store the encrypted key ciphertext, while instance secrets must be safeguarded separately. When restoring a database backup, restore the original authentication and integration secrets alongside it so saved credentials remain decryptable. The management CLI never prints or exports these secrets; see `BACKUP_RESTORE.md` inside the release bundle for full steps.
 
-## Configure AI in the Client
+## Configure AI in the app
 
-AI is disabled by default. The final onboarding step offers BYOK AI configuration directly instead of a Trainingload.ai Cloud provider-consent screen; you can also skip it and configure AI later:
+AI is off by default. The final onboarding step lets you configure your own AI provider right away, or you can skip it and set it up later:
 
-1. Open the local Client.
-2. Open **Configure your AI service** during onboarding, or later open **Settings → Self-hosted AI**.
-3. Choose OpenAI, DeepSeek, OpenRouter, DashScope, or **Custom OpenAI-compatible**.
-4. Enter the provider API key when configuring or switching providers, and fill in both the standard and reasoning model. The Base URL may be left blank for built-in providers to use their default endpoint, but it is required for a custom OpenAI-compatible provider.
-5. Save, then open the companion AI Coach side panel, `/ai-coach`, or an on-demand Activity AI Review to verify one request. (Once BYOK AI is configured, both AI Coach containers, `athlete.md` memory, and on-demand activity reviews use your chosen provider; scheduled automatic background review workers are not used.)
+1. Open the local web app.
+2. Choose **Configure your AI service** during onboarding, or open **Settings → Self-hosted AI** later.
+3. Pick OpenAI, DeepSeek, OpenRouter, DashScope, or **Custom OpenAI-compatible**.
+4. Enter your provider API key when configuring or switching providers, and specify both your standard model and reasoning model. Built-in providers can leave the Base URL blank to use their default endpoint; custom OpenAI-compatible providers require a full Base URL.
+5. Save, then send a test prompt in the AI Coach side panel, `/ai-coach`, or an on-demand Activity AI Review to confirm responses work. (Once configured, AI Coach, long-term athlete memory, and on-demand activity reviews all call your selected provider directly.)
 
-Use model identifiers supported by your provider. Remote base URLs should use HTTPS. A custom LAN model endpoint may use HTTP only when you understand and control that network path.
+Make sure the model IDs match what your provider actually supports. Use HTTPS for remote base URLs; use HTTP only for a local model endpoint on a network you fully control.
 
-An OpenAI API key is separate from a ChatGPT Plus or Pro subscription. A ChatGPT subscription cannot be entered as an API key and does not include API usage for this instance.
+An OpenAI API key is separate from a ChatGPT Plus or Pro subscription. A ChatGPT subscription cannot be used as an API key and does not include API usage for this instance.
 
 ### How the key is stored
 
-- The browser sends the key only to your local `server`.
-- The server derives an encryption key from the instance auth secret and stores the provider key in PostgreSQL with AES-256-GCM.
-- Later API responses return only whether a key is configured; they never return the plaintext key.
-- AI settings saved in the application apply immediately and take priority over environment-variable settings.
-- Choosing **None** deletes the stored provider credential and disables AI.
+- The browser sends your API key only to your local server.
+- The server derives an encryption key from the instance auth secret and encrypts the provider key with AES-256-GCM before saving it to PostgreSQL.
+- Later responses report only that a key is configured—the plaintext key is never shown again.
+- AI settings saved in the web app take effect immediately and override environment-variable defaults.
+- Choosing **None** deletes the stored credential and disables AI.
 
-Restore the original instance authentication secret with the database. A different secret cannot decrypt existing AI credentials or authentication state; confirm the original configuration before restarting.
+When restoring a database backup, restore the original instance auth secret alongside it. Starting with a different secret prevents decrypting stored AI credentials; re-enter your API key if you rotate secrets.
 
 ### Data leaving the host
 
-You can use activities, plans, and analysis with AI disabled. When you enable an external AI provider, the question and training information needed for a response are sent to that provider. Check its retention, privacy, location, and billing terms first.
+With AI turned off, activities, planning, and training load analysis all work locally. When you enable an external AI provider, your question and the training context needed to answer it are sent to that provider. Review its privacy, retention, and billing terms before enabling.
 
-Self-hosting does not use Trainingload.ai Cloud memberships or AI credits. **AI Usage** explains how using your own provider is billed. Check actual API usage, balance, and invoices in that provider's dashboard.
+Self-hosting does not use Trainingload.ai Cloud memberships or AI credits. The **AI Usage** page summarizes how BYOK billing works; check actual API usage, balance, and invoices in your provider's dashboard.
 
 ## Optional diagnostics for public file tools
 
-Set `PUBLIC_FAILED_UPLOAD_CAPTURE_ENABLED=true` in `.env.selfhost` to retain the original files when a public file tool encounters a server error. The setting defaults to `false`. Captures can contain GPS or other personal data. They stay in `data/operations/public-upload-failures`, are excluded from backups, and are pruned after 72 hours or sooner when the size or count limit is reached.
+Disabled by default. Setting `PUBLIC_FAILED_UPLOAD_CAPTURE_ENABLED=true` in `.env.selfhost` retains original uploaded files when a public file tool hits a server error. Captures are stored in `data/operations/public-upload-failures`, may contain GPS tracks or other personal data, are excluded from backups, and are automatically pruned after 72 hours or earlier if size/count limits are reached.
 
-## Environment fallback for automated provisioning
+## Environment variables for unattended provisioning (optional)
 
-The release schema still accepts complete provider groups in `.env.selfhost` for unattended provisioning. This is a fallback, not the preferred interactive path. The Client never reveals an environment key, and the Owner must enter a fresh key when switching from environment-managed configuration to Client-managed configuration.
+For automated deployments, `.env.selfhost` still supports a complete AI provider config group as an initial fallback. For interactive setups, configuring AI in the web app is recommended. The web app never reveals keys loaded from environment variables, and switching to web-managed AI requires entering a fresh key.
 
 ## Verify
 
-- `./self-host doctor --json` returns `"ok": true` after host-level changes.
-- The data root contains the instance marker and expected subdirectories, without unrelated files.
-- The AI settings page is visible only to the instance Owner.
-- After saving AI settings, the field is cleared and the page shows only that a key is configured.
-- The self-host third-party connection page shows Intervals.icu and Garmin Personal API (API-key flows, no OAuth). COROS MCP is not shown as available.
-- The **AI Usage** page shows no membership checkout, credit balance, or credit packs and does not call `/billing/*` endpoints.
-- After an Intervals.icu key is saved, the field is cleared, only the final four characters are shown, and a manual sync succeeds.
-- Disabling AI prevents new provider calls without affecting non-AI product features.
+After applying your configuration, confirm the following:
+
+- `./self-host doctor --json` returns `"ok": true` after `.env.selfhost` changes, and the app opens normally at your configured local address.
+- Your data directory is mounted at the expected path and contains only this instance's data and operation records.
+- After saving AI settings, the key input clears and shows only that a key is configured, and a test message in AI Coach returns a response; switching AI to **None** stops provider calls while non-AI features continue working normally.
+- After saving an Intervals.icu API key, the input clears, only the last four characters remain visible, and a manual sync imports activities and wellness data cleanly.
+- Open **AI Usage** to review BYOK billing notes, and verify spend limits in your AI provider's dashboard.
 
 ## Troubleshooting
 
-- **The data root is rejected:** choose an empty, dedicated path outside the release tree; do not bypass the marker or symlink checks.
-- **The AI settings section is missing:** confirm the instance is self-hosted and you are signed in as the claimed Owner.
-- **A new provider asks for the key again:** provider changes intentionally require a fresh credential.
-- **AI stopped working after restore:** restore the original instance authentication secret before restarting.
-- **Intervals.icu stopped working after restore:** verify that the original integration secret was restored with the database.
-- **The model is rejected upstream:** copy the exact model identifier from the provider account and check that the key can access it.
+- **The data root is rejected:** choose a dedicated empty directory outside the release bundle; do not bypass directory or symlink checks.
+- **Self-hosted AI settings are missing:** confirm you are accessing your self-hosted instance as the claimed Owner account.
+- **Switching providers asks for the key again:** this is intentional so credentials never carry over across providers.
+- **AI stops working after a restore:** verify the original instance auth secret was restored with the database (or re-enter your API key), then rerun `doctor`.
+- **Intervals.icu stops syncing after a restore:** verify the original integration secret was restored with the database, or re-enter your Intervals.icu API key.
+- **The provider rejects the model:** copy the exact model identifier from your provider's dashboard and confirm your key has access to that model.
 
 ## Next step
 
-Read [Managing your instance](/docs/self-host/operations) and schedule a verified backup. For failures, continue with [Troubleshooting](/docs/self-host/troubleshooting).
+Read [Managing your instance](/docs/self-host/operations) to set up regular checks and off-host backups. If something fails, head to [Troubleshooting](/docs/self-host/troubleshooting).

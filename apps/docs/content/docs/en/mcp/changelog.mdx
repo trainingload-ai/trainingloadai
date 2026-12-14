@@ -1,39 +1,33 @@
 ---
 title: MCP changelog
-description: Public compatibility and capability changes for TrainingLoad MCP.
+description: Public capability updates and compatibility changes for Trainingload.ai MCP.
 ---
 
 # MCP changelog
 
-## 2026-12 — Continuous primary plan read windows and preview DTO isolation
+## 2026-12 — Continuous primary plan windowing and isolated plan previews
 
-- Aligned `list_training_plans`, `get_training_plan`, and `get_plan_summary` with Trainingload.ai's single continuous primary plan model: continuous plans report `null` for `periodWeeks` and `endDate`, expose `generatedThrough` as the latest published date, and scope `get_plan_summary` totals explicitly to `workoutWindow` rather than lifetime totals.
-- Isolated the Managed MCP plan preview DTO (`McpPlanPreviewDraft`) from the core single-primary-plan runtime so interactive preview flows remain decoupled from the athlete's live calendar until explicitly confirmed.
-- Kept the public read-only catalog contract verified against `tools.mdx` (25 read-only tools) and `resources-and-prompts.mdx` (3 resources, 3 prompts).
+- **Aligned with continuous primary plans:** Updated `list_training_plans`, `get_training_plan`, and `get_plan_summary` for Trainingload.ai's continuous primary training plan. Plan summaries now scope totals strictly to the requested date window (rather than lifetime totals) and clearly report the latest published workout date.
+- **Isolated interactive plan previews:** In clients that support interactive plan previews, preview drafts stay separate from your live calendar until you explicitly confirm and save them.
+- **25 read-only tools:** The public read-only catalog now exposes 25 tools, 3 built-in resources, and 3 reusable prompts. See [Tool reference](/docs/mcp/tools) and [Resources and prompts](/docs/mcp/resources-and-prompts).
 
-## 2026-10-15 — Complete read-only training surface
+## 2026-10-15 — Full read-only analytics, built-in resources, and client guides
 
-- Expanded the catalog from 17 to 24 tools.
-- Added aggregate activity statistics and training-consistency analysis with explicit coverage and truncation semantics.
-- Added privacy-reduced activity zone and lap/split detail.
-- Added training-plan discovery, plan-level completion/load summary, and single-competition detail.
-- Added three native MCP resources and three reusable prompts, with generated bilingual reference documentation and release-gate validation.
+- **Expanded tool catalog (9 → 24 tools):**
+  - Added training period comparison, sport load breakdown, and training readiness indicators.
+  - Added fitness metric trends, current training zones, and personal bests.
+  - Added aggregate activity statistics and training-consistency analysis with explicit coverage and truncation reporting.
+  - Added privacy-reduced activity zone distributions and lap/split summaries.
+  - Added training-plan discovery, plan-level completion and load summaries, status-based adherence, single-competition details, and third-party sync status checks.
+- **Native resources and prompts:** Added 3 built-in MCP resources and 3 reusable analysis prompts with bilingual reference docs.
+- **Documentation and client onboarding:** Added how-it-works, use-case prompts, and 7 dedicated AI client setup guides.
 
-## 2026-10-15 — Advanced read-only analysis and complete onboarding (earlier milestone)
+## 2026-10-14 — Initial read-only release
 
-- Expanded the catalog from 9 to 17 tools.
-- Added period comparison, sport load breakdown, and training-readiness indicators.
-- Added fitness trends, training zones, and personal bests.
-- Added status-based plan adherence and integration/sync readiness.
-- Added how-it-works, use-case, and seven dedicated client guides.
-- Expanded the feature page from OAuth connection through transparent calls to evidence-backed answers.
+- Launched the first 9 read-only tools covering training snapshots, activities, plans, competitions, athlete profile, and daily health summaries.
+- Added aggregate-first server instructions and strict input/output schema validation.
+- Added OAuth scope filtering, separate `health:read` incremental consent, account-level revocation, rate limits, and troubleshooting audit logs.
+- Shipped stateless Streamable HTTP transport on MCP SDK v2 with compatibility for protocol versions `2025-11-25` and `2026-07-28`.
+- Published generated tool reference documentation and initial client connection guides.
 
-## 2026-10-14 — Initial read-only product surface
-
-- Added nine read-only training, activity, plan, competition, profile, and health capabilities.
-- Added aggregate-first server instructions and Zod-backed input/output contracts.
-- Added OAuth scope filtering, separate `health:read` authorization, revocation visibility, limits, audit records, and OpenTelemetry instrumentation.
-- Added stateless MCP SDK v2 transport with `2025-11-25` and `2026-07-28` compatibility.
-- Added generated tool reference and client connection guides.
-
-There are no write tools in this release.
+All public MCP tools remain read-only; no write tools are included in this release.

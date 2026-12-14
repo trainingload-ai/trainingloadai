@@ -1,18 +1,38 @@
 ---
-title: COROS MCP
-description: COROS MCP is not enabled on Self-host.
-seoTitle: "COROS MCP is not available on Self-host"
-seoDescription: Trainingload.ai Self-host does not enable COROS MCP. Use Intervals.icu or Garmin Personal API instead.
-keywords: ["COROS MCP", "Self-host"]
+title: Import COROS data on self-host
+description: Self-hosting does not support direct COROS OAuth or COROS MCP, but you can import COROS workouts via FIT uploads or through Intervals.icu.
+seoTitle: "Import COROS Workouts on Self-Host: FIT Upload or Intervals.icu"
+seoDescription: Trainingload.ai self-hosting does not support direct COROS OAuth or COROS MCP. Learn how to import COROS activities via FIT exports or Intervals.icu.
+keywords: ["COROS self-host", "import COROS FIT", "COROS Trainingload.ai", "Intervals.icu sync"]
 ---
 
-# COROS connection
+# Import COROS data on self-host
 
-Self-hosting does not currently support a direct COROS connection. Export a supported FIT, TCX, or GPX activity file from the source platform, then [upload it to Trainingload.ai](/docs/guide/upload-activity-files).
+Self-hosted Trainingload.ai does not currently support direct COROS OAuth connections or COROS MCP. If you train with a COROS watch, you can bring your workouts into your local instance in two straightforward ways.
 
-Supported personal connections for self-hosting are:
+## Option 1: Export FIT files and upload manually
 
-- [Intervals.icu](/docs/self-host/configuration)
-- [Garmin Personal API](/docs/self-host/garmin-personal-api)
+Best for occasional uploads or importing historical workouts in bulk:
 
-For Cloud (including COROS OAuth activity import and 7-day planned workout sync), see the [platform connection guide](/docs/guide/connect-third-party-platforms).
+1. Open COROS Training Hub (web) or the COROS app and export your activity as a **FIT** file (TCX and GPX are also supported).
+2. Open your self-hosted Trainingload.ai instance and follow [Upload activity files](/docs/guide/upload-activity-files) to import it.
+
+FIT files preserve full heart rate, pace, power, cadence, lap splits, and GPS data, so charts and training load metrics match what you get from a direct sync.
+
+## Option 2: Sync automatically through Intervals.icu (recommended for daily use)
+
+If you want new COROS workouts to show up automatically without manual exports:
+
+1. Connect your COROS account inside [Intervals.icu](https://intervals.icu) settings so completed workouts sync there automatically.
+2. Connect your self-hosted Trainingload.ai instance to Intervals.icu using your personal API key, following [Connect Intervals.icu](/docs/self-host/configuration#connect-intervalsicu).
+
+New COROS activities then flow into your self-hosted instance automatically, and you also gain Intervals.icu planned-workout sync.
+
+## Direct connections supported on self-host
+
+- [Intervals.icu](/docs/self-host/configuration#connect-intervalsicu) (personal API key: activities, wellness, and planned-workout sync)
+- [Garmin Personal API](/docs/self-host/garmin-personal-api) (personal API key: read-only activities and sleep/HRV recovery data)
+
+## Need direct COROS OAuth and workout push?
+
+If you want direct COROS OAuth activity sync plus automatic 7-day planned-workout push straight to your COROS watch, use Trainingload.ai Cloud. See [Connect third-party platforms](/docs/guide/connect-third-party-platforms#connect-coros) for setup steps.

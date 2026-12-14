@@ -1,18 +1,18 @@
 ---
 title: Manage a self-host instance
-description: Use the supported management entry point for health checks, logs, backup, restore, upgrade, rollback, and shutdown.
+description: Use the official management CLI for health checks, logs, start/stop, backup, restore, upgrade, and rollback.
 ---
 
 # Manage a self-host instance
 
-Operate the instance through `./self-host <command> --json` on Linux, macOS, and WSL2, or `.\self-host.ps1 <command> --json` in Windows PowerShell. The management entry point preserves the release's validation, locking, audit, and data-safety rules.
+Operate your instance through `./self-host <command> --json` on Linux, macOS, and WSL2, or `.\self-host.ps1 <command> --json` in Windows PowerShell. Using the unified management CLI keeps configuration checks, operation locks, audit logs, and data-safety protections intact.
 
 ## Before you begin
 
-- Keep the installed release directory and its `.env.selfhost` private.
-- Judge automation by JSON `ok`, `exitCode`, `error.code`, and `details`, not human-readable messages.
-- Run the same command with `--dry-run` before every operation that changes state.
-- Never use `docker compose down -v`, delete lifecycle markers, or manually downgrade the database.
+- Keep the installed release directory and its `.env.selfhost` file private.
+- In automation scripts, rely on JSON `ok`, `exitCode`, `error.code`, and `details` rather than parsing human-readable text.
+- Run the exact same command and flags with `--dry-run` before every operation that changes instance state.
+- Never run `docker compose down -v`, delete lifecycle marker files, or manually downgrade the database.
 
 ## Check status, health, and logs
 
@@ -22,7 +22,7 @@ Operate the instance through `./self-host <command> --json` on Linux, macOS, and
 ./self-host logs --tail 200 --service server --service client --json
 ```
 
-`status` gives a bounded runtime snapshot. `doctor` checks trusted configuration, host resources, data paths, database state, readiness, and enabled providers. Logs are redacted and bounded, but can still contain business data; inspect them before sharing.
+`status` returns a compact runtime status snapshot. `doctor` checks configuration, host resources, data paths, database health, service readiness, and configured providers. Logs are automatically redacted and bounded, but can still contain training or account data—inspect them locally before sharing.
 
 ## Start and stop
 
@@ -34,7 +34,7 @@ Operate the instance through `./self-host <command> --json` on Linux, macOS, and
 ./self-host stop --json
 ```
 
-Stopping preserves containers, configuration, and persistent data. To remove runtime resources while retaining data, use the documented `uninstall` flow; do not remove volumes manually.
+Stopping preserves containers, configuration, and persistent data. To remove runtime containers while keeping your training data, use the documented `uninstall` flow rather than deleting Docker volumes manually.
 
 ## Create a verified backup
 
@@ -43,11 +43,11 @@ Stopping preserves containers, configuration, and persistent data. To remove run
 ./self-host backup --output weekly-<yyyy-mm-dd> --json
 ```
 
-A backup contains a PostgreSQL logical dump and authoritative uploads. It excludes caches, diagnostics, bootstrap tokens, TLS private state, local elevation data, and secret values. Keep the completed bundle in encrypted storage outside the host and periodically test it against a clean, isolated target.
+A backup includes a PostgreSQL logical dump and your uploaded activity files. It excludes caches, diagnostics, bootstrap tokens, TLS private state, local elevation data, and plaintext secrets. Store the finished bundle in encrypted storage off the host, and periodically verify it against a clean, separate test instance.
 
 ## Restore safely
 
-Restore only into a newly initialized, exact-version target whose authoritative database and uploads are empty:
+Restore only into a freshly initialized, exact-version target instance whose database and uploads directory are empty:
 
 ```bash
 ./self-host restore /secure/path/to/backup --dry-run --json
@@ -55,11 +55,11 @@ Restore only into a newly initialized, exact-version target whose authoritative 
 ./self-host doctor --json
 ```
 
-Do not overwrite the current instance. A failed restore leaves a blocking marker and report so that an incomplete target cannot be started as if it were healthy.
+Never overwrite your live instance. If a restore fails midway, it leaves a blocking lock marker and report so an incomplete data directory cannot be started as if it were healthy.
 
 ## Upgrade
 
-An upgrade requires the complete signed target release directory. Keep the current instance, target bundle, and a verified off-host backup. Run both the current and target controllers' compatibility dry runs before the actual target-controlled upgrade:
+Upgrading requires a complete, signed target release directory. Keep your current instance, the target release bundle, and a verified off-host backup ready. Run compatibility dry runs with both the current and target CLIs before performing the upgrade:
 
 ```bash
 instance='/absolute/path/to/current-instance'
@@ -71,26 +71,26 @@ target='/absolute/path/to/trainingload-selfhost-<target-version>'
 "$target/self-host" doctor --directory "$instance" --json
 ```
 
-Database migrations are forward-only. An application rollback is available only when the upgrade report explicitly declares it and the old images remain verifiable; it never downgrades the database.
+Database migrations are forward-only. An application rollback is permitted only when the upgrade report explicitly states it is supported and the previous images remain verifiable; rollback never downgrades the database.
 
 ## Suggested routine
 
-- Daily: check `status` and disk capacity.
+- Daily: check `status` and available disk space.
 - Weekly: run `doctor` and create a verified off-host backup.
-- Before every upgrade: read the target release notes, verify the target bundle, test the backup, and review the rollback declaration.
-- Periodically: restore a backup into an isolated target and verify the Owner, activities, and uploads.
+- Before every upgrade: read the target release notes, verify the target bundle signature, back up your instance, and check rollback eligibility in the upgrade report.
+- Periodically: restore a backup into a separate test instance and verify the Owner account, activities, and uploaded files.
 
 ## Verify
 
-- Every mutation was preceded by the same command and parameters with `--dry-run`.
-- `doctor` returns `"ok": true` after a start, restore, or upgrade.
-- At least one current verified backup exists outside the instance host.
-- A restore drill has confirmed that the backup is usable, not merely present.
+- Every state-changing command was preceded by a matching `--dry-run` returning `"ok": true`.
+- `doctor` returns `"ok": true` after starting, restoring, or upgrading.
+- At least one recent, verified backup is stored off the host machine.
+- A restore drill has confirmed the backup is genuinely recoverable, not just present on disk.
 
 ## Troubleshooting
 
-If an operation fails, preserve its stable error code and run `doctor`. Create diagnostics only when needed, inspect them locally, and never publish the raw `.env.selfhost`, database dump, uploads, passwords, tokens, or provider keys. Do not retry a mutation in parallel while another operation holds the instance lock.
+When an operation fails, save the original `error.code` and run `doctor`. Generate a diagnostics bundle only when needed, inspect it locally first, and never publish `.env.selfhost`, database dumps, uploaded activity files, passwords, tokens, or provider API keys. Do not retry mutating commands concurrently while another operation holds the instance lock.
 
 ## Next step
 
-Keep [Troubleshooting](/docs/self-host/troubleshooting) available with your operator runbook. Review [Configuration](/docs/self-host/configuration) before changing network or provider settings.
+Keep [Troubleshooting](/docs/self-host/troubleshooting) handy in your runbook. Review [Configuration](/docs/self-host/configuration) before changing ports or AI provider settings.

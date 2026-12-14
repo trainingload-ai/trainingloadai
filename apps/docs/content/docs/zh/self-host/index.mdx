@@ -1,8 +1,8 @@
 ---
 title: 自托管
-description: 在自己的电脑或服务器上使用 Trainingload.ai，保存训练数据、导入活动，并按需配置智能教练。
+description: 在自己的电脑或服务器上运行 Trainingload.ai，本地保存训练数据、导入活动，并按需接入自有 AI 服务。
 seoTitle: "Trainingload.ai 自托管文档：本地安装、配置与运维"
-seoDescription: 使用签名发行包安装 Trainingload.ai，自主管理本地训练文件、BYOK AI、备份、恢复和升级，并了解正式支持边界。
+seoDescription: 使用签名发行包安装 Trainingload.ai，自主管理本地训练文件、自有 AI 服务、备份、恢复和升级，并了解正式支持边界。
 keywords:
   [
     "Trainingload.ai 自托管",
@@ -14,16 +14,16 @@ keywords:
 
 # 自托管
 
-自托管让你在自己的电脑或服务器上使用 Trainingload.ai。活动、训练计划和上传文件都保存在你的设备上，你通过浏览器查看和管理训练。
+自托管让你在自己的电脑或服务器上运行 Trainingload.ai。活动记录、训练计划和上传文件都保存在你的设备上，通过浏览器即可完成日常查看与训练管理。
 
-一个自托管实例供一人使用。你负责设备、软件更新和数据备份；如果希望直接打开应用就开始使用，可以先看[自托管还是云服务](/zh/docs/self-host/self-host-vs-cloud)。
+每个自托管实例仅供一人使用。设备运维、版本升级与数据备份由你自行负责；如果你希望打开浏览器就直接开练，建议先看[自托管还是云服务](/zh/docs/self-host/self-host-vs-cloud)。
 
 ## 你可以做什么
 
-- 导入自己的活动，查看详情、时间线和训练负荷。
-- 在日历中安排训练，并对照计划和实际完成情况。
-- 上传 FIT、GPX、TCX 文件，或使用个人 Key 连接 Intervals.icu、Garmin Personal API。
-- 按需配置自己的 AI 服务，使用智能教练；也可以保持 AI 关闭。
+- 导入训练活动，查看详细数据、时间线和训练负荷走势。
+- 在日历中排课，直观对照计划与实际完成情况。
+- 上传 FIT、GPX、TCX 活动文件，或用个人 API Key 连接 Intervals.icu 和 Garmin Personal API。
+- 按需配置自己的 AI 服务商来启用智能教练，也可以全程保持 AI 关闭。
 
 ## 从哪里开始
 
@@ -31,33 +31,33 @@ keywords:
   <Card
     title="自托管还是云服务"
     href="/zh/docs/self-host/self-host-vs-cloud"
-    description="比较使用方式、数据保存、活动导入和 AI 费用。"
+    description="对比部署方式、数据存储、活动导入和 AI 费用。"
   />
   <Card
     title="快速安装"
     href="/zh/docs/self-host/installation"
-    description="下载安装包，完成安装，创建自己的本地账号和第一份备份。"
+    description="验证官方签名发行包，完成本地安装、创建账号并做好第一份备份。"
   />
   <Card
     title="配置"
     href="/zh/docs/self-host/configuration"
-    description="选择本地数据路径，并配置 OpenAI、DeepSeek 或其他兼容 AI 服务。"
+    description="指定本地数据目录、配置端口访问，并接入 OpenAI、DeepSeek 等兼容 AI 服务。"
   />
   <Card
     title="管理实例"
     href="/zh/docs/self-host/operations"
-    description="安全地检查健康状态、查看日志、备份、恢复、升级和停止实例。"
+    description="通过统一管理命令安全执行状态检查、日志查看、备份、恢复与升级。"
   />
   <Card
     title="故障排查"
     href="/zh/docs/self-host/troubleshooting"
-    description="处理启动失败、无法连接、同步异常等常见问题。"
+    description="定位启动失败、访问异常、数据同步和恢复升级等常见问题。"
   />
 </Cards>
 
-## 连接 Garmin
+## 连接 Garmin 与 COROS
 
-如果你有 Garmin Personal API Key，可以在自托管版中连接 Garmin，导入已完成活动，并读取可用的恢复数据。具体步骤和数据范围见下方指南。
+如果你持有 Garmin Personal API Key，可以直接在自托管实例中连接 Garmin，导入已完成活动和可用恢复数据；使用 COROS 手表则可通过导出 FIT 文件或借助 Intervals.icu 中转导入。
 
 <Cards>
   <Card
@@ -65,22 +65,27 @@ keywords:
     href="/zh/docs/self-host/garmin-personal-api"
     description="用本人 Personal API Key 连接 Garmin，同步活动并读取可用恢复数据。"
   />
+  <Card
+    title="在自托管版导入 COROS 数据"
+    href="/zh/docs/self-host/coros-mcp"
+    description="了解在自托管环境中导入 COROS 活动文件的可行方式。"
+  />
 </Cards>
 
 ## 安装前需要准备什么
 
-- 一台符合[安装要求](/zh/docs/self-host/installation)的设备，并安装 Docker Compose。
-- 足够保存训练数据和上传文件的磁盘空间。
-- 一个独立保存备份的位置，以便设备故障时恢复数据。
+- 一台符合[安装要求](/zh/docs/self-host/installation)的电脑或服务器，已安装 Docker Compose v2。
+- 足以存放训练数据库和上传文件的可用磁盘空间。
+- 一个独立于运行设备之外的备份位置，以便在硬盘或设备故障时恢复数据。
 
-请使用带版本号和签名的正式发行包，按安装指南先验证、再安装。你不需要编译源码或手工组合容器。目前正式支持的安装方式是 Docker Compose。
+请始终从官方发布页下载带版本号与签名的正式发行包，按安装指南先验签再部署。无需自行编译源码或手写容器编排文件；目前正式支持的部署方式为 Docker Compose。
 
 ## 数据会发送到哪里
 
-活动、计划和上传文件保存在你的设备上。连接训练平台时，应用会按你选择的范围联网同步；使用外部 AI 服务时，分析所需的训练信息会发送给该服务商。
+活动记录、训练计划和上传文件全部保存在你的本地设备上。连接外部训练平台时，实例仅按你勾选的同步方向联网交换数据；启用外部 AI 服务时，回答当前问题所需的训练数据会发送给你所选的服务商。
 
-AI 默认关闭。需要启用时，按[配置指南](/zh/docs/self-host/configuration)填写自己的服务商 API Key，相关 API 费用由该服务商收取。
+AI 功能默认关闭。需要启用时，按[配置指南](/zh/docs/self-host/configuration)填写自己的 API Key，相关调用费用由该服务商直接计费。
 
 ## 下一步
 
-准备安装时，请继续[快速安装](/zh/docs/self-host/installation)。如果还在选择使用方式，先看[自托管还是云服务](/zh/docs/self-host/self-host-vs-cloud)。
+准备部署时，直接进入[快速安装](/zh/docs/self-host/installation)。如果还在权衡部署方式，先看[自托管还是云服务](/zh/docs/self-host/self-host-vs-cloud)。
