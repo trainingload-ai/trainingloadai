@@ -55,6 +55,55 @@ vi.mock("./calendar-move-preview-calendar", () => ({
       >
         Move again
       </button>
+      <button
+        disabled={props.draft.disabled}
+        onClick={() =>
+          void props.onEdit?.(
+            {
+              id: "course-2",
+              planId: "plan",
+              revision: 1,
+              scheduledDate: "2099-12-16",
+              sportType: "RUN",
+              status: "PLANNED",
+              links: [],
+            },
+            {
+              name: "Tempo Run Edited",
+              notes: "Steady effort",
+              sportType: "RUN",
+              sportDefinitionCode: "ROAD_RUNNING",
+              definition: {
+                kind: "ENDURANCE",
+                source: "TEXT",
+                version: 1,
+                text: "work 40m",
+              },
+            },
+          )
+        }
+      >
+        Edit another course
+      </button>
+      <button
+        disabled={props.draft.disabled}
+        onClick={() =>
+          void props.draft.add?.("2099-12-17", {
+            name: "Recovery Jog",
+            notes: "",
+            sportType: "RUN",
+            sportDefinitionCode: "ROAD_RUNNING",
+            definition: {
+              kind: "ENDURANCE",
+              source: "TEXT",
+              version: 1,
+              text: "work 30m",
+            },
+          })
+        }
+      >
+        Add another course
+      </button>
       <span>
         {props.draft.value?.entries["course"]?.before.scheduledDate} →{" "}
         {props.draft.value?.entries["course"]?.after?.scheduledDate}
@@ -372,4 +421,68 @@ it("keeps saving available when validation passed but the coaching reply is inco
   mount();
   await screen.findByRole("button", {name:"保存"});
   expect(screen.queryByRole("button",{name:"确认"})).toBeNull();
+});
+
+it("keeps other courses editable and allows accumulating edits/adds once auto-review returns READY (Item 267)", async () => {
+  server = {
+    ...initial(),
+    stage: "READY",
+    review: { adjustmentId: "draft", versionId: "ver-5", revision: 5 },
+  };
+  api.write.mockImplementation(
+    async (d: CalendarWorkingDraft, _action: string, edits: any[]) => {
+      const nextRevision = d.revision + 2;
+      server = {
+        ...server,
+        revision: nextRevision,
+        stage: "READY",
+        edits: [...server.edits, ...(edits ?? [])],
+        progress: {
+          completed: server.edits.length + (edits?.length ?? 0),
+          total: server.edits.length + (edits?.length ?? 0),
+        },
+        review: {
+          adjustmentId: server.id,
+          versionId: `ver-${nextRevision}`,
+          revision: nextRevision,
+        },
+      };
+      return structuredClone(server);
+    },
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <NextIntlClientProvider locale="zh" messages={messages}>
+        <CalendarWorkingEditor
+          planId="plan"
+          initialDate="2099-12-01"
+          hideConfirmActions
+        />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  const editAnother = await screen.findByRole("button", {
+    name: "Edit another course",
+  });
+  const addAnother = screen.getByRole("button", {
+    name: "Add another course",
+  });
+  expect(editAnother).not.toBeDisabled();
+  expect(addAnother).not.toBeDisabled();
+
+  fireEvent.click(editAnother);
+  await waitFor(() => expect(api.write).toHaveBeenCalledTimes(1));
+  expect(api.write.mock.calls[0]?.[1]).toBe("patch");
+
+  fireEvent.click(addAnother);
+  await waitFor(() => expect(api.write).toHaveBeenCalledTimes(2));
+  expect(api.write.mock.calls[1]?.[1]).toBe("patch");
+  expect(api.write.mock.calls[1]?.[2]?.[0]).toMatchObject({
+    kind: "ADD",
+    targetDate: "2099-12-17",
+  });
+  expect(screen.queryByRole("button", { name: "保存" })).toBeNull();
 });

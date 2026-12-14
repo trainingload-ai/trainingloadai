@@ -81,35 +81,43 @@ export function CalendarWorkingEditor({
     canMoveCalendarWorkout(workout);
   const patch = (edits: CalendarWorkingEdit[]) =>
     mutation.mutate({ action: "patch", edits });
+  const patchAsync = async (edits: CalendarWorkingEdit[]) => {
+    await mutation.mutateAsync({ action: "patch", edits });
+  };
+  const buildMoveEdit = (
+    workout: PlanWorkout,
+    targetDate: string,
+    payload?: WorkoutEditorPayload,
+  ): CalendarWorkingEdit => {
+    const original = draft?.workouts[workout.id] as PlanWorkout | undefined;
+    return {
+      kind: "UPDATE",
+      workoutId: workout.id,
+      expectedRevision: original?.revision ?? workout.revision!,
+      targetDate,
+      intent: "MOVE",
+      ...(payload
+        ? {
+            workout: {
+              sportType: payload.sportType,
+              sportDefinitionCode: payload.sportDefinitionCode,
+              name: payload.name,
+              notes: payload.notes,
+              poolLength: payload.poolLength,
+              poolLengthUnit: payload.poolLengthUnit,
+              definition: payload.definition,
+            },
+          }
+        : {}),
+    };
+  };
   const move = (
     workout: PlanWorkout,
     targetDate: string,
     payload?: WorkoutEditorPayload,
   ) => {
     if (!canEdit(workout)) return;
-    const original = draft?.workouts[workout.id] as PlanWorkout | undefined;
-    patch([
-      {
-        kind: "UPDATE",
-        workoutId: workout.id,
-        expectedRevision: original?.revision ?? workout.revision!,
-        targetDate,
-        intent: "MOVE",
-        ...(payload
-          ? {
-              workout: {
-                sportType: payload.sportType,
-                sportDefinitionCode: payload.sportDefinitionCode,
-                name: payload.name,
-                notes: payload.notes,
-                poolLength: payload.poolLength,
-                poolLengthUnit: payload.poolLengthUnit,
-                definition: payload.definition,
-              },
-            }
-          : {}),
-      },
-    ]);
+    patch([buildMoveEdit(workout, targetDate, payload)]);
   };
   // Closing leaves the server workspace intact.
   useImperativeHandle(closeRef, () => () => onClose?.(), [onClose]);
@@ -165,7 +173,10 @@ export function CalendarWorkingEditor({
               : undefined
           }
           canEdit={canEdit}
-          onEdit={async (w, p) => move(w, w.scheduledDate!, p)}
+          onEdit={async (w, p) => {
+            if (!canEdit(w)) return;
+            await patchAsync([buildMoveEdit(w, w.scheduledDate!, p)]);
+          }}
           draft={{
             value: visibleProjection,
             disabled: busy || evaluating,
@@ -200,7 +211,7 @@ export function CalendarWorkingEditor({
                 ]);
             },
             add: (date, payload) =>
-              patch([
+              patchAsync([
                 {
                   kind: "ADD",
                   candidateKey: crypto.randomUUID(),

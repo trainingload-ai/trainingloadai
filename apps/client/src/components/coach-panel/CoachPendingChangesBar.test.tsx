@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import enMessages from "../../../../../packages/messages/client-core/en.json";
 import zhMessages from "../../../../../packages/messages/client-core/zh.json";
 import type { CoachPendingEntityProposal } from "@shared/coach-pending-proposal";
+import type { CalendarWorkingDraft } from "@shared/plan-calendar-draft";
 import {
   CoachActivityPreviewContext,
   CoachConversationVariantContext,
@@ -1624,5 +1625,110 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
         injuredMarker.id,
       ]);
     });
+  });
+
+  it("auto-recovers a legacy EDITING draft to READY so the bar never stays stuck on Checking changes (Item 267)", async () => {
+    const stuckEditingDraft: CalendarWorkingDraft = {
+      id: "draft-stuck-editing",
+      planId: "plan-1",
+      title: "Primary Plan",
+      revision: 2,
+      stage: "EDITING",
+      edits: [
+        {
+          kind: "UPDATE",
+          intent: "MOVE",
+          workoutId: "wk-easy-40",
+          expectedRevision: 1,
+          targetDate: "2026-12-14",
+        },
+      ],
+      workouts: {
+        "wk-easy-40": {
+          id: "wk-easy-40",
+          name: "轻松跑 40 分钟",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+          revision: 1,
+        },
+      },
+      progress: { completed: 1, total: 1 },
+      updatedAt: "2026-12-14T09:34:22.479Z",
+    };
+
+    const reviewedReadyDraft: CalendarWorkingDraft = {
+      ...stuckEditingDraft,
+      revision: 4,
+      stage: "READY",
+      review: {
+        adjustmentId: stuckEditingDraft.id,
+        versionId: "ver-4",
+        revision: 4,
+      },
+      calendarContext: {
+        markers: [],
+        competitions: [],
+        conflicts: [],
+        confirmationToken: "f".repeat(64),
+      },
+    };
+
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts
+      .mockResolvedValueOnce([
+        {
+          id: stuckEditingDraft.id,
+          planId: stuckEditingDraft.planId,
+          title: stuckEditingDraft.title,
+          stage: "EDITING",
+          revision: 2,
+          updatedAt: stuckEditingDraft.updatedAt,
+        },
+      ])
+      .mockResolvedValue([
+        {
+          id: reviewedReadyDraft.id,
+          planId: reviewedReadyDraft.planId,
+          title: reviewedReadyDraft.title,
+          stage: "READY",
+          revision: 4,
+          updatedAt: reviewedReadyDraft.updatedAt,
+        },
+      ]);
+    mocks.getCalendarWorkingDraft
+      .mockResolvedValueOnce(stuckEditingDraft)
+      .mockResolvedValue(reviewedReadyDraft);
+    mocks.writeCalendarWorkingDraft.mockResolvedValueOnce(reviewedReadyDraft);
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client}>
+          <CoachPendingChangesBar enabled running={false} />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(mocks.writeCalendarWorkingDraft).toHaveBeenCalledTimes(1);
+      expect(mocks.writeCalendarWorkingDraft).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "draft-stuck-editing",
+          revision: 2,
+          stage: "EDITING",
+        }),
+        "review",
+      );
+    });
+
+    expect(
+      await screen.findByRole("button", { name: /待确认变更 \(1\)/ }),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: /^确认变更$/ }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
   });
 });

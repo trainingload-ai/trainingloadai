@@ -90,41 +90,69 @@ export class PlanCalendarDraftController {
   ) {
     return this.drafts.begin(userId, planId);
   }
-  @Put(':id') patch(
+  private async autoReviewIfEditing(
+    userId: string,
+    planId: string,
+    draft: Awaited<ReturnType<PlanCalendarDraftService['patch']>>,
+  ) {
+    if (draft.stage === 'EDITING' && draft.edits.length > 0) {
+      const reviewed = await this.drafts.review(
+        userId,
+        planId,
+        draft.id,
+        draft.revision,
+      );
+      return draft.warnings?.length && !reviewed.warnings?.length
+        ? { ...reviewed, warnings: draft.warnings }
+        : reviewed;
+    }
+    return draft;
+  }
+  @Put(':id') async patch(
     @CurrentUserId() userId: string,
     @Param('planId') planId: string,
     @Param('id') id: string,
     @Body() input: DraftPatchDto,
   ) {
-    return this.drafts.patch(
+    // Skip intermediate loadPreview when auto-review immediately computes a fresh one.
+    const patched = await this.drafts.patch(
       userId,
       planId,
       id,
       input.revision,
       input.edits as Parameters<PlanCalendarDraftService['patch']>[4],
+      { skipLoadPreview: true },
     );
+    return this.autoReviewIfEditing(userId, planId, patched);
   }
-  @Post(':id/undo') undo(
+  @Post(':id/undo') async undo(
     @CurrentUserId() userId: string,
     @Param('planId') planId: string,
     @Param('id') id: string,
     @Body() input: DraftUndoDto,
   ) {
-    return this.drafts.undo(
+    const undone = await this.drafts.undo(
       userId,
       planId,
       id,
       input.revision,
       input.workoutIds,
     );
+    return this.autoReviewIfEditing(userId, planId, undone);
   }
-  @Post(':id/resume') resume(
+  @Post(':id/resume') async resume(
     @CurrentUserId() userId: string,
     @Param('planId') planId: string,
     @Param('id') id: string,
     @Body() input: DraftRevisionDto,
   ) {
-    return this.drafts.resume(userId, planId, id, input.revision);
+    const resumed = await this.drafts.resume(
+      userId,
+      planId,
+      id,
+      input.revision,
+    );
+    return this.autoReviewIfEditing(userId, planId, resumed);
   }
   @Post(':id/review') review(
     @CurrentUserId() userId: string,

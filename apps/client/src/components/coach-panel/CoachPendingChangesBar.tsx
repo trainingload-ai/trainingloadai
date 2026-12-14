@@ -342,6 +342,7 @@ export function CoachPendingChangesBar({
   const [destructiveReview, setDestructiveReview] =
     useState<DestructiveReview | null>(null);
   const lastReviewedSignatureRef = useRef<string | null>(null);
+  const autoReviewedEditingKeysRef = useRef<Set<string>>(new Set());
   const popoverRef = useRef<HTMLDivElement>(null);
   const calendarPending = useIsMutating({
     mutationKey: ["calendar-working-command"],
@@ -945,6 +946,13 @@ export function CoachPendingChangesBar({
   const checking = working.some((draft) =>
     isCheckingCalendarWorkingDraft(draft),
   );
+  const stuckEditingDrafts = working.filter(
+    (draft) => draft.stage === "EDITING" && draft.edits.length > 0,
+  );
+  const stuckEditingKey = stuckEditingDrafts
+    .map((draft) => `${draft.planId}:${draft.id}:${draft.revision}`)
+    .sort()
+    .join(",");
   const waitingCoachDrafts = working.filter((draft) =>
     isWaitingForCoachAssessment(draft),
   );
@@ -955,6 +963,61 @@ export function CoachPendingChangesBar({
     .join(",");
   const blocked = working.some((draft) => draft.stage === "NEEDS_ATTENTION");
   const busy = pending || calendarPending > 0 || checking || waitingForCoach;
+
+  // Recover any legacy or interrupted draft still lingering in EDITING so the
+  // pending bar never stays stuck on "Checking changes..." indefinitely.
+  useEffect(() => {
+    if (
+      !enabled ||
+      running ||
+      demoReadOnly ||
+      pending ||
+      calendarPending > 0 ||
+      !stuckEditingKey
+    ) {
+      return;
+    }
+    const candidates = stuckEditingDrafts.filter((draft) => {
+      const key = `${draft.id}:${draft.revision}`;
+      if (autoReviewedEditingKeysRef.current.has(key)) return false;
+      autoReviewedEditingKeysRef.current.add(key);
+      return true;
+    });
+    if (!candidates.length) return;
+
+    let cancelled = false;
+    void Promise.allSettled(
+      candidates.map(async (draft) => {
+        const reviewed = await writeCalendarWorkingDraft(draft, "review");
+        if (cancelled) return;
+        queryClient.setQueryData(
+          calendarWorkingDraftKey(draft.planId),
+          reviewed.edits.length === 0 ||
+            ["APPLIED", "DISCARDED"].includes(reviewed.stage)
+            ? null
+            : reviewed,
+        );
+      }),
+    ).finally(() => {
+      if (!cancelled) {
+        void queryClient.invalidateQueries({
+          queryKey: ["calendar-working-drafts"],
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    enabled,
+    running,
+    demoReadOnly,
+    pending,
+    calendarPending,
+    stuckEditingKey,
+    queryClient,
+  ]);
 
   // Bounded safety valve for reconnect/history-restore edge cases where the
   // turn is no longer running but a READY draft is still cached with

@@ -9,13 +9,30 @@ import {
   useRegisteredMobileNavigation,
 } from "@/components/mobile-app/components/MobileNavigationProvider";
 
-const { mockSearchParams, mockSetSelectedDate, mockUsePcViewport } = vi.hoisted(
-  () => ({
-    mockSearchParams: { value: new URLSearchParams() },
-    mockSetSelectedDate: vi.fn(),
-    mockUsePcViewport: { value: false as boolean | undefined },
-  }),
-);
+const {
+  mockSearchParams,
+  mockSetSelectedDate,
+  mockUsePcViewport,
+  mockViewModelState,
+  mockWorkingDraftState,
+  mockCalendarMonthViewProps,
+} = vi.hoisted(() => ({
+  mockSearchParams: { value: new URLSearchParams() },
+  mockSetSelectedDate: vi.fn(),
+  mockUsePcViewport: { value: false as boolean | undefined },
+  mockViewModelState: {
+    activePlanId: null as string | null,
+    workoutsByDate: {} as Record<string, any[]>,
+  },
+  mockWorkingDraftState: {
+    draft: undefined as any,
+    busy: false,
+    pending: false,
+    mutate: vi.fn(),
+    mutateAsync: vi.fn(),
+  },
+  mockCalendarMonthViewProps: { current: null as any },
+}));
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => mockSearchParams.value,
@@ -86,10 +103,10 @@ vi.mock("./components/useCalendarViewModel", () => ({
     selectedWeek: [],
     selectedActivities: [],
     selectedCompetitionEvents: [],
-    activePlanId: null,
+    activePlanId: mockViewModelState.activePlanId,
     activePlan: null,
     activitiesByDate: {},
-    workoutsByDate: {},
+    workoutsByDate: mockViewModelState.workoutsByDate,
     competitionEventsByDate: {},
     tssByDate: {},
     range: null,
@@ -97,7 +114,17 @@ vi.mock("./components/useCalendarViewModel", () => ({
 }));
 
 vi.mock("./components/use-calendar-working-draft", () => ({
-  useCalendarWorkingDraftQuery: () => ({ data: undefined }),
+  useCalendarWorkingDraftQuery: () => ({ data: mockWorkingDraftState.draft }),
+  useCalendarWorkingDraft: () => ({
+    query: { data: mockWorkingDraftState.draft },
+    draft: mockWorkingDraftState.draft,
+    mutation: {
+      mutate: mockWorkingDraftState.mutate,
+      mutateAsync: mockWorkingDraftState.mutateAsync,
+    },
+    pending: mockWorkingDraftState.pending,
+    busy: mockWorkingDraftState.busy,
+  }),
 }));
 
 vi.mock("./components/calendar-editing", () => ({
@@ -110,7 +137,43 @@ vi.mock("./components/calendar-editing", () => ({
 }));
 
 vi.mock("next/dynamic", () => ({
-  default: () => () => null,
+  default: (loader: () => Promise<unknown>) => {
+    const src = loader.toString();
+    if (src.includes("CalendarMonthView")) {
+      return function MockCalendarMonthView(props: any) {
+        mockCalendarMonthViewProps.current = props;
+        return <div data-testid="mock-calendar-month-view" />;
+      };
+    }
+    if (src.includes("WorkoutEditorSheet")) {
+      return function MockWorkoutEditorSheet(props: any) {
+        return props.open ? (
+          <div data-testid="mock-draft-create-sheet">
+            <button
+              type="button"
+              onClick={() =>
+                void props.onSave?.({
+                  name: "Added Shakeout",
+                  notes: "",
+                  sportType: "RUN",
+                  sportDefinitionCode: "ROAD_RUNNING",
+                  definition: {
+                    kind: "ENDURANCE",
+                    source: "TEXT",
+                    version: 1,
+                    text: "work 25m",
+                  },
+                })
+              }
+            >
+              Submit draft create
+            </button>
+          </div>
+        ) : null;
+      };
+    }
+    return () => null;
+  },
 }));
 
 import { CalendarPageClient } from "./CalendarPageClient";
@@ -127,6 +190,14 @@ describe("CalendarPageClient narrow-screen Today button badge (ST-5)", () => {
     mockUsePcViewport.value = false;
     mockSearchParams.value = new URLSearchParams("date=2026-12-25");
     mockSetSelectedDate.mockClear();
+    mockViewModelState.activePlanId = null;
+    mockViewModelState.workoutsByDate = {};
+    mockWorkingDraftState.draft = undefined;
+    mockWorkingDraftState.busy = false;
+    mockWorkingDraftState.pending = false;
+    mockWorkingDraftState.mutate.mockReset();
+    mockWorkingDraftState.mutateAsync.mockReset().mockResolvedValue(undefined);
+    mockCalendarMonthViewProps.current = null;
   });
 
   afterEach(() => {
@@ -187,5 +258,190 @@ describe("CalendarPageClient narrow-screen Today button badge (ST-5)", () => {
       container.remove();
       consoleErrorSpy.mockRestore();
     }
+  });
+});
+
+describe("CalendarPageClient multi-edit accumulation with active working draft (Item 267)", () => {
+  const wk14 = {
+    id: "wk-14",
+    planId: "plan-1",
+    revision: 1,
+    name: "Easy Run 40m",
+    scheduledDate: "2099-12-14",
+    sportType: "RUN",
+    status: "PLANNED",
+    links: [],
+  };
+  const wk16 = {
+    id: "wk-16",
+    planId: "plan-1",
+    revision: 2,
+    name: "Tempo Run",
+    scheduledDate: "2099-12-16",
+    sportType: "RUN",
+    status: "PLANNED",
+    links: [],
+  };
+  const wk17 = {
+    id: "wk-17",
+    planId: "plan-1",
+    revision: 3,
+    name: "Recovery Run",
+    scheduledDate: "2099-12-17",
+    sportType: "RUN",
+    status: "PLANNED",
+    links: [],
+  };
+
+  beforeEach(() => {
+    mockUsePcViewport.value = true;
+    mockSearchParams.value = new URLSearchParams();
+    mockViewModelState.activePlanId = "plan-1";
+    mockViewModelState.workoutsByDate = {
+      "2099-12-14": [wk14],
+      "2099-12-16": [wk16],
+      "2099-12-17": [wk17],
+    };
+    mockWorkingDraftState.draft = {
+      id: "draft-1",
+      planId: "plan-1",
+      title: "Primary Plan",
+      revision: 4,
+      stage: "READY",
+      review: { adjustmentId: "draft-1", versionId: "ver-4", revision: 4 },
+      edits: [
+        {
+          kind: "UPDATE",
+          workoutId: "wk-14",
+          expectedRevision: 1,
+          targetDate: "2099-12-14",
+          intent: "MOVE",
+        },
+      ],
+      workouts: { "wk-14": wk14 },
+      afterWorkouts: {
+        "wk-14": { ...wk14, name: "Easy Run 40m (Edited)" },
+      },
+      progress: { completed: 1, total: 1 },
+      updatedAt: "2026-12-14T09:34:22.479Z",
+    };
+    mockWorkingDraftState.busy = false;
+    mockWorkingDraftState.pending = false;
+    mockWorkingDraftState.mutate.mockReset();
+    mockWorkingDraftState.mutateAsync.mockReset().mockResolvedValue(undefined);
+    mockCalendarMonthViewProps.current = null;
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("keeps untouched courses draggable, editable, and allows creating new courses into the same READY draft", async () => {
+    render(
+      <MobileNavigationProvider>
+        <CalendarPageClient initialAnchorDate="2099-12-14" />
+      </MobileNavigationProvider>,
+    );
+
+    const grid = mockCalendarMonthViewProps.current?.grid;
+    expect(grid).toBeTruthy();
+    expect(typeof grid.onMoveWorkout).toBe("function");
+    expect(typeof grid.onCreateOnDate).toBe("function");
+
+    // 1. Dragging untouched Dec 16 Tempo Run to Dec 18 patches into the shared draft.
+    act(() => {
+      grid.onMoveWorkout(wk16, "2099-12-18");
+    });
+    expect(mockWorkingDraftState.mutate).toHaveBeenCalledWith({
+      action: "patch",
+      edits: [
+        expect.objectContaining({
+          kind: "UPDATE",
+          workoutId: "wk-16",
+          expectedRevision: 2,
+          targetDate: "2099-12-18",
+          intent: "MOVE",
+        }),
+      ],
+    });
+
+    // 2. Opening untouched Dec 17 Recovery Run presents draft-staging edit controls instead of locking it.
+    const dec17Presentation = grid.presentWorkout(wk17);
+    expect(dec17Presentation.readOnly).toBe(false);
+    expect(dec17Presentation.inspector?.canEdit).toBe(true);
+    expect(dec17Presentation.inspector?.saveLabel).toBe("stageEdit");
+    await act(async () => {
+      await dec17Presentation.inspector?.onSaveEdit?.(wk17, {
+        name: "Recovery Run Adjusted",
+        notes: "",
+        sportType: "RUN",
+        sportDefinitionCode: "ROAD_RUNNING",
+        definition: {
+          kind: "ENDURANCE",
+          source: "TEXT",
+          version: 1,
+          text: "work 30m",
+        },
+      });
+    });
+    expect(mockWorkingDraftState.mutateAsync).toHaveBeenCalledWith({
+      action: "patch",
+      edits: [
+        expect.objectContaining({
+          kind: "UPDATE",
+          workoutId: "wk-17",
+          expectedRevision: 3,
+          targetDate: "2099-12-17",
+        }),
+      ],
+    });
+
+    // 3. Adding a new workout on Dec 19 stages an ADD edit into the same draft.
+    act(() => {
+      grid.onCreateOnDate("workout", dayjs("2099-12-19"));
+    });
+    const submitBtn = await screen.findByRole("button", {
+      name: "Submit draft create",
+    });
+    await act(async () => {
+      fireEvent.click(submitBtn);
+    });
+    expect(mockWorkingDraftState.mutateAsync).toHaveBeenLastCalledWith({
+      action: "patch",
+      edits: [
+        expect.objectContaining({
+          kind: "ADD",
+          targetDate: "2099-12-19",
+          workout: expect.objectContaining({ name: "Added Shakeout" }),
+        }),
+      ],
+    });
+  });
+
+  it("temporarily locks calendar draft edits only while the draft is CHECKING/busy and unlocks once READY", () => {
+    mockWorkingDraftState.busy = true;
+    const { rerender } = render(
+      <MobileNavigationProvider>
+        <CalendarPageClient initialAnchorDate="2099-12-14" />
+      </MobileNavigationProvider>,
+    );
+
+    expect(mockCalendarMonthViewProps.current?.grid?.onMoveWorkout).toBeUndefined();
+    expect(mockCalendarMonthViewProps.current?.grid?.onCreateOnDate).toBeUndefined();
+
+    mockWorkingDraftState.busy = false;
+    rerender(
+      <MobileNavigationProvider>
+        <CalendarPageClient initialAnchorDate="2099-12-14" />
+      </MobileNavigationProvider>,
+    );
+
+    expect(typeof mockCalendarMonthViewProps.current?.grid?.onMoveWorkout).toBe(
+      "function",
+    );
+    expect(
+      typeof mockCalendarMonthViewProps.current?.grid?.onCreateOnDate,
+    ).toBe("function");
   });
 });

@@ -31,6 +31,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import type { WorkoutEditorPayload } from "@/components/plan/WorkoutEditorSheet";
 import { CalendarActivityInspector } from "./CalendarActivityInspector";
 import { groupCalendarDaySessions } from "./calendar-workout-session";
 import type { Activity } from "@/api/activities";
@@ -92,6 +93,12 @@ export type CalendarWorkoutInspectorConfig = {
   canDelete?: boolean;
   onOpen?: (trigger?: HTMLElement | null) => void;
   onEdit?: (trigger?: HTMLElement | null) => void;
+  onSaveEdit?: (
+    workout: PlanWorkout,
+    payload: WorkoutEditorPayload,
+  ) => Promise<void>;
+  closeOnSaveEdit?: boolean;
+  saveLabel?: string;
   onDelete?: () => void | Promise<void | boolean>;
   onMove?: (trigger?: HTMLElement | null) => void;
   onUndo?: () => void;
@@ -343,6 +350,9 @@ function WorkoutDialogCard({
           readOnly={inspector?.readOnly ?? readOnly}
           canEditOverride={inspector?.canEdit}
           canDeleteOverride={inspector?.canDelete}
+          onSaveEdit={inspector?.onSaveEdit}
+          closeOnSaveEdit={inspector?.closeOnSaveEdit}
+          saveLabel={inspector?.saveLabel}
           onDeleteWorkout={inspector?.onDelete}
           onMoveWorkout={
             inspector?.onMove

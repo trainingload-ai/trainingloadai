@@ -21,6 +21,7 @@ import { CalendarWorkingEditor } from "@/app/[locale]/(main)/calendar/components
 
 const api = vi.hoisted(() => ({
   read: vi.fn(),
+  begin: vi.fn(),
   list: vi.fn(),
   write: vi.fn(),
   invalidate: vi.fn(),
@@ -37,7 +38,7 @@ const api = vi.hoisted(() => ({
 vi.mock("@/api/calendar-working-draft", () => ({
   getCalendarWorkingDraft: api.read,
   writeCalendarWorkingDraft: api.write,
-  beginCalendarWorkingDraft: vi.fn(),
+  beginCalendarWorkingDraft: api.begin,
   listCalendarWorkingDrafts: api.list,
 }));
 vi.mock("@/api/ai-coach", () => ({
@@ -74,11 +75,69 @@ vi.mock(
   () => ({
     CalendarMovePreviewCalendar: ({
       renderActions,
+      onEdit,
+      draft,
     }: {
       renderActions?: () => React.ReactNode;
+      onEdit?: (workout: any, payload: any) => Promise<void>;
+      draft?: {
+        disabled: boolean;
+        move: (workout: any, date: string) => void;
+      };
     }) => (
       <div data-testid="mock-preview-calendar">
         {renderActions ? renderActions() : null}
+        <button
+          type="button"
+          disabled={draft?.disabled}
+          onClick={() =>
+            void onEdit?.(
+              {
+                id: "wk-14",
+                planId: "plan-1",
+                revision: 1,
+                scheduledDate: "2099-12-14",
+                sportType: "RUN",
+                status: "PLANNED",
+                links: [],
+              },
+              {
+                name: "Easy Run 40m",
+                notes: "Updated",
+                sportType: "RUN",
+                sportDefinitionCode: "ROAD_RUNNING",
+                definition: {
+                  kind: "ENDURANCE",
+                  source: "TEXT",
+                  version: 1,
+                  text: "work 40m",
+                },
+              },
+            )
+          }
+        >
+          Stage first workout edit
+        </button>
+        <button
+          type="button"
+          disabled={draft?.disabled}
+          onClick={() =>
+            draft?.move(
+              {
+                id: "wk-16",
+                planId: "plan-1",
+                revision: 1,
+                scheduledDate: "2099-12-16",
+                sportType: "RUN",
+                status: "PLANNED",
+                links: [],
+              },
+              "2099-12-18",
+            )
+          }
+        >
+          Stage second workout move
+        </button>
       </div>
     ),
   }),
@@ -479,6 +538,126 @@ describe("Batch 1C Web confirmation bar, focus, diff display, and manual deletio
     });
     expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+  });
+
+  it("Item 267: staging edits in /ai-coach preview calendar transitions CoachPendingChangesBar to READY with Confirm enabled and allows accumulating more edits", async () => {
+    let currentDraft: CalendarWorkingDraft | null = null;
+    api.proposals.mockResolvedValue([]);
+    api.list.mockImplementation(async () =>
+      currentDraft
+        ? [
+            {
+              id: currentDraft.id,
+              planId: currentDraft.planId,
+              title: currentDraft.title,
+              stage: currentDraft.stage,
+              revision: currentDraft.revision,
+              updatedAt: currentDraft.updatedAt,
+            },
+          ]
+        : [],
+    );
+    api.read.mockImplementation(async () =>
+      currentDraft ? structuredClone(currentDraft) : null,
+    );
+    api.begin.mockImplementation(async () => {
+      currentDraft = {
+        id: "draft-live",
+        planId: "plan-1",
+        title: "Primary",
+        revision: 1,
+        stage: "EDITING",
+        edits: [],
+        workouts: {},
+        progress: { completed: 0, total: 0 },
+        updatedAt: "2026-12-14T09:34:22.272Z",
+      };
+      return structuredClone(currentDraft);
+    });
+    api.write.mockImplementation(
+      async (draft: CalendarWorkingDraft, action: string, edits: any[]) => {
+        expect(action).toBe("patch");
+        const nextRevision = draft.revision + 2;
+        const nextEdits = [...(currentDraft?.edits ?? []), ...(edits ?? [])];
+        const nextWorkouts = {
+          ...(currentDraft?.workouts ?? {}),
+          "wk-14": {
+            id: "wk-14",
+            name: "Easy Run 40m",
+            sportType: "RUN",
+            scheduledDate: "2099-12-14",
+            revision: 1,
+          },
+          "wk-16": {
+            id: "wk-16",
+            name: "Tempo Run",
+            sportType: "RUN",
+            scheduledDate: "2099-12-16",
+            revision: 1,
+          },
+        };
+        currentDraft = {
+          ...(currentDraft ?? draft),
+          revision: nextRevision,
+          stage: "READY",
+          edits: nextEdits,
+          workouts: nextWorkouts,
+          progress: { completed: nextEdits.length, total: nextEdits.length },
+          review: {
+            adjustmentId: draft.id,
+            versionId: `ver-${nextRevision}`,
+            revision: nextRevision,
+          },
+          calendarContext: {
+            markers: [],
+            competitions: [],
+            conflicts: [],
+            confirmationToken: "c".repeat(64),
+          },
+        };
+        return structuredClone(currentDraft);
+      },
+    );
+
+    const { Wrapper } = makeWrapper();
+    render(
+      <>
+        <CoachPendingChangesBar enabled running={false} />
+        <CalendarWorkingEditor
+          planId="plan-1"
+          initialDate="2099-12-14"
+          hideConfirmActions
+        />
+      </>,
+      { wrapper: Wrapper },
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Stage first workout edit" }),
+    );
+
+    await screen.findByRole("button", { name: /Pending changes \(1\)/i });
+    const confirmBtn = screen.getByRole("button", {
+      name: /Confirm changes/i,
+    }) as HTMLButtonElement;
+    expect(confirmBtn.disabled).toBe(false);
+    expect(screen.queryByRole("button", { name: /Checking changes/i })).toBeNull();
+
+    // Second edit on another course must remain unlocked and accumulate into the same draft.
+    const secondMoveBtn = screen.getByRole("button", {
+      name: "Stage second workout move",
+    }) as HTMLButtonElement;
+    expect(secondMoveBtn.disabled).toBe(false);
+    fireEvent.click(secondMoveBtn);
+
+    await screen.findByRole("button", { name: /Pending changes \(2\)/i });
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /Confirm changes/i,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
   });
 
   it("CF07: useWorkoutDetailCommands sends expectedRevision on manual plan workout delete and refreshes on conflict", async () => {
