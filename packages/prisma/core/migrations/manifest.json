@@ -274,7 +274,7 @@
     {
       "id": "0055_single_primary_plan",
       "file": "0055_single_primary_plan/migration.sql",
-      "sha256": "4c22b9eda28d8116062dd7dc83f1c096379c31cb2487a042f74c6ae054f0adda"
+      "sha256": "d0ce69d4a4eda850d62bbc3de872c88e19280d2bc6a76470617be2419a467b4b"
     },
     {
       "id": "0056_home_workbench_layout",
