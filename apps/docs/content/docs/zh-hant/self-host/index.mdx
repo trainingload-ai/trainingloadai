@@ -1,86 +1,91 @@
 ---
 title: 自行託管
-description: 在自己的電腦或伺服器上使用 Trainingload.ai，保存個人訓練資料、匯入活動，並可選擇性設定智能教練。
-seoTitle: "Trainingload.ai 自行託管：本機安裝與日常維運指南"
-seoDescription: 安裝經簽章驗證的 Trainingload.ai 自行託管版本，將上傳檔案保存在自有儲存空間、設定 BYOK AI 服務，並安全執行備份與升級。
+description: 在自己的電腦或伺服器上執行 Trainingload.ai，本機保存訓練資料、匯入活動，並按需接入自有 AI 服務。
+seoTitle: "Trainingload.ai 自行託管文件：本機安裝、設定與維運"
+seoDescription: 使用簽章發行包安裝 Trainingload.ai，自主管理本機訓練檔案、自有 AI 服務、備份、還原與升級，並了解正式支援邊界。
 keywords:
   [
     "Trainingload.ai 自行託管",
-    "自行託管訓練應用程式",
-    "本機訓練資料",
+    "訓練軟體本機部署",
+    "訓練資料本機儲存",
     "Docker Compose 部署",
   ]
 ---
 
 # 自行託管
 
-透過自行託管，你可以在自己的電腦或伺服器上使用 Trainingload.ai。你的活動紀錄、訓練計畫與上傳檔案皆保存在自有裝置上，並透過瀏覽器檢視與管理訓練。
+自行託管讓你在自己的電腦或伺服器上執行 Trainingload.ai。活動紀錄、訓練計畫與上傳檔案都保存在你的裝置上，透過瀏覽器即可完成日常檢視與訓練管理。
 
-每個自行託管實例僅供單人使用，由你自行負責維護裝置、更新軟體與管理備份。如果你希望開啟應用程式就能直接開始使用，請先閱讀[自行託管與雲端版比較](/zh-hant/docs/self-host/self-host-vs-cloud)。
+每個自行託管實例僅供一人使用。裝置維運、版本升級與資料備份由你自行負責；如果你希望打開瀏覽器就直接開練，建議先看[自行託管還是雲端服務](/zh-hant/docs/self-host/self-host-vs-cloud)。
 
-## 支援功能
+## 你可以做什麼
 
-- 匯入活動紀錄，並檢視活動詳情、時間軸與訓練負荷。
-- 在行事曆中安排訓練課表，並比較計畫與實際完成的訓練。
-- 上傳 FIT、GPX 或 TCX 檔案，或使用個人金鑰連接 Intervals.icu 與 Garmin Personal API。
-- 設定自己的 AI 服務以啟用智能教練，或將 AI 功能保持關閉。
+- 匯入訓練活動，檢視詳細資料、時間軸與訓練負荷走勢。
+- 在日曆中排課，直觀對照計畫與實際完成情況。
+- 上傳 FIT、GPX、TCX 活動檔案，或用個人 API Key 連接 Intervals.icu 與 Garmin Personal API。
+- 按需設定自己的 AI 服務商來啟用智能教練，也可以全程保持 AI 關閉。
 
-## 選擇起點
+## 從哪裡開始
 
 <Cards>
   <Card
-    title="自行託管與雲端版比較"
+    title="自行託管還是雲端服務"
     href="/zh-hant/docs/self-host/self-host-vs-cloud"
-    description="比較安裝設定、資料存放、活動匯入方式與 AI 費用。"
+    description="比較部署方式、資料儲存、活動匯入與 AI 費用。"
   />
   <Card
-    title="快速入門"
+    title="快速安裝"
     href="/zh-hant/docs/self-host/installation"
-    description="下載發行套件、安裝應用程式、建立本機帳號，並儲存第一份備份。"
+    description="驗證官方簽章發行包，完成本機安裝、建立帳號並做好第一份備份。"
   />
   <Card
-    title="設定實例"
+    title="設定"
     href="/zh-hant/docs/self-host/configuration"
-    description="選擇本機資料路徑，並設定 OpenAI、DeepSeek 或其他相容的 AI 服務商。"
+    description="指定本機資料目錄、設定連接埠存取，並接入 OpenAI、DeepSeek 等相容 AI 服務。"
   />
   <Card
-    title="管理你的實例"
+    title="管理實例"
     href="/zh-hant/docs/self-host/operations"
-    description="檢查健康狀態、檢視日誌，並安全執行備份、還原、升級與停止實例。"
+    description="透過統一管理指令安全執行狀態檢查、日誌檢視、備份、還原與升級。"
   />
   <Card
-    title="疑難排解"
+    title="故障排查"
     href="/zh-hant/docs/self-host/troubleshooting"
-    description="排解常見的啟動、連線與同步問題。"
+    description="定位啟動失敗、存取異常、資料同步與還原升級等常見問題。"
   />
 </Cards>
 
-## 連接 Garmin
+## 連接 Garmin 與 COROS
 
-如果你持有 Garmin Personal API 金鑰，可以連接 Garmin 以匯入已完成活動並讀取可用的恢復資料。以下指南說明連接步驟與支援的資料項目。
+如果你持有 Garmin Personal API Key，可以直接在自行託管實例中連接 Garmin，匯入已完成活動與可用恢復資料；使用 COROS 手錶則可透過匯出 FIT 檔案或借助 Intervals.icu 中轉匯入。
 
 <Cards>
   <Card
     title="Garmin Personal API"
     href="/zh-hant/docs/self-host/garmin-personal-api"
-    description="連接你的 Garmin Personal API 金鑰、同步活動，並讀取可用的恢復資料。"
+    description="用本人 Personal API Key 連接 Garmin，同步活動並讀取可用恢復資料。"
+  />
+  <Card
+    title="在自行託管版匯入 COROS 資料"
+    href="/zh-hant/docs/self-host/coros-mcp"
+    description="了解在自行託管環境中匯入 COROS 活動檔案的可行方式。"
   />
 </Cards>
 
-## 安裝前的準備工作
+## 安裝前需要準備什麼
 
-- 一台符合[安裝需求](/zh-hant/docs/self-host/installation)且已安裝 Docker Compose 的裝置。
-- 足以容納訓練資料與上傳檔案的磁碟空間。
-- 獨立於主機之外的備份存放位置，以便在裝置故障時進行還原。
+- 一台符合[安裝需求](/zh-hant/docs/self-host/installation)的電腦或伺服器，已安裝 Docker Compose v2。
+- 足以存放訓練資料庫與上傳檔案的可用磁碟空間。
+- 一個獨立於執行裝置之外的備份位置，以便在硬碟或裝置故障時還原資料。
 
-請使用官方提供、具明確版本號且經簽章的發行套件，並在安裝前依照指南完成驗證。你不需要自行編譯原始碼或組裝容器。Docker Compose 為目前支援的安裝方式。
+請始終從官方發布頁下載附帶版本號與簽章的正式發行包，依安裝指南先驗簽再部署。無需自行編譯原始碼或手寫容器編排檔；目前正式支援的部署方式為 Docker Compose。
 
-## 資料流向說明
+## 資料會傳送到哪裡
 
-活動紀錄、訓練計畫與上傳檔案皆儲存在你的裝置上。連接第三方運動平台時，系統會依照你選擇的同步選項傳送或接收資料；使用外部 AI 服務時，僅會將該次請求所需的訓練資訊傳送給所選的服務商。
+活動紀錄、訓練計畫與上傳檔案全部保存在你的本機裝置上。連接外部訓練平台時，實例僅依你勾選的同步方向聯網交換資料；啟用外部 AI 服務時，回答目前問題所需的訓練資料會傳送給你所選的服務商。
 
-AI 功能預設為關閉。若要啟用，請依照[設定指南](/zh-hant/docs/self-host/configuration)填入你自己的服務商 API 金鑰，API 使用費將由該服務商計費。
+AI 功能預設關閉。需要啟用時，依[設定指南](/zh-hant/docs/self-host/configuration)填寫自己的 API Key，相關呼叫費用由該服務商直接計費。
 
 ## 下一步
 
-準備好安裝了嗎？請依照[安裝指南](/zh-hant/docs/self-host/installation)開始操作。如果仍在評估要採用哪種版本，請先閱讀[自行託管與雲端版比較](/zh-hant/docs/self-host/self-host-vs-cloud)。
+準備部署時，直接進入[快速安裝](/zh-hant/docs/self-host/installation)。如果還在權衡部署方式，先看[自行託管還是雲端服務](/zh-hant/docs/self-host/self-host-vs-cloud)。

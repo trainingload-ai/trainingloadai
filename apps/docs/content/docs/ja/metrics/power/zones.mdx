@@ -1,48 +1,70 @@
 ---
-title: Power Zones
-description: FTP または CP を基準にしたパワーゾーンの考え方と、主要モデルの使い分けを説明します。
-keywords:
-  ["Power Zones", "FTP zones", "CP zones", "Joe Friel", "Stryd", "Jim Vance"]
+title: パワーゾーン（Power Zones）
+description: パワーゾーンは FTP や CP を実用的な強度目標（Z1〜Z7／Z1〜Z5）へ変換し、持久走・閾値・VO2max・スプリント管理に活用します。
+keywords: ["パワーゾーン", "パワーゾーン計算機", "FTP ゾーン", "CP ゾーン", "Friel", "Vance", "Stryd", "Zone 2"]
 ---
 
-# Power Zones
+# パワーゾーン（Power Zones）
 
-**パワーゾーン** は、FTP または CP を基準にして運動強度を分ける方法です。心拍より反応が速く、ペースより地形の影響を受けにくいため、構造化トレーニングでよく使われます。
+パワーゾーンは連続的なパワー出力を実践的な強度帯（Z1〜Z7／Z1〜Z5）へ区分し、狙ったエネルギー系に合わせてワークアウトを管理するための枠組みです。基準値には [FTP](./functional-threshold-power) または [CP](./critical-power) を用い、[パワーゾーン計算機](/ja/power-zones-calculator) で各境界を算出できます。境界値ちょうど（例：128%）は上位ゾーンに割り当てて重複を防ぎます。
 
-## 基準値
+---
 
-- **バイク**: 多くの場合 FTP を基準にします。
-- **ランニングパワー**: CP または rFTP を基準にします。
+## 1. Joe Friel 7ゾーン（サイクリング標準）
 
-## 代表的な 7 ゾーンモデル
+| ゾーン | 名称 | % FTP | 主な用途 |
+| :--- | :--- | :--- | :--- |
+| **Z1** | Active Recovery（アクティブ回復） | ≤ 55% | 回復ライド／リカバリー走。 |
+| **Z2** | Endurance（持久） | 56%–75% | LSD・有酸素ベースづくり・脂質代謝。 |
+| **Z3** | Tempo（テンポ） | 76%–90% | 定常出力・持久耐性・グリコーゲン効率。 |
+| **Z4** | Threshold（閾値） | 91%–105% | 閾値トレーニング・持続パワー向上。 |
+| **Z5** | VO2 Max | 106%–120% | VO2 インターバル・有酸素上限引き上げ。 |
+| **Z6** | Anaerobic（無酸素） | 121%–150% | 無酸素インターバル・耐乳酸能力。 |
+| **Z7** | Neuromuscular（神経筋） | ≥ 151% | 短時間スプリント・加速力。 |
 
-| Zone   | 名称            | % FTP     | 主な用途               |
-| :----- | :-------------- | :-------- | :--------------------- |
-| **Z1** | Active Recovery | ≤ 55%     | 回復走、イージースピン |
-| **Z2** | Endurance       | 56%-75%   | 有酸素ベース、LSD      |
-| **Z3** | Tempo           | 76%-90%   | 持久力、テンポ走       |
-| **Z4** | Threshold       | 91%-105%  | 閾値トレーニング       |
-| **Z5** | VO2max          | 106%-120% | VO2 インターバル       |
-| **Z6** | Anaerobic       | 121%-150% | 無酸素インターバル     |
-| **Z7** | Neuromuscular   | ≥ 151%    | 短いスプリント         |
+> 出典：[Joe Friel](https://joefrieltraining.com/a-quick-guide-to-setting-zones/)
+---
 
-## ゾーン境界の計算
+## 2. Jim Vance 7ゾーン（ランニングパワー）
 
-基準パワーを $B$ とすると、境界は次のように計算します。
+| ゾーン | 名称 | % FTP | 主な用途 |
+| :--- | :--- | :--- | :--- |
+| **Z1** | Recovery / Walking | ≤ 80% | 回復・ウォームアップ・ごく軽い強度。 |
+| **Z2** | Endurance | 81%–88% | 有酸素持久の主帯域。 |
+| **Z3** | Tempo | 89%–95% | 閾値手前の定常強度。 |
+| **Z4** | Threshold | 96%–105% | 閾値走と持続力強化。 |
+| **Z5** | High Intensity | 106%–115% | 高強度有酸素インターバル。 |
+| **Z6** | VO2 | 116%–128% | VO2 インターバル（128% は Z7 扱い）。 |
+| **Z7** | Anaerobic Capacity | ≥ 128% | 無酸素容量・短いレペティション。 |
 
-```text
-W = B * (pct / 100)
-```
+> 出典：[Jim Vance, *Run with Power*](https://www.velopress.com/books/run-with-power/)
+---
 
-例: FTP が 250 W の場合、Z2 の 56%-75% はおよそ 140-188 W です。
+## 3. Stryd 5ゾーン（ランニング・CP 基準）
 
-## Trainingload.ai のアドバイス
+| ゾーン | 名称 | % FTP / CP | 主な用途 |
+| :--- | :--- | :--- | :--- |
+| **Z1** | Easy | ≤ 80% | リカバリー走・イージー走。 |
+| **Z2** | Moderate | 81%–90% | 定常持久走・ロング走の主強度。 |
+| **Z3** | Threshold | 91%–100% | 閾値走・テンポ走の中核。 |
+| **Z4** | Interval | 101%–115% | VO2・高強度インターバル。 |
+| **Z5** | Repetition | ≥ 116% | 短距離レペ・スプリント。 |
 
-1. **スポーツごとに基準を分ける**: ランとバイクのパワーは別物です。
-2. **定期的に更新する**: FTP/CP はトレーニングで変化します。
-3. **ゾーンを壁だと思わない**: 境界は目安です。狙った範囲に多くの時間を置くことが大切です。
+> 出典：[Stryd](https://blog.stryd.com/2018/02/21/nicks-training-manual-lesson-3-if-you-dont-follow-a-plan-you-can-easily-trash-your-legs-for-weeks/)
+---
 
-## 関連
+## 計算例
 
-- [Functional Threshold Power (FTP)](/ja/docs/metrics/power/functional-threshold-power)
-- [Critical Power (CP)](/ja/docs/metrics/power/critical-power)
+基準パワー $B = 250 W$ で Friel Z2（56%–75%）を計算すると、`250 × 0.56 = 140 W`〜`250 × 0.75 = 187.5 W`（表示上は約 **140 W – 188 W**）になります。
+
+## Trainingload.ai からのアドバイス
+
+- ランとバイクは別個に CP／FTP とモデルを管理する。
+- 4〜8週ごとに閾値を見直し、ゾーンのズレを防ぐ。
+- 境界は壁ではなく帯域として捉え、トレーニング後のゾーン滞在時間から強度配分を振り返る。
+
+## 関連ドキュメント
+
+- [機能的作業閾値パワー（FTP）](./functional-threshold-power)
+- [クリティカルパワー（CP）](./critical-power)
+- [パワーゾーン計算機](/ja/power-zones-calculator)

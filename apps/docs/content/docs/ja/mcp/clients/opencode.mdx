@@ -1,11 +1,11 @@
 ---
-title: opencodeを接続する
-description: opencodeの設定ファイルとOAuthコマンドを使ってTrainingLoad MCPを接続する手順です。
+title: opencode を接続する
+description: opencode の設定ファイルと OAuth コマンドで Trainingload.ai MCP へ接続する手順です。
 ---
 
-# opencodeを接続する
+# opencode を接続する
 
-`opencode.json` にリモートサーバーを追加します。
+`opencode.json` にリモートサーバー設定を追加します。
 
 ```json
 {
@@ -20,15 +20,15 @@ description: opencodeの設定ファイルとOAuthコマンドを使ってTraini
 }
 ```
 
-続いて、次のコマンドを実行します。
+続けて以下を実行します。
 
 ```bash
 opencode mcp auth trainingload
 opencode mcp list
 ```
 
-OAuth 認可が完了したら、「外部トレーニングプラットフォームとの連携状況を確認し、現在どの同期方向が利用できるかを説明して」と質問します。この質問では `get_integration_status` が呼び出されます。
+OAuth 認可が完了したら、「サードパーティのトレーニングプラットフォーム連携状態を確認し、現在利用可能な同期方向を説明して」と質問します。`get_integration_status` が呼ばれるはずです。
 
-認証画面が自動で開かない場合は、`opencode mcp auth trainingload` を再実行してください。設定ファイルにアクセストークンを記述しないでください。
+認証画面が自動で開かない場合は `opencode mcp auth trainingload` を再実行してください。設定ファイルにトークンを書き込まないでください。
 
-[opencode 公式 MCP ガイド](https://opencode.ai/docs/mcp-servers/)
+[opencode MCP 公式ガイド](https://opencode.ai/docs/mcp-servers/)

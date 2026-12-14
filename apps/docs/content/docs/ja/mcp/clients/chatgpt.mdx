@@ -1,18 +1,18 @@
 ---
-title: ChatGPTを接続する
-description: ChatGPTにTrainingLoadをカスタムMCPサーバーとして追加し、OAuth認可を完了する手順です。
+title: ChatGPT を接続する
+description: ChatGPT に Trainingload.ai をカスタム MCP サーバーとして追加し、OAuth 認可を完了する手順です。
 ---
 
-# ChatGPTを接続する
+# ChatGPT を接続する
 
-1. ChatGPT で **Plugins** を開き、プラスボタンを選択して **Add custom MCP server** を選びます。ワークスペースで開発者モードが必要な場合は、あらかじめ管理者ポリシーで有効にしてください。
-2. サーバー名に `TrainingLoad`、サーバー URL に `https://api.trainingload.ai/mcp` を入力します。
-3. ツールをスキャンし、**Connect** を選択します。ブラウザで TrainingLoad の OAuth 画面が開きます。
+1. ChatGPT で **Plugins** を開き、プラスボタンから **Add custom MCP server** を選びます。ワークスペースで developer mode が必要な場合は、管理者ポリシーに従って先に有効にしてください。
+2. 名前を `Trainingload.ai`、サーバー URL を `https://api.trainingload.ai/mcp` と入力します。
+3. ツールをスキャンして **Connect** をクリックすると、ブラウザで Trainingload.ai の OAuth 認可画面が開きます。
 4. クライアント名と読み取り専用スコープを確認し、承認します。
-5. 新しいチャットで TrainingLoad を有効にし、「現在のトレーニング状態を要約して、使用したツールと日付範囲も一覧にして」と質問します。
+5. 新しいチャットで Trainingload.ai を有効にし、「現在のトレーニング状態を要約し、使ったツールと日付範囲を一覧にして」と質問します。
 
-最初のツール呼び出しでは `get_training_snapshot` が使われるはずです。後から `get_health_summary` を呼び出すと、個別の `health:read` 同意フローが開始されます。
+初回は `get_training_snapshot` が呼ばれるはずです。健康データを読み取りたいときは `get_health_summary` を呼び出し、個別の `health:read` 同意を完了します。
 
-ツール一覧が更新されない場合は、チャット内で TrainingLoad を一度外してから再度有効にしてください。OAuth でエラーが発生する場合は、TrainingLoad 側から古い接続を取り消したうえで再接続してください。
+ツール一覧が更新されない場合はチャット内で一度外してから再度有効にしてください。OAuth エラーが出る場合は、Trainingload.ai のアカウント設定から古い接続を取り消して再接続します。
 
-[ChatGPT 公式 MCP ガイド](https://developers.openai.com/plugins/build/app-quickstart)
+[ChatGPT MCP 公式ガイド](https://developers.openai.com/plugins/build/app-quickstart)

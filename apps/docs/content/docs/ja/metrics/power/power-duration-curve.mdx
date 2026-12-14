@@ -1,57 +1,38 @@
 ---
-title: Power Duration Curve (PDC)
-description: さまざまな時間で出せる最大平均パワーを示す、サイクリング能力の指紋のような曲線です。
-keywords:
-  [
-    "Power Duration Curve",
-    "PDC",
-    "MMP",
-    "Max Mean Power",
-    "Phenotype",
-    "Rider Profile",
-    "CP model",
-  ]
+title: パワー持続時間曲線（PDC）
+description: パワー持続時間曲線（PDC）は各持続時間における最大平均パワー（MMP）を可視化し、CP・W'・FTP 推定や脚質分析の土台となります。
+keywords: ["Power Duration Curve", "PDC", "MMP", "最大平均パワー", "パワー持続時間曲線", "CP", "W'"]
 ---
 
-# Power Duration Curve (PDC)
+# パワー持続時間曲線（Power Duration Curve, PDC）
 
-**Power Duration Curve (PDC)** は、持久系分析の基本モデルのひとつです。異なる時間幅における **最大平均パワー (MMP)** を曲線として表します。
+**パワー持続時間曲線（PDC）**は、1秒から数時間までの各持続時間における最大平均パワー（MMP）を1本の曲線に描いたものです。短時間スプリントから有酸素持久力までのプロフィールと、CP・W' 推定の根拠となるデータ充実度を確認できます。
 
-## PDC とは
-
-- **X 軸**: 継続時間（1 秒から数時間）
-- **Y 軸**: 平均パワー（W）
-
-左側は短時間の爆発力、右側は長時間の有酸素能力を示します。
+- **横軸**：持続時間（1秒〜数時間）
+- **縦軸**：平均パワー（W）
 
 <PDCChart />
 
-## 主な構成要素
+## 曲線を構成する3要素
 
-### Pmax
+1. **最大瞬間パワー（Pmax）**：左端（〜1秒）の神経筋爆発力。
+2. **無酸素作業容量（[W'](/ja/docs/metrics/power/anaerobic-work-capacity)）**：CP を超えて発揮できる追加作業量。
+3. **クリティカルパワー（[CP](/ja/docs/metrics/power/critical-power)）**：右側で曲線が近づいていく高持続出力の漸近線。
 
-1 秒前後の最大瞬間パワーです。筋力と神経系の動員に強く影響されます。
+## 曲線形状から見えるタイプ
 
-### W'
+- **スプリンター型**：左端が突出して高いが右へ向かって急降下する。
+- **タイムトライアル型**：左端は控えめだが曲線がなだらかで長時間落ちにくい。
+- **オールラウンダー型**：全体に滑らかで大きな偏りがない。
 
-[W'](/ja/docs/metrics/power/anaerobic-work-capacity) は、[CP](/ja/docs/metrics/power/critical-power) を超えて使える有限のエネルギーです。
+## Trainingload.ai での活用
 
-### CP
+PDC を短時間（5秒〜1分：無酸素）・中時間（3〜8分：VO2max）・長時間（20分以上：閾値・耐久性）に分けて確認し、CP・W'・FTP 推定の裏付けとします。低強度中心の期間は曲線の各時間域が十分にテストされていないだけの場合もあるため、直近のテスト有無とあわせて読みます。
 
-CP は有酸素定常状態の上限に近いパワーです。PDC の右側の漸近線として解釈されます。
+直接フィッティングする場合は [クリティカルパワー計算機](/ja/critical-power-calculator)、ファイルから FTP を求める場合は [FTP 計算機](/ja/ftp-calculator) を利用できます。
 
-## 曲線の読み方
-
-- **スプリンター型**: 左側が非常に高く、短時間パワーに強い。
-- **パンチャー型**: 1-5 分の領域が強い。
-- **TT / クライマー型**: 20 分以上の領域が高く、持続力に優れる。
-
-## Trainingload.ai での使い方
-
-Trainingload.ai は PDC から CP、W'、FTP 推定、ベスト努力の変化を読み取ります。より正確にするには、短時間と中長時間の最大努力がデータに含まれていることが重要です。
-
-## 関連
-
-- [Critical Power (CP)](/ja/docs/metrics/power/critical-power)
-- [W'](/ja/docs/metrics/power/anaerobic-work-capacity)
-- [Functional Threshold Power (FTP)](/ja/docs/metrics/power/functional-threshold-power)
+---
+*関連ドキュメント*：
+- [クリティカルパワー（CP）](/ja/docs/metrics/power/critical-power)
+- [機能的作業閾値パワー（FTP）](/ja/docs/metrics/power/functional-threshold-power)
+- [W'（無酸素作業容量）](/ja/docs/metrics/power/anaerobic-work-capacity)

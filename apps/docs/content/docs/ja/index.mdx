@@ -1,12 +1,12 @@
 ---
 title: Trainingload.ai ドキュメント
-description: アスリートプロフィールの設定、アクティビティのインポート、単一メインプランの構築、トレーニング負荷の分析、AIコーチの活用を解説します。
-seoTitle: "Trainingload.ai ドキュメント：単一プラン・負荷・AIコーチ"
-seoDescription: "データ連携、単一メインプランへの予定登録、カレンダーでの予実比較、負荷分析、AIコーチの確認付き調整までを解説します。"
+description: アスリートプロフィールと閾値の設定、トレーニング・健康データの同期、カレンダーでのプラン管理、負荷分析、AIコーチによる振り返りと調整を解説します。
+seoTitle: "Trainingload.ai ドキュメント：プラン・負荷・AIコーチ"
+seoDescription: ウォッチやプラットフォーム連携、カレンダーでの予定管理と予実比較、トレーニング負荷分析、AIコーチとの振り返り・調整方法をわかりやすく解説します。
 keywords:
   [
     "Trainingload.ai ドキュメント",
-    "単一メインプラン",
+    "持久系トレーニングプラン",
     "トレーニング負荷分析",
     "AIトレーニングコーチ",
     "トレーニングカレンダーガイド",
@@ -15,9 +15,9 @@ keywords:
 
 # Trainingload.ai ドキュメント
 
-まずは[最初のアクティビティをインポート](/ja/docs/guide/getting-started)して、アクティビティ分析とトレーニング負荷トレンドを有効にしましょう。そこからカレンダー上の単一メインプランへワークアウトを配置するか、サイドパネルから AIコーチを開いて今週を振り返り、承認可能な予定更新案を作成できます。
+まずは[最初のアクティビティをインポート](/ja/docs/guide/getting-started)して、活動グラフとトレーニング負荷の推移を表示しましょう。そこから**カレンダー**で今後のトレーニングを組み立てたり、右側の **AIコーチ** サイドパネルをいつでも開いて今週の振り返りや予定の微調整を相談したりできます。
 
-## 機能ガイド [#one-complete-training-loop]
+## 主な機能ガイド [#one-complete-training-loop]
 
 <DocsTaskGrid>
   <DocsTaskCard
@@ -25,70 +25,70 @@ keywords:
     preload
     eyebrow="はじめに"
     title="最初のアクティビティをインポート"
-    description="閾値を設定し、プラットフォーム連携またはファイルアップロードを行い、ホームで最初の処理済みアクティビティを確認します。"
-    action="セットアップ手順へ"
+    description="基本の閾値を設定し、利用中のプラットフォームを連携するかファイルをアップロードして、概要ページで最初の分析と負荷を確認します。"
+    action="セットアップ手順を見る"
     screenshotId="getting-started-web-home"
-    imageAlt="Trainingload.ai Web ホーム画面とモバイル概要"
+    imageAlt="Trainingload.ai Web版とモバイル版の概要ページ"
   />
   <DocsTaskCard
     href="/ja/docs/guide/connect-data"
-    eyebrow="トレーニングデータ"
-    title="プラットフォームとデバイスを接続"
-    description="対応プラットフォームとアクティビティ・24 時間健康指標・予定ワークアウトを同期し、FIT／TCX／GPX アップロードやモバイル記録を活用します。"
-    action="データソースを選ぶ"
+    eyebrow="データ連携"
+    title="プラットフォームとウォッチを接続"
+    description="完了済みアクティビティや24時間健康指標を同期し、今後のワークアウトをウォッチやサイコンへ自動送信。FIT / TCX / GPXアップロードやモバイル記録にも対応します。"
+    action="連携方法を選ぶ"
     screenshotId="integrations-connections"
-    imageAlt="Trainingload.ai Web・モバイルのサードパーティ連携"
+    imageAlt="Trainingload.ai Web版・モバイル版のサードパーティプラットフォーム連携"
   />
   <DocsTaskCard
     href="/ja/docs/guide/create-training-plan"
-    eyebrow="メインプラン"
-    title="メインプランにワークアウトを追加"
-    description="AI クレジット消費ゼロで監修済み公式ランニングテンプレートを追加、カレンダーへ直接登録、または AIコーチに 2 週間先の下書きを依頼できます。"
-    action="計画方法を見る"
+    eyebrow="トレーニングプラン"
+    title="カレンダーにワークアウトを配置"
+    description="公式ランニングテンプレートの無料追加、カレンダーへの手動登録、またはAIコーチに今後2週間分の案を作らせて確認後に反映できます。"
+    action="予定の作成方法を見る"
     screenshotId="plan-templates-lightweight-import"
-    imageAlt="Trainingload.ai 公式ランニングテンプレートのプレビューと軽量追加"
+    imageAlt="Trainingload.ai 公式ランニングテンプレートのプレビューと追加"
   />
   <DocsTaskCard
     href="/ja/docs/guide/today-and-current-state"
-    eyebrow="日々のワークフロー"
-    title="ホームとカレンダーで 1 日を運用"
-    description="ホームで今日の予定と提案を確認し、その場で AI サイドパネルを開き、カレンダーでデイマーカーと実績を管理します。"
-    action="日々の手順を見る"
+    eyebrow="日々のトレーニング"
+    title="概要とカレンダーで毎日を進める"
+    description="毎日「概要」で今日のワークアウトと提案を確認し、微調整したいときはワンクリックで右側のAIコーチを起動。カレンダーで休養やケガ、進捗も管理できます。"
+    action="日々の使い方を見る"
     screenshotId="calendar-plan-actual"
-    imageAlt="Trainingload.ai Web・モバイルの単一メインプランカレンダー"
+    imageAlt="Trainingload.ai Web版・モバイル版のトレーニングカレンダー"
   />
   <DocsTaskCard
     href="/ja/docs/guide/activity-detail"
     eyebrow="アクティビティ分析"
-    title="活動グラフと負荷を詳しく確認"
-    description="任意のアクティビティを開き、同期センサータイムライン、ラップ、ルート、トレーニング負荷、オンデマンド AI 解説を確認します。"
+    title="単発ワークアウトのグラフと負荷を確認"
+    description="任意のアクティビティを開いて同期グラフ、ラップ、ルート地図、トレーニング負荷を確認。感想やアドバイスが欲しいときは右上のAIコーチからすぐ質問できます。"
     action="アクティビティ詳細を見る"
     screenshotId="activity-detail-review"
-    imageAlt="Trainingload.ai Web・モバイルのアクティビティ詳細グラフとサマリー"
+    imageAlt="Trainingload.ai Web版・モバイル版のアクティビティ詳細とグラフ"
   />
   <DocsTaskCard
     href="/ja/docs/guide/ai-coach"
     eyebrow="AIコーチ"
     title="AIコーチと振り返り・調整する"
-    description="サイドパネルまたはフルページ画面で負荷・健康・予定をレビューし、1 つの確認バーですべての変更案を検証・確定します。"
-    action="AIコーチの仕組みを見る"
+    description="サイドパネルまたは全画面のAIコーチで負荷・回復・予定を相談。すべての変更案は「確認待ちの変更」バーにまとまり、自分で確認して確定するまで反映されません。"
+    action="AIコーチの使い方を見る"
     screenshotId="ai-coach-contextual-review"
-    imageAlt="リッチトレーニングカードを備えた Trainingload.ai AIコーチ画面"
+    imageAlt="Trainingload.ai Web版・モバイル版のAIコーチ対話とグラフカード"
   />
 </DocsTaskGrid>
 
-## 予定が変わったとき・データに問題があるとき [#use-a-real-scenario]
+## 予定が変わったとき・データがおかしいとき [#use-a-real-scenario]
 
-- [インポートしたアクティビティ・グラフ・負荷が欠けている](/ja/docs/workflow/data-and-load-problems)
-- [体調不良・移動・欠席で今週の予定が変わった](/ja/docs/workflow/when-training-changes)
-- [週次トレーニングレビューの進め方](/ja/docs/workflow/weekly-review)
+- [インポートしたアクティビティ・グラフ・負荷が表示されない](/ja/docs/workflow/data-and-load-problems)
+- [体調不良・出張・トレーニング欠席で予定を調整したい](/ja/docs/workflow/when-training-changes)
+- [15分でできる週次トレーニングレビュー](/ja/docs/workflow/weekly-review)
 
 ## 必要なときに参照するリファレンス [#reference-when-you-need-it]
 
-- [単一メインプラン、デイマーカー、各種ステータスを理解する](/ja/docs/guide/product-terms-and-statuses)
-- [トレーニング負荷・PMC・心拍数・パワーの算出式を学ぶ](/ja/docs/metrics)
-- [ビジュアル編集または DSL で持久系・筋トレメニューを作成する](/ja/docs/planning)
+- [画面内の用語・カレンダーマーカー・各種ステータスを確認する](/ja/docs/guide/product-terms-and-statuses)
+- [トレーニング負荷・PMC・心拍数・ペース・パワーの計算方法を知る](/ja/docs/metrics)
+- [ビジュアルエディタやテキストルールで持久系・筋トレメニューを組む](/ja/docs/planning)
 - [自分のサーバーに Trainingload.ai をセルフホストする](/ja/docs/self-host)
-- [MCP 経由で ChatGPT・Codex・Claude と接続する](/ja/docs/mcp)
+- [MCP 経由で ChatGPT・Codex・Claude を接続する](/ja/docs/mcp)
 
-まず画面を体験してみたい場合は、[Demo を開く](https://demo.trainingload.ai/en)ことでサンプルワークアウト、カレンダーのデイマーカー、負荷グラフ、AIコーチレビューを閲覧できます。
+登録前に画面の雰囲気を見てみたい場合は、[デモを開く](https://demo.trainingload.ai/ja)とサンプルワークアウト、カレンダーマーカー、負荷グラフ、AIコーチの対話を体験できます。

@@ -1,40 +1,92 @@
 ---
-title: 急性・慢性負荷比（ACWR）
-description: Trainingload.ai が同日の疲労とフィットネスから ACWR を算出する方法と、傷害予測ではなく負荷確認に使う理由を解説します。
-keywords: ["ACWR", "A:C 比", "急性慢性負荷比", "ATL CTL", "結合型 ACWR"]
+title: 急慢性負荷比（ACWR）
+description: 急慢性負荷比（ACWR）は同日の ATL を CTL で割り、直近負荷が長期ベースラインに対してどれだけ跳ね上がったかを示します。計算式、UI 帯、急上昇時の確認手順を解説します。
+keywords: ["ACWR", "急慢性負荷比", "A:C 比", "ATL ÷ CTL", "結合 ACWR", "トレーニング負荷変化"]
 ---
 
-# 急性・慢性負荷比（ACWR）とは
+import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
-**ACWR** は、モデル化された直近負荷と長期負荷を比較する比率です。Trainingload.ai では、当日の[疲労（ATL）](/ja/docs/metrics/pmc/acute-training-load)を当日の[フィットネス（CTL）](/ja/docs/metrics/pmc/chronic-training-load)で割ります。
+# 急慢性負荷比（ACWR）
 
-負荷の変化を見つける手掛かりにはなりますが、傷害やレディネスを予測する指標ではありません。
+**急慢性負荷比（ACWR）**は、直近のトレーニング負荷が長期ベースラインに対してどれほど急増・減少したかを示す比率です。Trainingload.ai では画面上の **A:C** が同日の[疲労（ATL）](/ja/docs/metrics/pmc/acute-training-load) ÷ 同日の[フィットネス（CTL）](/ja/docs/metrics/pmc/chronic-training-load) で算出されます。急激な負荷増に早く気づくのに役立ちますが、ケガや準備状態を予測する指標ではありません。
 
 <div className="my-6 max-w-sm w-full mx-auto">
-  <AcRatioStatPreviewCard value="1.12" metricLabel="A:C"
-    valuePopoverTitle="A:C の値"
-    valuePopoverBody="同日の ATL を同日の CTL で割った値です。"
-    rangePopoverTitle="画面上の区分"
-    rangePopoverBody="<0.8、0.8–1.3、1.3–1.5、≥1.5 は確認用の目安であり、安全基準ではありません。"
+  <AcRatioStatPreviewCard
+    value="1.12"
+    metricLabel="A:C"
+    valuePopoverTitle="A:C 値"
+    valuePopoverBody="同日の疲労（ATL）を同日のフィットネス（CTL）で割り、直近の増量幅を把握します。"
+    rangePopoverTitle="UI 参考レンジ"
+    rangePopoverBody="<0.8、0.8–1.3、1.3–1.5、≥1.5 の4段階で直近の負荷変化を見やすく示します。"
     helpTitle="相対負荷"
-    details="ATL、CTL、元になったアクティビティを必ず一緒に確認します。" />
+    details="まず ATL と CTL の絶対値を確認し、その期間のワークアウトと回復状態を確かめます。"
+  />
 </div>
 
+_表示されている数値は画面プレビュー用のサンプルです。_
+
+## 計算式と算出方式の違い
+
+Trainingload.ai は同じ日次負荷系列から同日の ATL（7日時定数）と CTL（42日時定数）を算出し、その比をとります。
+
 ```text
+decay_ATL = exp(-1 / 7)
+decay_CTL = exp(-1 / 42)
+ATL_today = ATL_yesterday × decay_ATL + daily_load × (1 − decay_ATL)
+CTL_today = CTL_yesterday × decay_CTL + daily_load × (1 − decay_CTL)
+
 ACWR_today = ATL_today / CTL_today
 ```
 
-ATL が 60、CTL が 50 なら ACWR は `1.20` です。CTL が 0 の場合、0 除算を避けるため製品は `0` を返します。
+たとえば当日の ATL が 60、CTL が 50 なら ACWR は `1.20` です。CTL が 0 の場合、ゼロ除算を避けるため `0` を返します。
 
-Trainingload.ai が使うのは**結合型の指数 PMC 比**です。当日負荷は、時定数 7 日の ATL と 42 日の CTL の両方に入ります。単純な 7 日／28 日平均でも、直近期間を除外する非結合型でもありません。
+**他ツールとの計算方式の違いに注意**：ACWR には業界共通の単一式が存在しません。Trainingload.ai は**結合型 PMC 指数比**（当日の負荷が ATL と CTL の両方に入り、どちらも指数減衰する方式）を採用しており、「直近7日合計 ÷ 28日週平均」のローリング方式や非結合方式とは異なるため、他記事や他ツールの数値基準をそのまま当てはめないでください。
 
-1 より大きければ ATL が CTL を上回り、1 付近なら近く、1 未満なら下回ります。ただし、`12 / 10` と `120 / 100` はどちらも 1.20 です。CTL が小さい時期は、1 回の負荷でも比率が大きくなり得ます。
+## 比率と4段階レンジの読み方
 
-`<0.8`、`0.8–<1.3`、`1.3–<1.5`、`≥1.5` は表示ルールです。「最適」「安全」「危険」を証明する区分ではありません。
+- **1 より大きい**：直近負荷が長期ベースラインを上回っている状態（増量週や大きなセッション後）。
+- **1 付近**：直近負荷が長期ベースラインと概ね一致している状態。
+- **1 未満**：直近負荷が長期ベースラインを下回っている状態（リカバリー週・テーパリング・休養）。
+
+**必ず分子と分母の絶対値をあわせて確認してください。** `ATL 12 / CTL 10` と `ATL 120 / CTL 100` はどちらも `1.20` ですが、実際の負荷規模は10倍異なります。アカウント開設直後や休養明けで CTL が低いときは、普段のジョグ1本でも比率が高く出ます。
+
+画面では負荷の増減幅に気づきやすいよう4段階で表示しています。
+
+| レンジ | 数値範囲 | 負荷関係の意味 |
+| --- | ---: | --- |
+| 低め | `< 0.8` | 直近負荷が長期ベースラインを大きく下回っている（テーパリングや休養週）。 |
+| ベースライン付近 | `0.8–<1.3` | 直近負荷が長期ベースラインに近接している。 |
+| 上昇 | `1.3–<1.5` | 直近負荷がベースラインより明確に上がっており、週の配分を見直す目安。 |
+| 大きく上昇 | `≥ 1.5` | 直近負荷がベースラインから大きく離れており、元データと体調を確認したい状態。 |
+
+これらの区分はトレーニング配分を振り返るきっかけであり、医療上や安全上の境界線ではありません。
+
+## A:C が急に上がったときの確認手順
+
+1. **ATL と CTL の絶対値を見る**：分母（CTL）が小さいことによる比率拡大ではないか確かめます。
+2. **PMC 上で変化日をたどる**：比率が跳ね上がった日の前後にあるアクティビティを開き、レース・連日のロング走・重複取り込み・センサー異常がないか確認します。
+3. **直近の設定変更を確認する**：FTP、心拍／ペース閾値、負荷ソース優先順位の変更で両曲線が再計算されます。
+4. **体感と回復を踏まえて判断する**：ポイント練習の質、睡眠、筋肉痛、主観的疲労感を照らし合わせ、来週をそのまま進めるか強度練習を1本ジョグに替えるか決めます。
+
+<DocsToolCtaCard
+  title="Trainingload.ai で A:C の変化をたどる"
+  description="比率から疲労・フィットネス・元アクティビティへさかのぼり、体感や回復記録と合わせて次の予定を決めます。"
+  primary={{ href: "/ja/features", label: "トレーニング負荷分析を見る →" }}
+  secondary={{ href: "/ja/docs/metrics/pmc/chronic-training-load", label: "フィットネス（CTL）を詳しく見る" }}
+/>
 
 ## 参考資料
 
-- [Windt & Gabbett（2019）：数学的結合](https://doi.org/10.1136/bjsports-2017-098925)
-- [Maupin ほか（2020）：系統的レビュー](https://doi.org/10.2147/OAJSM.S231405)
-- [Impellizzeri ほか（2020）：概念上の問題](https://doi.org/10.1123/ijspp.2019-0864)
-- [Wang ほか（2020）：ACWR から得られた教訓](https://doi.org/10.1007/s40279-020-01280-1)
+- [Intervals.icu 開発者による Fitness・Fatigue 計算式の解説](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
+- [Gabbett (2016): The training—injury prevention paradox](https://doi.org/10.1136/bjsports-2015-095788)
+- [Windt and Gabbett (2019): Mathematical coupling in ACWR](https://doi.org/10.1136/bjsports-2017-098925)
+- [Maupin et al. (2020): Systematic review of ACWR and injury risk](https://doi.org/10.2147/OAJSM.S231405)
+- [Impellizzeri et al. (2020): Conceptual issues and fundamental pitfalls](https://doi.org/10.1123/ijspp.2019-0864)
+- [Wang et al. (2020): Lessons learned from ACWR](https://doi.org/10.1007/s40279-020-01280-1)
+
+## 関連ページ
+
+- [疲労（ATL）](/ja/docs/metrics/pmc/acute-training-load)
+- [フィットネス（CTL）](/ja/docs/metrics/pmc/chronic-training-load)
+- [フォーム（TSB）](/ja/docs/metrics/pmc/training-stress-balance)
+- [トレーニング負荷](/ja/docs/metrics/training-load)

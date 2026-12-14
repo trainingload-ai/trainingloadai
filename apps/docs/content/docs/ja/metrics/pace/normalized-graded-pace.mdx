@@ -1,52 +1,73 @@
 ---
-title: Normalized Graded Pace (NGP)
-description: 勾配補正と正規化を行ったペース指標で、ランの生理的コストをよりよく反映します。
-keywords:
-  ["NGP", "Normalized Graded Pace", "GAP", "Grade Adjusted Pace", "rTSS"]
+title: 標準化勾配ペース（NGP）
+description: 標準化勾配ペース（NGP）は起伏やペース変動のあるランニングを平坦定常走相当の強度へ換算し、rTSS やワークアウト分析に活用します。
+keywords: ["NGP", "標準化勾配ペース", "Normalized Graded Pace", "GAP", "rTSS", "ランニング負荷"]
 ---
 
-# Normalized Graded Pace (NGP)
+# 標準化勾配ペース（Normalized Graded Pace, NGP）
 
-**Normalized Graded Pace (NGP)** は、ランニングの中心的な強度指標です。[GAP](/ja/docs/metrics/pace/grade-adjusted-pace) を土台にし、バイクの [NP](/ja/docs/metrics/power/normalized-power) に近い考え方で変動の大きい走りを正規化します。
+**標準化勾配ペース（NGP）**はランニングの強度指標で、**[GAP（勾配調整ペース）](/ja/docs/metrics/pace/grade-adjusted-pace)** をさらに処理したものです。考え方はサイクリングの **[NP（標準化パワー）](/ja/docs/metrics/power/normalized-power)** とよく似ています。
 
-## GAP と NGP の違い
+シンプルに区別すると次のとおりです。
+- **GAP**：「この坂でのペースは平坦だとどのくらいか？」（瞬間・区間ベース）
+- **NGP**：「起伏や緩急のあったこのラン全体は、平坦の一定ペースで言うとどのくらいの生理負担か？」（セッション全体）
 
-- **GAP**: ある瞬間または区間の坂道ペースを平地相当へ換算する。
-- **NGP**: 全体として、変動するランを同じ生理的コストの一定ペースに換算する。
+## 基本的な考え方
 
-## 計算
+ランニングの生理的コスト（乳酸蓄積・グリコーゲン消費）は強度に対して**非線形**に増えます。
 
-1. GAP の時系列に 30 秒移動平均をかける。
-2. 4 乗重み付けで強い区間を強調する。
-3. 平均を取り、4 乗根を取る。
+> **例**：
+> 5:00/km で一定に走るより、「半分 4:00/km ＋ 半分 6:00/km」の緩急走のほうが身体への負担は大きくなります。どちらも**平均ペース**は 5:00/km ですが、後者の **NGP** はより速い値になり、ペース変動の負荷を反映します。
 
-```text
-NGP = 4th_root( average(GAP_rolling^4) )
-```
+## 算出手順
 
-## 使いどころ
+ペースは小さいほど速い時間値のため、Trainingload.ai はまず GAP を速度／強度値へ変換してから NP 型の4乗重み付けを行います。
 
-- 起伏のあるコースやトレイルの努力評価。
-- インターバルや変動走で平均ペースより実態に近い強度を見る。
+1. **変換**：GAP を速度または強度等価値へ変換。
+2. **平滑化**：30秒移動平均を算出。
+3. **重み付け**：4乗して高強度区間の影響を高める。
+4. **平均・4乗根**：平均値の4乗根をとる。
+5. **表示**：読みやすいよう再びペースへ戻す。
 
-## ペースからランニング負荷を推定
+$$
+NGP_{intensity} = \sqrt[4]{\frac{1}{N} \sum_{i=1}^{N} (GAP_{intensity, rolling})^4}
+$$
 
-Trainingload.ai は体重の記録がある場合に GOVSS を使います。体重がない場合は、記録されたペースと活動開始時のランニング閾値から rTSS に近い方法で推定します。閾値ペース（TP）が優先され、ない場合はクリティカルスピード（CS）を使います。実測パワーや心拍数は不要です。
+## 主な活用シーン
+
+### 1. トレイル・起伏コースの強度把握
+獲得標高の多いトレイルランでは平均ペースが 10:00/km など非常に遅く見えますが、NGP を見ることで実際の代謝ストレスが分かりやすくなります。
+
+### 2. ランニングのペース負荷推定
+
+体重データがある場合は GOVSS でランニングのペース負荷を算出します。体重がない場合は、実測ペースサンプルとアクティビティ開始時点で有効なランニング閾値から rTSS 型の推定を行います（閾値ペース TP を優先し、次にクリティカルスピード CS を使用）。心拍やパワーの実測なしでも計算可能です。
 
 ```text
 100 × observed hours × (normalized speed / threshold speed)²
 ```
 
-勾配データが有効なペース記録時間の 80% 以上ある場合に勾配を補正します。勾配の記録がない区間は平地として扱います。連続した 30 秒の記録がない場合は記録区間の平均速度を使います。ペースが未記録の時間は除外します。
+有効ペース時間の80%以上に勾配データがある場合は勾配補正を適用し、欠損区間は平坦として扱います。完全な30秒ウィンドウがない場合は有効時間の平均速度を用い、ペース欠損時間は計上されません。
 
-## 比較
+## 指標比較
 
-| 指標         | 意味                 | 向いている場面                             |
-| :----------- | :------------------- | :----------------------------------------- |
-| **Avg Pace** | 実平均ペース         | 平坦で一定したラン                         |
-| **Avg GAP**  | 勾配補正平均ペース   | 起伏はあるが変動が少ないラン               |
-| **NGP**      | 正規化勾配補正ペース | 多くのラン分析、特にトレイルやインターバル |
+| 指標 | 正式名称 | 意味 | 主な用途 |
+| :--- | :--- | :--- | :--- |
+| **Avg Pace** | Average Pace | 実測平均ペース | 平坦定常走、完走タイム見積り |
+| **Avg GAP** | Average GAP | 平均勾配調整ペース | 緩急の少ない起伏コース |
+| **NGP** | Normalized Graded Pace | 標準化勾配ペース | トレイル・インターバル・複雑地形・rTSS |
 
-## 参考
+## Trainingload.ai での NGP の扱い方
 
-- [TrainingPeaks: Normalized Graded Pace](https://help.trainingpeaks.com/hc/en-us/articles/204071804-Normalized-Graded-Pace-NGP-)
+- **地形・緩急を考慮した強度目安**：起伏や変化走では平均ペースより実態に近い指標になります。
+- **VI（変動指数）との併用**：`VI = NGP / Avg GAP` を確認します。1.0 に近ければ一定ペース、1.05 を超えるならインターバルや複雑なトレイルを示唆します。
+
+## 関連ドキュメント
+
+- [勾配調整ペース（GAP）](/ja/docs/metrics/pace/grade-adjusted-pace)
+- [ペースゾーン](/ja/docs/metrics/pace/zones)
+- [トレーニングストレススコア（TSS）](/ja/docs/metrics/training-load/training-stress-score)
+
+## 参考資料
+
+- [TrainingPeaks: What is Normalized Graded Pace?](https://help.trainingpeaks.com/hc/en-us/articles/204071804-Normalized-Graded-Pace-NGP-)
+- *Normalized Graded Pace (NGP) は Peaksware, LLC の登録商標です。*

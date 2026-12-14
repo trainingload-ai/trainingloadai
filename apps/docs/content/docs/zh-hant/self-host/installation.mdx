@@ -1,47 +1,47 @@
 ---
-title: 自行託管快速入門
-description: 驗證經簽章的 Trainingload.ai 發行版本、安裝本機實例、認領擁有者帳號，並建立第一份已驗證的備份。
-seoTitle: "以簽章發行版本安裝 Trainingload.ai 自行託管實例"
-seoDescription: "依循 Linux、macOS 與 Windows 的 Trainingload.ai 自行託管快速入門：驗證發行版本、安全安裝、認領擁有者並建立首份備份。"
+title: 自行託管快速安裝
+description: 驗證 Trainingload.ai 簽章發行包，部署本機實例，建立個人帳號，並完成第一份可驗證備份。
+seoTitle: "Trainingload.ai 自行託管安裝教學：驗證簽章並安全部署"
+seoDescription: 在 Linux、macOS 或 Windows 上驗證並安裝 Trainingload.ai 自行託管發行包，建立本機帳號、檢查運行狀態並完成首次備份。
 keywords:
   [
-    "安裝 Trainingload.ai",
-    "自行託管快速入門",
-    "簽章發行套件",
+    "Trainingload.ai 安裝",
+    "自行託管快速開始",
+    "簽章發行包",
     "Docker Compose 自行託管",
   ]
 ---
 
-# 自行託管快速入門
+# 自行託管快速安裝
 
 ## 完成結果
 
-完成後你將擁有一個運作中的本機 Trainingload.ai 實例、一個已認領的擁有者（Owner）帳號、通過健康檢查的系統，以及第一份經過驗證的備份。
+走完本指南後，你會在本機得到一個正常運作中的 Trainingload.ai 實例、一個專屬個人帳號、通過的健康檢查，以及第一份經過完整性驗證的備份。
 
-## 開始之前
+## 開始前
 
-請準備以下任一受支援的主機環境：
+準備一台符合以下任一環境的電腦或伺服器：
 
-- 執行於 `amd64` 或 `arm64` 架構的 Ubuntu 24.04；
-- 搭載 Apple Silicon 並安裝 Docker Desktop 的 macOS；
-- 執行於 `amd64` 架構、安裝 Docker Desktop 並使用 WSL2 與 Linux 容器的 Windows 11。
+- `amd64` 或 `arm64` 架構的 Ubuntu 24.04；
+- 使用 Docker Desktop 的 Apple Silicon macOS；
+- 使用 Docker Desktop、WSL2 與 Linux 容器後端的 `amd64` Windows 11。
 
-主機同時需要：
+裝置上還需預先安裝：
 
-- Node.js 22 或更新版本；
+- Node.js 22 或更高版本；
 - Docker Engine 與 Docker Compose v2；
 - 支援 `verify-blob --bundle` 的 Cosign；
-- Core Local 至少需 2 顆 CPU、2 GiB 記憶體與 5 GiB 可用磁碟空間。
+- Core Local 模式下至少 2 核 CPU、2 GiB 記憶體與 5 GiB 可用磁碟空間。
 
-請從官方 [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases) 頁面下載精確版本的發行壓縮檔、校驗碼檔案與校驗碼簽章套件。切勿使用原始碼檢出或無版本號的壓縮檔作為正式發行版本。
+從官方 [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases) 頁面下載同一精確版本的三個檔案：發行壓縮包、SHA-256 校驗檔（`.sha256`）與簽章憑證（`.sha256.bundle.json`）。不要直接用原始碼倉庫或未標註版本號的壓縮包進行正式部署。
 
-預設資料目錄位於解壓縮後發行目錄內的 `./data`。若需改用專用磁碟或其他路徑，請先閱讀[選擇本機資料路徑](/zh-hant/docs/self-host/configuration#choose-the-local-data-path)，再執行安裝程式。
+預設資料目錄為解壓目錄內的 `./data`。如果想將資料存到獨立硬碟或其他路徑，請在執行安裝器前先看[選擇本機資料路徑](/zh-hant/docs/self-host/configuration#選擇本機資料路徑)。
 
 ## 在 Linux、macOS 或 WSL2 上安裝
 
-### 1. 驗證下載的壓縮檔
+### 1. 驗證下載的發行包
 
-在存放三個下載檔案的目錄中執行以下命令：
+在三個下載檔案所在的目錄執行簽章驗證：
 
 ```bash
 version='<exact-version>'
@@ -55,7 +55,7 @@ cosign verify-blob \
   "$archive.sha256"
 ```
 
-接著依主機作業系統執行對應命令以驗證壓縮檔校驗碼：
+接著依系統校驗壓縮包的 SHA-256 雜湊值：
 
 ```bash
 # Linux 或 WSL2
@@ -65,9 +65,9 @@ sha256sum -c "$archive.sha256"
 shasum -a 256 -c "$archive.sha256"
 ```
 
-務必確認簽章與校驗碼兩項驗證均成功後再繼續。
+只有簽章與雜湊校驗全部通過時，才繼續下一步。
 
-### 2. 解壓縮並檢視安裝計畫
+### 2. 解壓並預演安裝計畫
 
 ```bash
 tar -xzf "$archive"
@@ -75,7 +75,7 @@ cd "trainingload-selfhost-$version"
 ./install.sh --dry-run --json
 ```
 
-預演（dry run）會驗證內部套件簽章、主機前置條件、精確發行版本、設定值、資料路徑與生命週期計畫。僅在 JSON 結果包含 `"ok": true` 時才繼續下一步。
+`--dry-run` 會預檢發行包內部簽章、系統相依套件、發行版本、設定項、資料目錄權限與啟動計畫。確認回傳的 JSON 包含 `"ok": true` 後再執行正式安裝。
 
 ### 3. 安裝實例
 
@@ -83,11 +83,11 @@ cd "trainingload-selfhost-$version"
 ./install.sh --json
 ```
 
-安裝程式會產生受保護的本機機密金鑰、建立宣告的資料目錄、啟動以摘要鎖定的映像檔、執行資料庫遷移，並等待必要服務就緒。
+安裝器會自動產生受保護的本機金鑰、初始化資料目錄、拉取並啟動已鎖定摘要（digest）的官方映像檔、執行資料庫遷移，並等待各項服務全部就緒。
 
 ## 在 Windows 11 上安裝
 
-於存放下載檔案的目錄中開啟 PowerShell 並執行：
+在下載檔案所在目錄打開 PowerShell 執行：
 
 ```powershell
 $Version = '<exact-version>'
@@ -110,23 +110,23 @@ Set-Location "trainingload-selfhost-$Version"
 .\install.ps1 --json
 ```
 
-同樣僅在預演結果包含 `"ok": true` 時才繼續正式安裝。
+請先確認 `.\install.ps1 --dry-run --json` 回傳 `"ok": true`，再執行正式安裝指令。
 
 ## 建立本機帳號
 
-預設安裝僅監聽於 `127.0.0.1`。服務就緒後，在同一台電腦上開啟 `http://localhost:43210`。首次啟動頁面只需輸入使用者名稱，無須填寫電子郵件地址或密碼。送出後系統會建立唯一的擁有者帳號、建立本機工作階段，並直接進入新手引導。若該工作階段日後逾期，重新開啟應用程式即可為同一位擁有者恢復工作階段。
+預設安裝僅監聽本機迴環位址 `127.0.0.1`。服務啟動後，在同一台電腦的瀏覽器中打開 `http://localhost:43210`。首次開啟只需填寫一個使用者名稱，無需信箱或密碼；提交後系統會建立唯一的實例 Owner 帳號、建立本機工作階段並進入首次引導。日後工作階段過期時，重新打開頁面即可自動恢復該帳號的本機工作階段。
 
-只有在網站來源（origin）、客戶端綁定位址與受信任客戶端位址全為本機迴路（loopback），且請求來自同源瀏覽器時，才會啟用免密碼存取。資料庫中不會儲存任何空白密碼。
+無密碼本機存取僅在站點位址、監聽位址與真實來源位址全部為本機迴環位址（`127.0.0.1` / `localhost`）且請求來自同源瀏覽器時生效，資料庫中不會寫入空密碼。
 
-若需從其他電腦存取，請維持實例僅綁定於本機迴路，並透過 SSH 連接埠轉發至 `localhost:43210`。公開應用程式僅提供使用者名稱設定與本機工作階段恢復，不提供雲端版的電子郵件、密碼、註冊或 OAuth 頁面。切勿將免密碼實例直接發佈到網際網路。
+如果需要從另一台電腦存取，請保持實例只監聽本機迴環位址，並透過 SSH 連接埠轉發將遠端連接埠對應到本機 `localhost:43210`。自行託管版不包含雲端服務的信箱註冊、密碼登入與第三方帳號登入頁；切勿將無密碼實例直接暴露到公網。
 
 ## 接下來會發生什麼
 
-預設網站位於 `http://localhost:43210`。PostgreSQL 資料、上傳檔案、快取、備份與操作紀錄均保留在宣告的資料根目錄中。客戶端為唯一對外發佈的服務；文件站點獨立部署。初次使用不需要任何 AI 或運動平台金鑰。唯一的擁有者可於稍後依需求設定 BYOK AI、Intervals.icu 個人 API 金鑰與 Garmin Personal API。
+實例預設透過 `http://localhost:43210` 提供網頁存取。PostgreSQL 資料庫、上傳的活動檔案、快取、備份與操作紀錄都會存放在指定的資料目錄中。對外僅開放網頁服務連接埠，文件站獨立部署。首次啟動不需要填寫任何 AI 或訓練平台 Key；後續可按需設定自有 AI 服務、Intervals.icu 個人 API Key 或 Garmin Personal API。
 
 ## 驗證安裝
 
-執行唯讀檢查，接著建立第一份經驗證的備份：
+執行唯讀狀態與健康檢查，並立即建立第一份經過驗證的備份：
 
 ```bash
 ./self-host status --json
@@ -135,24 +135,24 @@ Set-Location "trainingload-selfhost-$Version"
 ./self-host backup --output first-verified-backup --json
 ```
 
-滿足以下條件即表示安裝就緒：
+同時滿足以下三項，安裝即告完成：
 
 - `status` 與 `doctor` 均回傳 `"ok": true`；
-- 可以透過設定的網站位址進入實例；
-- 備份包含成功的 `backup-result.json` 並通過驗證步驟。
+- 瀏覽器可透過設定的位址正常進入應用；
+- 備份目錄中產生了狀態成功的 `backup-result.json`，且完整性驗證通過。
 
-請將已驗證的備份移至獨立故障網域中的加密儲存空間。只留在同一顆磁碟上的備份不足以提供還原保護。
+請把這份已驗證的備份複製到執行裝置之外的加密磁碟或異地儲存。如果備份只留在同一顆硬碟上，硬碟損壞時仍會造成資料遺失。
 
-## 疑難排解
+## 故障排查
 
-- **安裝程式拒絕此主機：** 切勿繞過平台檢查，請使用受支援的主機環境組合。
-- **簽章或校驗碼驗證失敗：** 請立即停止，並從同一個精確版本重新下載所有發行檔案。
-- **無法使用 Docker：** 確認 Docker 正在運作，且已啟用 Compose v2 與 Linux 容器後端。
-- **連接埠已被佔用：** 啟動實例前，請先設定其他受支援的綁定位址與連接埠。
-- **就緒檢查失敗：** 請執行 `./self-host doctor --json`，切勿以手動撰寫的 `docker compose` 命令取代生命週期管理命令。
+- **安裝器拒絕目前裝置：** 不要跳過平台檢查，請改用上方列出的受支援系統組合。
+- **簽章或雜湊驗證失敗：** 立即停止操作，從同一精確版本重新下載全部三個發行檔案。
+- **Docker 不可用：** 確認 Docker 服務已啟動、支援 Compose v2，且 Windows 上已切換為 Linux 容器後端。
+- **連接埠被佔用：** 啟動前在 `.env.selfhost` 中改用其他閒置連接埠，並同步更新站點位址。
+- **就緒檢查失敗：** 執行 `./self-host doctor --json` 定位原因，不要手寫 `docker compose` 指令取代官方管理腳本。
 
-如需穩定的錯誤代碼與安全復原步驟，請參閱[自行託管疑難排解](/zh-hant/docs/self-host/troubleshooting)。
+如需檢視錯誤碼說明與安全還原步驟，請繼續閱讀[自行託管故障排查](/zh-hant/docs/self-host/troubleshooting)。
 
 ## 下一步
 
-繼續閱讀[設定實例](/zh-hant/docs/self-host/configuration)，以設定網路暴露範圍並視需要啟用 BYOK AI 服務商。在匯入重要資料之前，也請先詳閱[管理你的實例](/zh-hant/docs/self-host/operations)。
+繼續閱讀[設定指南](/zh-hant/docs/self-host/configuration)，按需調整存取連接埠、連接 Intervals.icu 或設定自有 AI 服務。在匯入重要歷史訓練資料前，建議通讀一遍[管理實例](/zh-hant/docs/self-host/operations)。

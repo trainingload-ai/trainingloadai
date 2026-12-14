@@ -1,18 +1,38 @@
 ---
-title: COROS MCP
-description: セルフホスト版では COROS MCP は有効化されていません。
-seoTitle: "COROS MCP はセルフホスト版では利用できません"
-seoDescription: "Trainingload.ai のセルフホスト版では COROS MCP は無効です。代わりに Intervals.icu や Garmin Personal API、またはファイルアップロードを利用してください。"
-keywords: ["COROS MCP", "セルフホスト"]
+title: セルフホスト版での COROS データ取り込み
+description: セルフホスト版は COROS OAuth 直連や COROS MCP に非対応ですが、FIT ファイルの手動アップロードまたは Intervals.icu 経由の自動同期で取り込めます。
+seoTitle: "セルフホスト版で COROS データ取込：FIT・Intervals.icu"
+seoDescription: Trainingload.ai セルフホスト版は COROS 直連や COROS MCP には非対応です。FIT エクスポートまたは Intervals.icu 経由で COROS 記録を取り込む方法を解説します。
+keywords: ["COROS セルフホスト", "COROS FIT 取り込み", "COROS Trainingload.ai", "Intervals.icu 同期"]
 ---
 
-# COROS 連携
+# セルフホスト版での COROS データ取り込み
 
-セルフホスト版では現在、COROS との直接連携には対応していません。元のプラットフォームから対応形式（FIT・TCX・GPX）のアクティビティファイルをエクスポートし、[Trainingload.ai へアップロード](/ja/docs/guide/upload-activity-files)してください。
+セルフホスト版の Trainingload.ai は現時点で COROS OAuth への直接接続や COROS MCP には対応していません。COROS ウォッチをお使いの場合は、以下の2つの方法でローカルインスタンスへ取り込めます。
 
-セルフホスト版で対応している個人連携は次のとおりです。
+## 方法1：FIT ファイルをエクスポートして手動アップロード（もっとも手軽）
 
-- [Intervals.icu](/ja/docs/self-host/configuration)
-- [Garmin Personal API](/ja/docs/self-host/garmin-personal-api)
+まとめて履歴を取り込みたい場合や、ときどき手動反映したい場合に向いています。
 
-クラウド版（COROS OAuth によるアクティビティ取り込みおよび 7 日間予定ワークアウト同期を含む）については、[サードパーティプラットフォーム連携ガイド](/ja/docs/guide/connect-third-party-platforms)を参照してください。
+1. COROS Training Hub（Web）または COROS アプリから対象アクティビティを **FIT** 形式で書き出します（TCX・GPX も対応）。
+2. セルフホスト版 Trainingload.ai を開き、[アクティビティファイルのアップロード](/ja/docs/guide/upload-activity-files)の手順でドラッグ＆ドロップします。
+
+FIT ファイルには心拍数・ペース・パワー・ケイデンス・ラップ・GPS 軌跡がすべて含まれており、グラフや負荷計算もクラウド版と同じ精度で再現されます。
+
+## 方法2：Intervals.icu 経由で自動同期（日々の運用におすすめ）
+
+毎回の練習後に自動でローカルインスタンスへ流し込みたい場合は Intervals.icu を中継します。
+
+1. [Intervals.icu](https://intervals.icu) の設定で COROS アカウントを連携し、完了済みアクティビティが自動同期されるようにします。
+2. セルフホスト版 Trainingload.ai で[Intervals.icu を接続する](/ja/docs/self-host/configuration#intervalsicu-を接続する)に沿って個人 API キーを登録し同期を有効にします。
+
+これにより COROS の新しいアクティビティが自動取り込みされ、Intervals.icu 経由の予定ワークアウト同期も併用できます。
+
+## セルフホスト版で直接接続できるサービス
+
+- [Intervals.icu](/ja/docs/self-host/configuration#intervalsicu-を接続する)（個人 API キー：アクティビティ・健康指標・予定ワークアウト同期）
+- [Garmin Personal API](/ja/docs/self-host/garmin-personal-api)（個人 API キー：アクティビティ・睡眠／HRV など回復データの読み取り専用）
+
+## COROS 直連とウォッチへの自動送信を使いたい場合
+
+中継なしで COROS OAuth 同期および今後7日間の予定ワークアウト自動送信を利用したい場合は、Trainingload.ai クラウド版をご利用ください。設定手順は[サードパーティプラットフォーム連携ガイド](/ja/docs/guide/connect-third-party-platforms#coros-を接続する)を参照してください。

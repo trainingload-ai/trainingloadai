@@ -1,14 +1,12 @@
 ---
 title: 疲勞（ATL）
-description: 了解 Trainingload.ai 如何從每日訓練負荷建立疲勞（ATL）模型，以及如何正確解讀趨勢而不將 ATL 誤認為直接的生理疲勞量測。
-keywords: ["疲勞", "急性訓練負荷", "ATL", "ATL 公式", "近期訓練負荷", "如何解讀 ATL"]
+description: 急性訓練負荷（ATL）用 7 天指數平均反映最近幾天的訓練壓力。看懂計算公式、快慢曲線配合方式，以及如何用它檢查高強度堆疊與恢復週效果。
+keywords: ["疲勞", "Fatigue", "急性訓練負荷", "短期訓練負荷", "ATL", "ATL 公式", "近期訓練負荷", "ATL 怎麼看"]
 ---
 
-# 什麼是疲勞（ATL）？
+# 疲勞（ATL）
 
-**疲勞（ATL，Acute Training Load／急性訓練負荷）**是每日訓練負荷的快速指數移動平均。它賦予最近幾天更高的權重，變化速度比體能（CTL）更快。Trainingload.ai 預設採用 7 天時間常數。
-
-「疲勞」是方便閱讀的介面標籤。ATL 彙整的是模型推算的近期負荷，並不會直接量測生理或主觀疲勞、恢復程度、健康狀態或身體適應。
+**疲勞（ATL，急性訓練負荷）**是 PMC 中反應最快的那條線：它按預設 7 天時間常數對每日訓練負荷做指數平均，重點反映最近一兩週的訓練壓力變化，並依你的歷史最高 ATL 顯示目前百分比。介面將它稱作「疲勞」便於直覺閱讀，ATL 概括的是模型化的近期負荷，不直接測量生理或主觀疲勞。
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <AtlStatPreviewCard
@@ -16,61 +14,65 @@ keywords: ["疲勞", "急性訓練負荷", "ATL", "ATL 公式", "近期訓練負
     percent={72}
     metricLabel="ATL"
     valuePopoverTitle="ATL 數值"
-    valuePopoverBody="依據你的負荷來源設定所選取的每日負荷，計算出的快速指數平均值。"
+    valuePopoverBody="依據負荷來源設定選出的每日負荷，按 7 天時間常數計算的快速指數平均。"
     percentPopoverTitle="ATL 百分比"
-    percentPopoverBody="目前 ATL 相對於你歷史最高值的比例，並非通用的疲勞百分位數。"
+    percentPopoverBody="以你的歷史最高 ATL 為 100% 換算出的目前比例，方便對照自己過去的高負荷週期。"
     helpTitle="近期負荷"
-    details="透過 ATL 觀察過去數日模型負荷的變化，再檢視背後的課表與恢復情境。"
+    details="用 ATL 檢視最近幾天的負荷起伏，再結合具體課表與恢復情況判斷節奏。"
   />
 </div>
 
-_範例數值僅供介面預覽參考。_
+_範例數值僅用於介面預覽。_
 
-## 數值從何而來
+## 數值從哪來
 
-Trainingload.ai 會依據你設定的負荷來源優先順序，為每一筆活動選取一個可用的負荷數值。視活動內容與設定而定，來源可能是功率、心率、配速或課表自覺強度（Session RPE）。同一天內多筆活動的負荷會加總為當日的 `daily_load`。
+Trainingload.ai 會先依照你設定的負荷來源優先順序，為每筆活動選出一個可用負荷（功率、心率、配速或整節訓練主觀 RPE），同一天有多節訓練時相加，構成當天的 `daily_load`。
 
-遺漏或重複的活動紀錄、閾值設定修改與負荷來源順序變更，都會影響 ATL。沒有記錄負荷的日期會以 0 代入，前一天的 ATL 會隨時間衰減，而不會瞬間歸零。
+- 補錄、刪除或重複同步活動會直接影響近期 ATL。
+- 調整閾值或負荷來源優先順序會重算活動負荷，並同步反映到 ATL 曲線。
+- 某天沒有訓練時，當天負荷記為 `0`，ATL 會按 7 天常數快速回落，但不會一天歸零。
 
 ## 計算公式
+
+Trainingload.ai 採用指數時間常數衰減，ATL 預設時間常數為 7 天：
 
 ```text
 decay_ATL = exp(-1 / 7)
 ATL_today = ATL_yesterday × decay_ATL + daily_load × (1 − decay_ATL)
 ```
 
-其中 `exp` 為自然指數函數。在預設的 7 天時間常數下，`decay_ATL ≈ 0.866878`，因此今日負荷所佔權重約為 `0.133122`。
+其中 `exp` 是自然指數函數。按預設 7 天常數計算，`decay_ATL ≈ 0.866878`，今天負荷的權重約為 `13.31%`。
 
-請注意，7 天是**時間常數**，並不是最近 7 個日曆日的簡單平均或總和。更早之前的訓練仍會以遞減權重持續影響。當每日負荷階躍至一個固定值時，ATL 會在 1 個時間常數內完成約 63.2% 的變化，在 3 個時間常數內完成約 95.0%。
+這裡的「7 天」是**時間常數**，不是最近七個自然日的簡單平均——更早幾天的訓練仍會保留逐步遞減的影響。如果你突然切換到一個固定每日負荷，經過 1 個時間常數（7 天）後，ATL 會完成約 63.2% 的過渡；經過 3 個時間常數（21 天）後完成約 95.0%。
 
-## 如何解讀趨勢
+## 怎麼看懂 ATL 走勢
 
-- **ATL 上升**：近期每日負荷整體高於目前的 ATL 水準。
-- **ATL 平穩**：近期負荷大致維持目前的模型水準。
-- **ATL 下降**：近期負荷低於目前水準，常見於休息日、恢復週或賽前減量期。
+- **ATL 上升**：最近幾天的負荷明顯高於目前 ATL 水準，常見於大跑量週末、背靠背品質課或強化週。
+- **ATL 持平**：近期負荷與前幾天節奏基本一致。
+- **ATL 回落**：最近幾天負荷明顯降低，常見於休息日、恢復週或賽前減量期。
 
-由於 ATL 反應靈敏，單一次高負荷訓練就會讓曲線明顯波動。數值上升只代表模型化的近期負荷增加，並不代表身體是否已順利吸收這份刺激。
+因為 ATL 對單日大課非常敏感，一次長距離或比賽就會讓它明顯翹起；同樣，連續安排輕鬆日或休息日時，它也會比 CTL 更快回落。
 
-## ATL 能回答與不能回答什麼
+## 怎麼用在訓練裡
 
-ATL 能幫助你找出連續堆疊的高負荷訓練日、確認恢復週是否確實降低近期壓力，並比對實際負荷與原訂訓練計畫的落差。
+- **排查高強度堆疊**：感覺腿沉或心率漂移時，看看最近 5–7 天是不是不知不覺連著堆了太多高負荷課。
+- **驗收恢復週與賽前減量**：檢查減量期 ATL 有沒有真正降下來，避免名義上恢復、實際上仍在維持高壓力。
+- **聯動 CTL 與 TSB 一起看**：建量期 ATL 通常高於[體能（CTL）](/zh-hant/docs/metrics/pmc/chronic-training-load)；減量期 ATL 會更快落到 CTL 下方。兩者的當日差值就是[狀態（TSB）](/zh-hant/docs/metrics/pmc/training-stress-balance)。
 
-但單靠 ATL 無法判斷你是否處於生理疲勞、某個數值是否安全、明天的課表應不應該取消，也無法證明你是否已完全恢復或具備比賽狀態。
-
-請務必搭配[體能（CTL）](/zh-hant/docs/metrics/pmc/chronic-training-load)、[狀態（TSB）](/zh-hant/docs/metrics/pmc/training-stress-balance)、已完成課表的執行品質、睡眠、疼痛、生病訊號、課表 RPE 與主觀體感一同解讀。
+看到 ATL 明顯變化後，順手點開那幾天的具體活動，核對運動類型、時長、強度與感測器資料，再結合睡眠、痠痛、生病訊號與課表完成品質，決定下一堂課是照常推進還是微調減負。
 
 ## 參考資料
 
-- [Intervals.icu developer explanation of the Fitness, Fatigue, and Form formulas](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
-- [RUNALYZE glossary: Acute Training Load (ATL)](https://runalyze.com/glossary/atl)
-- [TrainingPeaks: Performance Management Chart](https://www.trainingpeaks.com/learn/articles/what-is-the-performance-management-chart/)
-- [GoldenCheetah source: PMCData.cpp](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/src/Metrics/PMCData.cpp)
-- [Calvert et al. (1976): A Systems Model of the Effects of Training on Physical Performance](https://doi.org/10.1109/TSMC.1976.5409179)
-- [Clarke and Skiba (2013): Mathematical modeling of athletic training and performance](https://doi.org/10.1152/advan.00078.2011)
+- [Intervals.icu 開發者對體能、疲勞與狀態公式的說明](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
+- [RUNALYZE 術語：急性訓練負荷（ATL）](https://runalyze.com/glossary/atl)
+- [TrainingPeaks：Performance Management Chart 中的疲勞（ATL）](https://www.trainingpeaks.com/learn/articles/what-is-the-performance-management-chart/)
+- [GoldenCheetah 原始碼：PMCData.cpp](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/src/Metrics/PMCData.cpp)
+- [Calvert 等（1976）：訓練對身體表現影響的系統模型](https://doi.org/10.1109/TSMC.1976.5409179)
+- [Clarke 與 Skiba（2013）：運動訓練與表現的數學建模](https://doi.org/10.1152/advan.00078.2011)
 
 ## 相關頁面
 
 - [體能（CTL）](/zh-hant/docs/metrics/pmc/chronic-training-load)
 - [狀態（TSB）](/zh-hant/docs/metrics/pmc/training-stress-balance)
-- [以每日 TSS 推算 CTL、ATL 與 TSB](/zh-hant/training-load-calculator)
-- [訓練分析工作流程](/zh-hant/docs/guide/training-analysis-workflow)
+- [用每日 TSS 推演 CTL、ATL、TSB](/zh-hant/training-load-calculator)
+- [訓練分析工作流](/zh-hant/docs/guide/training-analysis-workflow)

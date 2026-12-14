@@ -1,62 +1,62 @@
 ---
 title: Garmin Personal API
-description: 在自行託管實例中連接你自己的 Garmin 金鑰，匯入活動紀錄並讀取睡眠與恢復資料。
-seoTitle: "Garmin Personal API：自行託管活動與恢復資料匯入"
-seoDescription: 透過 Personal API 金鑰在自行託管實例連接 Garmin，匯入已完成活動、讀取恢復資料，並了解地區設定與唯讀限制。
-keywords: ["Garmin Personal API", "Garmin 自行託管", "Garmin 個人金鑰", "Garmin 活動匯入"]
+description: 在自行託管實例中使用本人的 Garmin Personal API Key 連接帳號，匯入已完成活動並讀取睡眠與恢復資料。
+seoTitle: "Garmin Personal API：自行託管活動與恢復資料接入"
+seoDescription: 在自行託管實例中使用 Garmin Personal API Key 連接帳號，匯入已完成活動、讀取睡眠與恢復資料，並了解地區與唯讀限制。
+keywords: ["Garmin Personal API", "Garmin 自行託管", "Garmin 個人 Key", "Garmin 活動匯入"]
 ---
 
 # Garmin Personal API
 
-在自行託管實例中，你可以使用自己的 Garmin Personal API 金鑰，從你的裝置與帳號匯入已完成活動，以及可用的睡眠、HRV、靜止心率等資料。
+在自行託管版中，你可以使用本人的 Garmin Personal API Key 匯入已完成活動，並同步裝置與帳號提供的睡眠、HRV、靜息心率等恢復資料。
 
-本頁僅適用於自行託管版本。若需了解雲端版授權與歷史紀錄匯入，請參閱[第三方平台連接指南](/zh-hant/docs/guide/connect-third-party-platforms#connect-garmin-for-new-data)。
+本頁僅適用於自行託管版。若你使用雲端服務，請查看[平台連接指南](/zh-hant/docs/guide/connect-third-party-platforms#連接-garmin-接收新資料)。
 
-## 連接你自己的帳號
+## 連接自己的帳號
 
-1. 在 Garmin Connect 的 [Personal API 金鑰設定](https://connect.garmin.com/app/settings/personalApiToken)中建立金鑰。若使用中國區帳號，請切換至對應的 Garmin Connect 地區。
-2. 在 Trainingload.ai 中開啟**帳號 → 第三方連接 → Garmin → 連接設定**。
-3. 選擇帳號地區並確認時區，例如 `Asia/Shanghai`。
-4. 依需求勾選活動匯入、睡眠與恢復資料以及排程同步，貼上金鑰並完成連接。
-5. 點選**立即同步**。未填寫日期時預設同步最近 30 天，你也可以自訂歷史日期範圍。
+1. 登入 Garmin Connect，打開[個人 API Key 設定](https://connect.garmin.com/app/settings/personalApiToken)建立一枚 Key（中國區帳號請登入對應地區的 Garmin Connect）。
+2. 在 Trainingload.ai 中進入 **帳號 → 第三方連接 → Garmin → 連接設定**。
+3. 選擇對應的帳號地區，並核對 Garmin 帳號時區（例如 `Asia/Taipei` 或 `Asia/Shanghai`）。
+4. 按需勾選活動匯入、睡眠與恢復資料以及定期同步選項，貼上 Key 後儲存連線。
+5. 點擊 **立即同步**。日期留空時預設同步最近 30 天，也可自訂歷史日期範圍。
 
-此方式不需要提供 Garmin 密碼或瀏覽器 Cookie。金鑰會加密儲存在你自己的實例中，切勿在聊天室、問題回報單或日誌中傳送。建立後請妥善保存，若遭撤銷或逾期請立即更換；請留意 Garmin 顯示的有效期限選項。
+連接過程不需要填寫 Garmin 密碼或瀏覽器 Cookie。你的 Key 會加密保存在本機實例資料庫中，請勿發到聊天、Issue 或日誌裡；建立後妥善留存，到期或撤銷時及時更換（有效期以 Garmin 建立頁面顯示為準）。
 
-## 同步後檢查項目
+## 同步後可以檢查什麼
 
-| 資料項目 | 檢查結果 |
+| 資料類型 | 同步後的展示位置與說明 |
 | --- | --- |
-| 已完成活動 | 活動清單中出現對應紀錄；開啟後可檢查來源、時間與可用圖表 |
-| 睡眠、HRV、靜止心率、步數 | 對應日期在**首頁**健康卡片與智能教練（及行動端 `account/health-records`）顯示 Garmin 提供的資料；缺失數值不會補零 |
-| 體重、壓力、血氧飽和度、身體電量（Body Battery） | 在首頁健康卡片與行動端健康紀錄中完整保留 Garmin 原始含義；這些數值不會取代 ATL、CTL 或 TSB |
-| 其他進階指標 | 在**進階資料與操作**中依日期讀取，不會自動修改本機運動設定 |
-| 營養與經期資料 | 不納入排程同步；額外讀取需另行確認 |
+| 已完成活動 | 出現在活動列表中，點開即可檢視來源、時間、軌跡與可用圖表 |
+| 睡眠、HRV、靜息心率、步數 | 對應日期展示在**概覽**健康卡片、智能教練以及行動端健康紀錄頁面；某天沒有資料時直接留空，不會補成 0 |
+| 體重、壓力、血氧、Body Battery | 依 Garmin 原始定義展示在概覽健康卡片與行動端健康紀錄中，與訓練負荷（ATL、CTL、TSB）分開計算，互不覆蓋 |
+| 額外指標 | 可在**進階資料與操作**中按日期手動讀取，不會自動改寫你的本機運動閾值設定 |
+| 營養與經期資料 | 不包含在定期自動同步中，需要時再單獨確認讀取 |
 
-資料是否可用取決於裝置紀錄、地區與 Garmin 權限，並非每個帳號都具備上表的所有項目。完成連接後請檢查同步結果。無法辨識的資料會回報錯誤，空結果並不代表數值為零。
+實際能拉取到哪些項目取決於你的手錶型號、帳號地區與 Garmin 授權範圍，並非每個帳號都包含上表全部內容。如果某項資料無法辨識，同步日誌會給出錯誤提示；缺失項會直接留空，不會誤算成 0。
 
-此連接僅供讀取個人資料，不會在 Garmin 建立或推送未來計畫課表（7 天 Garmin 計畫課表自動推送需要雲端版 Garmin OAuth）。
+此連線為唯讀模式，不能向 Garmin 推送未來計畫課表（如需未來 7 天 Garmin 計畫課表自動推錶，請使用雲端服務的 Garmin OAuth 連線）。
 
-## 歷史同步與進度
+## 歷史同步與進度說明
 
-- 請依需求選擇日期；範圍依帳號時區計算。
-- **已排入佇列（Queued）**表示請求已儲存；活動須待下載與匯入完成後才會計入**已匯入（Imported）**。
-- 重新整理頁面不會清除執行中的任務。大量匯入時請耐心等待，切勿重複提交。
-- 單次歷史請求最多涵蓋十年，耗時視活動量與 Garmin 速率限制而定。
-- 再次同步會檢查並更新既有的 Garmin 紀錄，而不會每次建立重複複本。
-- 若有項目失敗，請檢視顯示的錯誤訊息；其他成功讀取的項目仍可完成匯入。
+- 日期範圍依你所選的帳號時區計算。
+- **已加入佇列**代表同步任務已提交；活動完成下載並寫入資料庫後，才計入**已匯入**。
+- 重新整理瀏覽器不會中斷正在執行的同步任務；批次拉取多年歷史時請耐心等待本次完成，不要反覆點擊提交。
+- 單次歷史回溯最長可選 10 年，耗時取決於活動總數以及 Garmin 介面限速。
+- 重複同步同一時間段時，系統會檢查並更新既有的 Garmin 紀錄，不會重複建立相同活動。
+- 如果某一筆紀錄同步失敗，請查看頁面提示的錯誤原因；同一批次裡其餘正常讀取的資料仍會照常匯入。
 
-如需排程同步，請在連接設定中啟用相關選項。「已發現紀錄數」不等於「成功匯入數」。
+如需自動保持更新，請在連接設定中開啟定期同步。注意「發現紀錄數」僅表示從 Garmin 查到的筆數，實際入庫結果請以「已匯入」數量為準。
 
-## 金鑰逾期、中斷連接與備份
+## Key 到期、中斷連線與備份
 
-當金鑰逾期或遭撤銷時，請使用**更換金鑰或重新授權**。輸入新金鑰前請先核對地區與帳號。
+當 Key 過期或被你在 Garmin 側撤銷時，點擊 **更換 Key 或重新授權** 更新憑證。更換前先核對地區與帳號，避免把新 Key 綁到錯誤的連線上。
 
-中斷連接會停止日後同步，但不會清除你已保存的離線備份。請依照[備份與還原指南](/zh-hant/docs/self-host/operations)，隨資料庫備份一併妥善保管原始實例金鑰；還原後的連接需要這些金鑰才能解密。
+中斷連線後會停止後續同步，但不會刪除你先前已匯入的活動與離線備份。備份實例時，請依[管理自行託管實例](/zh-hant/docs/self-host/operations)保管好原始實例金鑰；還原資料庫時帶上原金鑰，既有 Garmin 連線即可繼續正常使用。
 
-此連接僅供存取你自己的 Garmin 資料，切勿蒐集他人金鑰以單一個人實例提供多使用者服務。更多資訊請參閱 [Garmin Personal API 官方介紹](https://developer.garmin.com/gc-developer-program/personal/personal-api/)。
+此連線僅供讀取你本人的 Garmin 資料，請勿收集他人的 Key 在單一自行託管實例上提供多人服務。更多介面說明見 [Garmin Personal API 官方介紹](https://developer.garmin.com/gc-developer-program/personal/personal-api/)。
 
 ## 下一步
 
-- [活動詳情](/zh-hant/docs/guide/activity-detail)：同步後檢視單次訓練內容。
-- [連接資料](/zh-hant/docs/guide/connect-data)：選擇主要資料來源並避免重複紀錄。
-- [自行託管疑難排解](/zh-hant/docs/self-host/troubleshooting)：排查連接或同步錯誤。
+- [活動詳情](/zh-hant/docs/guide/activity-detail)：打開剛同步的活動，檢查資料與圖表是否完整。
+- [連接資料](/zh-hant/docs/guide/connect-data)：規劃主資料來源，避免多平台重複匯入。
+- [自行託管故障排查](/zh-hant/docs/self-host/troubleshooting)：排查同步報錯或金鑰還原問題。

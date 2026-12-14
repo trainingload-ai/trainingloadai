@@ -1,71 +1,74 @@
 ---
-title: トレーニング負荷管理における Runalyze との比較
-description: 同じアクティビティを使って、パフォーマンス傾向、トレーニング負荷、プランレビューの観点から Runalyze と Trainingload.ai を比較します。
-seoTitle: "Runalyze 代替アプリ比較（2026）｜実効VO2max・PMC・AIコーチ"
-seoDescription: "RunalyzeとTrainingload.aiを比較。実効VO2max推移、CTL/ATL/TSB負荷管理、計画と実績のカレンダー比較、AIコーチによる次週メニュー調整を検証できます。"
+title: Runalyze 代替のトレーニング負荷管理アプリ比較
+description: 同じ直近トレーニング記録を使って、Runalyze と Trainingload.ai の有効VO2max推移、トレーニング負荷、AIコーチ振り返りを比較します。
+seoTitle: "Runalyze代替アプリ比較（2026）｜VO2max・PMC・AIコーチ"
+seoDescription: "RunalyzeとTrainingload.aiを比較：有効VO2max推移、PMC（CTL/ATL/TSB）、計画対実績カレンダー、確認制のAI調整、FIT/GPX/TCX取り込みを解説。"
 keywords:
   [
-    "Runalyze 代替",
+    "runalyze 代替",
     "Runalyze 比較",
-    "有効VO2max分析",
+    "有効VO2max 分析",
     "トレーニング負荷管理",
-    "適応型トレーニングプランアプリ",
+    "適応型トレーニングプラン",
   ]
 ---
 
-# トレーニング負荷管理における Runalyze との比較
+# Runalyze 代替のトレーニング負荷管理アプリ比較
 
-厳密なランニング・持久系指標を保ちながら、その分析を来週のトレーニングプランへ直結できる **Runalyze の代替アプリ** を探しているなら、直近の同じアクティビティと毎週の判断フローを使って両者を比較するのが最も確実です。
+厳密なランニング・持久系指標を保ちながら、そのまま来週の実行プランへつなげられる **Runalyze の代替アプリ**を探しているなら、同じ最近のアクティビティを使って両方で週次振り返りと予定調整を試すのが確実です。
 
-Runalyze は実効 VO2max の追跡、レース予測、シューズ／ギア管理、詳細な活動統計でランナーから厚く支持されています（最新機能は[公式機能一覧](https://runalyze.com/help/article/features?_locale=en)を参照）。**Trainingload.ai** は実効 VO2max、PMC（CTL／ATL／TSB）、マルチスポーツ分析に計画対実績カレンダーと、実績負荷をもとに確認可能な予定調整案を作る AIコーチを組み合わせています。
+Runalyze は有効最大酸素摂取量（effective VO2max）、レース予測、シューズ・ギア走行距離管理、詳細な統計でランナーから高い評価を得ています（最新機能は[公式機能一覧](https://runalyze.com/help/article/features?_locale=en)を参照してください）。**Trainingload.ai** は有効VO2max、PMC負荷（CTL・ATL・TSB）、マルチスポーツ分析を計画対実績カレンダーへ直結させ、実測負荷に基づく確認制のAIコーチで次の予定を安全に調整できます。
 
-> 複数サービスをまとめて比較したい場合は、[トレーニング負荷アプリ代替比較一覧](/ja/alternatives)（TrainingPeaks・Intervals.icu・Runalyze・FormBeat）をご覧いただくか、アカウント不要で[インタラクティブ Demo を開く](https://demo.trainingload.ai/en)こともできます。
+> 複数の負荷管理アプリをまとめて比べたい場合は[トレーニング負荷アプリの代替比較一覧](/ja/alternatives)（TrainingPeaks・Intervals.icu・Runalyze・FormBeat対応）をご覧いただくか、登録不要の[インタラクティブデモ](https://demo.trainingload.ai/ja)をお試しください。
 
-## Runalyze と Trainingload.ai の早見比較
+## Runalyze と Trainingload.ai の主な比較
 
-| 機能 | Runalyze | Trainingload.ai |
+| 主な機能 | Runalyze | Trainingload.ai |
 | --- | --- | --- |
-| **実効 VO2max とペース傾向** | ランニング特化の深い実効 VO2max・予測機能 | [実効 VO2max 傾向](/ja/docs/guide/effective-vo2max-for-endurance)＋[無料 VDOT 計算機](/ja/vdot-calculator) |
-| **トレーニング負荷（PMC／CTL／ATL／TSB）** | TRIMP・マラソンシェイプ・負荷グラフ | パワー・心拍・ペース・セッション RPE を横断する統一 PMC |
-| **計画対実績カレンダー** | アクティビティログ＋基本プラン機能 | カレンダー上の単一継続メインプラン（ラン・バイク・スイム・ストレッチ・筋トレ）とデイマーカー |
-| **AI によるプラン・メニュー調整** | アスリート自身での手動解釈 | デュアルコンテナ AIコーチ（サイドパネル＋`/ai-coach`）、`athlete.md` 記憶、統合確認バー |
-| **ワークアウト送信と 24 時間健康管理** | 活動・ウェルネス記録 | 6 プラットフォームへの 7 日間自動ワークアウト同期（Garmin、Intervals.icu、Wahoo、COROS、Suunto、Apple Watch WorkoutKit）＋ホーム／AIコーチの 24 時間健康カード |
-| **構造化ワークアウト作成** | 限定的 | アプリ内カレンダーエディター＆種目ライブラリ（`/exercise-library`）＋無料公開[ワークアウトエディター](/ja/workout-editor)（Garmin FIT／JSON／DSL） |
-| **ギア管理と独自ランニング統計** | 非常に充実（シューズ、タグ、天候、スプリット） | トレーニング負荷、プラン実行、リカバリーに集中 |
-| **セルフホスト／オープンコア** | クラウド SaaS | クラウドまたはセルフホスト運用に対応（[料金プラン](/ja/pricing)） |
+| **有効VO2max＆ペース推移** | 深いランニング有効VO2max・レース予測 | [有効VO2max推移](/ja/docs/guide/effective-vo2max-for-endurance) + [無料VDOT計算機](/ja/vdot-calculator) |
+| **トレーニング負荷（PMC / CTL / ATL / TSB）** | TRIMP・マラソンシェイプ・負荷グラフ | パワー・心拍・ペース・セッションRPEを統合した単一PMCモデル |
+| **計画対実績カレンダー** | アクティビティログ中心＋基本計画 | ラン・バイク・スイム・筋トレ・ストレッチを統合した継続型カレンダー＋休息・体調不良・けが・休暇マーカー |
+| **AIコーチによる予定調整** | アスリート自身でのグラフ解釈が中心 | カレンダー横サイドパネルまたは全画面チャット、長期アスリートメモリ、変更プレビューと競合警告を確認してから保存 |
+| **予定ワークアウト自動送信＆24時間健康** | アクティビティ・健康データ記録 | 今後7日間の予定ワークアウトを6プラットフォームへ自動送信（Garmin・Intervals.icu・Wahoo・COROS・Suunto・Apple Watch）＋24時間健康カード |
+| **構造化ワークアウト作成** | 限定的 | アプリ内カレンダーエディタ＆種目ライブラリ＋無料の[オンラインワークアウトエディタ](/ja/workout-editor)（Garmin FIT・JSON・DSL対応） |
+| **シューズ管理＆カスタムラン統計** | 非常に充実（シューズ・タグ・天気・スプリット） | トレーニング負荷・計画実行・回復管理に特化 |
+| **提供形態とデータ主権** | クラウドSaaS | クラウド版またはオープンコアのセルフホスト運用に対応（[料金ページ](/ja/pricing)） |
 
-## Trainingload.ai が Runalyze の有力な代替になるケース
+## Trainingload.ai が向いているケース
 
-- **実効 VO2max と PMC 負荷**を単なる振り返りログにとどめず、進行中の週間プランへ直接つなげたい場合。
-- **ランニング・サイクリング・スイミング・筋トレ**を 1 つのカレンダーで予定負荷と実績負荷として比較したい場合。
-- 直近のワークアウトと疲労を根拠に次のセッション変更案を提示し、承認を待ってからカレンダーへ反映する **AIコーチ** が欲しい場合。
+- **有効VO2maxやPMC負荷を事後ログで終わらせず、来週の予定づくりへ直接つなげたい**。
+- **ラン・バイク・スイム・筋トレ**を並行しており、1つのカレンダーで予定負荷と実績を比較したい。
+- 根拠となるアクティビティと疲労度を示したうえで、確認プレビュー付きで予定調整案を出してくれる**AIコーチ**を使いたい。
 
-## Runalyze を使い続けるべきケース
+## Runalyze のままが向いているケース
 
-生涯ランニング日誌、細かなシューズ距離管理、カスタムタグ、Runalyze 独自のマラソンシェイプ履歴統計が主目的であれば、Runalyze は非常に優れた専門ツールです。Runalyze を長期ランニングアーカイブとして残しつつ、週間計画と AI レビューを Trainingload.ai で行う併用スタイルも有効です。
+生涯ランニング日誌としてシューズごとの細かな走行距離、カスタムタグ、Runalyze独自のマラソンシェイプ統計を重視する場合は、Runalyze が引き続き強力な専門ツールです。長期アーカイブは Runalyze に残しつつ、週次の予定運用とAIコーチ振り返りを Trainingload.ai で行う併用スタイルも人気です。
 
-## 自分の記録で並べて比較する
+## ご自身の記録で並べて比較する手順
 
-1. 元プラットフォームから対応形式（FIT・GPX・TCX）をエクスポートするか、[プラットフォーム連携](/ja/docs/guide/connect-data)を利用します。
-2. 直近のトレーニングブロックをインポートし、日付・ソース・閾値（閾値ペース、LTHR、FTP）を確認します。
-3. 把握している 1 件の[アクティビティ詳細](/ja/docs/guide/activity-detail)を開き、記録時間・距離・心拍・ペースを見比べます。
-4. 予定週と並べて[実効 VO2max 履歴](/ja/docs/guide/effective-vo2max-for-endurance)と [PMC](/ja/docs/guide/pmc-forecast)を確認し、[AIコーチ](/ja/docs/guide/ai-coach)に達成評価や調整提案を依頼します。
+1. 元プラットフォームから FIT・GPX・TCX を書き出してアップロードするか、[プラットフォーム連携](/ja/docs/guide/connect-data)で取り込みます。
+2. 直近1ブロック分の記録を取り込み、日付・連携元・しきい値（しきい値ペース、LTHR、FTP）を確認します。
+3. [アクティビティ詳細](/ja/docs/guide/activity-detail)で慣れた1本を開き、時間・距離・心拍・ペースを見比べます。
+4. 1週間の予定と並べて[有効VO2max履歴](/ja/docs/guide/effective-vo2max-for-endurance)と[PMC予測](/ja/docs/guide/pmc-forecast)を確認し、[AIコーチ](/ja/docs/guide/ai-coach)に達成度評価と今後8〜14日間の微調整案を尋ねます。
 
-両プラットフォーム間で単発の推定値が異なっても、急な体力変化を意味するわけではありません。まず閾値設定とサンプル抽出条件を確認してください。
+両者で1回の推定値に差が出ても急な走力変化とは限らないため、しきい値設定と有効サンプル条件を先に確認してください。
 
-## 移行時に再設定が必要な項目
+## 移行時に再設定が必要な点
 
-有効サンプルのフィルタリング、標高補正、閾値基準はプラットフォームごとに異なるため、実効 VO2max や負荷履歴は小数点レベルで完全一致しません。また、ファイルアップロードだけでは Runalyze のタグ、シューズ／ギア距離、カスタム項目、過去グラフ設定は自動移行されません。
+有効ランの抽出条件、高低差補正、しきい値基準はサービスごとに異なるため、有効VO2maxや負荷履歴が小数点まで完全一致することはありません。また、ファイルアップロードだけでは Runalyze のカスタムタグ、シューズ走行距離、カスタム項目、全履歴グラフは自動移行されません。
 
 ## よくある質問
 
-### Trainingload.ai でも Runalyze のように実効 VO2max を計算できますか？
-はい。Trainingload.ai は記録されたランニングアクティビティから実効 VO2max の推移を算出し、PMC 負荷と並べて確認できます（フィルタリングや補正ルールの違いにより数値はわずかに異なる場合があります）。
+### Trainingload.ai でも Runalyze のように有効VO2maxを計算できますか？
 
-### Runalyze の過去アクティビティをインポートできますか？
-はい。`.fit`・`.tcx`・`.gpx` としてエクスポートして取り込むか、Garmin／Strava／Intervals.icu を直接連携できます。旧形式の変換には無料の [FIT・GPX・TCX コンバーター](/ja/converter)も利用できます。
+はい。Trainingload.ai は記録されたランニングから有効VO2maxの推移を継続追跡し、PMC負荷と並べて確認できます（フィルタや補正基準の違いにより数値には若干の差が出ます）。
+
+### Runalyze の過去アクティビティを取り込めますか？
+
+はい。`.fit`・`.tcx`・`.gpx` 形式で書き出してアップロードするか、Garmin・Strava・Intervals.icu を直接連携できます。古い形式の変換が必要な場合は無料の[FIT・GPX・TCX変換ツール](/ja/converter)も使えます。
 
 ### Runalyze と Trainingload.ai を併用できますか？
-はい。試用週の間は Runalyze に元データを残したまま Trainingload.ai の計画対実績カレンダーと AIコーチレビューを試し、移行するか併用するか判断できます。
 
-データ取り込み前に画面を確認したい場合は、[Demo を開く](https://demo.trainingload.ai/en)か [Trainingload.ai 料金プラン](/ja/pricing)をご覧ください。
+はい。お試し期間中は Runalyze の記録をそのまま残し、Trainingload.ai で1週間「予定紐づけ → AIコーチ振り返り」を試してから移行・併用を決められます。
+
+データ取り込み前に画面を確認したい場合は[インタラクティブデモ](https://demo.trainingload.ai/ja)または[料金ページ](/ja/pricing)をご覧ください。

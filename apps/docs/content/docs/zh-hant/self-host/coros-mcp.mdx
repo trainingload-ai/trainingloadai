@@ -1,18 +1,38 @@
 ---
-title: COROS MCP
-description: 自行託管版本未啟用 COROS MCP。
-seoTitle: "自行託管版本不支援 COROS MCP：替代匯入方式"
-seoDescription: Trainingload.ai 自行託管版本未啟用 COROS MCP。請改用檔案上傳、Intervals.icu 或 Garmin Personal API 匯入活動。
-keywords: ["COROS MCP", "自行託管"]
+title: 在自行託管版匯入 COROS 資料
+description: 自行託管版暫不支援直連 COROS 或 COROS MCP，但可透過匯出 FIT 檔案上傳或借助 Intervals.icu 自動中轉匯入活動。
+seoTitle: "在自行託管版匯入 COROS 資料：檔案上傳與 Intervals.icu"
+seoDescription: Trainingload.ai 自行託管版暫不支援直連 COROS 或 COROS MCP。本文介紹如何透過匯出 FIT 檔案或借助 Intervals.icu 將 COROS 活動匯入自行託管實例。
+keywords: ["COROS 匯入", "COROS 自行託管", "COROS FIT 上傳", "Intervals.icu 中轉"]
 ---
 
-# COROS 連接
+# 在自行託管版匯入 COROS 資料
 
-自行託管版本目前不支援直接連接 COROS。請先從來源平台匯出受支援的 FIT、TCX 或 GPX 活動檔案，再[上傳至 Trainingload.ai](/zh-hant/docs/guide/upload-activity-files)。
+Trainingload.ai 自行託管版目前不支援直連 COROS OAuth，也不啟用 COROS MCP。如果你使用 COROS 手錶記錄訓練，可透過以下兩種方式將資料匯入本機自行託管實例。
 
-自行託管版本目前支援的個人連接包括：
+## 方式一：匯出 FIT 檔案後手動上傳（最直接）
 
-- [Intervals.icu](/zh-hant/docs/self-host/configuration)
-- [Garmin Personal API](/zh-hant/docs/self-host/garmin-personal-api)
+適合只想定期彙整訓練或一次性匯入歷史紀錄的情境：
 
-若使用雲端版（包含 COROS OAuth 活動匯入與 7 天計畫課表自動同步），請參閱[第三方平台連接指南](/zh-hant/docs/guide/connect-third-party-platforms)。
+1. 打開 COROS Training Hub（網頁端）或 COROS App，找到需要匯出的活動紀錄，選擇匯出為 **FIT** 檔案（也支援 TCX、GPX）。
+2. 打開你的自行託管 Trainingload.ai，依[上傳活動檔案](/zh-hant/docs/guide/upload-activity-files)將檔案拖曳上傳即可。
+
+FIT 檔案保留了完整的功率、心率、步頻、單圈與 GPS 軌跡，匯入後的圖表與負荷計算與雲端一致。
+
+## 方式二：透過 Intervals.icu 自動中轉同步（推薦日常使用）
+
+如果你希望每次跑完或騎完都能自動同步到自行託管實例，可借助 Intervals.icu 中轉：
+
+1. 在 [Intervals.icu](https://intervals.icu) 帳號設定中綁定你的 COROS 帳號，讓 COROS 活動自動同步到 Intervals.icu。
+2. 在自行託管版 Trainingload.ai 中依[設定指南](/zh-hant/docs/self-host/configuration#連接-intervalsicu)填入你的 Intervals.icu 個人 API Key 並開啟同步。
+
+這樣一來，COROS 記錄的新活動會自動流轉到你的自行託管實例，同時還能使用 Intervals.icu 的計畫課表同步功能。
+
+## 自行託管版目前支援的直連方式
+
+- [Intervals.icu](/zh-hant/docs/self-host/configuration#連接-intervalsicu)（個人 API Key，支援活動、健康資料與計畫課表同步）
+- [Garmin Personal API](/zh-hant/docs/self-host/garmin-personal-api)（個人 API Key，唯讀活動與睡眠／HRV 等恢復資料）
+
+## 需要 COROS 直連與自動推錶？
+
+如果你希望免中轉直接透過 COROS OAuth 同步活動，並自動將未來 7 天的計畫課表推送到 COROS 手錶，可使用 Trainingload.ai 雲端服務，具體步驟見[平台連接指南](/zh-hant/docs/guide/connect-third-party-platforms#連接-coros)。

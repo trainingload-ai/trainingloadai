@@ -1,50 +1,78 @@
 ---
-title: Grade Adjusted Pace (GAP)
-description: 坂道での実ペースを、同じ努力に相当する平地ペースへ換算します。
-keywords: ["GAP", "Grade Adjusted Pace", "Pace", "Running", "Elevation"]
+title: 勾配調整ペース（GAP）
+description: 上り坂・下り坂のランニングペースを平坦路相当のペースへ換算し、起伏のあるコース間で相対的な努力度を比較しやすくする指標です。
+keywords: ["GAP", "勾配調整ペース", "Grade Adjusted Pace", "ペース", "ランニング", "坂道ランニング"]
 ---
 
-# Grade Adjusted Pace (GAP)
+# 勾配調整ペース（Grade Adjusted Pace, GAP）
 
-**Grade Adjusted Pace (GAP)** は、上りや下りでの実際のペースを、同じエネルギーコストに相当する平地ペースへ換算する指標です。
+**勾配調整ペース（GAP）**は、**上り坂**や**下り坂**で走った実測ペースを、生体力学・エネルギー消費モデルによって**平坦路で同等のエネルギー消費になる推定ペース**へ換算する指標です。
 
-「この坂がなかったら、同じ努力で平地をどれくらいのペースで走っていたか？」に答えるためのものです。
+「もしこの坂ではなく平坦を同じくらいの労力で走っていたら、どのくらいのペースだったか？」という疑問に答えます。
 
-## 基本概念
+## 基本的な考え方
 
-起伏のあるコースでは実ペースが誤解を生みます。
+起伏の多いコースでは、**実測ペース**だけでは実際のきつさが分かりにくくなります。
+- **上り坂**：重力に逆らって進むためペースは落ちますが、心拍や代謝負担は高くなります。
+- **下り坂**：重力のアシストでペースは速くなりますが、ブレーキ動作の影響でエネルギー消費は単純に比例して減るわけではありません。
 
-- **上り**: 重力に逆らうため、ペースは遅くても負荷は高い。
-- **下り**: ペースは速くなるが、ブレーキ動作による筋ダメージもあります。
+GAP を使うことで地形の影響を和らげ、異なるコース間でも労力を比べやすくなります。
 
-GAP は地形の影響を減らし、異なるルート同士の努力を比べやすくします。
+## 計算の仕組み
 
-## 計算の考え方
+Trainingload.ai は **Minetti (2002)** のエネルギー消費モデルをもとに GAP を算出します。
 
-Trainingload.ai は Minetti (2002) に基づくエネルギーコストモデルを使います。
+### エネルギー消費式
 
 $$
-C_r = 155.4i^5 - 30.4i^4 - 43.3i^3 + 46.3i^2 + 19.5i + 3.6
+C_r = 155.4 \times i^5 - 30.4 \times i^4 - 43.3 \times i^3 + 46.3 \times i^2 + 19.5 \times i + 3.6
 $$
 
-- $C_r$: エネルギーコスト
-- $i$: 勾配（5% = 0.05）
+- $C_r$：エネルギー消費量（J/kg/m）
+- $i$：勾配（例：5% の上りなら 0.05）
+
+### GAP 算出式
 
 ```text
 GAP = Pace_actual / (C_r / C_flat)
 ```
 
-## 使いどころ
+- 勾配 0% では $C_{flat} \approx 3.6$。
+- 上り坂では $C_r > 3.6$ のため、GAP は実測ペースより速く表示されます。
+- 緩やかな下り坂では $C_r < 3.6$ のため、GAP は実測ペースより遅く表示されます。
+- **注記**：-20% を超えるような急な下り坂では、筋肉の強い**伸張性収縮（ブレーキ）**によりエネルギー消費が再び増加し、GAP も再び速くなります。
 
-- トレイルや山岳ランの努力評価。
-- GAP はペースからランニング負荷を推定する際の勾配補正に使われます。 [ペースからランニング負荷を推定](/ja/docs/metrics/pace/normalized-graded-pace)
-- レースコースのペーシング設計。
+## 主な活用シーン
 
-## 注意点
+### 1. トレイルラン・峠走の分析
+獲得標高の大きいコースでは実測ペースだけだと評価が難しくなります。
+- **実測**：15% の急登で 12:00/km まで落ちた。
+- **GAP**：5:00/km と表示される。
+- **解釈**：見た目ほど楽をしておらず、代謝強度は十分に高かったことが分かります。
 
-GAP は代謝コストの換算であり、筋ダメージを完全には表しません。長い下りは GAP 上では楽に見えても、脚への負担は大きい場合があります。
+### 2. ランニングペース負荷の土台
+GAP は[標準化勾配ペース（NGP）](/ja/docs/metrics/pace/normalized-graded-pace)やランニングのペース負荷推定の地形補正に使われます。
 
-## 参考
+```text
+Pace_actual  --(勾配補正)-->  GAP  --(重み付け平滑化)-->  NGP
+```
 
-- Minetti, A. E., et al. (2002). Energy cost of walking and running at extreme uphill and downhill slopes.
-- [Strava: Grade Adjusted Pace](https://support.strava.com/hc/en-us/articles/216917067-Grade-Adjusted-Pace-GAP)
+### 3. レースのペース戦略
+コースの GPX データと GAP を分析することで、各区間で一定の労力を保つための目標実測ペースを組み立てられます。
+
+## Trainingload.ai での GAP の扱い方
+
+- **地形コンテキストの補強**：遅く見える上りラップでも高強度だった理由を説明します。
+- **過信しない**：GAP は**代謝エネルギー**の換算であり、筋骨格系への衝撃までは表しません。長い急下りは GAP 上では楽に見えても大腿四頭筋や膝へのダメージは大きくなります。
+- **瞬間値よりラップ／事後分析**：GPS の瞬間勾配は遅延やノイズが出やすいため、ラップ平均 GAP やセッション後の振り返りを重視します。
+
+## 関連ドキュメント
+
+- [標準化勾配ペース（NGP）](/ja/docs/metrics/pace/normalized-graded-pace)
+- [ペースゾーン](/ja/docs/metrics/pace/zones)
+- [トレーニングストレススコア（TSS）](/ja/docs/metrics/training-load/training-stress-score)
+
+## 参考資料
+
+- Minetti, A. E., et al. (2002). Energy cost of walking and running at extreme uphill and downhill slopes. *Journal of Applied Physiology*.
+- Strava: [Grade Adjusted Pace (GAP)](https://support.strava.com/hc/en-us/articles/216917067-Grade-Adjusted-Pace-GAP)
