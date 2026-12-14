@@ -11,6 +11,22 @@ Write short paragraphs or flat bullet lists about user-visible changes.
 
 ### en
 
+Version 1.4.1.
+
+- **Calendar draft saving**: Fixed an issue where older unscheduled workouts left over from previous plans could block saving calendar edits, and made error messages clearer when a change cannot be saved.
+- **Public Demo reliability**: Fixed an issue where switching versions or letting a demo session expire could trigger rate limits and stop the Public Demo from loading.
+
+### zh-Hans
+
+1.4.1 版本更新。
+
+- **日历草稿保存修复**：修复早期遗留的未排期旧课表误拦截当前日历修改保存的问题；当某项日程修改无法保存时，界面现在会直接给出更清楚的原因提示。
+- **公开体验版加载稳定性**：修复在切换版本或体验凭证过期后，公开体验版可能因触发访问限制而无法正常加载的问题。
+
+## 2026-12-14
+
+### en
+
 Version 1.4.0.
 
 - **Single continuous primary plan on Calendar**: Planning now centers on one continuous plan in **Calendar**, with infinite week scrolling anchored to today, daily status markers (Rest, Sick, Injured, Vacation, and Note), lightweight official running templates, and direct in-calendar editing for endurance, strength, and stretching workouts (including cycling power + cadence targets and swimming pool-length checks).
