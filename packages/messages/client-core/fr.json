@@ -1847,9 +1847,9 @@
       },
       "loadSources": {
         "label": "Priorité de chargement",
-        "placeholder": "Puissance < Fréquence cardiaque < Allure",
+        "placeholder": "Fréquence cardiaque › Puissance › Allure › RPE",
         "search": "Sources de recherche",
-        "description": "Utilisé pour sélectionner la charge d'entraînement quotidienne par ordre de priorité ; vide, la valeur par défaut est Puissance < Fréquence cardiaque < Rythme.",
+        "description": "Utilisé pour sélectionner la charge d'entraînement quotidienne par ordre de priorité ; laissé vide, l'ordre par défaut est Fréquence cardiaque › Puissance › Allure › RPE.",
         "options": {
           "POWER": "Pouvoir",
           "HEART_RATE": "Fréquence cardiaque",

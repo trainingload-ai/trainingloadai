@@ -1846,9 +1846,9 @@
       },
       "loadSources": {
         "label": "로드 우선순위",
-        "placeholder": "파워 < 심박수 < 페이스",
+        "placeholder": "심박수 › 파워 › 페이스 › RPE",
         "search": "소스 검색",
-        "description": "우선 순위에 따라 일일 훈련 부하를 선택하는 데 사용됩니다. 비어 있으면 기본값은 파워 < 심박수 < 페이스입니다.",
+        "description": "우선순위에 따라 일일 훈련 부하를 선택하는 데 사용됩니다. 비어 있으면 기본값은 심박수 › 파워 › 페이스 › RPE입니다.",
         "options": {
           "POWER": "힘",
           "HEART_RATE": "심박수",

@@ -1938,9 +1938,9 @@
       },
       "loadSources": {
         "label": "負荷優先順序",
-        "placeholder": "功率 < 心率 < 配速",
+        "placeholder": "心率 › 功率 › 配速 › RPE",
         "search": "搜尋來源",
-        "description": "用優先順序揀選每日訓練負荷；留空會預設為「功率 < 心率 < 配速」。",
+        "description": "依優先順序選擇每日訓練負荷；留空則預設為「心率 › 功率 › 配速 › RPE」。",
         "options": {
           "POWER": "功率",
           "HEART_RATE": "心率",

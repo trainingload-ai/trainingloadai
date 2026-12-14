@@ -1143,7 +1143,7 @@ export class UsersController {
     body: UpdateUserProfileRequest,
   ) {
     if (body.loadSources) {
-      const allowed = ['POWER', 'HEART_RATE', 'PACE', 'SESSIONRPE'] as const;
+      const allowed = ['HEART_RATE', 'POWER', 'PACE', 'SESSIONRPE'] as const;
       type LoadSource = (typeof allowed)[number];
       const normalized = body.loadSources.map((s) =>
         String(s).trim().toUpperCase(),

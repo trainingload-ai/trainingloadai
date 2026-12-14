@@ -26,8 +26,8 @@ export const PREFERRED_SPORTS = ['RUN', 'CYCLING', 'SWIM', 'STRENGTH'] as const;
 export type PreferredSport = (typeof PREFERRED_SPORTS)[number];
 
 export const LOAD_SOURCES = [
-  'POWER',
   'HEART_RATE',
+  'POWER',
   'PACE',
   'SESSIONRPE',
 ] as const;
@@ -90,15 +90,21 @@ export function parsePreferredSportsCsv(raw?: string | null): PreferredSport[] {
 
 export function normalizeLoadSources(values: string[]): LoadSource[] {
   const allowed = new Set<string>(LOAD_SOURCES);
-  return values
-    .map((value) => value.trim().toUpperCase())
-    .filter((value): value is LoadSource => allowed.has(value));
+  const seen = new Set<LoadSource>();
+  const normalized: LoadSource[] = [];
+  for (const value of values) {
+    const upper = value.trim().toUpperCase();
+    if (!allowed.has(upper) || seen.has(upper as LoadSource)) continue;
+    seen.add(upper as LoadSource);
+    normalized.push(upper as LoadSource);
+  }
+  return normalized;
 }
 
 export function parseLoadSourcesCsv(raw?: string | null): LoadSource[] {
-  if (!raw) return DEFAULT_LOAD_SOURCES;
+  if (!raw) return [...DEFAULT_LOAD_SOURCES];
   const parsed = normalizeLoadSources(raw.split(','));
-  return parsed.length > 0 ? parsed : DEFAULT_LOAD_SOURCES;
+  return parsed.length > 0 ? parsed : [...DEFAULT_LOAD_SOURCES];
 }
 
 /**

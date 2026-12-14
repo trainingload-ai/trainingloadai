@@ -1,57 +1,23 @@
 import { hasFrozenFitnessMetrics } from '@/analyze/resolved-fitness-context';
 import { Injectable, Logger } from '@nestjs/common';
-import { SportType } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import type { PrismaTx } from '@/prisma/prisma-db';
 import { UserQueryService } from '@/api/user/user-query.service';
-import { computeNormalizedSessionRpeLoad } from '@/training-load/session-rpe-load';
 import {
-  permitsPowerDerivedMetrics,
-  resolveMeasuredPowerEvidence,
-} from '@/training-load/measured-power-evidence';
+  DEFAULT_LOAD_SOURCES,
+  parseLoadSourcesCsv,
+} from '@/api/user/composed-user-profile';
+import {
+  computeActivityActualLoadReadout,
+  type ActualLoadReadout,
+  type LoadActivityRow,
+  type LoadSourceKey,
+} from '@/training-load/activity-load-selection';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { ActivityReadService } from './activity-read.service';
 import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
 
-/**
- * 活动「实际负荷」读取
- * ============================
- * 与 `PMCService.calculateDailyLoad` + `getValueWithLoadSources` 完全一致：
- * - power → coggan.bikeStress；heartRate → trimp.trimp100；
- * - pace：RUN 优先 govss，CYCLING 用 bikeScore，SWIM 用 swimScore。
- * - loadSources 解析与 `getUserPMCLoadSources` 同口径。
- *
- * 处方偏好 vs 度量偏好解耦见计划侧文档；此处只负责「跟 PMC 同一套读数」。
- */
-
-const DEFAULT_LOAD_SOURCES: ReadonlyArray<LoadSourceKey> = [
-  'POWER',
-  'HEART_RATE',
-  'PACE',
-  'SESSIONRPE',
-];
-
-export type LoadSourceKey = 'POWER' | 'HEART_RATE' | 'PACE' | 'SESSIONRPE';
-
-export type LoadActivityRow = {
-  sportType: SportType;
-  sportDefinitionCode?: string | null;
-  sessionRpe?: number | null;
-  timerTime?: number | null;
-  elapsedTime?: number | null;
-  coggan?: { bikeStress: number | null } | null;
-  trimp?: { trimp100: number | null } | null;
-  bikeScore?: { bikeScore: number | null } | null;
-  /** Persisted running pace load, including the weight-free estimate. */
-  govss?: { govss: number | null } | null;
-  swimScore?: { swimScore: number | null } | null;
-  activitySources?: Array<{ metadata: unknown }>;
-};
-
-export interface ActualLoadReadout {
-  actualLoad: number | null;
-  actualLoadSource: LoadSourceKey | null;
-}
+export type { ActualLoadReadout, LoadActivityRow, LoadSourceKey };
 
 export const FROZEN_LOAD_SELECT = {
   resolutionVersion: true,
@@ -115,20 +81,13 @@ export class LoadReadoutService {
     private readonly analysisConfigs: UserAnalysisConfigService,
   ) {}
 
-  /** 读取用户 loadSources 优先级（对齐 PMCService.getUserPMCLoadSources） */
+  /** Resolve user loadSources priority (aligned with PMCService.getUserPMCLoadSources). */
   async getUserLoadSources(userId: string): Promise<LoadSourceKey[]> {
     try {
       const profile = await this.users.profiles().findUnique({
         where: { userId },
       });
-      if (!profile?.loadSources) return [...DEFAULT_LOAD_SOURCES];
-      const parsed = String(profile.loadSources)
-        .split(',')
-        .map((s) => s.trim().toUpperCase())
-        .filter((s): s is LoadSourceKey =>
-          ['POWER', 'HEART_RATE', 'PACE', 'SESSIONRPE'].includes(s),
-        );
-      return parsed.length > 0 ? parsed : [...DEFAULT_LOAD_SOURCES];
+      return parseLoadSourcesCsv(profile?.loadSources);
     } catch (err) {
       this.logger.warn(
         `[LoadReadout] getUserLoadSources(${userId}) failed: ${
@@ -174,24 +133,7 @@ export class LoadReadoutService {
     const sources = (
       await this.analysisConfigs.resolveAt(activity.userId, activity.startTime)
     ).loadSources;
-    return this.pickActualLoad(
-      sources,
-      activity.sportType,
-      activity.sportDefinitionCode,
-      computeNormalizedSessionRpeLoad({
-        rating: activity.sessionRpe,
-        timerTimeSeconds: activity.timerTime,
-        elapsedTimeSeconds: activity.elapsedTime,
-      }),
-      {
-        coggan: activity.coggan,
-        trimp: activity.trimp,
-        bikeScore: activity.bikeScore,
-        govss: activity.govss,
-        swimScore: activity.swimScore,
-        activitySources: activity.activitySources,
-      },
-    );
+    return this.loadReadoutForActivity(activity, sources);
   }
 
   /**
@@ -246,6 +188,7 @@ export class LoadReadoutService {
         latestByUser.set(activity.userId, activity.startTime ?? new Date(0));
       }
     }
+    const profileFallbackCache = new Map<string, string | null>();
     for (const [userId, latestStart] of latestByUser) {
       sourceCache.set(
         userId,
@@ -259,9 +202,31 @@ export class LoadReadoutService {
         out.set(activity.id, frozen);
         continue;
       }
+      const versions = sourceCache.get(activity.userId) ?? [];
+      let fallbackLoadSources: string | null | undefined;
+      if (
+        typeof this.analysisConfigs.resolveFromVersions === 'function' &&
+        !this.analysisConfigs.resolveFromVersions(versions, activity.startTime)
+      ) {
+        if (!profileFallbackCache.has(activity.userId)) {
+          const profileDelegate = this.users?.profiles?.(tx);
+          const profile = profileDelegate?.findUnique
+            ? await profileDelegate.findUnique({
+                where: { userId: activity.userId },
+                select: { loadSources: true },
+              })
+            : null;
+          profileFallbackCache.set(
+            activity.userId,
+            profile?.loadSources ?? null,
+          );
+        }
+        fallbackLoadSources = profileFallbackCache.get(activity.userId) ?? null;
+      }
       const { loadSources } = this.analysisConfigs.resolveFromVersionsOrDefault(
-        sourceCache.get(activity.userId) ?? [],
+        versions,
         activity.startTime,
+        fallbackLoadSources,
       );
       out.set(activity.id, this.loadReadoutForActivity(activity, loadSources));
     }
@@ -269,7 +234,7 @@ export class LoadReadoutService {
   }
 
   /**
-   * PMC `calculateDailyLoad` 的单条活动负荷值。口径与 `pickActualLoad` 相同。
+   * Single-activity load value used by PMC daily aggregation.
    */
   loadValueForActivity(
     activity: LoadActivityRow,
@@ -282,91 +247,6 @@ export class LoadReadoutService {
     activity: LoadActivityRow,
     sources: LoadSourceKey[],
   ): ActualLoadReadout {
-    return this.pickActualLoad(
-      sources,
-      activity.sportType,
-      activity.sportDefinitionCode ?? null,
-      computeNormalizedSessionRpeLoad({
-        rating: activity.sessionRpe,
-        timerTimeSeconds: activity.timerTime,
-        elapsedTimeSeconds: activity.elapsedTime,
-      }),
-      {
-        coggan: activity.coggan ?? null,
-        trimp: activity.trimp ?? null,
-        bikeScore: activity.bikeScore ?? null,
-        govss: activity.govss ?? null,
-        swimScore: activity.swimScore ?? null,
-        activitySources: activity.activitySources,
-      },
-    );
+    return computeActivityActualLoadReadout(activity, sources);
   }
-
-  /**
-   * 与 PMCService.getValueWithLoadSources 同序：按 loadSources 第一个正值轨道命中。
-   * pace 分量与 calculateDailyLoad 内对齐（RUN→govss；CYCLING→bikeScore；SWIM→swimScore）。
-   */
-  private pickActualLoad(
-    sources: LoadSourceKey[],
-    sport: SportType,
-    sportDefinitionCode: string | null,
-    normalizedSessionRpeLoad: number | null,
-    metrics: {
-      coggan: { bikeStress: number | null } | null;
-      trimp: { trimp100: number | null } | null;
-      bikeScore: { bikeScore: number | null } | null;
-      govss: { govss: number | null } | null;
-      swimScore: { swimScore: number | null } | null;
-      activitySources?: Array<{ metadata: unknown }>;
-    },
-  ): ActualLoadReadout {
-    const permitsPower = permitsPowerDerivedMetrics(
-      resolveMeasuredPowerEvidence(metrics.activitySources),
-    );
-    const powerValue = permitsPower ? num(metrics.coggan?.bikeStress) : 0;
-    const heartRateValue = num(metrics.trimp?.trimp100);
-    let paceValue = 0;
-    if (
-      sport === SportType.RUN &&
-      sportDefinitionCode !== 'WALKING' &&
-      sportDefinitionCode !== 'HIKING'
-    ) {
-      paceValue =
-        num(metrics.govss?.govss) ||
-        (permitsPower ? num(metrics.bikeScore?.bikeScore) : 0);
-    } else if (sport === SportType.CYCLING) {
-      // BikeScore/xPower 本质上仍是功率指标，不能从 PACE 轨道绕过
-      // 原始功率来源校验。
-      paceValue = permitsPower ? num(metrics.bikeScore?.bikeScore) : 0;
-    } else if (sport === SportType.SWIM) {
-      paceValue = num(metrics.swimScore?.swimScore);
-    }
-    const sessionRPEValue = num(normalizedSessionRpeLoad);
-
-    for (const s of sources) {
-      if (s === 'POWER' && powerValue > 0) {
-        return { actualLoad: powerValue, actualLoadSource: 'POWER' };
-      }
-      if (s === 'HEART_RATE' && heartRateValue > 0) {
-        return { actualLoad: heartRateValue, actualLoadSource: 'HEART_RATE' };
-      }
-      if (s === 'PACE' && paceValue > 0) {
-        return { actualLoad: paceValue, actualLoadSource: 'PACE' };
-      }
-      if (s === 'SESSIONRPE' && sessionRPEValue > 0) {
-        return {
-          actualLoad: sessionRPEValue,
-          actualLoadSource: 'SESSIONRPE',
-        };
-      }
-    }
-
-    return { actualLoad: null, actualLoadSource: null };
-  }
-}
-
-function num(value: number | null | undefined): number {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
-    return 0;
-  return value;
 }

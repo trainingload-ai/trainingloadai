@@ -346,12 +346,13 @@ export class PMCService {
   }
 
   /**
-   * 获取用户 PMC 负荷来源优先级
-   * 默认 ["POWER","HEART_RATE","PACE","SESSIONRPE"]；RPE 仅在前三项无有效值时兜底。
+   * Resolve user PMC load source priority.
+   * Defaults to ["HEART_RATE","POWER","PACE","SESSIONRPE"]; RPE is a fallback
+   * when higher-priority tracks have no valid value.
    */
   async getUserPMCLoadSources(
     userId: string,
-  ): Promise<('POWER' | 'HEART_RATE' | 'PACE' | 'SESSIONRPE')[]> {
+  ): Promise<('HEART_RATE' | 'POWER' | 'PACE' | 'SESSIONRPE')[]> {
     return this.loadReadout.getUserLoadSources(userId);
   }
 

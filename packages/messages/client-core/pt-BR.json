@@ -1847,9 +1847,9 @@
       },
       "loadSources": {
         "label": "Prioridade de carregamento",
-        "placeholder": "Potência <Frequência cardíaca <Ritmo",
+        "placeholder": "Frequência cardíaca › Potência › Ritmo › RPE",
         "search": "Fontes de pesquisa",
-        "description": "Usado para escolher a carga de treino diária em ordem de prioridade; vazio o padrão é Potência <Frequência cardíaca <Ritmo.",
+        "description": "Usado para escolher a carga de treino diária em ordem de prioridade; se vazio, o padrão é Frequência cardíaca › Potência › Ritmo › RPE.",
         "options": {
           "POWER": "Poder",
           "HEART_RATE": "Frequência cardíaca",

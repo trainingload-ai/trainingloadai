@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { SportType } from "@/api/activities";
 import { queryKeys, USER_ZONES_QUERY_KEY } from "@/lib/query-keys";
+import { invalidateActivityDerivedCaches } from "@/lib/query-invalidation";
 import { ensureUserTimezoneInitialized } from "@/lib/initialize-user-timezone";
 
 /**
@@ -67,7 +68,7 @@ export function useUpdateUserProfile() {
     mutationFn: async (profile: Partial<UserProfile>) => {
       return await updateUserProfile(profile);
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.root.userProfile });
       queryClient.invalidateQueries({ queryKey: USER_ZONES_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: queryKeys.pace.zonesRoot() });
@@ -75,6 +76,24 @@ export function useUpdateUserProfile() {
         queryKey: queryKeys.heartRate.zonesRoot(),
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.power.zonesRoot() });
+      if (variables.loadSources !== undefined) {
+        void invalidateActivityDerivedCaches(queryClient);
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.root.activity,
+        });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.activity.cards(),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: ["scheduled-workouts"],
+        });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.root.planDetail,
+        });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.root.planWorkoutDetail,
+        });
+      }
       toast.success(t("updateSuccess"));
     },
     onError: (error) => {

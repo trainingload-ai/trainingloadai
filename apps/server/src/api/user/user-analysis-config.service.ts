@@ -95,12 +95,14 @@ export class UserAnalysisConfigService {
     });
     if (row) return this.toResolved(row);
 
-    // Existing users receive an epoch baseline in the migration. A user born
-    // after that migration can legitimately have no version before their
-    // first setting change; in that case the historical value is the product
-    // default, never today's mutable UserProfile row. Falling back to the
-    // current profile here would silently rewrite old activity semantics.
-    const payload = configPayload({});
+    // When no config version predates the activity, preserve the user's
+    // configured loadSources preference from UserProfile (falling back to the
+    // global default HEART_RATE > POWER > PACE > SESSIONRPE when unset) while
+    // keeping other analysis config fields at immutable product defaults.
+    const profile = await this.readProfileLoadSources(userId, tx);
+    const payload = configPayload({
+      loadSources: profile?.loadSources ?? null,
+    });
     return {
       versionId: null,
       version: 0,
@@ -108,6 +110,19 @@ export class UserAnalysisConfigService {
       fingerprint: fitnessTimelineFingerprint(payload),
       ...payload,
     };
+  }
+
+  private async readProfileLoadSources(
+    userId: string,
+    tx?: PrismaTx,
+  ): Promise<{ loadSources?: string | null } | null> {
+    const profileDelegate =
+      this.users?.profiles?.(tx) ?? this.client(tx)?.userProfile;
+    if (!profileDelegate?.findUnique) return null;
+    return profileDelegate.findUnique({
+      where: { userId },
+      select: { loadSources: true },
+    });
   }
 
   listVersions(userId: string, effectiveTo: Date, tx?: PrismaTx) {
@@ -135,17 +150,20 @@ export class UserAnalysisConfigService {
   }
 
   /**
-   * Resolve from an already-prefetched version list without falling back to
-   * today's mutable profile. This is used by bounded replay aggregation where
-   * issuing one query per historical activity would be prohibitively costly.
+   * Resolve from an already-prefetched version list. When no version predates
+   * the activity, callers may pass the user's current UserProfile.loadSources
+   * preference so historical imports never lose load priority.
    */
   resolveFromVersionsOrDefault(
     versions: readonly UserAnalysisConfigVersion[],
     at: Date | null,
+    fallbackLoadSources?: string | null,
   ): ResolvedAnalysisConfig {
     const resolved = this.resolveFromVersions(versions, at);
     if (resolved) return resolved;
-    const payload = configPayload({});
+    const payload = configPayload({
+      loadSources: fallbackLoadSources ?? null,
+    });
     return {
       versionId: null,
       version: 0,
@@ -160,11 +178,156 @@ export class UserAnalysisConfigService {
     effectiveAt: Date;
     source: string;
     tx: Prisma.TransactionClient;
+    syncLoadSourcesToHistory?: boolean;
+    otherSettingsChanged?: boolean;
   }) {
     const profile = await this.users.profiles(args.tx).findUnique({
       where: { userId: args.userId },
     });
     const payload = configPayload(profile ?? {});
+    const loadSourcesCsv = payload.loadSources.join(',');
+
+    if (args.syncLoadSourcesToHistory) {
+      const existingVersions = await args.tx.userAnalysisConfigVersion.findMany(
+        {
+          where: { userId: args.userId },
+          orderBy: [{ version: 'asc' }],
+        },
+      );
+
+      if (existingVersions.length === 0) {
+        if (!args.otherSettingsChanged) {
+          return args.tx.userAnalysisConfigVersion.create({
+            data: {
+              userId: args.userId,
+              version: 1,
+              effectiveAt: BASELINE_AT,
+              source: args.source,
+              fingerprint: fitnessTimelineFingerprint(payload),
+              loadSources: loadSourcesCsv,
+              altitudeOptimizationModel: payload.altitudeOptimizationModel,
+              altitudeThreshold: payload.altitudeThreshold,
+              defaultVdotSource: payload.defaultVdotSource,
+              vo2maxCorrectionFactor: payload.vo2maxCorrectionFactor,
+              heartRateZoneModel: payload.heartRateZoneModel,
+              paceZoneModel: payload.paceZoneModel,
+              powerZoneModel: payload.powerZoneModel,
+            },
+          });
+        }
+
+        const baselinePayload = configPayload({
+          loadSources: profile?.loadSources ?? null,
+        });
+        await args.tx.userAnalysisConfigVersion.create({
+          data: {
+            userId: args.userId,
+            version: 1,
+            effectiveAt: BASELINE_AT,
+            source: `${args.source}_BASELINE`,
+            fingerprint: fitnessTimelineFingerprint(baselinePayload),
+            loadSources: baselinePayload.loadSources.join(','),
+            altitudeOptimizationModel:
+              baselinePayload.altitudeOptimizationModel,
+            altitudeThreshold: baselinePayload.altitudeThreshold,
+            defaultVdotSource: baselinePayload.defaultVdotSource,
+            vo2maxCorrectionFactor: baselinePayload.vo2maxCorrectionFactor,
+            heartRateZoneModel: baselinePayload.heartRateZoneModel,
+            paceZoneModel: baselinePayload.paceZoneModel,
+            powerZoneModel: baselinePayload.powerZoneModel,
+          },
+        });
+        return args.tx.userAnalysisConfigVersion.create({
+          data: {
+            userId: args.userId,
+            version: 2,
+            effectiveAt: args.effectiveAt,
+            source: args.source,
+            fingerprint: fitnessTimelineFingerprint(payload),
+            loadSources: loadSourcesCsv,
+            altitudeOptimizationModel: payload.altitudeOptimizationModel,
+            altitudeThreshold: payload.altitudeThreshold,
+            defaultVdotSource: payload.defaultVdotSource,
+            vo2maxCorrectionFactor: payload.vo2maxCorrectionFactor,
+            heartRateZoneModel: payload.heartRateZoneModel,
+            paceZoneModel: payload.paceZoneModel,
+            powerZoneModel: payload.powerZoneModel,
+          },
+        });
+      }
+
+      // Propagate the updated loadSources preference across all historical
+      // versions so any subsequent historical activity import or replay uses
+      // the user's chosen load priority.
+      for (const row of existingVersions) {
+        if (row.loadSources === loadSourcesCsv) continue;
+        const rowPayload = configPayload({
+          ...row,
+          loadSources: loadSourcesCsv,
+        });
+        await args.tx.userAnalysisConfigVersion.update({
+          where: { id: row.id },
+          data: {
+            loadSources: loadSourcesCsv,
+            fingerprint: fitnessTimelineFingerprint(rowPayload),
+          },
+        });
+      }
+
+      let nextVersion =
+        existingVersions[existingVersions.length - 1].version + 1;
+      const hasEpochBaseline = existingVersions.some(
+        (row) => row.effectiveAt.getTime() <= BASELINE_AT.getTime(),
+      );
+      let created: UserAnalysisConfigVersion | null = null;
+      if (!hasEpochBaseline) {
+        const baselinePayload = configPayload({
+          loadSources: profile?.loadSources ?? null,
+        });
+        created = await args.tx.userAnalysisConfigVersion.create({
+          data: {
+            userId: args.userId,
+            version: nextVersion,
+            effectiveAt: BASELINE_AT,
+            source: `${args.source}_BASELINE`,
+            fingerprint: fitnessTimelineFingerprint(baselinePayload),
+            loadSources: baselinePayload.loadSources.join(','),
+            altitudeOptimizationModel:
+              baselinePayload.altitudeOptimizationModel,
+            altitudeThreshold: baselinePayload.altitudeThreshold,
+            defaultVdotSource: baselinePayload.defaultVdotSource,
+            vo2maxCorrectionFactor: baselinePayload.vo2maxCorrectionFactor,
+            heartRateZoneModel: baselinePayload.heartRateZoneModel,
+            paceZoneModel: baselinePayload.paceZoneModel,
+            powerZoneModel: baselinePayload.powerZoneModel,
+          },
+        });
+        nextVersion += 1;
+      }
+
+      if (args.otherSettingsChanged) {
+        return args.tx.userAnalysisConfigVersion.create({
+          data: {
+            userId: args.userId,
+            version: nextVersion,
+            effectiveAt: args.effectiveAt,
+            source: args.source,
+            fingerprint: fitnessTimelineFingerprint(payload),
+            loadSources: loadSourcesCsv,
+            altitudeOptimizationModel: payload.altitudeOptimizationModel,
+            altitudeThreshold: payload.altitudeThreshold,
+            defaultVdotSource: payload.defaultVdotSource,
+            vo2maxCorrectionFactor: payload.vo2maxCorrectionFactor,
+            heartRateZoneModel: payload.heartRateZoneModel,
+            paceZoneModel: payload.paceZoneModel,
+            powerZoneModel: payload.powerZoneModel,
+          },
+        });
+      }
+
+      return created ?? existingVersions[existingVersions.length - 1];
+    }
+
     const latest = await args.tx.userAnalysisConfigVersion.findFirst({
       where: { userId: args.userId },
       orderBy: { version: 'desc' },
@@ -177,7 +340,7 @@ export class UserAnalysisConfigService {
         effectiveAt: args.effectiveAt,
         source: args.source,
         fingerprint: fitnessTimelineFingerprint(payload),
-        loadSources: payload.loadSources.join(','),
+        loadSources: loadSourcesCsv,
         altitudeOptimizationModel: payload.altitudeOptimizationModel,
         altitudeThreshold: payload.altitudeThreshold,
         defaultVdotSource: payload.defaultVdotSource,

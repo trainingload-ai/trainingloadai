@@ -22,6 +22,7 @@ import { generatePowerZonesFromProfile } from '@/power/util';
 import { generatePaceZonesFromProfile } from '@/api/pace/pace.utils';
 import {
   $Enums,
+  ActivityActualLoadSource,
   ActivityStatus,
   SportType,
   ThirdPartyProvider,
@@ -73,8 +74,16 @@ import {
   composedFitnessMetricWhere,
   normalizeLoadSources,
   normalizePreferredSports,
+  parseLoadSourcesCsv,
   resolveComposedProfileSport,
+  type LoadSource,
 } from './composed-user-profile';
+import {
+  computeActivityActualLoadReadout,
+  toSnapshotActualLoadSource,
+} from '@/training-load/activity-load-selection';
+import { emitPmcInvalidate } from '@/training-load/events/pmc.events';
+import { localDateKeyToUtcDate } from '@/training-load/activity-local-date';
 import {
   type FitnessMetricValidationContext,
   validateFitnessMetricCandidate,
@@ -3919,8 +3928,11 @@ export class UserService {
       }
     }
 
-    const calculationProfileKeys = [
-      'loadSources',
+    const loadSourcesChanged =
+      'loadSources' in updateData &&
+      (previousProfile?.loadSources ?? null) !==
+        (updateData.loadSources ?? null);
+    const otherCalculationProfileKeys = [
       'altitudeOptimizationModel',
       'altitudeThreshold',
       'defaultVdotSource',
@@ -3929,11 +3941,23 @@ export class UserService {
       'paceZoneModel',
       'powerZoneModel',
     ] as const;
-    const profileCalculationChanged = calculationProfileKeys.some(
+    const otherCalculationChanged = otherCalculationProfileKeys.some(
       (key) =>
         key in updateData &&
         (previousProfile?.[key] ?? null) !== (updateData[key] ?? null),
     );
+    const profileCalculationChanged =
+      loadSourcesChanged || otherCalculationChanged;
+    const effectiveLoadSources = loadSourcesChanged
+      ? parseLoadSourcesCsv(updateData.loadSources)
+      : null;
+
+    let loadSourcesRefresh: {
+      updatedSnapshotCount: number;
+      loadChangedActivityIds: number[];
+      earliestPmcDate: Date | null;
+    } | null = null;
+
     await this.serializeFitnessWrite(userId, () =>
       this.runFitnessWriteTransaction(userId, async (tx) => {
         await this.users.profiles(tx).upsert({
@@ -3947,7 +3971,16 @@ export class UserService {
             effectiveAt: changedAt,
             source: 'USER_PROFILE',
             tx,
+            syncLoadSourcesToHistory: loadSourcesChanged,
+            otherSettingsChanged: otherCalculationChanged,
           });
+        }
+        if (loadSourcesChanged && effectiveLoadSources) {
+          loadSourcesRefresh = await this.refreshHistoricalLoadSnapshots(
+            userId,
+            effectiveLoadSources,
+            tx,
+          );
         }
         if (timezoneValue) {
           await this.users.bodyMetrics(tx).create({
@@ -3961,6 +3994,11 @@ export class UserService {
         }
       }),
     );
+    if (loadSourcesRefresh?.earliestPmcDate) {
+      await emitPmcInvalidate(this.events, userId, {
+        startDate: loadSourcesRefresh.earliestPmcDate,
+      });
+    }
     if (timezoneChanged) {
       await emitUserFitnessContextChanged(
         this.events,
@@ -3974,6 +4012,176 @@ export class UserService {
     }
 
     return await this.getComposedUserProfile(userId, body.type);
+  }
+
+  /**
+   * Lightweight full-history load snapshot refresh when loadSources changes.
+   * Reuses the shared load-selection pure function on already-persisted
+   * activity metric sub-tables without re-running Parquet / HEAVY analysis.
+   */
+  private async refreshHistoricalLoadSnapshots(
+    userId: string,
+    effectiveLoadSources: LoadSource[],
+    tx: Prisma.TransactionClient,
+  ): Promise<{
+    updatedSnapshotCount: number;
+    loadChangedActivityIds: number[];
+    earliestPmcDate: Date | null;
+  }> {
+    const snapshots = tx.activityFitnessMetricsSnapshot?.findMany
+      ? await tx.activityFitnessMetricsSnapshot.findMany({
+          where: { userId },
+          select: {
+            activityId: true,
+            pmcLocalDate: true,
+            actualLoad: true,
+            actualLoadSource: true,
+            resolvedLoadSources: true,
+            activity: {
+              select: {
+                id: true,
+                startTime: true,
+                sportType: true,
+                sportDefinitionCode: true,
+                sessionRpe: true,
+                timerTime: true,
+                elapsedTime: true,
+                coggan: { select: { bikeStress: true } },
+                trimp: { select: { trimp100: true } },
+                bikeScore: { select: { bikeScore: true } },
+                govss: { select: { govss: true } },
+                swimScore: { select: { swimScore: true } },
+                activitySources: {
+                  where: { isActive: true, isPrimary: true },
+                  select: { metadata: true },
+                },
+              },
+            },
+          },
+        })
+      : [];
+
+    const updates: Array<{
+      activityId: number;
+      actualLoad: number | null;
+      actualLoadSource: ActivityActualLoadSource | null;
+    }> = [];
+    const loadChangedActivityIds: number[] = [];
+    let earliestPmcDate: Date | null = null;
+
+    const considerPmcDate = (candidate: Date | null) => {
+      if (!candidate || Number.isNaN(candidate.getTime())) return;
+      if (!earliestPmcDate || candidate.getTime() < earliestPmcDate.getTime()) {
+        earliestPmcDate = candidate;
+      }
+    };
+
+    const nextLoadSourcesJson = JSON.stringify(effectiveLoadSources);
+
+    for (const snapshot of snapshots) {
+      if (!snapshot.activity) continue;
+      const nextReadout = computeActivityActualLoadReadout(
+        snapshot.activity,
+        effectiveLoadSources,
+      );
+      const nextSource = toSnapshotActualLoadSource(
+        nextReadout.actualLoadSource,
+      );
+      const prevLoad =
+        snapshot.actualLoad == null ? null : Number(snapshot.actualLoad);
+      const loadChanged =
+        (prevLoad == null) !== (nextReadout.actualLoad == null) ||
+        (prevLoad != null &&
+          nextReadout.actualLoad != null &&
+          Math.abs(prevLoad - nextReadout.actualLoad) > 0.0001);
+      const sourceChanged = (snapshot.actualLoadSource ?? null) !== nextSource;
+      const resolvedSourcesChanged =
+        JSON.stringify(snapshot.resolvedLoadSources ?? null) !==
+        nextLoadSourcesJson;
+
+      if (loadChanged || sourceChanged || resolvedSourcesChanged) {
+        updates.push({
+          activityId: snapshot.activityId,
+          actualLoad: nextReadout.actualLoad,
+          actualLoadSource: nextSource,
+        });
+      }
+      if (loadChanged) {
+        loadChangedActivityIds.push(snapshot.activityId);
+        if (snapshot.pmcLocalDate) {
+          considerPmcDate(localDateKeyToUtcDate(snapshot.pmcLocalDate));
+        } else if (snapshot.activity.startTime) {
+          considerPmcDate(
+            new Date(snapshot.activity.startTime.getTime() - 86_400_000),
+          );
+        }
+      }
+    }
+
+    if (updates.length > 0) {
+      const BATCH_SIZE = 500;
+      if (typeof tx.$executeRaw === 'function') {
+        for (let offset = 0; offset < updates.length; offset += BATCH_SIZE) {
+          const batch = updates.slice(offset, offset + BATCH_SIZE);
+          await tx.$executeRaw`
+            UPDATE t_activity_fitness_metrics_snapshot AS s
+            SET resolved_load_sources = ${nextLoadSourcesJson}::jsonb,
+                actual_load = v."actualLoad",
+                actual_load_source = v."actualLoadSource"::"enum_activity_actual_load_source",
+                updated_at = (${new Date()}::timestamptz AT TIME ZONE 'UTC')
+            FROM jsonb_to_recordset(${JSON.stringify(batch)}::jsonb) AS v(
+              "activityId" int,
+              "actualLoad" float8,
+              "actualLoadSource" text
+            )
+            WHERE s.user_id = ${userId} AND s.activity_id = v."activityId"
+          `;
+        }
+      } else if (tx.activityFitnessMetricsSnapshot?.update) {
+        for (const row of updates) {
+          await tx.activityFitnessMetricsSnapshot.update({
+            where: { activityId: row.activityId },
+            data: {
+              resolvedLoadSources:
+                effectiveLoadSources as Prisma.InputJsonValue,
+              actualLoad: row.actualLoad,
+              actualLoadSource: row.actualLoadSource,
+            },
+          });
+        }
+      }
+    }
+
+    if (loadChangedActivityIds.length > 0 && tx.activityAiReview?.deleteMany) {
+      await tx.activityAiReview.deleteMany({
+        where: {
+          userId,
+          activityId: { in: loadChangedActivityIds },
+        },
+      });
+    }
+
+    const earliestUnfrozen = tx.activity?.findFirst
+      ? await tx.activity.findFirst({
+          where: readyActivityWhere({
+            userId,
+            fitnessMetricsSnapshot: { is: null },
+          }),
+          orderBy: { startTime: 'asc' },
+          select: { startTime: true },
+        })
+      : null;
+    if (earliestUnfrozen?.startTime) {
+      considerPmcDate(
+        new Date(earliestUnfrozen.startTime.getTime() - 86_400_000),
+      );
+    }
+
+    return {
+      updatedSnapshotCount: updates.length,
+      loadChangedActivityIds,
+      earliestPmcDate,
+    };
   }
 
   async getBodyWeightAt(

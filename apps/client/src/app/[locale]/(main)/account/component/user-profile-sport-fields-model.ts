@@ -14,19 +14,19 @@ export type LoadSource = NonNullable<UserProfile["loadSources"]>[number];
 export type UserProfileSport = "DEFAULT" | "RUN" | "CYCLING" | "SWIM";
 
 export const ORDERED_LOAD_SOURCES = [
-  "POWER",
   "HEART_RATE",
+  "POWER",
   "PACE",
   "SESSIONRPE",
 ] as const satisfies LoadSource[];
 
 export function getLoadSourceOptions(t: TranslateFn) {
   return [
-    { value: "POWER", label: t("fields.loadSources.options.POWER") },
     {
       value: "HEART_RATE",
       label: t("fields.loadSources.options.HEART_RATE"),
     },
+    { value: "POWER", label: t("fields.loadSources.options.POWER") },
     { value: "PACE", label: t("fields.loadSources.options.PACE") },
     {
       value: "SESSIONRPE",
@@ -47,6 +47,40 @@ export function normalizeLoadSources(sources: LoadSource[]) {
   }
 
   return normalized;
+}
+
+/**
+ * Order load-source options for the priority selector dialog:
+ * selected items appear at the top in their priority sequence (1, 2, 3...),
+ * followed by unselected items in the default global order.
+ */
+export function orderLoadSourceOptions<T extends { value: LoadSource }>(
+  options: readonly T[],
+  selected: readonly LoadSource[],
+): T[] {
+  const selectedIndex = new Map<LoadSource, number>();
+  for (const value of selected) {
+    if (!selectedIndex.has(value)) {
+      selectedIndex.set(value, selectedIndex.size);
+    }
+  }
+  const defaultIndex = new Map<LoadSource, number>(
+    ORDERED_LOAD_SOURCES.map((value, index) => [value, index]),
+  );
+
+  return [...options].sort((left, right) => {
+    const leftSelected = selectedIndex.get(left.value);
+    const rightSelected = selectedIndex.get(right.value);
+    if (leftSelected !== undefined && rightSelected !== undefined) {
+      return leftSelected - rightSelected;
+    }
+    if (leftSelected !== undefined) return -1;
+    if (rightSelected !== undefined) return 1;
+    return (
+      (defaultIndex.get(left.value) ?? Number.MAX_SAFE_INTEGER) -
+      (defaultIndex.get(right.value) ?? Number.MAX_SAFE_INTEGER)
+    );
+  });
 }
 
 export function getHeartRateZoneModelOptions(t: TranslateFn) {

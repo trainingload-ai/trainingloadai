@@ -1847,9 +1847,9 @@
       },
       "loadSources": {
         "label": "Ladepriorität",
-        "placeholder": "Leistung < Herzfrequenz < Tempo",
+        "placeholder": "Herzfrequenz › Leistung › Tempo › RPE",
         "search": "Quellen durchsuchen",
-        "description": "Wird verwendet, um die tägliche Trainingsbelastung in der Reihenfolge ihrer Priorität auszuwählen. leer, standardmäßig ist Leistung < Herzfrequenz < Tempo.",
+        "description": "Wird verwendet, um die tägliche Trainingsbelastung in Prioritätsreihenfolge auszuwählen; leer entspricht standardmäßig Herzfrequenz › Leistung › Tempo › RPE.",
         "options": {
           "POWER": "Leistung",
           "HEART_RATE": "Herzfrequenz",

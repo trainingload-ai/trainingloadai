@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
-  ActivityActualLoadSource,
   MetricSource,
   Prisma,
   SportType,
@@ -45,6 +44,7 @@ import {
 import { ActivityImpactResolver } from './activity-impact-resolver';
 import { LoadReadoutService } from '@/api/activity/load-readout.service';
 import type { LoadSourceKey } from '@/api/activity/load-readout.service';
+import { toSnapshotActualLoadSource } from '@/training-load/activity-load-selection';
 import {
   UserAnalysisConfigService,
   autoUpdateEnabledAt,
@@ -1494,17 +1494,6 @@ export class ChronologicalActivityReplayService {
   }
 
   private snapshotLoadSource(source: LoadSourceKey | null) {
-    switch (source) {
-      case 'POWER':
-        return ActivityActualLoadSource.POWER;
-      case 'HEART_RATE':
-        return ActivityActualLoadSource.HEART_RATE;
-      case 'PACE':
-        return ActivityActualLoadSource.PACE;
-      case 'SESSIONRPE':
-        return ActivityActualLoadSource.SESSION_RPE;
-      default:
-        return null;
-    }
+    return toSnapshotActualLoadSource(source);
   }
 }

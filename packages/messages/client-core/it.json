@@ -1847,9 +1847,9 @@
       },
       "loadSources": {
         "label": "Carica priorità",
-        "placeholder": "Potenza < Frequenza cardiaca < Andatura",
+        "placeholder": "Frequenza cardiaca › Potenza › Andatura › RPE",
         "search": "Cerca fonti",
-        "description": "Utilizzato per selezionare il carico di allenamento giornaliero in ordine di priorità; vuoto, per impostazione predefinita è Potenza < Frequenza cardiaca < Andatura.",
+        "description": "Utilizzato per selezionare il carico di allenamento giornaliero in ordine di priorità; se vuoto, l'impostazione predefinita è Frequenza cardiaca › Potenza › Andatura › RPE.",
         "options": {
           "POWER": "Energia",
           "HEART_RATE": "Frequenza cardiaca",

@@ -183,8 +183,8 @@ export interface UserProfile {
   equipmentWeight?: number;
   // 自行车重量
   bikeWeight?: number;
-  // PMC 负荷来源优先级（POWER、HEART_RATE、PACE, SESSIONRPE）
-  loadSources?: ("POWER" | "HEART_RATE" | "PACE" | "SESSIONRPE")[];
+  // PMC load source priority order (HEART_RATE, POWER, PACE, SESSIONRPE)
+  loadSources?: ("HEART_RATE" | "POWER" | "PACE" | "SESSIONRPE")[];
   // 海拔优化模型
   altitudeOptimizationModel?: string;
   // 海拔阈值

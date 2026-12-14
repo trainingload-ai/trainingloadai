@@ -1,8 +1,38 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { DefaultVdotSource } from '@prisma/client';
+import {
+  ActivityActualLoadSource,
+  DefaultVdotSource,
+  SportType,
+} from '@prisma/client';
 import { USER_VO2_MAX_SETTINGS_CHANGED_EVENT } from '../events/user-fitness.events';
-import { PMC_INVALIDATE_EVENT } from '@/training-load/events/pmc.events';
+import {
+  PMC_INVALIDATE_EVENT,
+  PmcInvalidateEvent,
+} from '@/training-load/events/pmc.events';
 import { UserService } from '../user.service';
+
+type SnapshotFixture = {
+  activityId: number;
+  pmcLocalDate: string | null;
+  actualLoad: number | null;
+  actualLoadSource: ActivityActualLoadSource | null;
+  resolvedLoadSources: string[] | null;
+  activity: {
+    id: number;
+    startTime: Date;
+    sportType: SportType;
+    sportDefinitionCode?: string | null;
+    sessionRpe?: number | null;
+    timerTime?: number | null;
+    elapsedTime?: number | null;
+    coggan?: { bikeStress: number | null } | null;
+    trimp?: { trimp100: number | null } | null;
+    bikeScore?: { bikeScore: number | null } | null;
+    govss?: { govss: number | null } | null;
+    swimScore?: { swimScore: number | null } | null;
+    activitySources?: Array<{ metadata: unknown }>;
+  };
+};
 
 function createService(args?: {
   activityVo2Max?: {
@@ -10,15 +40,26 @@ function createService(args?: {
     vo2maxVdotByRace: number | null;
   };
   profile?: { loadSources?: string | null } | null;
+  snapshots?: SnapshotFixture[];
 }) {
   const profileUpsert = jest.fn(async () => ({}));
   const profileUpdate = jest.fn(async () => ({}));
+  const snapshotUpdate = jest.fn(async () => ({}));
+  const aiReviewDeleteMany = jest.fn(async () => ({ count: 0 }));
+  const recordCurrentVersion = jest.fn(async () => ({}));
   const emitAsync = jest.fn(async () => []);
   const prisma = {
     activity: {
       findFirst: jest.fn(async () =>
         args?.activityVo2Max ? { vo2max: args.activityVo2Max } : null,
       ),
+    },
+    activityFitnessMetricsSnapshot: {
+      findMany: jest.fn(async () => args?.snapshots ?? []),
+      update: snapshotUpdate,
+    },
+    activityAiReview: {
+      deleteMany: aiReviewDeleteMany,
     },
     $queryRaw: jest.fn(async () => []),
     $transaction: jest.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
@@ -38,7 +79,7 @@ function createService(args?: {
         update: profileUpdate,
       }),
     } as never,
-    { recordCurrentVersion: jest.fn(async () => ({})) } as never,
+    { recordCurrentVersion } as never,
     {
       observe: async (
         _userId: unknown,
@@ -48,7 +89,15 @@ function createService(args?: {
     } as never,
   );
   jest.spyOn(service, 'getComposedUserProfile').mockResolvedValue({} as never);
-  return { service, profileUpsert, profileUpdate, emitAsync };
+  return {
+    service,
+    profileUpsert,
+    profileUpdate,
+    snapshotUpdate,
+    aiReviewDeleteMany,
+    recordCurrentVersion,
+    emitAsync,
+  };
 }
 
 describe('UserService effective VO2 max settings', () => {
@@ -99,18 +148,151 @@ describe('UserService effective VO2 max settings', () => {
     );
   });
 
-  it('does not rebuild historical PMC when the load-source order changes', async () => {
-    const { service, emitAsync } = createService({
+  it('lightweight-refreshes historical snapshots and triggers PMC recalculation when loadSources changes', async () => {
+    const {
+      service,
+      snapshotUpdate,
+      aiReviewDeleteMany,
+      recordCurrentVersion,
+      emitAsync,
+    } = createService({
       profile: { loadSources: 'POWER,HEART_RATE,PACE,SESSIONRPE' },
+      snapshots: [
+        {
+          activityId: 501,
+          pmcLocalDate: '2026-12-10',
+          actualLoad: 119,
+          actualLoadSource: ActivityActualLoadSource.POWER,
+          resolvedLoadSources: ['POWER', 'HEART_RATE', 'PACE', 'SESSIONRPE'],
+          activity: {
+            id: 501,
+            startTime: new Date('2026-12-10T06:00:00.000Z'),
+            sportType: SportType.CYCLING,
+            coggan: { bikeStress: 119 },
+            trimp: { trimp100: 5.71 },
+            bikeScore: null,
+            govss: null,
+            swimScore: null,
+          },
+        },
+      ],
     });
 
     await service.updateUserProfile('user-1', {
-      loadSources: ['HEART_RATE', 'POWER'],
+      loadSources: ['HEART_RATE', 'PACE', 'SESSIONRPE'],
     });
 
-    expect(emitAsync).not.toHaveBeenCalledWith(
+    expect(recordCurrentVersion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        syncLoadSourcesToHistory: true,
+        otherSettingsChanged: false,
+      }),
+    );
+    expect(snapshotUpdate).toHaveBeenCalledWith({
+      where: { activityId: 501 },
+      data: {
+        resolvedLoadSources: ['HEART_RATE', 'PACE', 'SESSIONRPE'],
+        actualLoad: 5.71,
+        actualLoadSource: ActivityActualLoadSource.HEART_RATE,
+      },
+    });
+    expect(aiReviewDeleteMany).toHaveBeenCalledWith({
+      where: { userId: 'user-1', activityId: { in: [501] } },
+    });
+    expect(emitAsync).toHaveBeenCalledWith(
       PMC_INVALIDATE_EVENT,
-      expect.anything(),
+      expect.objectContaining({
+        userId: 'user-1',
+        startDate: new Date('2026-12-10T00:00:00.000Z'),
+      } satisfies Partial<PmcInvalidateEvent>),
+    );
+  });
+
+  it('refreshes historical snapshots using new global default HEART_RATE first when clearing loadSources', async () => {
+    const { service, snapshotUpdate, emitAsync } = createService({
+      profile: { loadSources: 'POWER,HEART_RATE,PACE,SESSIONRPE' },
+      snapshots: [
+        {
+          activityId: 502,
+          pmcLocalDate: '2026-12-08',
+          actualLoad: 119,
+          actualLoadSource: ActivityActualLoadSource.POWER,
+          resolvedLoadSources: ['POWER', 'HEART_RATE', 'PACE', 'SESSIONRPE'],
+          activity: {
+            id: 502,
+            startTime: new Date('2026-12-08T06:00:00.000Z'),
+            sportType: SportType.CYCLING,
+            coggan: { bikeStress: 119 },
+            trimp: { trimp100: 5.71 },
+          },
+        },
+      ],
+    });
+
+    await service.updateUserProfile('user-1', {
+      loadSources: [],
+    });
+
+    expect(snapshotUpdate).toHaveBeenCalledWith({
+      where: { activityId: 502 },
+      data: {
+        resolvedLoadSources: ['HEART_RATE', 'POWER', 'PACE', 'SESSIONRPE'],
+        actualLoad: 5.71,
+        actualLoadSource: ActivityActualLoadSource.HEART_RATE,
+      },
+    });
+    expect(emitAsync).toHaveBeenCalledWith(
+      PMC_INVALIDATE_EVENT,
+      expect.objectContaining({
+        userId: 'user-1',
+        startDate: new Date('2026-12-08T00:00:00.000Z'),
+      }),
+    );
+  });
+
+  it('never falls back to POWER when user explicitly excludes POWER', async () => {
+    const { service, snapshotUpdate, emitAsync } = createService({
+      profile: { loadSources: 'POWER,HEART_RATE,PACE,SESSIONRPE' },
+      snapshots: [
+        {
+          activityId: 503,
+          pmcLocalDate: '2026-12-09',
+          actualLoad: 119,
+          actualLoadSource: ActivityActualLoadSource.POWER,
+          resolvedLoadSources: ['POWER', 'HEART_RATE', 'PACE', 'SESSIONRPE'],
+          activity: {
+            id: 503,
+            startTime: new Date('2026-12-09T06:00:00.000Z'),
+            sportType: SportType.CYCLING,
+            coggan: { bikeStress: 119 },
+            trimp: null,
+            bikeScore: null,
+            govss: null,
+            swimScore: null,
+          },
+        },
+      ],
+    });
+
+    await service.updateUserProfile('user-1', {
+      loadSources: ['HEART_RATE', 'PACE', 'SESSIONRPE'],
+    });
+
+    expect(snapshotUpdate).toHaveBeenCalledWith({
+      where: { activityId: 503 },
+      data: {
+        resolvedLoadSources: ['HEART_RATE', 'PACE', 'SESSIONRPE'],
+        actualLoad: null,
+        actualLoadSource: null,
+      },
+    });
+    expect(emitAsync).toHaveBeenCalledWith(
+      PMC_INVALIDATE_EVENT,
+      expect.objectContaining({
+        userId: 'user-1',
+        startDate: new Date('2026-12-09T00:00:00.000Z'),
+      }),
     );
   });
 });

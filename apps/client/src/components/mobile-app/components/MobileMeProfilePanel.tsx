@@ -150,7 +150,7 @@ export function MobileProfilePanel() {
       ...(sport === "RUN" ? [
         { key: "vo2maxCorrectionFactor" as const, label: t("fields.vo2maxCorrectionFactor.label"), value: profile.vo2maxCorrectionFactor ?? 1, kind: "number" as const, unit: "×", min: 0.01, max: 1.2, step: 0.01 },
       ] : []),
-      { key: "loadSources", label: t("fields.loadSources.label"), value: profile.loadSources, kind: "multi", options: ["POWER", "HEART_RATE", "PACE", "SESSIONRPE"].map((value) => ({ value, label: option("loadSources", value) })) },
+      { key: "loadSources", label: t("fields.loadSources.label"), value: profile.loadSources, kind: "multi", options: ["HEART_RATE", "POWER", "PACE", "SESSIONRPE"].map((value) => ({ value, label: option("loadSources", value) })) },
     ];
     return { basic, heart, power, pace, models };
   }, [profile, sport, t]);

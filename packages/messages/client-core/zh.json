@@ -2047,9 +2047,9 @@
       },
       "loadSources": {
         "label": "负荷计算优先级",
-        "placeholder": "功率 < 心率 < 配速",
+        "placeholder": "心率 › 功率 › 配速 › 主观强度 (RPE)",
         "search": "搜索负荷来源",
-        "description": "用于训练负荷取值顺序；留空则默认 功率 < 心率 < 配速。",
+        "description": "用于训练负荷取值顺序；留空则默认 心率 › 功率 › 配速 › 主观强度 (RPE)。",
         "options": {
           "POWER": "功率",
           "HEART_RATE": "心率",

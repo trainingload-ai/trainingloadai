@@ -2122,9 +2122,9 @@
       },
       "loadSources": {
         "label": "Load Priority",
-        "placeholder": "Power < Heart rate < Pace",
+        "placeholder": "Heart rate › Power › Pace › RPE",
         "search": "Search sources",
-        "description": "Used to pick daily training load in priority order; empty defaults to Power < Heart rate < Pace.",
+        "description": "Used to pick daily training load in priority order; empty defaults to Heart rate › Power › Pace › RPE.",
         "options": {
           "POWER": "Power",
           "HEART_RATE": "Heart rate",

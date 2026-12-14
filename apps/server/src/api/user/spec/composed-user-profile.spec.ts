@@ -41,12 +41,12 @@ describe('composed user profile helpers', () => {
       'SWIM',
     ]);
     expect(parseLoadSourcesCsv(null)).toEqual([
-      'POWER',
       'HEART_RATE',
+      'POWER',
       'PACE',
       'SESSIONRPE',
     ]);
-    expect(parseLoadSourcesCsv('PACE,bogus')).toEqual(['PACE']);
+    expect(parseLoadSourcesCsv('PACE,bogus,PACE')).toEqual(['PACE']);
   });
 
   it('converts threshold pace from sec/km when value2 is present', () => {
