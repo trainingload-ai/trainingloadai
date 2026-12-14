@@ -468,7 +468,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-training-plan/page.tsx",
-          "line": 562
+          "line": 566
         }
       ],
       "capability": "product-internal",
@@ -496,7 +496,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/triathlon-training-plan/page.tsx",
-          "line": 571
+          "line": 575
         }
       ],
       "capability": "product-internal",
@@ -756,11 +756,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
-          "line": 146
+          "line": 150
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
-          "line": 152
+          "line": 156
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
@@ -772,7 +772,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
-          "line": 126
+          "line": 130
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
@@ -1195,11 +1195,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
-          "line": 145
+          "line": 149
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
-          "line": 151
+          "line": 155
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
@@ -1211,7 +1211,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
-          "line": 125
+          "line": 129
         }
       ],
       "capability": "auth",
@@ -3336,7 +3336,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-gpx-files/page.tsx",
-          "line": 156
+          "line": 160
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",

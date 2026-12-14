@@ -1,3 +1,4 @@
+import "@/i18n/mock-server-translations";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { isValidElement, type ReactNode } from "react";

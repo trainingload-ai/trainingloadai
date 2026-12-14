@@ -74,6 +74,10 @@ function formatGelsValue(gels: number): string {
   return Number.isInteger(gels) ? String(gels) : gels.toFixed(1);
 }
 
+export function generateStaticParams() {
+  return [{ lang: "en" }];
+}
+
 export async function generateMetadata({
   params,
 }: {

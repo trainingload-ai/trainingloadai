@@ -50,6 +50,10 @@ const TOOL_ID = "age_grading_calculator";
 const scoreTierRows = buildScoreTierChartRows();
 const quickAgeRows = buildQuickAgeReferenceRows();
 
+export function generateStaticParams() {
+  return [{ lang: "en" }];
+}
+
 export async function generateMetadata({
   params,
 }: {

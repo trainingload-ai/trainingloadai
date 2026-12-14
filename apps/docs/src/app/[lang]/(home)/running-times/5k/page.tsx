@@ -71,6 +71,10 @@ type RelatedItem = {
   label: string;
 };
 
+export function generateStaticParams() {
+  return [{ lang: "en" }];
+}
+
 export async function generateMetadata({
   params,
 }: {

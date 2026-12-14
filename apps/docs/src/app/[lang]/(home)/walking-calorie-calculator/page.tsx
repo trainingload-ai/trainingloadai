@@ -69,6 +69,10 @@ function formatTableDuration(
     : tClient("durationHoursMinutes", { hours, minutes: rem });
 }
 
+export function generateStaticParams() {
+  return [{ lang: "en" }];
+}
+
 export async function generateMetadata({
   params,
 }: {
