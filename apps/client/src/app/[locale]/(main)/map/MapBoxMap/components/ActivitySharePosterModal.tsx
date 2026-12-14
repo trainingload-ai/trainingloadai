@@ -193,6 +193,7 @@ export function ActivitySharePosterModal({
   }, [activityId]);
 
   const mapRef = useRef<mapengine.Map | null>(null);
+  const mapContainerIdRef = useRef<string | null>(null);
   const logoImgRef = useRef<HTMLImageElement | null>(null);
 
   const generateShareImage = async () => {
@@ -353,32 +354,50 @@ export function ActivitySharePosterModal({
   };
 
   useEffect(() => {
+    return () => {
+      const activeMap = mapRef.current;
+      mapRef.current = null;
+      mapContainerIdRef.current = null;
+      activeMap?.remove();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     if (!activityLayer?.maps?.length) return;
     const el = document.getElementById(mapContainerId);
     if (!el) return;
 
-    // 初始化一次
+    if (mapRef.current && mapContainerIdRef.current !== mapContainerId) {
+      const staleMap = mapRef.current;
+      mapRef.current = null;
+      mapContainerIdRef.current = null;
+      staleMap.remove();
+    }
+
+    // Initialize once per container ID and reuse while the same container stays mounted.
     if (!mapRef.current) {
       mapengine.configureMapEngine();
       mapRef.current = new mapengine.Map({
         container: mapContainerId,
-        // 弹窗里固定用暗色底图，保证白字悬浮信息可读
+        // Keep dark route-only style inside the share poster modal for readable white overlay metrics.
         style: routeOnlyStyle("dark"),
         center: [0, 0],
         zoom: 2,
         interactive: false,
         attributionControl: false,
-        // 允许把 WebGL canvas 导出成图片（否则分享生成会失败/黑图）
+        // Preserve the WebGL drawing buffer so canvas export produces a valid image.
         ...mapengine.getMapCanvasExportOptions(),
       });
+      mapContainerIdRef.current = mapContainerId;
     } else {
-      // 主题切换时换 style
       mapRef.current.setStyle(routeOnlyStyle("dark"));
     }
 
     const map = mapRef.current;
+    let cancelled = false;
     const onLoad = () => {
+      if (cancelled || mapRef.current !== map) return;
       const track = activityLayer.maps[0];
       const coords = decode(track.polyline).map(([lat, lng]) => [lng, lat]);
       if (coords.length < 2) return;
@@ -479,7 +498,8 @@ export function ActivitySharePosterModal({
     }
 
     return () => {
-      // 不销毁实例，避免重复创建导致闪烁；关闭时留着，下次打开更快
+      cancelled = true;
+      map.off("load", onLoad);
     };
   }, [open, activityLayer?.maps, mapContainerId, theme, speedSeries?.rows]);
 

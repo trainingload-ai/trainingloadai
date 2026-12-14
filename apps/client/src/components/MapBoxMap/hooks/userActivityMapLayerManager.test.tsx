@@ -383,4 +383,27 @@ describe("activity map lifetime and route updates", () => {
       duration: 0,
     });
   });
+
+  it("cancels style fallback timer and detaches style.load when unmounted before style settles", () => {
+    vi.useFakeTimers();
+    try {
+      state.ready = false;
+      state.config.provider = "mapbox";
+      state.config.publicToken = "pk.test-token";
+      const { unmount } = renderHook(useActivityLayerManager, {
+        initialProps: options(),
+      });
+      const map = state.maps[0];
+      unmount();
+      expect(map.remove).toHaveBeenCalledTimes(1);
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(map.setStyle).not.toHaveBeenCalled();
+    } finally {
+      state.config.provider = "none";
+      state.config.publicToken = null;
+      vi.useRealTimers();
+    }
+  });
 });

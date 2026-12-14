@@ -155,6 +155,7 @@ export const useActivityLayerManager = ({
       new mapengine.ScaleControl({ maxWidth: 120, unit: "metric" }),
       "bottom-left",
     );
+    let disposed = false;
     let styleFallbackTimer: ReturnType<typeof setTimeout> | undefined;
     const clearStyleFallback = () => {
       clearTimeout(styleFallbackTimer);
@@ -163,6 +164,7 @@ export const useActivityLayerManager = ({
     if (!mapProvider.routeOnly) {
       currentMap.once("style.load", clearStyleFallback);
       styleFallbackTimer = setTimeout(() => {
+        if (disposed || mapRef.current !== currentMap) return;
         if (!currentMap.isStyleLoaded()) {
           currentMap.setStyle(
             routeOnlyStyle(theme === "dark" ? "dark" : "light"),
@@ -170,18 +172,24 @@ export const useActivityLayerManager = ({
         }
       }, 8_000);
     }
-    const resizeObserver = new ResizeObserver(() => currentMap.resize());
+    const resizeObserver = new ResizeObserver(() => {
+      if (!disposed && mapRef.current === currentMap) {
+        currentMap.resize();
+      }
+    });
     resizeObserver.observe(currentMap.getContainer());
     mapRef.current = currentMap;
     setMap(currentMap);
     return () => {
+      disposed = true;
       clearStyleFallback();
+      currentMap.off("style.load", clearStyleFallback);
       resizeObserver.disconnect();
       focusMarkerRef.current?.remove();
       focusMarkerRef.current = null;
       hadFocusRangeRef.current = false;
-      currentMap.remove();
       if (mapRef.current === currentMap) mapRef.current = null;
+      currentMap.remove();
     };
   }, [
     centerLng,
