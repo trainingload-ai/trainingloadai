@@ -80,8 +80,6 @@
     "calendarShort": "캘린더",
     "coach": "코치",
     "trainingSpace": "트레이닝",
-    "focusChats": "고정된 채팅과 현재 채팅만 보기",
-    "focusChatsEmpty": "고정된 채팅 또는 현재 채팅이 없습니다",
     "searchChats": "채팅 검색",
     "searchChatsPlaceholder": "채팅 제목 또는 키워드 입력",
     "loadingChats": "채팅을 불러오는 중…",
@@ -835,11 +833,6 @@
       "last7Days": "최근 7일",
       "last30Days": "최근 30일",
       "mobileSubtitle": "오른쪽으로 밀어 열기",
-      "filterAria": "기록 필터",
-      "filterAll": "전체",
-      "filterWeekly": "주간",
-      "filterMonthly": "월간",
-      "emptyReviews": "리뷰 기록이 없습니다",
       "clearSearch": "검색 지우기"
     },
     "reviews": {

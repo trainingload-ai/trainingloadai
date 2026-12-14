@@ -80,8 +80,6 @@
     "calendarShort": "日曆",
     "coach": "教練",
     "trainingSpace": "訓練",
-    "focusChats": "聚焦置頂和目前對話",
-    "focusChatsEmpty": "暫無置頂或目前對話",
     "searchChats": "搜尋對話",
     "searchChatsPlaceholder": "輸入對話標題或關鍵字",
     "loadingChats": "正在載入對話…",
@@ -835,11 +833,6 @@
       "goSignIn": "登入",
       "backToCoach": "返回對話",
       "openAiReview": "AI復盤",
-      "filterAria": "篩選會話類型",
-      "filterAll": "全部",
-      "filterWeekly": "週報",
-      "filterMonthly": "月報",
-      "emptyReviews": "暫無復盤記錄",
       "clearSearch": "清除搜尋"
     },
     "reviews": {

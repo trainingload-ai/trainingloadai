@@ -75,8 +75,6 @@
     "calendarShort": "Calendario",
     "coach": "Coach",
     "trainingSpace": "Allenamento",
-    "focusChats": "Mostra le chat fissate e quella attiva",
-    "focusChatsEmpty": "Nessuna chat fissata o attiva",
     "searchChats": "Cerca chat",
     "searchChatsPlaceholder": "Inserisci un titolo o una parola chiave",
     "loadingChats": "Caricamento delle chat…",
@@ -835,11 +833,6 @@
       "last7Days": "Ultimi 7 giorni",
       "last30Days": "Ultimi 30 giorni",
       "mobileSubtitle": "Scorri a destra per aprire",
-      "filterAria": "Filtra cronologia",
-      "filterAll": "Tutti",
-      "filterWeekly": "Settimanale",
-      "filterMonthly": "Mensile",
-      "emptyReviews": "Nessun riepilogo",
       "clearSearch": "Cancella ricerca"
     },
     "reviews": {

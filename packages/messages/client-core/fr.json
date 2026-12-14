@@ -75,8 +75,6 @@
     "calendarShort": "Calendrier",
     "coach": "Coach",
     "trainingSpace": "Entraînement",
-    "focusChats": "Afficher les discussions épinglées et la discussion active",
-    "focusChatsEmpty": "Aucune discussion épinglée ou active",
     "searchChats": "Rechercher des discussions",
     "searchChatsPlaceholder": "Saisissez un titre ou un mot-clé",
     "loadingChats": "Chargement des discussions…",
@@ -835,11 +833,6 @@
       "last7Days": "7 derniers jours",
       "last30Days": "30 derniers jours",
       "mobileSubtitle": "Balayez vers la droite pour ouvrir",
-      "filterAria": "Filtrer l’historique",
-      "filterAll": "Tous",
-      "filterWeekly": "Hebdo",
-      "filterMonthly": "Mensuel",
-      "emptyReviews": "Aucun bilan pour le moment",
       "clearSearch": "Effacer la recherche"
     },
     "reviews": {

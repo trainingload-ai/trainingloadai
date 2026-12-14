@@ -13,7 +13,6 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   Add01Icon,
   ArrowRight01Icon,
-  FilterHorizontalIcon,
   HistoryIcon,
   Loading03Icon,
   Search01Icon,
@@ -101,7 +100,6 @@ export function CoachSidebarHistoryList({
     sidebarQuery.data?.items ?? [],
   );
 
-  const [focused, setFocused] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [openContextMenuSid, setOpenContextMenuSid] = useState<string | null>(
     null,
@@ -137,9 +135,7 @@ export function CoachSidebarHistoryList({
   }, []);
 
   const pinned = sessions.filter((session) => session.pinnedAt);
-  const recent = sessions.filter(
-    (session) => !session.pinnedAt && (!focused || session.id === activeSid),
-  );
+  const recent = sessions.filter((session) => !session.pinnedAt);
   const groups = [
     ...(pinned.length > 0
       ? [{ key: "pinned" as const, label: t("pinnedSection"), items: pinned }]
@@ -188,12 +184,6 @@ export function CoachSidebarHistoryList({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-1 px-2">
         <div className="min-w-0 flex-1">{heading}</div>
-        <Button type="button" size="icon-compact" variant="ghost"
-          className={cn("size-7 text-muted-foreground", focused && "bg-accent text-foreground")}
-          aria-label={sidebarT("focusChats")} title={sidebarT("focusChats")}
-          aria-pressed={focused} onClick={() => setFocused(!focused)}>
-          <HugeIcon icon={FilterHorizontalIcon} aria-hidden="true" />
-        </Button>
         <CoachSearchDialog
           open={searchOpen}
           onOpenChange={setSearchOpen}
@@ -239,7 +229,7 @@ export function CoachSidebarHistoryList({
           </div>
         ) : groups.length === 0 ? (
           <p className="px-2 py-2 text-xs text-muted-foreground">
-            {focused ? sidebarT("focusChatsEmpty") : t("empty")}
+            {t("empty")}
           </p>
         ) : (
           <div className="space-y-1 pb-1" data-coach-recent-history>

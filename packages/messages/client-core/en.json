@@ -80,8 +80,6 @@
     "calendarShort": "Calendar",
     "coach": "Coach",
     "trainingSpace": "Training",
-    "focusChats": "Focus on pinned and current chats",
-    "focusChatsEmpty": "No pinned or current chats",
     "searchChats": "Search chats",
     "searchChatsPlaceholder": "Enter a chat title or keyword",
     "loadingChats": "Loading chats…",
@@ -946,11 +944,6 @@
       "goSignIn": "Sign in",
       "backToCoach": "Back to chat",
       "openAiReview": "AI review",
-      "filterAria": "Filter history",
-      "filterAll": "All",
-      "filterWeekly": "Weekly",
-      "filterMonthly": "Monthly",
-      "emptyReviews": "No reviews yet",
       "clearSearch": "Clear search"
     },
     "reviews": {

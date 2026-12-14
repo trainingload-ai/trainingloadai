@@ -80,8 +80,6 @@
     "calendarShort": "Kalender",
     "coach": "Coach",
     "trainingSpace": "Training",
-    "focusChats": "Angeheftete und aktuellen Chat anzeigen",
-    "focusChatsEmpty": "Keine angehefteten Chats und kein aktueller Chat",
     "searchChats": "Chats suchen",
     "searchChatsPlaceholder": "Chattitel oder Stichwort eingeben",
     "loadingChats": "Chats werden geladen…",
@@ -835,11 +833,6 @@
       "last7Days": "Letzte 7 Tage",
       "last30Days": "Letzte 30 Tage",
       "mobileSubtitle": "Nach rechts wischen zum Öffnen",
-      "filterAria": "Verlauf filtern",
-      "filterAll": "Alle",
-      "filterWeekly": "Wöchentlich",
-      "filterMonthly": "Monatlich",
-      "emptyReviews": "Noch keine Rückblicke",
       "clearSearch": "Suche leeren"
     },
     "reviews": {

@@ -80,8 +80,6 @@
     "calendarShort": "カレンダー",
     "coach": "コーチ",
     "trainingSpace": "トレーニング",
-    "focusChats": "固定したチャットと現在のチャットに絞る",
-    "focusChatsEmpty": "固定したチャットや現在のチャットはありません",
     "searchChats": "チャットを検索",
     "searchChatsPlaceholder": "タイトルまたはキーワードを入力",
     "loadingChats": "チャットを読み込み中…",
@@ -835,11 +833,6 @@
       "last7Days": "過去 7 日",
       "last30Days": "過去 30 日",
       "mobileSubtitle": "右へスワイプして開く",
-      "filterAria": "履歴を絞り込む",
-      "filterAll": "すべて",
-      "filterWeekly": "週報",
-      "filterMonthly": "月報",
-      "emptyReviews": "振り返りはまだありません",
       "clearSearch": "検索をクリア"
     },
     "reviews": {

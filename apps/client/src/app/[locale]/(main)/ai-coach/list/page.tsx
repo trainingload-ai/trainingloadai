@@ -12,7 +12,8 @@ function ListFallback() {
 }
 
 /**
- * 复盘会话全量列表：/ai-coach/list?type=day|week|month
+ * Full AI Coach conversation history route (`/ai-coach/list`).
+ * Legacy review filter query parameters (`?type=...`, `?kind=...`) are ignored gracefully.
  */
 export default function CoachReviewListRoutePage() {
   return (

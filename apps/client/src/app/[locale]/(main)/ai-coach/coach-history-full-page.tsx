@@ -98,7 +98,6 @@ export function CoachHistoryFullPage({
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const [filter, setFilter] = useState<"all" | "weekly" | "monthly">("all");
   const [searchInput, setSearchInput] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const trimmedQuery = searchInput.trim();
@@ -123,17 +122,9 @@ export function CoachHistoryFullPage({
   }, [editSession]);
 
   const infinite = useInfiniteQuery({
-    queryKey:
-      filter === "all" && !debouncedQuery
-        ? AI_COACH_SESSIONS_HISTORY_QUERY_KEY
-        : debouncedQuery
-          ? [
-              ...AI_COACH_SESSIONS_HISTORY_QUERY_KEY,
-              filter,
-              "search",
-              debouncedQuery,
-            ]
-          : [...AI_COACH_SESSIONS_HISTORY_QUERY_KEY, "review", filter],
+    queryKey: debouncedQuery
+      ? [...AI_COACH_SESSIONS_HISTORY_QUERY_KEY, "search", debouncedQuery]
+      : AI_COACH_SESSIONS_HISTORY_QUERY_KEY,
     queryFn: async ({
       pageParam,
       signal,
@@ -144,8 +135,8 @@ export function CoachHistoryFullPage({
       const page = await fetchCoachSessionsPage(
         pageParam,
         PAGE_TAKE,
-        filter === "all" ? "all" : "review",
-        filter === "all" ? undefined : filter,
+        "all",
+        undefined,
         debouncedQuery ? { query: debouncedQuery, signal } : { signal },
       );
       return page ?? { items: [], nextOffset: null };
@@ -318,7 +309,7 @@ export function CoachHistoryFullPage({
             : "bg-background",
         )}
       >
-        <div className={cn(historyColumnClass, "space-y-2 pb-1 pt-2")}>
+        <div className={cn(historyColumnClass, "pb-1 pt-2")}>
           <div
             data-coach-history-search=""
             className="flex h-9 items-center gap-2 rounded-control bg-input-surface px-3 transition-shadow focus-within:ring-2 focus-within:ring-ring/40"
@@ -359,34 +350,6 @@ export function CoachHistoryFullPage({
               </button>
             ) : null}
           </div>
-          <div
-            role="group"
-            aria-label={t("filterAria")}
-            className="inline-flex items-center gap-1 rounded-control bg-muted p-1 text-caption"
-          >
-            {(
-              [
-                { id: "all", label: t("filterAll") },
-                { id: "weekly", label: t("filterWeekly") },
-                { id: "monthly", label: t("filterMonthly") },
-              ] as const
-            ).map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                aria-pressed={filter === option.id}
-                onClick={() => setFilter(option.id)}
-                className={cn(
-                  "rounded-control px-3 py-1 text-caption font-medium transition-colors",
-                  filter === option.id
-                    ? "bg-card text-foreground shadow-card"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
@@ -407,11 +370,7 @@ export function CoachHistoryFullPage({
             </div>
           ) : sessions.length === 0 ? (
             <p className="py-20 text-center text-sm text-muted-foreground">
-              {trimmedQuery
-                ? sidebarT("searchChatsEmpty")
-                : filter === "all"
-                  ? t("empty")
-                  : t("emptyReviews")}
+              {trimmedQuery ? sidebarT("searchChatsEmpty") : t("empty")}
             </p>
           ) : (
             <div
@@ -438,13 +397,6 @@ export function CoachHistoryFullPage({
                   >
                     <CoachHistoryFullPageSessionRow
                       active={isRowActive}
-                      badgeLabel={
-                        s.reviewScope === "weekly"
-                          ? t("filterWeekly")
-                          : s.reviewScope === "monthly"
-                            ? t("filterMonthly")
-                            : undefined
-                      }
                       deleteAriaLabel={t("deleteAria")}
                       deletePending={deleteMutation.isPending}
                       editAriaLabel={t("editTitleAria")}

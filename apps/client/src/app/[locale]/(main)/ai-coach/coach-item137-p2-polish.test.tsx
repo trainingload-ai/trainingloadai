@@ -558,6 +558,10 @@ describe("P2-5 CoachHistoryFullPage search and CoachSearchDialog all-session sea
     const searchWrapper = container.querySelector("[data-coach-history-search]");
     expect(searchWrapper?.className).toContain("bg-input-surface");
     expect(searchWrapper?.className).not.toContain("border ");
+    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^(全部|周报|月报|周复盘|月复盘)$/ }),
+    ).not.toBeInTheDocument();
 
     fireEvent.change(searchBox, { target: { value: "周报" } });
 

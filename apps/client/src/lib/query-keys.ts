@@ -195,12 +195,6 @@ export const queryKeys = {
     sidebar: () => ["ai-coach-sessions", "sidebar"] as const,
     history: () => ["ai-coach-sessions", "history"] as const,
     messages: (sid: string) => ["ai-coach-messages", sid] as const,
-    /** 复盘入口卡组（hub） */
-    reviewSessionsHub: (scope: "daily" | "weekly" | "monthly") =>
-      ["ai-coach-review-sessions", scope] as const,
-    /** 复盘全屏列表 infinite */
-    reviewSessionsInfinite: (scope: "daily" | "weekly" | "monthly" | null) =>
-      ["ai-coach-review-sessions-infinite", scope] as const,
   },
 
   ai: {
