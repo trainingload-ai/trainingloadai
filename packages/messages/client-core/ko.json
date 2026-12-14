@@ -5583,6 +5583,8 @@
       "openMenu": "메뉴 열기",
       "export": "내보내다",
       "delete": "삭제",
+      "deleteSuccess": "활동을 삭제했습니다",
+      "deleteFailed": "활동을 삭제하지 못했습니다",
       "exportFailed": "내보내기에 실패했습니다. 나중에 다시 시도해 주세요.",
       "confirmDeleteTitle": "이 활동을 삭제하시겠습니까?",
       "confirmDeleteDescription": "이 작업은 취소할 수 없습니다.",

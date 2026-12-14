@@ -6000,6 +6000,8 @@
       "openMenu": "打开菜单",
       "export": "导出",
       "delete": "删除",
+      "deleteSuccess": "活动已删除",
+      "deleteFailed": "删除活动失败",
       "exportFailed": "导出失败，请稍后重试",
       "confirmDeleteTitle": "删除此活动？",
       "confirmDeleteDescription": "删除后不可恢复。",

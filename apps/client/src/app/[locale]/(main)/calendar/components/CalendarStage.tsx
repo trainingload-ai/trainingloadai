@@ -417,7 +417,11 @@ export function CalendarStage({
       const targetId = activity.hashId || String(activity.id);
       if (!targetId) return;
       try {
-        await deleteActivity(targetId);
+        const deleted = await deleteActivity(targetId);
+        if (!deleted) {
+          toast.error(t("interactions.activityDeleteFailed"));
+          return;
+        }
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ["activities"] }),
           queryClient.invalidateQueries({ queryKey: ["calendar"] }),

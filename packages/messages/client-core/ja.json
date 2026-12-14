@@ -5566,6 +5566,8 @@
       "more": "その他の操作",
       "export": "エクスポート",
       "delete": "削除",
+      "deleteSuccess": "アクティビティを削除しました",
+      "deleteFailed": "アクティビティを削除できませんでした",
       "exportFailed": "エクスポートに失敗しました。後でもう一度お試しください",
       "confirmDeleteTitle": "このアクティビティを削除しますか？",
       "confirmDeleteDescription": "この操作は元に戻せません。",

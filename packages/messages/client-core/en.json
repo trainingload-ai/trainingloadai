@@ -5998,6 +5998,8 @@
       "openMenu": "Open menu",
       "export": "Export",
       "delete": "Delete",
+      "deleteSuccess": "Activity deleted",
+      "deleteFailed": "Failed to delete activity",
       "exportFailed": "Export failed, please try again later",
       "confirmDeleteTitle": "Delete this activity?",
       "confirmDeleteDescription": "This action cannot be undone.",

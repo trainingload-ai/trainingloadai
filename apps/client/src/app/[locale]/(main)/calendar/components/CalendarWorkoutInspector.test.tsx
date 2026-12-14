@@ -20,12 +20,21 @@ const state = vi.hoisted(() => ({
   workout: undefined as PlanWorkout | undefined,
   activity: undefined as any,
   readiness: vi.fn(),
+  deleteActivity: vi.fn(),
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
   planInvalidated: vi.fn(),
   activityInvalidated: vi.fn(),
   deleteWorkout: vi.fn(),
   openWithPrompt: vi.fn(),
   canDelete: true,
   desktop: false,
+}));
+vi.mock("sonner", () => ({
+  toast: {
+    success: (...args: unknown[]) => state.toastSuccess(...args),
+    error: (...args: unknown[]) => state.toastError(...args),
+  },
 }));
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
@@ -42,6 +51,7 @@ vi.mock("@/hooks/useActivities", () => ({
   }),
 }));
 vi.mock("@/api/activity", () => ({
+  deleteActivity: (...args: unknown[]) => state.deleteActivity(...args),
   fetchActivityReadiness: (...args: unknown[]) => state.readiness(...args),
   fetchActivityStrength: () =>
     Promise.resolve({
@@ -177,6 +187,7 @@ beforeEach(() => {
   state.canDelete = true;
   state.desktop = false;
   state.deleteWorkout.mockReset().mockResolvedValue(undefined);
+  state.deleteActivity.mockReset().mockResolvedValue(true);
   state.readiness.mockReset().mockResolvedValue({ ready: true, failed: false });
 });
 const select = (name: string) =>
@@ -696,4 +707,59 @@ it("reserves right margin on workout preview title and places close button above
   expect(closeBtn.className).toContain("z-20");
   fireEvent.click(closeBtn);
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it("triggers success and error toasts when deleting an activity from CalendarActivityInspector", async () => {
+  const onDeleted = vi.fn();
+  const activity = {
+    id: 77,
+    hashId: "act-77",
+    activityName: "Evening Tempo",
+    startTime: "2026-12-08T18:00:00Z",
+    distance: 10000,
+  } as any;
+
+  const { unmount } = render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <CalendarActivityInspector activity={activity} onDeleted={onDeleted} />
+    </QueryClientProvider>,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  const dialog = screen.getByRole("alertdialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: "deleteActivity" }));
+
+  await waitFor(() => {
+    expect(state.deleteActivity).toHaveBeenCalledWith("act-77");
+    expect(state.toastSuccess).toHaveBeenCalledWith("interactions.activityDeleted");
+    expect(onDeleted).toHaveBeenCalledTimes(1);
+  });
+  expect(state.toastError).not.toHaveBeenCalled();
+  unmount();
+
+  vi.clearAllMocks();
+  state.deleteActivity.mockRejectedValue(new Error("Delete failed"));
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <CalendarActivityInspector activity={activity} onDeleted={onDeleted} />
+    </QueryClientProvider>,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  const errorDialog = screen.getByRole("alertdialog");
+  fireEvent.click(
+    within(errorDialog).getByRole("button", { name: "deleteActivity" }),
+  );
+
+  await waitFor(() => {
+    expect(state.toastError).toHaveBeenCalledWith(
+      "interactions.activityDeleteFailed",
+    );
+  });
+  expect(state.toastSuccess).not.toHaveBeenCalled();
+  expect(onDeleted).not.toHaveBeenCalled();
 });

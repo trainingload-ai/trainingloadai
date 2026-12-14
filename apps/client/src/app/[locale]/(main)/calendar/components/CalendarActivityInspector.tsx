@@ -45,6 +45,7 @@ export function CalendarActivityInspector({
 }) {
   const locale = useLocale();
   const tActivities = useTranslations("activities");
+  const tCalendar = useTranslations("CalendarExperience");
   const tMobile = useTranslations("MobileCalendarTimeline");
   const zh = locale.startsWith("zh");
   const queryClient = useQueryClient();
@@ -102,17 +103,21 @@ export function CalendarActivityInspector({
     if (!activityId || deleting) return false;
     setDeleting(true);
     try {
-      await deleteActivity(activityId);
+      const deleted = await deleteActivity(activityId);
+      if (!deleted) {
+        toast.error(tCalendar("interactions.activityDeleteFailed"));
+        return false;
+      }
       await removeActivityAnalysisCaches(queryClient, activityId);
       await Promise.all([
         invalidateActivityDerivedCaches(queryClient),
         invalidateAfterPlanMutation(queryClient),
       ]);
-      toast.success(zh ? "已删除活动" : "Activity deleted");
+      toast.success(tCalendar("interactions.activityDeleted"));
       onDeleted?.();
       return true;
     } catch {
-      toast.error(zh ? "删除活动失败" : "Failed to delete activity");
+      toast.error(tCalendar("interactions.activityDeleteFailed"));
       return false;
     } finally {
       setDeleting(false);

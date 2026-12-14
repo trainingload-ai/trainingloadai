@@ -5681,6 +5681,8 @@
       "more": "更多操作",
       "export": "匯出",
       "delete": "刪除",
+      "deleteSuccess": "活動已刪除",
+      "deleteFailed": "刪除活動失敗",
       "exportFailed": "匯出失敗，請稍後再試",
       "confirmDeleteTitle": "刪除此活動？",
       "confirmDeleteDescription": "刪除後無法復原。",

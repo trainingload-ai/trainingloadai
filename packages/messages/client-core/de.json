@@ -5584,6 +5584,8 @@
       "openMenu": "Menü öffnen",
       "export": "Export",
       "delete": "Löschen",
+      "deleteSuccess": "Aktivität gelöscht",
+      "deleteFailed": "Aktivität konnte nicht gelöscht werden",
       "exportFailed": "Der Export ist fehlgeschlagen. Bitte versuchen Sie es später noch einmal",
       "confirmDeleteTitle": "Diese Aktivität löschen?",
       "confirmDeleteDescription": "Diese Aktion kann nicht rückgängig gemacht werden.",

@@ -135,14 +135,20 @@ export function ActivityFeedCard({
     try {
       setDeleting(true);
       const deleted = await deleteActivity(activity.hashId);
-      if (deleted) {
-        await Promise.all([
-          removeActivityAnalysisCaches(queryClient, activity.hashId),
-          invalidateActivityDerivedCaches(queryClient),
-          invalidateActivePlanAndPlanDetails(queryClient),
-        ]);
-        onDeleted?.(activity.hashId);
+      if (!deleted) {
+        toast.error(t("actions.deleteFailed"));
+        return;
       }
+      await Promise.all([
+        removeActivityAnalysisCaches(queryClient, activity.hashId),
+        invalidateActivityDerivedCaches(queryClient),
+        invalidateActivePlanAndPlanDetails(queryClient),
+      ]);
+      toast.success(t("actions.deleteSuccess"));
+      onDeleted?.(activity.hashId);
+    } catch (error) {
+      console.error("Failed to delete activity", error);
+      toast.error(t("actions.deleteFailed"));
     } finally {
       setDeleting(false);
       setConfirmOpen(false);
@@ -271,7 +277,13 @@ export function ActivityFeedCard({
         }
       />
 
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+      <AlertDialog
+        open={confirmOpen}
+        onOpenChange={(open) => {
+          if (deleting) return;
+          setConfirmOpen(open);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
@@ -285,7 +297,13 @@ export function ActivityFeedCard({
             <AlertDialogCancel disabled={deleting}>
               {t("actions.cancel")}
             </AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={deleting}>
+            <AlertDialogAction
+              onClick={(event) => {
+                event.preventDefault();
+                void handleDelete();
+              }}
+              disabled={deleting}
+            >
               {deleting ? t("actions.deleting") : t("actions.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>

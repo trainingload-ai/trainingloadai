@@ -5584,6 +5584,8 @@
       "openMenu": "Ouvrir le menu",
       "export": "Exporter",
       "delete": "Supprimer",
+      "deleteSuccess": "Activité supprimée",
+      "deleteFailed": "Impossible de supprimer l’activité",
       "exportFailed": "Échec de l'exportation, veuillez réessayer plus tard",
       "confirmDeleteTitle": "Supprimer cette activité ?",
       "confirmDeleteDescription": "Cette action ne peut pas être annulée.",

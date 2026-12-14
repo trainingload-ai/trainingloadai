@@ -47,7 +47,8 @@ vi.mock("@/components/analytics/GoogleAnalytics", () => ({
 vi.mock("@/providers/QueryProvider", () => ({
   default: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("@/components/ui/sonner", () => ({ Toaster: () => null }));
+const ToasterMock = vi.hoisted(() => vi.fn(() => null));
+vi.mock("@/components/ui/sonner", () => ({ Toaster: ToasterMock }));
 vi.mock("next-themes", () => ({
   ThemeProvider: ({ children }: { children: ReactNode }) => children,
 }));
@@ -143,5 +144,18 @@ describe("LocaleLayout font preloading", () => {
       });
       expect(collectLinks(tree)).toHaveLength(0);
     }
+  });
+
+  it("mounts the global Toaster at top-center for all locale routes", async () => {
+    const tree = await LocaleLayout({
+      params: Promise.resolve({ locale: "zh" }),
+      children: null,
+    });
+    const toasterNode = findElement(
+      tree,
+      (el) => el.type === ToasterMock,
+    );
+    expect(toasterNode).not.toBeNull();
+    expect(toasterNode?.props).toMatchObject({ position: "top-center" });
   });
 });

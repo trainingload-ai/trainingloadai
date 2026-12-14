@@ -5584,6 +5584,8 @@
       "openMenu": "Abrir menu",
       "export": "Exportar",
       "delete": "Excluir",
+      "deleteSuccess": "Atividade excluída",
+      "deleteFailed": "Não foi possível excluir a atividade",
       "exportFailed": "Falha na exportação. Tente novamente mais tarde",
       "confirmDeleteTitle": "Excluir esta atividade?",
       "confirmDeleteDescription": "Esta ação não pode ser desfeita.",
