@@ -7,27 +7,29 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
-## 2026-12-13
+## 2026-12-14
 
 ### en
 
-Single primary plan, dual-container AI Coach, 6-platform workout push, 24×7 Health Records, and Exercise Library.
+Version 1.4.0.
 
-- **Single continuous primary plan on Calendar**: Planning now centers on one continuous primary plan in **Calendar**, with infinite scrolling anchored to today's week, Day Markers (`REST`, `SICK`, `INJURED`, `VACATION`, `NOTE`), lightweight official running template appending, and direct in-calendar endurance, strength, and stretching (`STRETCHING`) workout editing (including cycling dual `power + cadence` targets and swimming pool-length validation).
-- **Dual-container AI Coach and unified confirmation bar**: Chat with AI Coach from the companion 420px right-hand side panel synced with Calendar or expand seamlessly into the full `/ai-coach` workspace. All proposed mutations (Workouts, Day Markers, Fitness Metrics, Competitions, `athlete.md` Memory, and Activity link/unlink/delete) are staged in a single grouped confirmation bar with conflict warnings and explicit UI-only confirmation. Activity AI reviews are now triggered on demand directly from each activity detail page, and scheduled background review automation has been retired.
-- **6-platform automatic planned workout push**: Enable `exportPlannedWorkouts` in platform connection settings to automatically push planned workouts over a rolling 7-day window to **Garmin**, **Intervals.icu**, **Wahoo**, **COROS**, **Suunto**, and **Apple Watch WorkoutKit** (via iOS), including 55+ Garmin standard strength exercise mappings and clear `DEGRADED`/`UNSUPPORTED` status visibility.
-- **24×7 Health Records and Exercise Library**: Track sleep stages, HRV, resting and sleep heart rate, stress, Body Battery, SpO2, and steps on `/health` with optional monthly resting-HR and weight baseline calibration. Browse standard exercises and manage custom movements in `/exercise-library` (and record free strength sessions on mobile).
-- **Streamlined Overview workspace**: Web navigation now focuses on three top-level views (**Overview**, **Calendar**, and **Activities**) with embedded PMC, Power, Pace, and Heart Rate analysis sections on Overview, a unified `/map` route (replacing legacy `/routes`), and a focused Today suggestion card with one-click **Ask Trainingload AI**.
+- **Single continuous primary plan on Calendar**: Planning now centers on one continuous plan in **Calendar**, with infinite week scrolling anchored to today, daily status markers (Rest, Sick, Injured, Vacation, and Note), lightweight official running templates, and direct in-calendar editing for endurance, strength, and stretching workouts (including cycling power + cadence targets and swimming pool-length checks).
+- **AI Coach side panel and unified confirmation bar**: Open AI Coach in the right-hand side panel alongside **Overview**, **Calendar**, or Activity Detail, or expand into the full-screen workspace. Proposed changes across workouts, day markers, fitness metrics, races, athlete memory, and activity links or deletions now gather in one grouped confirmation bar with conflict warnings and explicit on-screen confirmation. Scheduled background reviews have been retired, and asking about a specific workout happens directly in AI Coach—importing or viewing activities never spends AI credits automatically.
+- **Athlete memory controls**: View, edit, or clear your full athlete memory at any time under **Account → Privacy & AI**, and pause AI features immediately with the data-sharing switch. One-click undo receipts for background memory extraction are planned for a follow-up release.
+- **Automatic planned workout push across 5 platforms**: Enable planned workout sync in your connection settings to push the upcoming 7-day schedule automatically to **Garmin**, **Intervals.icu**, **Wahoo**, **COROS**, and **Suunto**, with built-in standard Garmin strength exercise mapping and clear sync status labels when a platform only partially supports a workout.
+- **24/7 recovery metrics on Overview and Exercise Library**: Track sleep stages, HRV, resting and sleep heart rate, stress, Body Battery, SpO2, and steps directly in **Overview** (with optional monthly resting heart rate and weight baseline calibration), and browse standard exercises or manage custom movements in the Exercise Library.
+- **Streamlined Overview workspace**: Web navigation now focuses on three top-level views (**Overview**, **Calendar**, and **Activities**), with training load (PMC), power, pace, and heart rate analysis right on **Overview**, a unified route map page, and a focused Today suggestion card with one-click **Ask Trainingload AI**.
 
 ### zh-Hans
 
-单一持续主计划、双容器智能教练、6 平台课表推表、24×7 健康记录与力量动作库升级。
+1.4.0 版本更新。
 
-- **日历上的单一持续主计划**：训练规划全面收敛至**日历**中的单一持续主计划，支持锚定今日周的无限滚动、日历状态标记（休息 `REST` / 生病 `SICK` / 受伤 `INJURED` / 休假 `VACATION` / 备注 `NOTE`）、官方跑步模板轻量追加，以及在日历原地新建与编辑耐力、力量和拉伸（`STRETCHING`）课表（新增骑行 `power + cadence` 双目标与游泳泳池长度整数倍校验）。
-- **双容器智能教练与统一 6 分组确认框**：支持在业务页右侧伴随 420px 侧栏与日历联动调课，或一键放大至 `/ai-coach` 沉浸工作台。课表、日历状态、体能指标、赛事、`athlete.md` 长期记忆与活动关联/删除提案统一汇总至输入框上方的分组确认条，提供冲突提醒与界面唯一确认。单次活动 AI 解读改为在活动详情页按需主动触发，原定时后台自动复盘已下线。
-- **6 平台计划课表自动推表**：在第三方连接中开启统一的 `exportPlannedWorkouts` 开关，即可在未来 7 天滚动窗口内自动向 **Garmin、Intervals.icu、Wahoo、COROS、Suunto 及 Apple Watch WorkoutKit（iOS 端）** 推送课表，内置 55+ Garmin 标准力量动作自动映射，并清晰呈现 `DEGRADED` / `UNSUPPORTED` 同步状态。
-- **24×7 健康记录与力量动作库**：新增 `/health` 专属页面展示睡眠 4 分期、HRV、静息/睡眠心率、压力、Body Battery、血氧与步数，并支持静息心率与体重基线月度自动校准；新增 `/exercise-library` 力量动作库（移动端同步支持自由力量记录）。
-- **精简概览工作台**：网页端收敛为**概览、日历、活动**三大主导航，概览页直接承载 PMC、功率、配速与心率深度分析区，原 `/routes` 合并重定向至 `/map`，今日建议卡片保留唯一行动入口「问 Trainingload AI」直接唤起右侧教练侧栏。
+- **日历上的单一持续主计划**：训练规划统一收敛到**日历**中的单一持续主计划，支持围绕本周的无限滚动浏览、日历状态标记（休息、生病、受伤、休假、备注）、官方跑步模板轻量追加，以及在日历里直接新建与编辑耐力、力量和拉伸课表（支持骑行功率与踏频双目标，以及游泳泳池长度整数倍校验）。
+- **智能教练伴随侧栏与统一确认栏**：在**概览**、**日历**或活动详情页右侧可直接展开智能教练侧栏联动调课，也能一键切换到全屏工作台。课表、日历状态、体能指标、赛事、运动员记忆以及活动关联/删除建议，统一汇总到输入框上方的分组确认栏，提供冲突提醒并仅在界面手动确认后生效。定时后台复盘已下线，想让教练点评某次训练只需在活动详情页右上角打开智能教练直接提问，导入或查看活动不会自动消耗 AI 积分。
+- **运动员长期记忆管理**：现在可在**账户 → 隐私与 AI** 中随时查看、编辑或清空全部运动员记忆，关闭 AI 数据授权开关后立刻生效；后台自动提取记忆的一键撤销回执将在后续版本补齐。
+- **5 平台计划课表自动推表**：在第三方平台连接设置中开启计划课表同步后，未来 7 天滚动窗口内的课表会自动推送至 **Garmin、Intervals.icu、Wahoo、COROS 与 Suunto**，内置 Garmin 标准力量动作映射，并在平台仅部分支持某节课时给出清晰的状态提示。
+- **概览页 24×7 健康恢复与力量动作库**：在**概览**页直接查看睡眠分期、HRV、静息与睡眠心率、压力、Body Battery、血氧与步数，并支持静息心率与体重基线的月度自动校准；同时新增力量动作库，方便浏览标准动作并管理自定义动作。
+- **精简后的概览工作台**：网页端主导航收敛为**概览、日历、活动**三项，**概览**页直接整合训练负荷（PMC）、功率、配速与心率分析区，路线页面统一归并到地图页，今日建议卡片保留唯一行动入口「问 Trainingload AI」直接唤起教练侧栏。
 
 ## 2026-12-03
 

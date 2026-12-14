@@ -59,6 +59,14 @@ import {
 } from '../application/plan-delivery-window.service';
 import { ConflictException, GoneException } from '@nestjs/common';
 
+export type LegacyRetiredPlanAutomationStatus = {
+  enabled: false;
+  retired: true;
+  revision: null;
+  blockedReason: null;
+  jobs: [];
+};
+
 @Controller('plans')
 @UseGuards(OAuthHybridAuthGuard)
 export class PlanController {
@@ -379,6 +387,36 @@ export class PlanController {
     @CurrentUserId() userId: string,
   ) {
     return this.planService.getPlanDetail(userId, planId);
+  }
+
+  /**
+   * Read-only compatibility fallback for legacy Mobile clients that still poll
+   * GET /plans/:planId/automation every 15s on active rolling plans.
+   *
+   * Legacy Mobile's RollingPlanAutomationNotice hides itself cleanly only when:
+   * - HTTP 200 succeeds (isError is false),
+   * - blockedReason is null and jobs is empty,
+   * - hasAuthorization is NOT false (otherwise it shows rollingPlan.needsAttention),
+   * - and !(hasAuthorization && !enabled) (otherwise it shows a broken Resume button
+   *   targeting the retired PUT /plans/:planId/automation endpoint).
+   *
+   * Omitting hasAuthorization with enabled: false satisfies all guards while
+   * truthfully reporting that rolling plan automation is retired.
+   */
+  @Get(':planId/automation')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.PLANS_READ)
+  async getAutomationStatus(
+    @Param('planId') planId: string,
+    @CurrentUserId() userId: string,
+  ): Promise<LegacyRetiredPlanAutomationStatus> {
+    await this.planService.getPlanDetail(userId, planId, { scope: 'home' });
+    return {
+      enabled: false,
+      retired: true,
+      revision: null,
+      blockedReason: null,
+      jobs: [],
+    };
   }
 
   @Get(':planId/window-snapshot')
