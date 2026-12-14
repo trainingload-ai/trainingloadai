@@ -2,7 +2,11 @@
 
 import { ToolActionButton } from "@/components/ToolActionButton";
 
-import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
+import {
+  ToolFaqList,
+  ToolFaqItem,
+  ToolRelatedLinks,
+} from "@/components/ToolPageLayout";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -254,11 +258,15 @@ function HeroBudgetCard({
 export function PublicReviewClient({
   lang,
   newUserGift,
+  relatedToolsTitle,
 }: {
   lang: string;
   newUserGift: { days: number; credits: string };
+  relatedToolsTitle?: string;
 }) {
   const t = useTranslations("freeAiWorkoutReview");
+  const tRepairHub = useTranslations("fitFileRepair.hub");
+  const tRepairRelated = useTranslations("fitFileRepair.page.related");
   const copy = {
     badge: t("badge"),
     title: t("title"),
@@ -982,6 +990,30 @@ export function PublicReviewClient({
               ))}
             </ToolFaqList>
           </section>
+
+          {lang === "en" && relatedToolsTitle ? (
+            <ToolRelatedLinks
+              title={relatedToolsTitle}
+              links={[
+                {
+                  href: "/fit-file-repair",
+                  label: tRepairHub("linkLabel"),
+                },
+                {
+                  href: "/combine-fit-files",
+                  label: tRepairRelated("combineFitFiles"),
+                },
+                {
+                  href: "/fit-to-csv",
+                  label: tRepairRelated("fitToCsv"),
+                },
+                {
+                  href: "/fit-file-viewer",
+                  label: tRepairRelated("fitFileViewer"),
+                },
+              ]}
+            />
+          ) : null}
 
           <section id="signup" className={styles.signupCard}>
             <div>

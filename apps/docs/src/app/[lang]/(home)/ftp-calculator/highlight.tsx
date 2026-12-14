@@ -3,23 +3,26 @@
 import { useEffect } from "react";
 import {
   allenCogganCategoryForWkg,
+  EFTP_DEFAULT_DURATION_MINUTES,
+  EFTP_DEFAULT_LONG_MINUTES,
+  EFTP_DEFAULT_LONG_POWER_W,
+  EFTP_DEFAULT_POWER_W,
+  EFTP_DEFAULT_SHORT_MINUTES,
+  EFTP_DEFAULT_SHORT_POWER_W,
   estimateFieldFtp,
+  estimateSingleEffortEftp,
+  estimateTwoPointCriticalPower,
   ftpWattsPerKg,
   ftpWkgBand,
+  parseFtpEftpQuery,
   parseFtpFieldQuery,
   type FtpFieldProtocol,
 } from "@/lib/ftp-field";
 
 const SNAP_MS = 700;
 
-function readMatch() {
-  const query = parseFtpFieldQuery(window.location.search);
-  const power = query.power == null ? null : Number(query.power);
-  const weight = query.weight == null ? null : Number(query.weight);
-  if (power == null || weight == null) return null;
-  const protocol = (query.protocol ?? "20MIN") as FtpFieldProtocol;
-  const ftp = estimateFieldFtp(power, protocol);
-  if (ftp == null) return null;
+function matchFromValues(ftp: number | null, weight: number | null) {
+  if (ftp == null || weight == null) return null;
   const wkg = ftpWattsPerKg(ftp, weight);
   if (wkg == null) return null;
   return {
@@ -27,6 +30,34 @@ function readMatch() {
     men: allenCogganCategoryForWkg(wkg, "men"),
     women: allenCogganCategoryForWkg(wkg, "women"),
   };
+}
+
+function readMatch() {
+  const query = parseFtpFieldQuery(window.location.search);
+  const weight = query.weight == null ? null : Number(query.weight);
+  if (weight == null) return null;
+
+  const eftpQuery = parseFtpEftpQuery(window.location.search);
+  if (eftpQuery.tab === "eftp") {
+    if (eftpQuery.mode === "twoPoint") {
+      const t1 = Number(eftpQuery.shortDuration ?? EFTP_DEFAULT_SHORT_MINUTES);
+      const p1 = Number(eftpQuery.shortPower ?? EFTP_DEFAULT_SHORT_POWER_W);
+      const t2 = Number(eftpQuery.longDuration ?? EFTP_DEFAULT_LONG_MINUTES);
+      const p2 = Number(eftpQuery.longPower ?? EFTP_DEFAULT_LONG_POWER_W);
+      const cp = estimateTwoPointCriticalPower(t1, p1, t2, p2);
+      return matchFromValues(cp.ok ? cp.cp : null, weight);
+    }
+    const duration = Number(eftpQuery.duration ?? EFTP_DEFAULT_DURATION_MINUTES);
+    const power = Number(eftpQuery.power ?? EFTP_DEFAULT_POWER_W);
+    const estimate = estimateSingleEffortEftp(power, duration);
+    return matchFromValues(estimate?.eftp ?? null, weight);
+  }
+
+  const power = query.power == null ? null : Number(query.power);
+  if (power == null) return null;
+  const protocol = (query.protocol ?? "20MIN") as FtpFieldProtocol;
+  const ftp = estimateFieldFtp(power, protocol);
+  return matchFromValues(ftp, weight);
 }
 
 function paint(match: ReturnType<typeof readMatch>) {
@@ -88,15 +119,27 @@ function sectionIsInView(id: string) {
 
 export function FtpTableHighlight() {
   useEffect(() => {
-    const apply = (snapInView: boolean) => {
-      paint(readMatch());
+    const apply = (
+      snapInView: boolean,
+      detail?: { ftp?: number | null; weightKg?: number | null },
+    ) => {
+      const match =
+        detail && "ftp" in detail
+          ? matchFromValues(detail.ftp ?? null, detail.weightKg ?? null)
+          : readMatch();
+      paint(match);
       if (!snapInView) return;
       for (const id of ["levels", "categories"]) {
         if (sectionIsInView(id)) snapVisible(id);
       }
     };
     apply(false);
-    const onUpdate = () => apply(true);
+    const onUpdate = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ ftp?: number | null; weightKg?: number | null }>
+      ).detail;
+      apply(true, detail);
+    };
     window.addEventListener("ftp-field-updated", onUpdate);
 
     const observer = new IntersectionObserver(

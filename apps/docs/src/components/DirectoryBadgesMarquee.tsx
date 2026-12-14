@@ -87,21 +87,12 @@ export function DirectoryBadgesMarquee() {
               className={styles.group}
               aria-hidden={duplicate || undefined}
             >
-              {directoryBadges.map((badge) => (
-                <div
-                  key={badge.name}
-                  className="flex shrink-0 flex-col items-center"
-                >
-                  <a
-                    href={badge.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    tabIndex={duplicate ? -1 : undefined}
-                    className={`${badge.className} inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring`}
-                  >
+              {directoryBadges.map((badge) => {
+                const badgeImages = (
+                  <>
                     <Image
                       src={badge.src}
-                      alt={badge.alt}
+                      alt={duplicate ? "" : badge.alt}
                       width={badge.width}
                       height={badge.height}
                       unoptimized
@@ -112,7 +103,7 @@ export function DirectoryBadgesMarquee() {
                     {badge.darkSrc ? (
                       <Image
                         src={badge.darkSrc}
-                        alt={badge.alt}
+                        alt={duplicate ? "" : badge.alt}
                         width={badge.width}
                         height={badge.height}
                         unoptimized
@@ -121,21 +112,53 @@ export function DirectoryBadgesMarquee() {
                         className={`${styles.badge} hidden dark:block`}
                       />
                     ) : null}
-                  </a>
-                  {badge.secondaryLink ? (
-                    <a
-                      href={badge.secondaryLink.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      tabIndex={duplicate ? -1 : undefined}
-                      lang="en"
-                      className="inline-flex min-h-6 items-center text-[10px] font-semibold leading-none tracking-[0.02em] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      {badge.secondaryLink.label}
-                    </a>
-                  ) : null}
-                </div>
-              ))}
+                  </>
+                );
+
+                return (
+                  <div
+                    key={badge.name}
+                    className="flex shrink-0 flex-col items-center"
+                  >
+                    {duplicate ? (
+                      <span
+                        className={`${badge.className} inline-flex min-h-11 items-center`}
+                      >
+                        {badgeImages}
+                      </span>
+                    ) : (
+                      <a
+                        href={badge.href}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className={`${badge.className} inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring`}
+                      >
+                        {badgeImages}
+                      </a>
+                    )}
+                    {badge.secondaryLink ? (
+                      duplicate ? (
+                        <span
+                          lang="en"
+                          className="inline-flex min-h-6 items-center text-[10px] font-semibold leading-none tracking-[0.02em] text-muted-foreground"
+                        >
+                          {badge.secondaryLink.label}
+                        </span>
+                      ) : (
+                        <a
+                          href={badge.secondaryLink.href}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow"
+                          lang="en"
+                          className="inline-flex min-h-6 items-center text-[10px] font-semibold leading-none tracking-[0.02em] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        >
+                          {badge.secondaryLink.label}
+                        </a>
+                      )
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           ))}
         </div>

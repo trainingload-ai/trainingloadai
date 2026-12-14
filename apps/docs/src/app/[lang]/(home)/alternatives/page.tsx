@@ -10,6 +10,7 @@ import { ContentFreshness } from "@/components/ContentFreshness";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 import {
   absoluteAlternatesForPath,
+  isEnglishOnlyIndexedPath,
   localePrefix,
   withLocalePath,
 } from "@/lib/locale-url";
@@ -93,6 +94,7 @@ export default async function AlternativesPage({
   const pageUrl = `${siteUrl}${prefix}/alternatives`;
   const appUrl = `https://app.trainingload.ai/${lang}/training-load?from=docs-alt`;
   const siteName = "Trainingload.ai";
+  const isEnglish = lang === i18n.defaultLanguage;
 
   const dimensions = t.raw("dimensions") as Array<{
     label: string;
@@ -120,6 +122,11 @@ export default async function AlternativesPage({
     cta: string;
     bestFor: string;
   }>;
+  const visibleCompetitors = competitors.filter(
+    (competitor) =>
+      lang === i18n.defaultLanguage ||
+      !isEnglishOnlyIndexedPath(competitor.href),
+  );
   const productLinks = t.raw("productLinks") as Array<{
     href: string;
     label: string;
@@ -147,7 +154,7 @@ export default async function AlternativesPage({
           strengths: tlStrengths.map((s) => s.title),
           bestFor: t("tlBestFor"),
         },
-        ...competitors.map((competitor) => ({
+        ...visibleCompetitors.map((competitor) => ({
           name: competitor.name,
           description: competitor.summary,
           url: `${siteUrl}${withLocalePath(lang, competitor.href)}`,
@@ -189,6 +196,18 @@ export default async function AlternativesPage({
           <p className="mt-5 max-w-3xl text-base leading-relaxed text-neutral-700 dark:text-neutral-300 md:text-lg">
             {t("definition")}
           </p>
+          {isEnglish ? (
+            <div className="mt-6 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-compact border border-emerald-500/25 bg-emerald-50/70 px-4 py-2.5 text-sm text-neutral-800 dark:border-emerald-500/30 dark:bg-emerald-400/10 dark:text-neutral-200">
+              <span>{t("trainingPeaksCallout.prompt")}</span>
+              <Link
+                href="/docs/guide/trainingpeaks-alternative-for-training-load"
+                className="inline-flex items-center font-bold text-emerald-700 underline decoration-emerald-500/40 underline-offset-4 hover:text-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200"
+              >
+                {t("trainingPeaksCallout.linkLabel")}
+                <ArrowRight className="ml-1.5 size-4" aria-hidden="true" />
+              </Link>
+            </div>
+          ) : null}
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href={appUrl}
@@ -231,7 +250,7 @@ export default async function AlternativesPage({
             {t("comparisonsSubtitle")}
           </p>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
-            {competitors.map((competitor) => (
+            {visibleCompetitors.map((competitor) => (
               <article
                 key={competitor.href}
                 className="rounded-compact border border-neutral-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/[0.04]"

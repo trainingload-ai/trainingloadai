@@ -193,6 +193,13 @@ export default async function PowerZonesCalculatorPage({
     locale: lang,
     namespace: "powerZonesCalculator.client.inputs.model.options",
   });
+  const tWattsPerKg =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "wattsPerKgCalculator.crossLinks",
+        })
+      : null;
 
   const pageFaq = normalizeFaqItems(tPage.raw("faq"));
   const cogganRows = readCogganRows(tPage.raw("sections.coggan.rows"));
@@ -260,21 +267,41 @@ export default async function PowerZonesCalculatorPage({
   ]);
 
   const relatedLinks = [
-    [`${prefix}/ftp-calculator`, tCommon("ftpCalculatorAction")],
-    [
-      `${prefix}/critical-power-calculator`,
-      tCommon("criticalPowerCalculatorAction"),
-    ],
-    [
-      `${prefix}/lactate-threshold-calculator`,
-      tCommon("lactateThresholdCalculatorAction"),
-    ],
-    [`${prefix}/tss-calculator`, tCommon("tssCalculatorAction")],
-    [
-      `${prefix}/training-load-calculator`,
-      tCommon("trainingLoadCalculatorAction"),
-    ],
-  ] as const;
+    {
+      href: `${prefix}/ftp-calculator`,
+      label: tCommon("ftpCalculatorAction"),
+      description: tPage("relatedDescriptions.0"),
+    },
+    ...(tWattsPerKg
+      ? [
+          {
+            href: "/watts-per-kg-calculator",
+            label: tWattsPerKg("label"),
+            description: tWattsPerKg("description"),
+          },
+        ]
+      : []),
+    {
+      href: `${prefix}/critical-power-calculator`,
+      label: tCommon("criticalPowerCalculatorAction"),
+      description: tPage("relatedDescriptions.1"),
+    },
+    {
+      href: `${prefix}/lactate-threshold-calculator`,
+      label: tCommon("lactateThresholdCalculatorAction"),
+      description: tPage("relatedDescriptions.2"),
+    },
+    {
+      href: `${prefix}/tss-calculator`,
+      label: tCommon("tssCalculatorAction"),
+      description: tPage("relatedDescriptions.3"),
+    },
+    {
+      href: `${prefix}/training-load-calculator`,
+      label: tCommon("trainingLoadCalculatorAction"),
+      description: tPage("relatedDescriptions.4"),
+    },
+  ];
 
   return (
     <div className={styles.page}>
@@ -556,7 +583,7 @@ export default async function PowerZonesCalculatorPage({
 
           <Section id="related" title={ui.related}>
             <div className={styles.relatedGrid}>
-              {relatedLinks.map(([href, label], index) => (
+              {relatedLinks.map(({ href, label, description }) => (
                 <TrackedLink
                   key={href}
                   href={href}
@@ -569,7 +596,7 @@ export default async function PowerZonesCalculatorPage({
                   className={styles.relatedLink}
                 >
                   <strong>{label}</strong>
-                  <span>{tPage(`relatedDescriptions.${index}`)}</span>
+                  <span>{description}</span>
                 </TrackedLink>
               ))}
             </div>

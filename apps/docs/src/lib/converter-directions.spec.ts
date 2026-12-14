@@ -65,26 +65,30 @@ describe("converter direction SEO copy", () => {
           "Convert TCX to FIT | Free Online TCX to FIT Converter",
         );
         expect(direction?.metadataDescription).toBe(
-          "Free online TCX to FIT converter for Garmin and endurance activity files. Upload a TCX file up to 16 MB, convert to FIT, and download—no install needed.",
+          "Free online TCX to FIT converter for endurance activity files. Upload one TCX file up to 16 MB, convert to FIT, and download. Single-file conversion only.",
         );
       } else if (slug === "gpx-to-fit") {
         expect(direction?.title).toBe("GPX to FIT Converter");
         expect(direction?.metadataTitle).toBe(
-          "GPX to FIT Converter — Free Online for Garmin (No Sign-Up)",
+          "GPX to FIT Converter — Convert GPX to FIT File Free Online",
         );
         const description = direction!.metadataDescription.toLowerCase();
         expect(description).toContain("gpx to fit");
         expect(description).toContain("file converter");
+        expect(description).toContain("heart rate");
+        expect(description).not.toMatch(/\bhr\b/);
         expect(description).toContain("free");
         expect(description).toContain("online");
       } else if (slug === "fit-to-tcx") {
         expect(direction?.title).toBe("FIT to TCX Converter");
         expect(direction?.metadataTitle).toBe(
-          "FIT to TCX Converter — Convert Garmin .FIT Free Online",
+          "FIT to TCX Converter — Free Online FIT to TCX File Converter",
         );
         const description = direction!.metadataDescription.toLowerCase();
         expect(description).toContain("fit to tcx");
         expect(description).toContain("file converter");
+        expect(description).toContain("heart rate");
+        expect(description).not.toMatch(/\bhr\b/);
         expect(description).toContain("free");
         expect(description).toContain("online");
       } else {
@@ -99,7 +103,7 @@ describe("converter direction SEO copy", () => {
         expect(description).toContain("free");
         expect(description).toContain("online");
       }
-      expect(direction?.ui.linkLabel).toBe(`${label} converter`);
+      expect(direction?.ui.linkLabel).toBe(`${label} Converter`);
       expect(direction?.ui.primary).toBe(`Convert ${label}`);
       expect(direction?.keywords).toEqual(
         expect.arrayContaining([
@@ -152,11 +156,15 @@ describe("converter direction SEO copy", () => {
     }
   });
 
-  it("keeps the English hub on converter-cluster keyword locks", () => {
-    const hub = messages("en").converter.metadata;
+  it("keeps the English hub, FIT course converter, and FIT file viewer de-cannibalized", () => {
+    const en = messages("en");
+    const hub = en.converter.metadata;
     expect(hub.title).toBe(
-      "Online TCX, GPX & FIT Converter — Free Activity Files",
+      "Activity File Converter — Convert GPX, FIT & TCX Online",
     );
+    expect(hub.title).not.toMatch(/^online tcx|^tcx/i);
+    expect(hub.openGraph.title).toBe(hub.title);
+    expect(hub.openGraph.description).toBe(hub.description);
     expect(hub.description.toLowerCase()).toContain("free online");
     expect(hub.description).toContain("16 MB");
     expect(hub.keywords).toEqual(
@@ -168,6 +176,47 @@ describe("converter direction SEO copy", () => {
         "fit to gpx",
         "gpx to fit",
       ]),
+    );
+
+    const course = en.fitCourseConverter.metadata;
+    expect(course.title).toBe(
+      "FIT Course Converter — Create Navigation-Ready FIT Courses",
+    );
+    expect(course.title).not.toMatch(/GPX|TCX|Garmin/i);
+    expect(course.openGraph.title).toBe(course.title);
+    expect(course.openGraph.description).toBe(course.description);
+    expect(seoDisplayUnits(course.title)).toBeGreaterThanOrEqual(
+      SEO_METADATA_LIMITS.title.min,
+    );
+    expect(seoDisplayUnits(course.title)).toBeLessThanOrEqual(
+      SEO_METADATA_LIMITS.title.max,
+    );
+    expect(seoDisplayUnits(course.description)).toBeGreaterThanOrEqual(
+      SEO_METADATA_LIMITS.description.min,
+    );
+    expect(seoDisplayUnits(course.description)).toBeLessThanOrEqual(
+      SEO_METADATA_LIMITS.description.max,
+    );
+
+    const viewer = en.fitFileViewer.metadata;
+    expect(viewer.title).toBe(
+      "FIT File Viewer — Open Garmin .FIT Files Online (No Upload)",
+    );
+    expect(viewer.title).toContain("(No Upload)");
+    expect(viewer.description.startsWith("Free FIT file viewer")).toBe(true);
+    expect(viewer.description.toLowerCase()).toContain("heart rate");
+    expect(viewer.description.toLowerCase()).not.toMatch(/\bhr\b/);
+    expect(seoDisplayUnits(viewer.title)).toBeGreaterThanOrEqual(
+      SEO_METADATA_LIMITS.title.min,
+    );
+    expect(seoDisplayUnits(viewer.title)).toBeLessThanOrEqual(
+      SEO_METADATA_LIMITS.title.max,
+    );
+    expect(seoDisplayUnits(viewer.description)).toBeGreaterThanOrEqual(
+      SEO_METADATA_LIMITS.description.min,
+    );
+    expect(seoDisplayUnits(viewer.description)).toBeLessThanOrEqual(
+      SEO_METADATA_LIMITS.description.max,
     );
   });
 
@@ -333,10 +382,10 @@ describe("converter direction SEO copy", () => {
     expect(grouped.sameFrom.map((item) => item.slug)).toEqual(["fit-to-tcx"]);
     expect(grouped.sameTo.map((item) => item.slug)).toEqual(["tcx-to-gpx"]);
     expect(
-      grouped.sameFrom.every((item) => item.ui.linkLabel.endsWith("converter")),
+      grouped.sameFrom.every((item) => item.ui.linkLabel.endsWith("Converter")),
     ).toBe(true);
     expect(
-      grouped.sameTo.every((item) => item.ui.linkLabel.endsWith("converter")),
+      grouped.sameTo.every((item) => item.ui.linkLabel.endsWith("Converter")),
     ).toBe(true);
   });
 });

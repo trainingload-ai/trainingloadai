@@ -4,14 +4,19 @@ import {
   allenCogganCategoryForWkg,
   bodyMassLimits,
   bodyMassToKilograms,
+  buildFtpCalculatorSearch,
   buildFtpFieldSearch,
   cogganZones,
+  eftpDurationMultiplier,
   estimateFieldFtp,
+  estimateSingleEffortEftp,
+  estimateTwoPointCriticalPower,
   formatCanonicalMass,
   formatDisplayMass,
   ftpWattsPerKg,
   ftpWkgBand,
   kilogramsToPounds,
+  parseFtpEftpQuery,
   parseFtpFieldQuery,
   poundsToKilograms,
 } from "./ftp-field";
@@ -113,6 +118,94 @@ describe("ftp field query", () => {
       units: "metric",
     });
   });
+
+  it("round-trips eFTP single-effort state while preserving unrelated params", () => {
+    const search = buildFtpCalculatorSearch("?model=friel&protocol=RAMP&power=300", {
+      tab: "eftp",
+      protocol: "RAMP",
+      power: "300",
+      weight: "70",
+      units: "metric",
+      eftpMode: "single",
+      eftpDuration: "20",
+      eftpPower: "260",
+      cpShortDuration: "3",
+      cpShortPower: "360",
+      cpLongDuration: "12",
+      cpLongPower: "275",
+    });
+    expect(search).toBe("?model=friel&tab=eftp&eftpMin=20&eftpPower=260&weight=70");
+    expect(parseFtpEftpQuery(search)).toEqual({
+      tab: "eftp",
+      mode: "single",
+      duration: "20",
+      power: "260",
+      shortDuration: null,
+      shortPower: null,
+      longDuration: null,
+      longPower: null,
+    });
+    expect(parseFtpFieldQuery(search)).toEqual({
+      protocol: null,
+      power: null,
+      weight: "70",
+      units: "metric",
+    });
+  });
+
+  it("round-trips eFTP 2-point CP state and imperial units", () => {
+    const search = buildFtpCalculatorSearch("?tab=eftp&eftpMin=12&eftpPower=275", {
+      tab: "eftp",
+      protocol: "20MIN",
+      power: "",
+      weight: "70",
+      units: "imperial",
+      eftpMode: "twoPoint",
+      eftpDuration: "12",
+      eftpPower: "275",
+      cpShortDuration: "3",
+      cpShortPower: "380",
+      cpLongDuration: "15",
+      cpLongPower: "280",
+    });
+    expect(search).toBe(
+      "?tab=eftp&eftpMode=cp&cpT1=3&cpP1=380&cpT2=15&cpP2=280&weight=70&units=imperial",
+    );
+    expect(parseFtpEftpQuery(search)).toEqual({
+      tab: "eftp",
+      mode: "twoPoint",
+      duration: null,
+      power: null,
+      shortDuration: "3",
+      shortPower: "380",
+      longDuration: "15",
+      longPower: "280",
+    });
+    expect(parseFtpFieldQuery(search).units).toBe("imperial");
+    expect(parseFtpFieldQuery(search).weight).toBe("70");
+  });
+
+  it("clears eFTP params and keeps field-tab URLs backward-compatible", () => {
+    const search = buildFtpCalculatorSearch(
+      "?utm=1&tab=eftp&eftpMode=cp&cpT1=3&cpP1=380&cpT2=15&cpP2=280&weight=70",
+      {
+        tab: "field",
+        protocol: "RAMP",
+        power: "300",
+        weight: "70",
+        units: "metric",
+        eftpMode: "twoPoint",
+        eftpDuration: "12",
+        eftpPower: "275",
+        cpShortDuration: "3",
+        cpShortPower: "380",
+        cpLongDuration: "15",
+        cpLongPower: "280",
+      },
+    );
+    expect(search).toBe("?utm=1&protocol=RAMP&power=300&weight=70");
+    expect(parseFtpEftpQuery(search).tab).toBeNull();
+  });
 });
 
 describe("body mass units", () => {
@@ -175,5 +268,93 @@ describe("cogganZones", () => {
   it("returns null without a positive FTP", () => {
     expect(cogganZones(0)).toBeNull();
     expect(cogganZones(Number.NaN)).toBeNull();
+  });
+});
+
+describe("estimateSingleEffortEftp", () => {
+  it("computes expected multipliers at 5m, 12m, 20m, 40m, and clamps 60m to 1.00", () => {
+    expect(eftpDurationMultiplier(5)).toBeCloseTo(0.8736, 3);
+    expect(eftpDurationMultiplier(12)).toBeCloseTo(0.9247, 3);
+    expect(eftpDurationMultiplier(20)).toBeCloseTo(0.956, 3);
+    expect(eftpDurationMultiplier(40)).toBe(1);
+    expect(eftpDurationMultiplier(60)).toBe(1);
+  });
+
+  it("estimates rounded eFTP from power and duration", () => {
+    expect(estimateSingleEffortEftp(300, 5)?.eftp).toBe(262);
+    expect(estimateSingleEffortEftp(275, 12)?.eftp).toBe(254);
+    expect(estimateSingleEffortEftp(250, 20)?.eftp).toBe(239);
+    expect(estimateSingleEffortEftp(240, 40)?.eftp).toBe(240);
+    expect(estimateSingleEffortEftp(240, 60)?.eftp).toBe(240);
+  });
+
+  it("rejects out-of-range durations and powers", () => {
+    expect(eftpDurationMultiplier(2.9)).toBeNull();
+    expect(eftpDurationMultiplier(61)).toBeNull();
+    expect(eftpDurationMultiplier(Number.NaN)).toBeNull();
+    expect(estimateSingleEffortEftp(0, 12)).toBeNull();
+    expect(estimateSingleEffortEftp(-50, 12)).toBeNull();
+    expect(estimateSingleEffortEftp(2001, 12)).toBeNull();
+    expect(estimateSingleEffortEftp(275, 2)).toBeNull();
+    expect(estimateSingleEffortEftp(275, 65)).toBeNull();
+  });
+});
+
+describe("estimateTwoPointCriticalPower", () => {
+  it("computes CP and W' from two valid maximal efforts", () => {
+    const result = estimateTwoPointCriticalPower(3, 360, 12, 275);
+    expect(result).toEqual({
+      ok: true,
+      cp: 247,
+      wPrimeJ: 20400,
+      wPrimeKj: 20.4,
+    });
+  });
+
+  it("enforces physiological guardrails on duration order, power order, and non-positive CP", () => {
+    expect(estimateTwoPointCriticalPower(12, 300, 12, 260)).toEqual({
+      ok: false,
+      error: "duration_order",
+    });
+    expect(estimateTwoPointCriticalPower(15, 300, 10, 260)).toEqual({
+      ok: false,
+      error: "duration_order",
+    });
+    expect(estimateTwoPointCriticalPower(3, 270, 12, 270)).toEqual({
+      ok: false,
+      error: "power_order",
+    });
+    expect(estimateTwoPointCriticalPower(3, 250, 12, 280)).toEqual({
+      ok: false,
+      error: "power_order",
+    });
+    // Steep drop yields negative CP: (250*5 - 500*3) / 2 = -125 W
+    expect(estimateTwoPointCriticalPower(3, 500, 5, 250)).toEqual({
+      ok: false,
+      error: "non_positive_cp",
+    });
+  });
+
+  it("rejects invalid or non-finite inputs", () => {
+    expect(estimateTwoPointCriticalPower(0, 360, 12, 275)).toEqual({
+      ok: false,
+      error: "invalid_duration",
+    });
+    expect(estimateTwoPointCriticalPower(3, 360, 200, 275)).toEqual({
+      ok: false,
+      error: "invalid_duration",
+    });
+    expect(estimateTwoPointCriticalPower(3, 0, 12, 275)).toEqual({
+      ok: false,
+      error: "invalid_power",
+    });
+    expect(estimateTwoPointCriticalPower(3, 2500, 12, 275)).toEqual({
+      ok: false,
+      error: "invalid_power",
+    });
+    expect(estimateTwoPointCriticalPower(Number.NaN, 360, 12, 275)).toEqual({
+      ok: false,
+      error: "invalid_duration",
+    });
   });
 });

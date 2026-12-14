@@ -194,6 +194,7 @@ function createFiveKTrainingPlan(
   basePlan: RunningPlan,
   lang: string,
   messages: PlanMessages,
+  englishOnlyExtras: Array<[string, string, string]> = [],
 ): RunningPlan {
   const copy = messages.fiveK;
   const templateLocale = normalizePlanTemplateLocale(lang);
@@ -215,6 +216,7 @@ function createFiveKTrainingPlan(
       [
         ...(firstRelated ? [firstRelated] : []),
         messages.intermediateLink,
+        ...englishOnlyExtras,
         ...restRelated,
       ],
       messages.productLoopRelatedLinks,
@@ -286,6 +288,7 @@ function createRacePlan(
   slug: RacePlanSlug,
   locale: string,
   messages: PlanMessages,
+  englishOnlyExtras: Array<[string, string, string]> = [],
 ): RunningPlan {
   const { distance, templateSlug, duration } = racePlans[slug];
   const routePath = `/${slug}`;
@@ -308,7 +311,7 @@ function createRacePlan(
       ? duration
       : basePlan.howToTotalTime,
     relatedLinks: mergeRelatedLinks(
-      basePlan.relatedLinks,
+      mergeRelatedLinks(basePlan.relatedLinks, englishOnlyExtras),
       messages.productLoopRelatedLinks,
     ),
   };
@@ -327,14 +330,72 @@ export async function getRunningPlan(
   switch (slug) {
     case "couch-to-5k-training-plan":
       return createCouchTo5kPlan(basePlan, messages);
-    case "5k-training-plan":
-      return createFiveKTrainingPlan(basePlan, locale, messages);
+    case "5k-training-plan": {
+      const englishOnlyExtras: Array<[string, string, string]> = [];
+      if (locale === "en") {
+        const tStandards = await getTranslations({
+          locale: "en",
+          namespace: "runningStandards.common",
+        });
+        englishOnlyExtras.push([
+          tStandards("reciprocalFiveKLabel"),
+          "/running-times/5k",
+          tStandards("reciprocalFiveKDescription"),
+        ]);
+      }
+      return createFiveKTrainingPlan(
+        basePlan,
+        locale,
+        messages,
+        englishOnlyExtras,
+      );
+    }
     case "5k-training-plan-intermediate":
       return createIntermediateFiveKPlan(basePlan, locale, messages);
+    case "half-marathon-training-plan": {
+      const englishOnlyExtras: Array<[string, string, string]> = [];
+      if (locale === "en") {
+        const tStandards = await getTranslations({
+          locale: "en",
+          namespace: "runningStandards.common",
+        });
+        englishOnlyExtras.push([
+          tStandards("reciprocalHalfMarathonLabel"),
+          "/running-times/half-marathon",
+          tStandards("reciprocalHalfMarathonDescription"),
+        ]);
+      }
+      return createRacePlan(
+        basePlan,
+        slug,
+        locale,
+        messages,
+        englishOnlyExtras,
+      );
+    }
     case "10k-training-plan":
-    case "half-marathon-training-plan":
-    case "marathon-training-plan":
       return createRacePlan(basePlan, slug, locale, messages);
+    case "marathon-training-plan": {
+      const englishOnlyExtras: Array<[string, string, string]> = [];
+      if (locale === "en") {
+        const tStandards = await getTranslations({
+          locale: "en",
+          namespace: "runningStandards.common",
+        });
+        englishOnlyExtras.push([
+          tStandards("reciprocalMarathonLabel"),
+          "/running-times/marathon",
+          tStandards("reciprocalMarathonDescription"),
+        ]);
+      }
+      return createRacePlan(
+        basePlan,
+        slug,
+        locale,
+        messages,
+        englishOnlyExtras,
+      );
+    }
   }
 }
 

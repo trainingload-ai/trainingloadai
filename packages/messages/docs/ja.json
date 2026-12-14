@@ -166,6 +166,14 @@
       "toc": "このページの内容",
       "tocItems": [
         [
+          "srpe-calculator",
+          "sRPE・ゾーン計算機"
+        ],
+        [
+          "borg-comparison",
+          "1〜10 と Borg 6〜20 対照表"
+        ],
+        [
           "what-is-rpe",
           "RPEとは"
         ],
@@ -397,6 +405,14 @@
         [
           "RPEを学ぶのにどれくらいかかりますか？",
           "多くのランナーは似た練習を2〜3週間評価すると安定します。同じ尺度とタイミングを使ってください。"
+        ],
+        [
+          "修正 1〜10 の RPE を原版 Borg 6〜20 尺度へ換算するには？",
+          "RPE 1 は Borg 6〜7（非常に軽い）、RPE 2〜3 は Borg 9〜11（イージー）、RPE 4〜5 は Borg 12〜13（中強度）、RPE 6〜7 は Borg 14〜16（ハード／テンポ・閾値）、RPE 8〜9 は Borg 17〜18（非常にハード／VO2 Max）、RPE 10 は Borg 19〜20（最大努力）に対応します。20〜40 歳の健康な成人では Borg 値 × 10 が目安心拍数（bpm）になります。"
+        ],
+        [
+          "Session RPE (sRPE) トレーニング負荷はどう計算しますか？",
+          "Foster ら（1998）の式では、セッション全体の RPE（1〜10）に運動時間（分）を掛けて sRPE 負荷 = RPE × 時間（分）［AU：任意単位］を求めます。例えば RPE 6 で 45 分なら 270 AU（中負荷）です。1 回あたりの目安は 150 AU 未満が回復、150〜300 AU が中負荷、301〜500 AU が高負荷、500 AU 超が非常に高い負荷です。"
         ]
       ],
       "sourcesTitle": "出典と適用範囲",
@@ -432,7 +448,193 @@
       ],
       "homeLabel": "ホーム",
       "scheduleGuideLabel": "RPEが分からない場合は、1〜10の運動強度ガイドを確認してください。",
-      "intensityLinkLabel": "RPE運動強度ガイドを開く"
+      "intensityLinkLabel": "RPE運動強度ガイドを開く",
+      "meaningBoxLabel": "RPE の意味",
+      "meaningBoxBody": "RPE（Rate of Perceived Exertion：自覚的運動強度）は、呼吸・心拍数・筋疲労の感覚をもとにトレーニングのきつさを数値化する主観的指標（修正 1〜10 尺度または原版 Borg 6〜20 尺度）です。",
+      "borgSectionTitle": "修正 RPE 1〜10 と原版 Borg 6〜20 対照表",
+      "borgSectionIntro": "修正 1〜10 尺度と Gunnar Borg 原版 6〜20 尺度、推定心拍ゾーン、トークテストを一覧で比較できます。上の計算機で RPE を選ぶと該当する行がハイライトされます。",
+      "borgHeaders": [
+        "修正 RPE (1–10)",
+        "原版 Borg (6–20)",
+        "目安心拍 (Borg × 10)",
+        "心拍ゾーン (%最大心拍)",
+        "強度・代表的な練習",
+        "トークテスト"
+      ],
+      "borgRuleTitle": "Borg 6〜20 尺度と心拍数の設計ルール",
+      "borgRuleFormula": "Borg 値 × 10 ≈ 推定心拍数 (bpm)",
+      "borgRuleBody": "Gunnar Borg は 20〜40 歳の健康な成人で「スコア × 10 ≒ 心拍数（bpm）」となるよう 6〜20 尺度を設計しました（例：安静時 Borg 6 ≒ 60 bpm、テンポ走 Borg 15 ≒ 150 bpm）。実際の最大心拍数は年齢、体力、暑熱、β遮断薬などの影響を受けます。",
+      "borgActiveTag": "選択中",
+      "borgBands": {
+        "band_1": {
+          "effort": "非常に軽い",
+          "session": "回復 / ウォームアップ",
+          "talkTest": "普通に会話できる"
+        },
+        "band_2_3": {
+          "effort": "軽い / イージー",
+          "session": "有酸素ベース / イージー",
+          "talkTest": "楽に文章で話せる"
+        },
+        "band_4_5": {
+          "effort": "中強度",
+          "session": "ステディ有酸素",
+          "talkTest": "リズムよく文章で話せる"
+        },
+        "band_6_7": {
+          "effort": "ハード",
+          "session": "テンポ・閾値",
+          "talkTest": "途切れた短いフレーズ"
+        },
+        "band_8_9": {
+          "effort": "非常にハード",
+          "session": "VO2 Max インターバル",
+          "talkTest": "1〜2 語のみ"
+        },
+        "band_10": {
+          "effort": "最大努力",
+          "session": "全力スプリント",
+          "talkTest": "話せない"
+        }
+      },
+      "chartSectionTitle": "印刷用 RPE 1〜10・Borg 6〜20 早見チャート",
+      "chartSectionIntro": "修正 1〜10 RPE、原版 Borg 6〜20、心拍ゾーン、トークテスト、Session RPE 負荷区分を 1 枚にまとめた参照チャートを保存・印刷できます。",
+      "chartImageAlt": "修正 1-10 RPE と Borg 6-20 尺度、心拍ゾーン、トークテストを比較する RPE チャート",
+      "chartCaption": "RPE 早見チャート：修正 1〜10 と原版 Borg 6〜20、心拍ゾーン、トークテスト、Foster (1998) Session RPE 負荷式。",
+      "chartDownloadLabel": "PNG チャートをダウンロード",
+      "toolsSectionTitle": "関連する計算機・トレーニング計画",
+      "toolsSectionIntro": "自覚的運動強度（RPE）と心拍ゾーン、トレーニング負荷スコア、体系的なプランを組み合わせて活用しましょう。",
+      "toolLinks": {
+        "heartRateZones": {
+          "title": "心拍ゾーン計算機",
+          "description": "最大心拍数またはカルボーネン法で 5 つの心拍ゾーンを算出します。"
+        },
+        "zone2": {
+          "title": "Zone 2 心拍数計算機",
+          "description": "RPE 2〜4 のイージー走・ライドに対応する有酸素ベース心拍域を確認します。"
+        },
+        "tss": {
+          "title": "TSS 計算機",
+          "description": "主観的な Session RPE (sRPE) 負荷とパワー・ペース基準の TSS を比較します。"
+        },
+        "trainingLoad": {
+          "title": "トレーニング負荷計算機 (CTL / ATL / TSB)",
+          "description": "日々の負荷からフィットネス・疲労・フォームの推移をシミュレーションします。"
+        },
+        "plan5k": {
+          "title": "8 週間 5K トレーニングプラン",
+          "description": "RPE 3〜4 のイージー日と RPE 6〜8 のポイント練習を 5K 計画に組み込みます。"
+        }
+      },
+      "jsonLd": {
+        "appName": "RPE 強度表・Session RPE (sRPE) 計算機",
+        "appDescription": "RPE 1〜10 と Borg 6〜20 の換算、心拍ゾーン、トークテスト、Foster (1998) Session RPE 負荷を計算できるインタラクティブツール。",
+        "applicationCategory": "HealthApplication",
+        "featureList": [
+          "RPE 1〜10 スライダーおよびワンタップ選択",
+          "Foster (1998) Session RPE (sRPE) トレーニング負荷 (AU) 計算",
+          "修正 1〜10 と原版 Borg 6〜20 の対応表",
+          "心拍ゾーンとトークテストの目安マッピング"
+        ],
+        "toolsBreadcrumb": "ツール"
+      }
+    },
+    "calculator": {
+      "title": "RPE ↔ トレーニングゾーン・Session RPE (sRPE) 計算機",
+      "subtitle": "RPE（1〜10）と運動時間を入力すると、Foster (1998) Session RPE 負荷、Borg 6〜20 相当値、心拍ゾーン、トークテストを即時に算出します。",
+      "rpeLabel": "自覚的運動強度 (RPE 1–10)",
+      "rpeValueText": "RPE {rpe} / 10 — {effort}",
+      "quickSelectLabel": "RPE 1〜10 クイック選択",
+      "durationLabel": "運動時間",
+      "durationUnit": "分",
+      "durationHint": "1〜600 分の範囲で運動時間を入力してください。",
+      "durationError": "1〜600 分の範囲で有効な時間を入力してください。",
+      "srpeLabel": "Session RPE 負荷 (Foster 1998)",
+      "srpeFormula": "RPE {rpe} × {duration} 分",
+      "srpeUnit": "AU",
+      "invalidResult": "Session RPE 負荷を計算するには 1〜600 分の時間を入力してください。",
+      "tierLegendLabel": "sRPE 負荷レベル",
+      "tiers": {
+        "recovery": "回復",
+        "moderate": "中負荷",
+        "hard": "高負荷",
+        "very_high": "超高負荷"
+      },
+      "cards": {
+        "borgLabel": "Borg 6–20 相当値",
+        "borgSub": "約 {hr} bpm (Borg × 10)",
+        "hrZoneLabel": "心拍ゾーン",
+        "hrZoneFormat": "{zone} · 最大心拍の {pct}",
+        "talkTestLabel": "トークテスト",
+        "sessionLabel": "代表的なラン / ライド練習"
+      },
+      "zones": {
+        "zone1": "ゾーン 1",
+        "zone2": "ゾーン 2",
+        "zone2_3": "ゾーン 2–3",
+        "zone3_4": "ゾーン 3–4",
+        "zone5": "ゾーン 5",
+        "max": "ゾーン 5+ / 最大"
+      },
+      "levels": {
+        "rpe1": {
+          "effort": "非常に軽い",
+          "talkTest": "楽に普通に会話できる",
+          "session": "ウォーキング / アクティブリカバリー"
+        },
+        "rpe2": {
+          "effort": "軽い",
+          "talkTest": "楽に文章で話せる",
+          "session": "リカバリージョグ / 軽いスピン"
+        },
+        "rpe3": {
+          "effort": "イージー",
+          "talkTest": "楽に文章で話せる",
+          "session": "イージー有酸素 / ベースラン"
+        },
+        "rpe4": {
+          "effort": "中強度",
+          "talkTest": "リズムよく文章で話せる",
+          "session": "ステディ有酸素 / ロング走"
+        },
+        "rpe5": {
+          "effort": "ややきつい",
+          "talkTest": "短めの文章なら話せる",
+          "session": "ステディ走 / マラソンペース"
+        },
+        "rpe6": {
+          "effort": "ハード",
+          "talkTest": "短いフレーズのみ",
+          "session": "テンポ / 閾値トレーニング"
+        },
+        "rpe7": {
+          "effort": "ハード〜閾値",
+          "talkTest": "途切れたフレーズ",
+          "session": "乳酸閾値 / クルーズインターバル"
+        },
+        "rpe8": {
+          "effort": "非常にハード",
+          "talkTest": "1〜2 語のみ",
+          "session": "VO2 Max インターバル / 5K ペース"
+        },
+        "rpe9": {
+          "effort": "ほぼ最大",
+          "talkTest": "せいぜい 1 語",
+          "session": "短時間 VO2 / 無酸素リピート"
+        },
+        "rpe10": {
+          "effort": "最大努力",
+          "talkTest": "話せない",
+          "session": "全力スプリント / ラストスパート"
+        }
+      },
+      "actions": {
+        "jumpToChart": "1〜10 と Borg 6〜20 を比較",
+        "copyLink": "リンクをコピー",
+        "copied": "コピーしました",
+        "copyError": "コピーできませんでした",
+        "print": "チャートを印刷"
+      }
     }
   },
   "lactateCurveCalculator": {
@@ -4108,6 +4310,14 @@
         {
           "question": "限界は何ですか？",
           "answer": "係数が直すのは時間の長さです。ペーシング、ずれるパワーメーター、たまたまの1日は直りません。20分を硬く入りすぎて失速すると、平均は低くなります。無酸素の寄与が大きいと、20分やランプは高く出ます。ランプはそれが多く、最後の1分が短い最大ステップだからです。0.75 を掛けても、1時間維持できるパワーより上に残ることがあります。\n\n1回のテストは出発点です。ゾーンを変える前に、同じプロトコルをやり直してください。複数の時間でモデルを合わせるなら、クリティカルパワー計算機を使います。このページの結果は FTP です。ファイルの道では、その1ファイルの最良ウィンドウが使われるので、意図したテストより硬いスパイクが推定を上げることがあります。"
+        },
+        {
+          "question": "20分テストなしでFTPを計算する方法は？",
+          "answer": "20分テストの代わりになる主な方法は4つあります。ランプテスト（ベスト1分パワー×0.75）、2×8分テスト（2本の平均×0.90）、60分タイムトライアル（1時間平均またはNP×1.00）、そして最近の3〜60分ベスト記録から算出するeFTPです。\n\n上の「eFTP（ベスト記録）」タブで1本のハードな登坂やレース区間から推定するか、2点CPモードで短時間・長時間の2つの最大努力を入力してください。"
+        },
+        {
+          "question": "FTPとeFTPの違いは何ですか？",
+          "answer": "実測FTPは、20分テスト（×0.95）やランプテスト（×0.75）など専用プロトコルを特定の日に実施して得る値です。一方eFTP（推定FTP）は、Morton 3パラメータCPモデル（CP・W′・Pmax）を用いて日常ライドの最大努力から継続的に閾値を推定します。\n\neFTPは頻繁なテストの負担を減らせますが、3分程度の短い努力に頼ると無酸素能力が高いライダーは高めに推定されやすい点に注意が必要です。"
         }
       ]
     },
@@ -4257,6 +4467,14 @@
         {
           "question": "限界は何ですか？",
           "answer": "これは生理的な閾値の実測ではなく推定です。計器の精度、ペーシング、疲労、運動強度に影響されます。普段の記録も活用できますが、軽い運動は能力の上限よりもその日の出力を表す場合があります。過去の練習と合わせて解釈してください。"
+        },
+        {
+          "question": "20分テストなしでFTPを計算する方法は？",
+          "answer": "20分テストの代わりになる主な方法は4つあります。ランプテスト（ベスト1分パワー×0.75）、2×8分テスト（2本の平均×0.90）、60分タイムトライアル（1時間平均またはNP×1.00）、そして最近の3〜60分ベスト記録から算出するeFTPです。\n\n上の「eFTP（ベスト記録）」タブで1本のハードな登坂やレース区間から推定するか、2点CPモードで短時間・長時間の2つの最大努力を入力してください。"
+        },
+        {
+          "question": "FTPとeFTPの違いは何ですか？",
+          "answer": "実測FTPは、20分テスト（×0.95）やランプテスト（×0.75）など専用プロトコルを特定の日に実施して得る値です。一方eFTP（推定FTP）は、Morton 3パラメータCPモデル（CP・W′・Pmax）を用いて日常ライドの最大努力から継続的に閾値を推定します。\n\neFTPは頻繁なテストの負担を減らせますが、3分程度の短い努力に頼ると無酸素能力が高いライダーは高めに推定されやすい点に注意が必要です。"
         }
       ],
       "ui": {
@@ -4268,13 +4486,14 @@
           "protocols": "テスト方法",
           "levels": "W/kgの目安",
           "categories": "FTPの参考値",
-          "faq": "FAQ"
+          "faq": "FAQ",
+          "eftp": "eFTPとは？"
         },
         "related": "関連ツール"
       },
       "sections": {
         "protocols": {
-          "title": "テスト方法",
+          "title": "FTPの計算方法：5つのテスト公式を比較",
           "description": "実施したサイクリング FTP テストを選んで平均パワーを入力するか、パワーデータを含むライドをアップロードします。",
           "caption": "FTPテストの方法と換算係数",
           "headers": {
@@ -4293,27 +4512,33 @@
           "rows": [
             {
               "protocol": "20分テスト",
-              "multiplier": "×0.95",
-              "bestFor": "安定した20分の記録があるとき。",
-              "risk": "0.95は経験的な係数です。ペーシング、疲労、無酸素能力によって結果は変わります。"
+              "multiplier": "FTP = 0.95 × 20分平均パワー",
+              "bestFor": "定番のフィールド基準。無酸素エネルギーを抑える5分の高強度ウォームアップ後に20分を一定ペースで走ります。",
+              "risk": "5分の事前負荷を省いたり前半に飛ばしすぎたりすると、無酸素寄与で20分平均が高めに出ます。"
             },
             {
-              "protocol": "ランプテスト",
-              "multiplier": "×0.75",
-              "bestFor": "段階的にパワーを上げるテストを行ったとき。",
-              "risk": "実施したテストの定義に沿って入力してください。短時間の出力が強い場合、持続パワーを高く見積もることがあります。"
+              "protocol": "ランプテスト（MAP）",
+              "multiplier": "FTP = 0.75 × ベスト1分パワー",
+              "bestFor": "ペース配分が不要なインドア向けテスト。1分ごとに負荷を上げ限界まで踏み続けます。",
+              "risk": "実際の比率は0.72〜0.77と個人差があり、無酸素能力が高いライダーは過大評価になりやすいです。"
             },
             {
               "protocol": "2×8分テスト",
-              "multiplier": "×0.90",
-              "bestFor": "8分の走行を2回記録したとき。",
-              "risk": "両方の走行を計算に含めます。高い方だけを使うと、この方法の推定結果が変わります。"
+              "multiplier": "FTP = 0.90 × 8分×2本の平均パワー",
+              "bestFor": "10分の回復を挟んで8分を2本実施。20分間のペース維持が難しい場合に向いています。",
+              "risk": "2本の平均を使うのが前提です。高い1本目だけを使うとFTPが過大になります。"
             },
             {
-              "protocol": "60分テスト",
-              "multiplier": "= FTP",
-              "bestFor": "連続した1時間の平均パワーがあるとき。",
-              "risk": "気温、疲労、ペーシングの影響は残ります。軽い走行はその日の出力を示し、能力の上限とは限りません。"
+              "protocol": "60分タイムトライアル",
+              "multiplier": "FTP = 1.00 × 60分NP／平均パワー",
+              "bestFor": "平坦40km TTや長いヒルクライム、高強度レースから得る1時間の直接基準。",
+              "risk": "身体的・精神的負担が大きく、ペース失敗や暑熱で実力より低く出ることがあります。"
+            },
+            {
+              "protocol": "eFTP（推定FTP）",
+              "multiplier": "Morton 3パラメータCPモデル（3〜30分の最大努力）",
+              "bestFor": "正式なテストを組まずに、普段のライドやレースの3〜30分ベスト記録から閾値を継続推定。",
+              "risk": "最短時間を短く設定しすぎると（例：3分）、スプリンターは無酸素容量の影響で高めに出ます。"
             }
           ],
           "details": [
@@ -4454,6 +4679,17 @@
           "wattNote": "65・70・75 kgの列は男性の参考範囲をワット数に換算し、丸めた値です。",
           "citation": "出典：Garmin「FTP Ratings」。原典はHunter Allen・Andrew Coggan著 Training and Racing with a Power Meter（2010）です。",
           "sourceLink": "出典を確認"
+        },
+        "eftp": {
+          "title": "eFTPとは？（実測FTPとの違い）",
+          "paragraphs": [
+            "eFTP（Estimated Functional Threshold Power：推定FTP）は、専用のテスト日を設けなくても、普段のライドやヒルクライム、レースで記録された最大努力から自動推定される持続閾値パワーです。Intervals.icuなどの分析ツールで広まり、Morton 3パラメータ・クリティカルパワーモデルを用いて有酸素の臨界パワー（CP）、無酸素作業容量（W′）、最大神経筋パワー（Pmax）からパワー・デュレーション曲線を継続的に当てはめます。",
+            "20分テストやランプテストと比べ、負荷の高いテストを毎回行わずに週単位でフィットネス推移を追えるのが大きな利点です。一方、精度は元になる最大努力の質に左右されます。最短時間を3分など極端に短くすると、W′が大きいスプリンター型は短時間パワーに引き上げられてFTPが過大評価されがちです。ゾーン更新前に8〜20分の最大努力を基準にするか、2点CPモデルで裏付けるのが安全です。計画と合わせて自動推定を活用したい場合は、Trainingload.aiとIntervals.icuの比較ガイドやCP・FTP・LTHR推定機能もご覧ください。"
+          ],
+          "links": {
+            "intervalsGuide": "Trainingload.aiとIntervals.icuを比較",
+            "estimatorFeature": "CP・FTP・LTHR推定機能を見る"
+          }
         }
       },
       "links": {
@@ -4580,6 +4816,41 @@
         "title": "次のライドに、FTPを活かそう。",
         "body": "トレーニング記録を同期し、体力の変化を確認。今の自分に合う強度でトレーニングを続けましょう。",
         "button": "トレーニングを計画する"
+      },
+      "boardTitle": "FTP計算機",
+      "eftp": {
+        "tab": "eFTP（ベスト記録）",
+        "lead": "3〜60分の単一ベスト記録または2点の最大努力からFTPを推定します。20分テストは不要です。",
+        "modeLabel": "eFTP推定モード",
+        "modes": {
+          "single": "単一ベスト記録",
+          "twoPoint": "2点CP推定"
+        },
+        "durationLabel": "時間（3〜60分）",
+        "powerLabel": "平均パワー（W）",
+        "minutesSuffix": "分",
+        "shortDurationLabel": "短時間の時間",
+        "shortPowerLabel": "短時間の平均パワー（W）",
+        "longDurationLabel": "長時間の時間",
+        "longPowerLabel": "長時間の平均パワー（W）",
+        "cardLabel": "推定 eFTP",
+        "empty": "有効な時間とパワーを入力するとeFTPを推定します。",
+        "estimateDisclaimer": "3〜60分の簡易パワー・デュレーション推定値であり、実験室の乳酸測定ではありません。",
+        "singleEstimateNote": "推定値：時間係数 ×{multiplier} を適用（{duration}分ベスト）。実験室の乳酸測定ではありません。",
+        "singleFormulaSummary": "{power} W × {multiplier}・{duration}分ベスト記録（推定）",
+        "twoPointFormulaNote": "線形クリティカルパワー式：CP = (P₂ × t₂ − P₁ × t₁) / (t₂ − t₁)。2点目はより長い時間・低いパワーが必要です。",
+        "twoPointEstimateNote": "2点CP推定：{cp} W・無酸素容量 W′ = {wPrimeKj} kJ。",
+        "twoPointFormulaSummary": "2点CP推定・W′ {wPrimeKj} kJ",
+        "cpCta": "本格的なクリティカルパワー＆W′計算機を開く",
+        "errors": {
+          "invalidDuration": "時間は3〜60分の範囲で入力してください。",
+          "invalidCpDuration": "時間は1〜180分の範囲で入力してください。",
+          "invalid_duration": "時間は1〜180分の範囲で入力してください。",
+          "invalid_power": "パワーは1〜2000 Wの範囲で入力してください。",
+          "duration_order": "長時間の記録は短時間より長い時間にしてください。",
+          "power_order": "短時間の平均パワーは長時間より高くしてください。",
+          "non_positive_cp": "この2点では正のクリティカルパワーを算出できません。時間差とワット値を見直してください。"
+        }
       }
     }
   },

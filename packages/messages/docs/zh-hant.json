@@ -166,6 +166,14 @@
       "toc": "本文內容",
       "tocItems": [
         [
+          "srpe-calculator",
+          "sRPE 與區間計算器"
+        ],
+        [
+          "borg-comparison",
+          "1–10 與 Borg 6–20 對照表"
+        ],
+        [
           "what-is-rpe",
           "RPE 是什麼"
         ],
@@ -397,6 +405,14 @@
         [
           "初學者多久能學會判斷 RPE？",
           "多數跑者連續兩到三週評價相似訓練後會更穩定。請使用相同量表和記錄時機。"
+        ],
+        [
+          "改良 1–10 RPE 如何換算為原始 Borg 6–20 量表？",
+          "改良 1–10 與 Gunnar Borg 原始 6–20 量表可依檔位對應：RPE 1 ≈ Borg 6–7（非常輕鬆），RPE 2–3 ≈ Borg 9–11（輕鬆/有氧），RPE 4–5 ≈ Borg 12–13（中等），RPE 6–7 ≈ Borg 14–16（較吃力/節奏閾值），RPE 8–9 ≈ Borg 17–18（非常吃力/VO2 Max），RPE 10 ≈ Borg 19–20（極限全力）。對 20–40 歲健康成人，Borg 分值 × 10 可粗略估算每分鐘心率。"
+        ],
+        [
+          "Session RPE (sRPE) 訓練負荷如何計算？",
+          "依據 Foster 等人（1998）的公式，將整次訓練的主觀 RPE（1–10）乘以有效訓練時長（分鐘），即 sRPE 負荷 = RPE × 時長（分鐘），單位為 AU（任意單位）。例如 RPE 6、時長 45 分鐘對應 270 AU（中等負荷）。常見單次負荷分層為 < 150 AU 恢復、150–300 AU 中等、301–500 AU 高負荷、> 500 AU 極高負荷。"
         ]
       ],
       "sourcesTitle": "資料來源與適用範圍",
@@ -432,7 +448,193 @@
       ],
       "homeLabel": "首頁",
       "scheduleGuideLabel": "不熟悉 RPE？先看 RPE 1–10 主觀強度表。",
-      "intensityLinkLabel": "開啟 RPE 主觀強度指南"
+      "intensityLinkLabel": "開啟 RPE 主觀強度指南",
+      "meaningBoxLabel": "RPE 含義",
+      "meaningBoxBody": "RPE（Rate of Perceived Exertion，自覺運動強度）是一種主觀強度量表（改良 1–10 分制或原始 Borg 6–20 分制），跑者、騎行者與耐力運動員依呼吸、心率與肌肉疲勞感評估單次訓練有多吃力。",
+      "borgSectionTitle": "改良 RPE 1–10 與原始 Borg 6–20 四合一對照表",
+      "borgSectionIntro": "將改良 1–10 RPE 與 Gunnar Borg 原始 6–20 量表、估算心率區間與談話測試並列對比。調整上方計算器的 RPE 數值，即可同步高亮對應強度檔位。",
+      "borgHeaders": [
+        "改良 RPE (1–10)",
+        "原始 Borg (6–20)",
+        "估算心率 (Borg × 10)",
+        "心率區間與 %最大心率",
+        "強度與典型課型",
+        "談話測試"
+      ],
+      "borgRuleTitle": "原始 Borg 6–20 量表的心率設計原理",
+      "borgRuleFormula": "Borg 分值 × 10 ≈ 估算心率 (bpm)",
+      "borgRuleBody": "Gunnar Borg 設計 6–20 量表時，將分值乘以 10 即可大致對應 20–40 歲健康成人的每分鐘心率（例如 Borg 6 約 60 bpm 靜息心率，Borg 15 約 150 bpm 節奏跑強度）。個人最大心率會隨年齡、體能、高溫及 β 受體阻斷劑等藥物而異。",
+      "borgActiveTag": "目前選中",
+      "borgBands": {
+        "band_1": {
+          "effort": "非常輕鬆",
+          "session": "恢復 / 熱身",
+          "talkTest": "可完整自由交談"
+        },
+        "band_2_3": {
+          "effort": "輕鬆 / 易跑",
+          "session": "有氧基礎 / 輕鬆跑騎",
+          "talkTest": "輕鬆說出完整句子"
+        },
+        "band_4_5": {
+          "effort": "中等",
+          "session": "穩態有氧",
+          "talkTest": "有節奏地說完整句子"
+        },
+        "band_6_7": {
+          "effort": "較吃力",
+          "session": "節奏 / 乳酸閾值",
+          "talkTest": "只能說零碎短語"
+        },
+        "band_8_9": {
+          "effort": "非常吃力",
+          "session": "最大攝氧量間歇",
+          "talkTest": "只能說 1–2 個詞"
+        },
+        "band_10": {
+          "effort": "極限",
+          "session": "全力衝刺",
+          "talkTest": "無法說話"
+        }
+      },
+      "chartSectionTitle": "可列印 RPE 1–10 與 Borg 6–20 參考圖",
+      "chartSectionIntro": "下載或列印這張四合一參考卡，隨時查閱改良 1–10 RPE、原始 Borg 6–20、心率區間、談話測試與 Session RPE 負荷等級。",
+      "chartImageAlt": "改良 RPE 1-10 與原始 Borg 6-20、心率區間與談話測試對照圖",
+      "chartCaption": "RPE 四合一參考圖：改良 1–10 與原始 Borg 6–20、心率區間、談話測試及 Foster (1998) Session RPE 負荷公式。",
+      "chartDownloadLabel": "下載 PNG 圖表",
+      "toolsSectionTitle": "相關耐力訓練計算器與計畫",
+      "toolsSectionIntro": "將主觀 RPE 與心率區間、訓練壓力分數及結構化跑步計畫結合運用。",
+      "toolLinks": {
+        "heartRateZones": {
+          "title": "心率區間計算器",
+          "description": "依最大心率或卡沃寧儲備心率法計算 5 個訓練心率區間。"
+        },
+        "zone2": {
+          "title": "Zone 2 有氧心率計算器",
+          "description": "找出有氧基礎心率範圍，與 RPE 2–4 輕鬆跑騎互相校驗。"
+        },
+        "tss": {
+          "title": "TSS 訓練壓力計算器",
+          "description": "對比主觀 Session RPE (sRPE) 負荷與功率/配速 TSS 指標。"
+        },
+        "trainingLoad": {
+          "title": "訓練負荷計算器 (CTL / ATL / TSB)",
+          "description": "依據每日訓練負荷推演多週體能、疲勞與競技狀態曲線。"
+        },
+        "plan5k": {
+          "title": "8 週 5K 訓練計畫",
+          "description": "在結構化 5K 課表中落實 RPE 3–4 輕鬆跑與 RPE 6–8 品質課。"
+        }
+      },
+      "jsonLd": {
+        "appName": "RPE 自覺強度與 Session RPE (sRPE) 計算器",
+        "appDescription": "線上 RPE 1–10 與 Borg 6–20 換算、心率區間、談話測試及 Foster (1998) Session RPE 訓練負荷計算器。",
+        "applicationCategory": "HealthApplication",
+        "featureList": [
+          "互動式 RPE 1–10 滑桿與快捷按鈕",
+          "Foster (1998) Session RPE (sRPE) 訓練負荷 (AU) 計算",
+          "改良 1–10 與原始 Borg 6–20 完整對照表",
+          "心率區間與談話測試等效映射"
+        ],
+        "toolsBreadcrumb": "工具"
+      }
+    },
+    "calculator": {
+      "title": "RPE ↔ 訓練區間與 Session RPE (sRPE) 計算器",
+      "subtitle": "選擇目前 RPE（1–10）並輸入訓練時長，即時計算 Foster (1998) Session RPE 負荷、Borg 6–20 對應值、心率區間與談話測試。",
+      "rpeLabel": "自覺運動強度 (RPE 1–10)",
+      "rpeValueText": "RPE {rpe} / 10 — {effort}",
+      "quickSelectLabel": "快捷選擇 RPE 1 至 10",
+      "durationLabel": "訓練時長",
+      "durationUnit": "分鐘",
+      "durationHint": "請輸入 1 至 600 分鐘的有效訓練時長。",
+      "durationError": "請輸入 1 至 600 分鐘之間的有效時長。",
+      "srpeLabel": "Session RPE 負荷 (Foster 1998)",
+      "srpeFormula": "RPE {rpe} × {duration} 分鐘",
+      "srpeUnit": "AU",
+      "invalidResult": "請輸入 1 至 600 分鐘的有效時長以計算 Session RPE 負荷。",
+      "tierLegendLabel": "sRPE 負荷等級",
+      "tiers": {
+        "recovery": "恢復",
+        "moderate": "中等",
+        "hard": "高負荷",
+        "very_high": "極高負荷"
+      },
+      "cards": {
+        "borgLabel": "對應 Borg 6–20",
+        "borgSub": "約 {hr} bpm (Borg × 10)",
+        "hrZoneLabel": "對應心率區間",
+        "hrZoneFormat": "{zone} · {pct} 最大心率",
+        "talkTestLabel": "談話測試",
+        "sessionLabel": "典型跑步 / 騎行課型"
+      },
+      "zones": {
+        "zone1": "Zone 1",
+        "zone2": "Zone 2",
+        "zone2_3": "Zone 2–3",
+        "zone3_4": "Zone 3–4",
+        "zone5": "Zone 5",
+        "max": "Zone 5+ / 極限"
+      },
+      "levels": {
+        "rpe1": {
+          "effort": "非常輕鬆",
+          "talkTest": "輕鬆自如地完整交談",
+          "session": "步行 / 積極恢復"
+        },
+        "rpe2": {
+          "effort": "很輕鬆",
+          "talkTest": "舒適地說完整句子",
+          "session": "恢復慢跑 / 輕鬆踩踏"
+        },
+        "rpe3": {
+          "effort": "輕鬆",
+          "talkTest": "舒適地說完整句子",
+          "session": "輕鬆有氧 / 基礎跑"
+        },
+        "rpe4": {
+          "effort": "中等",
+          "talkTest": "有節奏地說句子",
+          "session": "穩態有氧 / 長距離"
+        },
+        "rpe5": {
+          "effort": "中偏強",
+          "talkTest": "只能說較短句子",
+          "session": "穩態跑 / 馬拉松配速"
+        },
+        "rpe6": {
+          "effort": "較吃力",
+          "talkTest": "僅能說簡短短語",
+          "session": "節奏跑 / 閾值訓練"
+        },
+        "rpe7": {
+          "effort": "吃力–閾值",
+          "talkTest": "斷續短語",
+          "session": "乳酸閾值 / 巡航間歇"
+        },
+        "rpe8": {
+          "effort": "非常吃力",
+          "talkTest": "僅能說 1–2 個詞",
+          "session": "VO2 Max 間歇 / 5K 配速"
+        },
+        "rpe9": {
+          "effort": "接近極限",
+          "talkTest": "最多說單個詞",
+          "session": "短距離 VO2 / 無氧重複跑"
+        },
+        "rpe10": {
+          "effort": "極限全力",
+          "talkTest": "完全無法說話",
+          "session": "全力衝刺 / 終點衝線"
+        }
+      },
+      "actions": {
+        "jumpToChart": "查看 1–10 與 Borg 6–20 對照表",
+        "copyLink": "複製連結",
+        "copied": "已複製連結",
+        "copyError": "複製失敗",
+        "print": "列印圖表"
+      }
     }
   },
   "lactateCurveCalculator": {
@@ -4112,6 +4314,14 @@
         {
           "question": "有哪些限制？",
           "answer": "係數只修正時長。它修不好配速、漂移的功率計，或單獨一天的異常。20 分鐘起速太猛然後掉下來，平均功率會偏低。無氧能力強時，20 分鐘或階梯的估計會偏高。階梯尤其常見，因為最後一分鐘是很短的最大階：0.75 乘這一分鐘，仍可能高於你能維持一小時的功率。\n\n一次測試是起點。改變區間前，請用同一協議再測一次。若要拿多個時長做模型擬合，請用臨界功率計算器。本頁的結果是 FTP。檔案路徑只用這一個檔案裡最好的窗口，比你想測的那段更猛的尖峰會把估計抬高。"
+        },
+        {
+          "question": "不做 20 分鐘測試要怎麼計算 FTP？",
+          "answer": "除了 20 分鐘測試，還有四種實用方式：階梯測試（最佳 1 分鐘功率 × 0.75）、2×8 分鐘測試（兩段 8 分鐘平均 × 0.90）、60 分鐘全力計時（1.00 × 1 小時平均或標準化功率），以及使用近期 3–60 分鐘個人最佳表現推算 eFTP。\n\n你可以切換到上方的「eFTP（最佳表現）」分頁，輸入單次全力爬坡或賽段數據，或改用雙點臨界功率模式輸入一短一長兩段最大輸出。"
+        },
+        {
+          "question": "FTP 和 eFTP 有什麼差別？",
+          "answer": "實測 FTP 來自特定日期安排的正式場地協議（例如 20 分鐘平均 × 0.95 或階梯測試 × 0.75）。eFTP（估算功能閾值功率）則是利用 Morton 三參數臨界功率模型（CP、W′ 與 Pmax），從日常騎乘的最大努力持續推算閾值。\n\neFTP 省去了頻繁正式測試的負擔，但若只採計過短的爆發輸出（例如 3 分鐘），無氧能力強的車手容易出現高估。"
         }
       ]
     },
@@ -4261,6 +4471,14 @@
         {
           "question": "有哪些限制？",
           "answer": "結果是估算，不是直接測得的生理閾值。功率計精度、配速、疲勞和實際運動強度都會影響它。既有訓練紀錄也可以利用；較輕鬆的活動可能更能反映當次表現，而不是能力上限。結合訓練歷史解讀變化會更有用。"
+        },
+        {
+          "question": "不做 20 分鐘測試要怎麼計算 FTP？",
+          "answer": "除了 20 分鐘測試，還有四種實用方式：階梯測試（最佳 1 分鐘功率 × 0.75）、2×8 分鐘測試（兩段 8 分鐘平均 × 0.90）、60 分鐘全力計時（1.00 × 1 小時平均或標準化功率），以及使用近期 3–60 分鐘個人最佳表現推算 eFTP。\n\n你可以切換到上方的「eFTP（最佳表現）」分頁，輸入單次全力爬坡或賽段數據，或改用雙點臨界功率模式輸入一短一長兩段最大輸出。"
+        },
+        {
+          "question": "FTP 和 eFTP 有什麼差別？",
+          "answer": "實測 FTP 來自特定日期安排的正式場地協議（例如 20 分鐘平均 × 0.95 或階梯測試 × 0.75）。eFTP（估算功能閾值功率）則是利用 Morton 三參數臨界功率模型（CP、W′ 與 Pmax），從日常騎乘的最大努力持續推算閾值。\n\neFTP 省去了頻繁正式測試的負擔，但若只採計過短的爆發輸出（例如 3 分鐘），無氧能力強的車手容易出現高估。"
         }
       ],
       "ui": {
@@ -4272,13 +4490,14 @@
           "protocols": "測試方法",
           "levels": "功率體重比速查",
           "categories": "FTP 水準參考",
-          "faq": "常見問題"
+          "faq": "常見問題",
+          "eftp": "什麼是 eFTP？"
         },
         "related": "相關工具"
       },
       "sections": {
         "protocols": {
-          "title": "測試方法",
+          "title": "如何計算 FTP：5 種測試公式完整比較",
           "description": "選擇你實際完成的騎乘 FTP 測試並輸入平均功率，或上傳包含功率資料的騎乘紀錄。",
           "caption": "FTP 測試方法與換算係數",
           "headers": {
@@ -4297,27 +4516,33 @@
           "rows": [
             {
               "protocol": "20 分鐘測試",
-              "multiplier": "×0.95",
-              "bestFor": "已有連續 20 分鐘的穩定輸出。",
-              "risk": "0.95 是經驗係數。配速、疲勞和無氧能力都會影響結果。"
+              "multiplier": "FTP = 0.95 × 20 分鐘平均功率",
+              "bestFor": "經典場地基準測試；完成 5 分鐘高強度清乳酸暖身後進行穩定 20 分鐘最大輸出。",
+              "risk": "若省略 5 分鐘暖身或開局配速過猛，無氧貢獻容易讓 20 分鐘平均功率偏高。"
             },
             {
-              "protocol": "階梯測試",
-              "multiplier": "×0.75",
-              "bestFor": "已完成逐級增加功率的階梯測試。",
-              "risk": "請按實際測試方案取值。短時功率較強的人，估算值可能高於可持續功率。"
+              "protocol": "階梯測試（MAP）",
+              "multiplier": "FTP = 0.75 × 最佳 1 分鐘功率",
+              "bestFor": "無須複雜配速的室內訓練台測試，每分鐘逐步提高目標功率直到力竭。",
+              "risk": "實際係數約落在 0.72–0.77 之間，無氧能力強的車手容易高估可持續閾值。"
             },
             {
-              "protocol": "2×8 分鐘測試",
-              "multiplier": "×0.90",
-              "bestFor": "已有兩次 8 分鐘騎乘的平均功率。",
-              "risk": "兩次表現都參與計算；只取較高一次會改變本方法的估算結果。"
+              "protocol": "2 × 8 分鐘測試",
+              "multiplier": "FTP = 0.90 × 兩段 8 分鐘平均功率",
+              "bestFor": "兩段 8 分鐘全力輸出（中間輕鬆恢復 10 分鐘），適合尚未熟悉 20 分鐘配速的車手。",
+              "risk": "必須取兩段平均；只輸入表現較佳的第一段會使 FTP 估算偏高。"
             },
             {
-              "protocol": "60 分鐘測試",
-              "multiplier": "= FTP",
-              "bestFor": "已有連續一小時騎乘的平均功率。",
-              "risk": "天氣、疲勞與配速仍會影響結果。輕鬆騎一小時反映的是這次輸出，不代表能力上限。"
+              "protocol": "60 分鐘計時賽",
+              "multiplier": "FTP = 1.00 × 60 分鐘標準化／平均功率",
+              "bestFor": "來自 40 公里平路計時、長爬坡或高強度賽事的 1 小時直接基準。",
+              "risk": "對身心負荷極高；配速失誤、高溫或非全力騎乘都會低估真實能力。"
+            },
+            {
+              "protocol": "eFTP（估算 FTP）",
+              "multiplier": "Morton 三參數 CP 模型（3–30 分鐘最大輸出）",
+              "bestFor": "從日常 3–30 分鐘個人最佳輸出持續推算閾值，不必額外安排正式測試。",
+              "risk": "若最短時長設得太短（例如 3 分鐘），無氧儲備高的衝刺型車手容易高估 eFTP。"
             }
           ],
           "details": [
@@ -4458,6 +4683,17 @@
           "wattNote": "65、70、75 kg 三欄為男性參考範圍換算的功率範例，數值已取整。",
           "citation": "來源：Garmin「FTP 評級」，原始資料為 Hunter Allen 與 Andrew Coggan 的《Training and Racing with a Power Meter》（2010）。",
           "sourceLink": "查看原文"
+        },
+        "eftp": {
+          "title": "什麼是 eFTP？（以及它與實測 FTP 的差異）",
+          "paragraphs": [
+            "eFTP（Estimated Functional Threshold Power，估算功能閾值功率）是從日常騎乘、爬坡或比賽中的最大努力紀錄自動推算出的閾值功率，而不必每次都安排專門測試。此概念由 Intervals.icu 等分析平台普及，透過 Morton 三參數臨界功率（Critical Power）模型擬合近期的功率—時間曲線，同時拆解有氧臨界功率（CP）、無氧做功能力（W′）與峰值神經肌肉功率（Pmax）。",
+            "與傳統 20 分鐘或階梯測試相比，eFTP 最大的優勢在於省時省力，能每週持續追蹤體能變化而無須中斷課表。但它的準確度取決於曲線所使用的最大努力品質：若將最短時長設得過短（例如 3 分鐘），衝刺型或高無氧車手龐大的 W′ 會拉高短時瓦數，導致閾值被高估。更新訓練區間前，建議至少以 8–20 分鐘的實戰最大輸出校準，或搭配雙點臨界功率交叉驗證。若想在訓練計畫旁自動追蹤功率曲線與負荷趨勢，可參考 Trainingload.ai 與 Intervals.icu 的比較指南，或查看內建的 CP、FTP 與 LTHR 估算功能。"
+          ],
+          "links": {
+            "intervalsGuide": "比較 Trainingload.ai 與 Intervals.icu",
+            "estimatorFeature": "探索 CP、FTP 與 LTHR 估算功能"
+          }
         }
       },
       "links": {
@@ -4584,6 +4820,41 @@
         "title": "把 FTP 用到下一次騎乘。",
         "body": "同步訓練紀錄，追蹤體能變化，讓每一次訓練都有合適的強度。",
         "button": "開始安排訓練"
+      },
+      "boardTitle": "FTP 計算器",
+      "eftp": {
+        "tab": "eFTP（最佳表現）",
+        "lead": "依單次 3–60 分鐘個人最佳輸出或兩段最大努力估算 FTP，無須進行正式 20 分鐘測試。",
+        "modeLabel": "eFTP 估算模式",
+        "modes": {
+          "single": "單點最佳表現",
+          "twoPoint": "雙點 CP 估算"
+        },
+        "durationLabel": "努力時長（3–60 分鐘）",
+        "powerLabel": "平均功率（W）",
+        "minutesSuffix": "分鐘",
+        "shortDurationLabel": "短時努力時長",
+        "shortPowerLabel": "短時平均功率（W）",
+        "longDurationLabel": "長時努力時長",
+        "longPowerLabel": "長時平均功率（W）",
+        "cardLabel": "估算 eFTP",
+        "empty": "請輸入有效的努力時長與功率以估算 eFTP。",
+        "estimateDisclaimer": "此為簡化功率—時間曲線估算值（3–60 分鐘），非實驗室乳酸測試結果。",
+        "singleEstimateNote": "估算值：套用 ×{multiplier} 時長係數（{duration} 分鐘最大輸出），非實驗室乳酸測試。",
+        "singleFormulaSummary": "{power} W × {multiplier} · {duration} 分鐘最佳表現（估算）",
+        "twoPointFormulaNote": "線性臨界功率公式：CP = (P₂ × t₂ − P₁ × t₁) / (t₂ − t₁)，需第二段時長更長且功率較低。",
+        "twoPointEstimateNote": "雙點 CP 估算：{cp} W · 無氧做功能力 W′ = {wPrimeKj} kJ。",
+        "twoPointFormulaSummary": "雙點 CP 估算 · W′ {wPrimeKj} kJ",
+        "cpCta": "前往完整臨界功率與 W′ 計算器",
+        "errors": {
+          "invalidDuration": "請輸入 3 至 60 分鐘之間的努力時長。",
+          "invalidCpDuration": "請輸入 1 至 180 分鐘之間的努力時長。",
+          "invalid_duration": "請輸入 1 至 180 分鐘之間的努力時長。",
+          "invalid_power": "請輸入 1 至 2000 W 之間的功率數值。",
+          "duration_order": "長時努力的時長必須大於短時努力。",
+          "power_order": "短時努力的平均功率必須高於長時努力。",
+          "non_positive_cp": "這兩段數據無法推算出正數的臨界功率，請檢查時長差距與瓦數是否合理。"
+        }
       }
     }
   },

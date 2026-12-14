@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import {
   FifteenKDetails,
@@ -13,6 +14,7 @@ import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
+  isEnglishOnlyIndexedPath,
   robotsForPublicPath,
 } from "@/lib/locale-url";
 import {
@@ -161,7 +163,48 @@ export default async function RacePaceChartPage({
       : []),
   ]);
 
+  const tRunningStandards =
+    (distance === "5k" ||
+      distance === "10k" ||
+      distance === "half-marathon" ||
+      distance === "marathon") &&
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "runningStandards.common",
+        })
+      : null;
+
+  const tRunningCalorie =
+    distance === "marathon" && lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "runningCalorieCalculator.page",
+        })
+      : null;
+
   const relatedLinks: Array<readonly [string, string]> = [
+    ...(tRunningStandards && distance === "5k"
+      ? ([
+          ["/running-times/5k", tRunningStandards("reciprocalFiveKLabel")],
+        ] as const)
+      : []),
+    ...(tRunningCalorie && distance === "marathon"
+      ? ([
+          [
+            "/running-calorie-calculator",
+            tRunningCalorie("reciprocalLinkLabel"),
+          ],
+        ] as const)
+      : []),
+    ...(tRunningStandards && distance === "marathon"
+      ? ([
+          [
+            "/running-times/marathon",
+            tRunningStandards("reciprocalMarathonLabel"),
+          ],
+        ] as const)
+      : []),
     ["/race-pace-conversion-chart", "Race Pace Conversion Chart"],
     ["/running-pace-calculator", "Running Pace Calculator"],
     ["/pace-charts", "All Running Pace Charts"],
@@ -170,6 +213,19 @@ export default async function RacePaceChartPage({
     ),
     ["/treadmill-pace-calculator", "Treadmill Pace Chart & Calculator"],
     [cfg.relatedPlanHref, cfg.relatedPlanLabelEn],
+    ...(tRunningStandards && distance === "10k"
+      ? ([
+          ["/running-times/10k", tRunningStandards("reciprocal10kLabel")],
+        ] as const)
+      : []),
+    ...(tRunningStandards && distance === "half-marathon"
+      ? ([
+          [
+            "/running-times/half-marathon",
+            tRunningStandards("reciprocalHalfMarathonLabel"),
+          ],
+        ] as const)
+      : []),
     ["/vdot-calculator", "VDOT Training Pace Calculator"],
     ...(isExtendedChart
       ? [["/race-time-predictor", "Race Time Predictor"] as const]
@@ -199,6 +255,7 @@ export default async function RacePaceChartPage({
           </header>
 
           <RacePaceChartClient
+            lang={lang}
             slug={cfg.slug}
             raceTitle={cfg.shortTitle}
             distanceKm={cfg.distanceKm}
@@ -234,7 +291,9 @@ export default async function RacePaceChartPage({
                       ))}
                     </ul>
                   ) : null}
-                  {item.link ? (
+                  {item.link &&
+                  (!isEnglishOnlyIndexedPath(item.link.href) ||
+                    lang === "en") ? (
                     <p className={styles.faqInlineCta}>
                       <TrackedLink
                         href={`${prefix}${item.link.href}`}

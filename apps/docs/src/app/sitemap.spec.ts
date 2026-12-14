@@ -1,6 +1,25 @@
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { ENGLISH_ONLY_INDEXED_PATHS } from "@/lib/locale-url";
 import { isIndexableSitemapUrl } from "@/lib/public-html-url";
+
+vi.mock("@/lib/source", () => ({
+  source: {
+    getPage: () => undefined,
+    generateParams: () => [],
+  },
+}));
+
+vi.mock("@/lib/blog-source", () => ({
+  blogSource: { getPage: () => undefined },
+  blogAlternatesForSlug: () => ({}),
+  blogIndexAlternates: () => ({}),
+  generateNativeBlogParams: () => [],
+  getNativeBlogLanguages: () => [],
+  getNativeBlogPages: () => [],
+}));
+
+import sitemap from "./sitemap";
 
 describe("sitemap", () => {
   it("is regenerated daily and includes the reported RPE route", async () => {
@@ -117,5 +136,370 @@ describe("sitemap", () => {
         "https://www.trainingload.ai/blog/what-are-ctl-atl-tsb",
       ),
     ).toBe(true);
+  });
+
+  it("excludes secondary locales and keeps primary and English-only paths", async () => {
+    const entries = await sitemap();
+    const urls = entries.map((entry) => entry.url);
+    const secondaryLocalePattern =
+      /^https:\/\/www\.trainingload\.ai\/(?:ko|de|fr|es|it|pt-BR)(?:\/|$)/;
+
+    expect(urls.filter((url) => secondaryLocalePattern.test(url))).toEqual([]);
+
+    for (const path of [
+      "/",
+      "/tools",
+      "/converter",
+      "/tcx-to-fit",
+      "/gpx-to-fit",
+      "/fit-to-tcx",
+      "/fit-course-converter",
+      "/fit-file-viewer",
+    ]) {
+      const normalized = path === "/" ? "" : path;
+      expect(urls).toContain(`https://www.trainingload.ai${normalized || "/"}`);
+      expect(urls).toContain(`https://www.trainingload.ai/zh${normalized}`);
+      expect(urls).toContain(`https://www.trainingload.ai/ja${normalized}`);
+      expect(urls).toContain(
+        `https://www.trainingload.ai/zh-hant${normalized}`,
+      );
+
+      const enEntry = entries.find(
+        (entry) =>
+          entry.url === `https://www.trainingload.ai${normalized || "/"}`,
+      );
+      expect(Object.keys(enEntry?.alternates?.languages ?? {})).toEqual([
+        "en",
+        "zh-Hans",
+        "ja",
+        "zh-Hant",
+        "x-default",
+      ]);
+    }
+
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(
+      "/pace-charts/half-marathon/1-45",
+    );
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(
+      "/pace-charts/half-marathon/2-00",
+    );
+
+    for (const path of ENGLISH_ONLY_INDEXED_PATHS) {
+      expect(urls).toContain(`https://www.trainingload.ai${path}`);
+      for (const locale of ["zh", "ja", "zh-hant", "de", "es", "fr", "it", "ko", "pt-BR"]) {
+        expect(urls).not.toContain(
+          `https://www.trainingload.ai/${locale}${path}`,
+        );
+      }
+    }
+
+    const halfMarathon145 = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+    );
+    expect(halfMarathon145).toBeDefined();
+    expect(halfMarathon145?.priority).toBe(0.8);
+    expect(halfMarathon145?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+      "x-default": "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/pace-charts/half-marathon/1-45"),
+      ),
+    ).toBe(false);
+
+    const marathon345 = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/pace-charts/marathon/3-45",
+    );
+    expect(marathon345).toBeDefined();
+    expect(marathon345?.priority).toBe(0.8);
+    expect(marathon345?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/marathon/3-45",
+      "x-default": "https://www.trainingload.ai/pace-charts/marathon/3-45",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/pace-charts/marathon/3-45"),
+      ),
+    ).toBe(false);
+
+    const marathon4h = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/pace-charts/marathon/4-00",
+    );
+    expect(marathon4h?.priority).toBe(0.8);
+    expect(marathon4h?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/marathon/4-00",
+      "x-default": "https://www.trainingload.ai/pace-charts/marathon/4-00",
+    });
+
+    const walkingEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/walking-calorie-calculator",
+    );
+    expect(walkingEntry).toBeDefined();
+    expect(Object.keys(walkingEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+
+    const runningCalorieEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/running-calorie-calculator",
+    );
+    expect(runningCalorieEntry).toBeDefined();
+    expect(runningCalorieEntry?.priority).toBe(0.8);
+    expect(
+      Object.keys(runningCalorieEntry?.alternates?.languages ?? {}),
+    ).toEqual(["en", "x-default"]);
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/running-calorie-calculator"),
+      ),
+    ).toBe(false);
+
+    const oneMileEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/running-times/1-mile",
+    );
+    expect(oneMileEntry).toBeDefined();
+    expect(Object.keys(oneMileEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+
+    const fiveKEntry = entries.find(
+      (entry) => entry.url === "https://www.trainingload.ai/running-times/5k",
+    );
+    expect(fiveKEntry).toBeDefined();
+    expect(Object.keys(fiveKEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/running-times/5k")),
+    ).toBe(false);
+
+    const tenKEntry = entries.find(
+      (entry) => entry.url === "https://www.trainingload.ai/running-times/10k",
+    );
+    expect(tenKEntry).toBeDefined();
+    expect(Object.keys(tenKEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/running-times/10k")),
+    ).toBe(false);
+
+    const marathonStandardsEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/running-times/marathon",
+    );
+    expect(marathonStandardsEntry).toBeDefined();
+    expect(marathonStandardsEntry?.priority).toBe(0.8);
+    expect(
+      Object.keys(marathonStandardsEntry?.alternates?.languages ?? {}),
+    ).toEqual(["en", "x-default"]);
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/running-times/marathon")),
+    ).toBe(false);
+
+    const garminEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/docs/guide/garmin-connect-alternative-for-training-load",
+    );
+    expect(garminEntry).toBeDefined();
+    expect(garminEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/docs/guide/garmin-connect-alternative-for-training-load",
+      "x-default":
+        "https://www.trainingload.ai/docs/guide/garmin-connect-alternative-for-training-load",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith(
+          "/zh/docs/guide/garmin-connect-alternative-for-training-load",
+        ),
+      ),
+    ).toBe(false);
+
+    const stravaEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/docs/guide/strava-alternative-for-training-load",
+    );
+    expect(stravaEntry).toBeDefined();
+    expect(stravaEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/docs/guide/strava-alternative-for-training-load",
+      "x-default":
+        "https://www.trainingload.ai/docs/guide/strava-alternative-for-training-load",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/docs/guide/strava-alternative-for-training-load"),
+      ),
+    ).toBe(false);
+
+    const chatgptClaudeEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+    );
+    expect(chatgptClaudeEntry).toBeDefined();
+    expect(chatgptClaudeEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+      "x-default":
+        "https://www.trainingload.ai/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith(
+          "/zh/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+        ),
+      ),
+    ).toBe(false);
+
+    const altitudePaceEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/altitude-pace-calculator",
+    );
+    expect(altitudePaceEntry).toBeDefined();
+    expect(altitudePaceEntry?.priority).toBe(0.8);
+    expect(Object.keys(altitudePaceEntry?.alternates?.languages ?? {})).toEqual(
+      ["en", "x-default"],
+    );
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/altitude-pace-calculator"),
+      ),
+    ).toBe(false);
+
+    const heatPaceEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/heat-adjusted-pace-calculator",
+    );
+    expect(heatPaceEntry).toBeDefined();
+    expect(heatPaceEntry?.priority).toBe(0.8);
+    expect(Object.keys(heatPaceEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/heat-adjusted-pace-calculator"),
+      ),
+    ).toBe(false);
+
+    const halfMarathonEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/running-times/half-marathon",
+    );
+    expect(halfMarathonEntry).toBeDefined();
+    expect(halfMarathonEntry?.priority).toBe(0.8);
+    expect(Object.keys(halfMarathonEntry?.alternates?.languages ?? {})).toEqual(
+      ["en", "x-default"],
+    );
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/running-times/half-marathon"),
+      ),
+    ).toBe(false);
+
+    const wattsPerKgEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/watts-per-kg-calculator",
+    );
+    expect(wattsPerKgEntry).toBeDefined();
+    expect(wattsPerKgEntry?.priority).toBe(0.8);
+    expect(Object.keys(wattsPerKgEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/watts-per-kg-calculator"),
+      ),
+    ).toBe(false);
+
+    const combineGpxEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/combine-gpx-files",
+    );
+    expect(combineGpxEntry).toBeDefined();
+    expect(combineGpxEntry?.priority).toBe(0.8);
+    expect(combineGpxEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/combine-gpx-files",
+      "x-default": "https://www.trainingload.ai/combine-gpx-files",
+    });
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/combine-gpx-files")),
+    ).toBe(false);
+
+    const ironmanEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/ironman-training-plan",
+    );
+    expect(ironmanEntry).toBeDefined();
+    expect(ironmanEntry?.priority).toBe(0.88);
+    expect(ironmanEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/ironman-training-plan",
+      "x-default": "https://www.trainingload.ai/ironman-training-plan",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/ironman-training-plan"),
+      ),
+    ).toBe(false);
+
+    const fitRepairEntry = entries.find(
+      (entry) => entry.url === "https://www.trainingload.ai/fit-file-repair",
+    );
+    expect(fitRepairEntry).toBeDefined();
+    expect(fitRepairEntry?.priority).toBe(0.8);
+    expect(fitRepairEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/fit-file-repair",
+      "x-default": "https://www.trainingload.ai/fit-file-repair",
+    });
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/fit-file-repair")),
+    ).toBe(false);
+
+    const triathlonPlanEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/triathlon-training-plan",
+    );
+    expect(triathlonPlanEntry).toBeDefined();
+    expect(triathlonPlanEntry?.priority).toBe(0.9);
+    expect(
+      Object.keys(triathlonPlanEntry?.alternates?.languages ?? {}),
+    ).toEqual(["en", "x-default"]);
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/triathlon-training-plan"),
+      ),
+    ).toBe(false);
+
+    const runningElectrolytesEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/blog/running-electrolytes",
+    );
+    expect(runningElectrolytesEntry).toBeDefined();
+    expect(runningElectrolytesEntry?.priority).toBe(0.7);
+    expect(runningElectrolytesEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/blog/running-electrolytes",
+      "x-default": "https://www.trainingload.ai/blog/running-electrolytes",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/blog/running-electrolytes"),
+      ),
+    ).toBe(false);
   });
 });

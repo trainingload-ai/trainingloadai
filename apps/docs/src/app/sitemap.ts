@@ -9,11 +9,12 @@ import {
   getNativeBlogLanguages,
   getNativeBlogPages,
 } from "@/lib/blog-source";
+import { getConverterDirectionSlugs } from "@/lib/converter-directions";
 import {
-  ALL_LOCALE_INDEXED_PATHS,
   ENGLISH_ONLY_INDEXED_PATHS,
   absoluteAlternatesForLocales,
   absoluteAlternatesForPath,
+  isEnglishOnlyIndexedPath,
   localePrefix,
   seoIndexedLanguagesForPath,
   withLocalePath,
@@ -42,6 +43,11 @@ function reviewedDocsAlternates(
   pathname: string,
   slug: string[],
 ) {
+  if (isEnglishOnlyIndexedPath(pathname)) {
+    return {
+      languages: absoluteAlternatesForPath(siteUrl, pathname),
+    };
+  }
   const reviewedLocales = [...REVIEWED_DOC_LOCALES].filter((locale) =>
     hasNativeDocsPage(locale, slug),
   );
@@ -102,8 +108,11 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/half-marathon-training-plan"
   )
     return { changeFrequency: "weekly" as const, priority: 0.88 };
+  if (pathname === "/triathlon-training-plan")
+    return { changeFrequency: "weekly" as const, priority: 0.9 };
   if (
     pathname === "/cycling-training-plan" ||
+    pathname === "/ironman-training-plan" ||
     pathname === "/ironman-70-3-training-plan" ||
     pathname === "/olympic-triathlon-training-plan" ||
     pathname === "/brick-workout" ||
@@ -133,6 +142,7 @@ function getChangeFreqAndPriority(pathname: string) {
   // calculators / landing pages
   if (
     pathname === "/ftp-calculator" ||
+    pathname === "/watts-per-kg-calculator" ||
     pathname === "/critical-power-calculator" ||
     pathname === "/lactate-threshold-calculator" ||
     pathname === "/lactate-curve-calculator" ||
@@ -145,6 +155,10 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/tcx-to-fit" ||
     pathname === "/fit-course-converter" ||
     pathname === "/fit-file-viewer" ||
+    pathname === "/fit-to-csv" ||
+    pathname === "/combine-fit-files" ||
+    pathname === "/combine-gpx-files" ||
+    pathname === "/fit-file-repair" ||
     pathname === "/max-heart-rate-calculator" ||
     pathname === "/heart-rate-zones-calculator" ||
     pathname === "/zone-2-heart-rate-calculator" ||
@@ -152,18 +166,34 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/vo2-max-calculator" ||
     pathname === "/vdot-calculator" ||
     pathname === "/running-pace-calculator" ||
+    pathname === "/altitude-pace-calculator" ||
+    pathname === "/heat-adjusted-pace-calculator" ||
     pathname === "/race-pace-conversion-chart" ||
+    pathname === "/cycling-calorie-calculator" ||
     pathname === "/steps-to-miles-calculator" ||
     pathname === "/treadmill-pace-calculator" ||
+    pathname === "/treadmill-calorie-calculator" ||
+    pathname === "/walking-calorie-calculator" ||
+    pathname === "/running-calorie-calculator" ||
     pathname === "/pace-charts" ||
     pathname === "/pace-charts/5k" ||
     pathname === "/pace-charts/10k" ||
     pathname === "/pace-charts/15k" ||
     pathname === "/pace-charts/10-miles" ||
     pathname === "/pace-charts/half-marathon" ||
+    pathname === "/pace-charts/half-marathon/1-45" ||
+    pathname === "/pace-charts/half-marathon/2-00" ||
     pathname === "/pace-charts/marathon" ||
     pathname === "/pace-charts/marathon/3-00" ||
     pathname === "/pace-charts/marathon/3-30" ||
+    pathname === "/pace-charts/marathon/3-45" ||
+    pathname === "/pace-charts/marathon/4-00" ||
+    pathname === "/running-times/1-mile" ||
+    pathname === "/running-times/5k" ||
+    pathname === "/running-times/10k" ||
+    pathname === "/running-times/half-marathon" ||
+    pathname === "/running-times/marathon" ||
+    pathname === "/age-grading-calculator" ||
     pathname === "/race-time-predictor" ||
     pathname === "/daniels-running-formula" ||
     pathname === "/power-zones-calculator" ||
@@ -177,6 +207,8 @@ function getChangeFreqAndPriority(pathname: string) {
 }
 
 function isReviewedDocsSitemapEntry(lang: string, slug: string[]) {
+  const pathname = slug.length > 0 ? `/docs/${slug.join("/")}` : "/docs";
+  if (isEnglishOnlyIndexedPath(pathname) && lang !== "en") return false;
   if (!REVIEWED_DOC_LOCALES.has(lang)) return false;
   return hasNativeDocsPage(lang, slug);
 }
@@ -214,15 +246,41 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/css-calculator": "2026-09-18",
   "/race-time-predictor": "2026-10-26",
   "/steps-to-miles-calculator": "2026-12-04",
+  "/walking-calorie-calculator": "2026-12-09",
   "/running-pace-calculator": "2026-12-04",
+  "/altitude-pace-calculator": "2026-12-10",
+  "/heat-adjusted-pace-calculator": "2026-12-10",
   "/race-pace-conversion-chart": "2026-12-05",
+  "/cycling-calorie-calculator": "2026-12-09",
   "/treadmill-pace-calculator": "2026-12-04",
+  "/treadmill-calorie-calculator": "2026-12-09",
+  "/running-calorie-calculator": "2026-12-10",
   "/pace-charts": "2026-12-04",
   "/pace-charts/5k": "2026-12-04",
   "/pace-charts/10k": "2026-12-04",
   "/pace-charts/15k": "2026-12-05",
   "/pace-charts/half-marathon": "2026-12-04",
+  "/pace-charts/half-marathon/1-45": "2026-12-12",
+  "/pace-charts/half-marathon/2-00": "2026-12-09",
   "/pace-charts/marathon": "2026-12-04",
+  "/pace-charts/marathon/3-45": "2026-12-12",
+  "/fit-to-csv": "2026-12-09",
+  "/combine-fit-files": "2026-12-09",
+  "/combine-gpx-files": "2026-12-12",
+  "/fit-file-repair": "2026-12-12",
+  "/running-times/1-mile": "2026-12-09",
+  "/running-times/5k": "2026-12-09",
+  "/running-times/10k": "2026-12-09",
+  "/running-times/half-marathon": "2026-12-10",
+  "/running-times/marathon": "2026-12-10",
+  "/docs/guide/garmin-connect-alternative-for-training-load": "2026-12-12",
+  "/docs/guide/strava-alternative-for-training-load": "2026-12-10",
+  "/docs/guide/chatgpt-and-claude-alternative-for-training-load": "2026-12-12",
+  "/age-grading-calculator": "2026-12-10",
+  "/watts-per-kg-calculator": "2026-12-10",
+  "/ironman-training-plan": "2026-12-12",
+  "/triathlon-training-plan": "2026-12-12",
+  "/blog/running-electrolytes": "2026-12-12",
 };
 
 async function safeStatMtimeMs(filePath: string) {
@@ -312,7 +370,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/contact",
     "/privacy",
     "/terms-and-conditions",
-    ...ALL_LOCALE_INDEXED_PATHS,
+    "/",
+    "/tools",
+    "/free-ai-workout-review",
+    "/workout-editor",
+    "/fit-file-viewer",
+    "/converter",
+    "/fit-course-converter",
+    "/ftp-calculator",
+    "/critical-power-calculator",
+    "/lactate-threshold-calculator",
+    "/lactate-curve-calculator",
+    "/max-heart-rate-calculator",
+    "/heart-rate-zones-calculator",
+    "/zone-2-heart-rate-calculator",
+    "/css-calculator",
+    "/vo2-max-calculator",
+    "/vdot-calculator",
+    "/daniels-running-formula",
+    "/running-pace-calculator",
+    "/race-time-predictor",
+    "/power-zones-calculator",
+    "/tss-calculator",
+    "/training-load-calculator",
+    "/brick-workout",
+    ...getConverterDirectionSlugs().map((slug) => `/${slug}`),
     ...ENGLISH_ONLY_INDEXED_PATHS,
   ];
 

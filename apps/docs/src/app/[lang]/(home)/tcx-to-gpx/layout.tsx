@@ -6,5 +6,8 @@ export default createClientMessagesLayout([
   "fileInspection",
   "conversionQuality",
   "fitFileViewer",
+  "combineFitFiles.hub",
+  "combineGpxFiles.hub",
+  "fitFileRepair.hub",
   "tools.page",
 ]);

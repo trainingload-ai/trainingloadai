@@ -1,6 +1,13 @@
 "use client";
 
-import { FileChartColumn, Map as MapIcon, RefreshCw } from "lucide-react";
+import {
+  FileChartColumn,
+  FileSpreadsheet,
+  GitMerge,
+  Map as MapIcon,
+  RefreshCw,
+  Wrench,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ToolRelatedCards } from "@/components/ToolPageLayout";
 import type { ToolCatalogCardProps } from "@/components/ToolCatalogCard";
@@ -21,6 +28,9 @@ export function ConverterRelatedTools({
 }) {
   const tTools = useTranslations("tools.page");
   const tViewer = useTranslations("fitFileViewer");
+  const tCombineHub = useTranslations("combineFitFiles.hub");
+  const tCombineGpxHub = useTranslations("combineGpxFiles.hub");
+  const tRepairHub = useTranslations("fitFileRepair.hub");
   const tCommon = useTranslations("commonLinks");
   const ui = (currentDirection ?? directions[0])?.ui;
   if (!ui) return null;
@@ -64,6 +74,21 @@ export function ConverterRelatedTools({
     items.push(...directions.map((item) => directionCard(item)));
   }
   items.push(
+    ...(lang === "en"
+      ? [
+          {
+            href: "/fit-to-csv",
+            toolKey: "fitToCsv",
+            title: tTools("fitToCsv.title"),
+            description: tTools("fitToCsv.description"),
+            icon: FileSpreadsheet,
+            signal: currentDirection
+              ? ui.relatedOtherTitle
+              : tTools("fitToCsv.signal"),
+            output: { label: outputLabel, value: tTools("fitToCsv.output") },
+          } satisfies ToolCatalogCardProps,
+        ]
+      : []),
     {
       href: withLocalePath(lang, "/fit-file-viewer"),
       toolKey: "fitFileViewer",
@@ -73,6 +98,44 @@ export function ConverterRelatedTools({
       signal: currentDirection ? ui.relatedOtherTitle : "FIT VIEW",
       output: { label: outputLabel, value: tViewer("hub.output") },
     },
+    ...(lang === "en"
+      ? [
+          {
+            href: "/combine-fit-files",
+            toolKey: "combineFitFiles",
+            title: tCombineHub("title"),
+            description: tCombineHub("description"),
+            icon: GitMerge,
+            signal: currentDirection
+              ? ui.relatedOtherTitle
+              : tCombineHub("signal"),
+            output: { label: outputLabel, value: tCombineHub("output") },
+          },
+          {
+            href: "/combine-gpx-files",
+            toolKey: "combineGpxFiles",
+            title: tCombineGpxHub("title"),
+            description: tCombineGpxHub("description"),
+            icon: GitMerge,
+            tone: "var(--success)",
+            signal: currentDirection
+              ? ui.relatedOtherTitle
+              : tCombineGpxHub("signal"),
+            output: { label: outputLabel, value: tCombineGpxHub("output") },
+          },
+          {
+            href: "/fit-file-repair",
+            toolKey: "fitFileRepair",
+            title: tRepairHub("title"),
+            description: tRepairHub("description"),
+            icon: Wrench,
+            signal: currentDirection
+              ? ui.relatedOtherTitle
+              : tRepairHub("signal"),
+            output: { label: outputLabel, value: tRepairHub("output") },
+          },
+        ]
+      : []),
     {
       href: withLocalePath(lang, "/fit-course-converter"),
       toolKey: "fitCourseConverter",

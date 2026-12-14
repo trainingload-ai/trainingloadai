@@ -14,6 +14,20 @@ const proxyMatcher = new RegExp(`^${PROXY_MATCHER}$`);
 const event = {} as NextFetchEvent;
 
 describe("locale proxy", () => {
+  it("serves English-only /fit-to-csv without redirecting when a non-English locale cookie is set", () => {
+    const response = proxy(
+      new NextRequest("https://www.trainingload.ai/fit-to-csv", {
+        headers: { cookie: "NEXT_LOCALE=zh" },
+      }),
+      event,
+    ) as Response;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      "https://www.trainingload.ai/en/fit-to-csv",
+    );
+  });
+
   it("serves the English pace conversion chart despite a saved language preference", () => {
     const response = proxy(
       new NextRequest(
@@ -29,6 +43,456 @@ describe("locale proxy", () => {
     expect(response.headers.get("x-middleware-rewrite")).toBe(
       "https://www.trainingload.ai/en/race-pace-conversion-chart",
     );
+  });
+  it("serves the English 3:45 marathon pace chart directly with HTTP 200 despite a non-EN NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/pace-charts/marathon/3-45",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/pace-charts/marathon/3-45",
+      );
+    }
+  });
+
+  it("serves the English 4-hour marathon pace chart despite a saved non-EN locale preference", () => {
+    const response = proxy(
+      new NextRequest(
+        "https://www.trainingload.ai/pace-charts/marathon/4-00",
+        {
+          headers: { cookie: "NEXT_LOCALE=zh" },
+        },
+      ),
+      event,
+    ) as Response;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      "https://www.trainingload.ai/en/pace-charts/marathon/4-00",
+    );
+  });
+
+  it("serves the English FIT combiner page despite a saved language preference", () => {
+    const response = proxy(
+      new NextRequest("https://www.trainingload.ai/combine-fit-files", {
+        headers: { cookie: "NEXT_LOCALE=zh" },
+      }),
+      event,
+    ) as Response;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      "https://www.trainingload.ai/en/combine-fit-files",
+    );
+  });
+
+  it("serves /combine-gpx-files in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/combine-gpx-files", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/combine-gpx-files",
+      );
+    }
+  });
+
+  it("serves /fit-file-repair in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/fit-file-repair", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/fit-file-repair",
+      );
+    }
+  });
+
+  it("serves the English 1:45 half marathon pace chart directly with HTTP 200 despite a non-EN NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/pace-charts/half-marathon/1-45",
+      );
+    }
+  });
+
+  it("serves the English 2-hour half marathon pace chart despite a saved language preference", () => {
+    const response = proxy(
+      new NextRequest(
+        "https://www.trainingload.ai/pace-charts/half-marathon/2-00",
+        {
+          headers: { cookie: "NEXT_LOCALE=zh" },
+        },
+      ),
+      event,
+    ) as Response;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      "https://www.trainingload.ai/en/pace-charts/half-marathon/2-00",
+    );
+  });
+
+  it("serves the English treadmill calorie calculator despite a saved language preference", () => {
+    const response = proxy(
+      new NextRequest(
+        "https://www.trainingload.ai/treadmill-calorie-calculator",
+        {
+          headers: { cookie: "NEXT_LOCALE=zh" },
+        },
+      ),
+      event,
+    ) as Response;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      "https://www.trainingload.ai/en/treadmill-calorie-calculator",
+    );
+  });
+
+  it("serves the English cycling calorie calculator despite a saved language preference", () => {
+    const response = proxy(
+      new NextRequest(
+        "https://www.trainingload.ai/cycling-calorie-calculator",
+        {
+          headers: { cookie: "NEXT_LOCALE=zh" },
+        },
+      ),
+      event,
+    ) as Response;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      "https://www.trainingload.ai/en/cycling-calorie-calculator",
+    );
+  });
+
+  it("serves /altitude-pace-calculator in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/altitude-pace-calculator",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/altitude-pace-calculator",
+      );
+    }
+  });
+
+  it("serves /heat-adjusted-pace-calculator in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/heat-adjusted-pace-calculator",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/heat-adjusted-pace-calculator",
+      );
+    }
+  });
+
+  it("serves the English walking calorie calculator despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/walking-calorie-calculator",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/walking-calorie-calculator",
+      );
+    }
+  });
+
+  it("serves the English running calorie calculator despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/running-calorie-calculator",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/running-calorie-calculator",
+      );
+    }
+  });
+
+  it("serves /running-times/1-mile in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["de", "zh", "ja"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/running-times/1-mile", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/running-times/1-mile",
+      );
+    }
+  });
+
+  it("serves /running-times/5k in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["de", "zh", "ja"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/running-times/5k", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/running-times/5k",
+      );
+    }
+  });
+
+  it("serves /running-times/10k in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["de", "zh", "ja"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/running-times/10k", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/running-times/10k",
+      );
+    }
+  });
+
+  it("serves /running-times/marathon in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["de", "zh", "ja"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/running-times/marathon", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/running-times/marathon",
+      );
+    }
+  });
+
+  it("serves /docs/guide/garmin-connect-alternative-for-training-load in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/docs/guide/garmin-connect-alternative-for-training-load",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/docs/guide/garmin-connect-alternative-for-training-load",
+      );
+    }
+  });
+
+  it("serves /docs/guide/strava-alternative-for-training-load in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/docs/guide/strava-alternative-for-training-load",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/docs/guide/strava-alternative-for-training-load",
+      );
+    }
+  });
+
+  it("serves /docs/guide/chatgpt-and-claude-alternative-for-training-load in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+      );
+    }
+  });
+
+  it("serves /age-grading-calculator in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "de", "ja"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/age-grading-calculator", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/age-grading-calculator",
+      );
+    }
+  });
+
+  it("serves /running-times/half-marathon in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["de", "zh", "ja"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/running-times/half-marathon",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/running-times/half-marathon",
+      );
+    }
+  });
+
+  it("serves /watts-per-kg-calculator in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/watts-per-kg-calculator", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/watts-per-kg-calculator",
+      );
+    }
+  });
+
+  it("serves /ironman-training-plan in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/ironman-training-plan", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/ironman-training-plan",
+      );
+    }
+  });
+
+  it("serves /triathlon-training-plan in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/triathlon-training-plan", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/triathlon-training-plan",
+      );
+    }
+  });
+
+  it("serves /blog/running-electrolytes in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/blog/running-electrolytes",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/blog/running-electrolytes",
+      );
+    }
   });
   it("suggests browser languages on the client without redirecting an English URL", () => {
     const response = proxy(

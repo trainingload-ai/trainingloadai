@@ -168,6 +168,14 @@
       "toc": "In questa pagina",
       "tocItems": [
         [
+          "srpe-calculator",
+          "Calcolatore sRPE e zone"
+        ],
+        [
+          "borg-comparison",
+          "Tabella 1–10 vs Borg 6–20"
+        ],
+        [
           "what-is-rpe",
           "Cosa significa RPE"
         ],
@@ -399,6 +407,14 @@
         [
           "Quanto tempo serve per imparare a usare l'RPE?",
           "La maggior parte dei runner diventa più coerente dopo due o tre settimane di valutazione su sedute comparabili. Usa sempre la stessa scala, le stesse indicazioni e lo stesso momento per registrarlo."
+        ],
+        [
+          "Come si converte la scala RPE 1–10 nella scala di Borg 6–20?",
+          "RPE 1 corrisponde a Borg 6–7 (molto leggero), RPE 2–3 a Borg 9–11 (leggero/facile), RPE 4–5 a Borg 12–13 (moderato), RPE 6–7 a Borg 14–16 (impegnativo/tempo-soglia), RPE 8–9 a Borg 17–18 (molto impegnativo/VO2 max) e RPE 10 a Borg 19–20 (massimale). Negli adulti sani di 20–40 anni, Borg × 10 approssima i battiti cardiaci al minuto."
+        ],
+        [
+          "Come si calcola il carico Session RPE (sRPE)?",
+          "Secondo Foster et al. (1998), moltiplica l'RPE complessivo della seduta (1–10) per la durata attiva in minuti: Carico sRPE = RPE × Durata (min), in Unità Arbitrarie (AU). Ad esempio RPE 6 × 45 min = 270 AU (Moderato). Le fasce tipiche sono < 150 AU (Recupero), 150–300 AU (Moderato), 301–500 AU (Alto) e > 500 AU (Molto alto)."
         ]
       ],
       "sourcesTitle": "Fonti e ambito",
@@ -434,7 +450,193 @@
       ],
       "homeLabel": "Home",
       "scheduleGuideLabel": "Non sei sicuro di cosa significhi RPE? Leggi la guida allo sforzo RPE 1–10.",
-      "intensityLinkLabel": "Apri la guida allo sforzo RPE"
+      "intensityLinkLabel": "Apri la guida allo sforzo RPE",
+      "meaningBoxLabel": "Significato di RPE",
+      "meaningBoxBody": "RPE significa Rate of Perceived Exertion (scala di percezione dello sforzo): una scala soggettiva (modificata 1–10 oppure originale di Borg 6–20) usata da runner, ciclisti e atleti per valutare l'intensità di un allenamento in base a respiro, frequenza cardiaca e fatica muscolare.",
+      "borgSectionTitle": "Tabella comparativa: RPE modificata 1–10 vs Scala di Borg 6–20",
+      "borgSectionIntro": "Confronta la scala RPE modificata 1–10 con la scala originale di Gunnar Borg (6–20), le zone di frequenza cardiaca stimate e il talk test. Selezionando un RPE sopra si evidenzia la riga corrispondente.",
+      "borgHeaders": [
+        "RPE mod. (1–10)",
+        "Borg originale (6–20)",
+        "FC approx. (Borg × 10)",
+        "Zona FC (% FC max)",
+        "Sforzo e seduta",
+        "Talk test"
+      ],
+      "borgRuleTitle": "Come la scala di Borg 6–20 si collega alla frequenza cardiaca",
+      "borgRuleFormula": "Punteggio Borg × 10 ≈ Frequenza cardiaca approssimativa (bpm)",
+      "borgRuleBody": "Gunnar Borg progettò la scala 6–20 affinché moltiplicare il valore per 10 stimi la frequenza cardiaca in battiti al minuto negli adulti sani di 20–40 anni (es. Borg 6 ≈ 60 bpm a riposo, Borg 15 ≈ 150 bpm a ritmo tempo). Età, forma, caldo e farmaci come i beta-bloccanti modificano questo rapporto.",
+      "borgActiveTag": "Selezionato",
+      "borgBands": {
+        "band_1": {
+          "effort": "Molto leggero",
+          "session": "Recupero / Riscaldamento",
+          "talkTest": "Conversazione completa"
+        },
+        "band_2_3": {
+          "effort": "Leggero / Facile",
+          "session": "Aerobico facile / Base",
+          "talkTest": "Frasi complete con agio"
+        },
+        "band_4_5": {
+          "effort": "Moderato",
+          "session": "Aerobico sostenuto",
+          "talkTest": "Frasi ritmiche"
+        },
+        "band_6_7": {
+          "effort": "Impegnativo",
+          "session": "Tempo / Soglia",
+          "talkTest": "Frasi spezzate"
+        },
+        "band_8_9": {
+          "effort": "Molto impegnativo",
+          "session": "Ripetute VO2 max",
+          "talkTest": "Solo 1–2 parole"
+        },
+        "band_10": {
+          "effort": "Massimale",
+          "session": "Sprint massimale",
+          "talkTest": "Impossibile parlare"
+        }
+      },
+      "chartSectionTitle": "Grafico stampabile RPE 1–10 vs Borg 6–20",
+      "chartSectionIntro": "Scarica o stampa questa scheda 4-in-1 che affianca RPE 1–10, Borg 6–20, zone cardiache, talk test e fasce di carico Session RPE.",
+      "chartImageAlt": "Grafico scala RPE che confronta RPE 1-10, scala Borg 6-20, zone di frequenza cardiaca e talk test",
+      "chartCaption": "Riferimento 4-in-1: RPE modificata 1–10 vs Borg 6–20, zone FC, talk test e formula Session RPE di Foster (1998).",
+      "chartDownloadLabel": "Scarica grafico PNG",
+      "toolsSectionTitle": "Calcolatori e tabelle correlate",
+      "toolsSectionIntro": "Abbina lo sforzo percepito alle zone di frequenza cardiaca, al carico TSS e ai piani strutturati.",
+      "toolLinks": {
+        "heartRateZones": {
+          "title": "Calcolatore zone cardiache",
+          "description": "Calcola 5 zone di frequenza cardiaca da FC massima o riserva di Karvonen."
+        },
+        "zone2": {
+          "title": "Calcolatore Zona 2",
+          "description": "Trova il tuo intervallo aerobico di base da abbinare a uscite facili a RPE 2–4."
+        },
+        "tss": {
+          "title": "Calcolatore TSS",
+          "description": "Confronta il carico soggettivo Session RPE (sRPE) con il TSS da potenza o passo."
+        },
+        "trainingLoad": {
+          "title": "Calcolatore carico (CTL / ATL / TSB)",
+          "description": "Modella forma fisica, fatica e freschezza settimanale dai carichi giornalieri."
+        },
+        "plan5k": {
+          "title": "Piano 5K di 8 settimane",
+          "description": "Applica uscite facili a RPE 3–4 e lavori di qualità a RPE 6–8 in un programma 5K."
+        }
+      },
+      "jsonLd": {
+        "appName": "Calcolatore scala RPE e Session RPE (sRPE)",
+        "appDescription": "Calcolatore interattivo da RPE 1–10 a Borg 6–20, zona cardiaca, talk test e carico Session RPE di Foster (1998).",
+        "applicationCategory": "HealthApplication",
+        "featureList": [
+          "Slider RPE 1–10 interattivo e selezione rapida",
+          "Calcolo del carico Session RPE (sRPE) in AU secondo Foster (1998)",
+          "Tabella comparativa RPE 1–10 vs Borg 6–20",
+          "Mappatura zone di frequenza cardiaca e talk test"
+        ],
+        "toolsBreadcrumb": "Strumenti"
+      }
+    },
+    "calculator": {
+      "title": "Calcolatore RPE ↔ Zona cardiaca & Session RPE (sRPE)",
+      "subtitle": "Scegli il tuo RPE (1–10) e la durata per calcolare carico Session RPE (Foster 1998), equivalente Borg 6–20, zona cardiaca e talk test.",
+      "rpeLabel": "Sforzo percepito (RPE 1–10)",
+      "rpeValueText": "RPE {rpe} su 10 — {effort}",
+      "quickSelectLabel": "Selezione rapida RPE da 1 a 10",
+      "durationLabel": "Durata allenamento",
+      "durationUnit": "min",
+      "durationHint": "Inserisci la durata attiva tra 1 e 600 minuti.",
+      "durationError": "Inserisci una durata valida tra 1 e 600 minuti.",
+      "srpeLabel": "Carico Session RPE (Foster 1998)",
+      "srpeFormula": "RPE {rpe} × {duration} min",
+      "srpeUnit": "AU",
+      "invalidResult": "Inserisci una durata tra 1 e 600 minuti per calcolare il carico Session RPE.",
+      "tierLegendLabel": "Fasce di carico sRPE",
+      "tiers": {
+        "recovery": "Recupero",
+        "moderate": "Moderato",
+        "hard": "Alto",
+        "very_high": "Molto alto"
+      },
+      "cards": {
+        "borgLabel": "Equivalente Borg 6–20",
+        "borgSub": "≈ {hr} bpm (Borg × 10)",
+        "hrZoneLabel": "Zona di frequenza cardiaca",
+        "hrZoneFormat": "{zone} · {pct} FC max",
+        "talkTestLabel": "Talk test",
+        "sessionLabel": "Seduta tipica corsa / ciclismo"
+      },
+      "zones": {
+        "zone1": "Zona 1",
+        "zone2": "Zona 2",
+        "zone2_3": "Zona 2–3",
+        "zone3_4": "Zona 3–4",
+        "zone5": "Zona 5",
+        "max": "Zona 5+ / Max"
+      },
+      "levels": {
+        "rpe1": {
+          "effort": "Molto leggero",
+          "talkTest": "Conversazione fluida senza sforzo",
+          "session": "Camminata / Recupero attivo"
+        },
+        "rpe2": {
+          "effort": "Leggero",
+          "talkTest": "Frasi complete con agio",
+          "session": "Corsa di recupero / Pedalata facile"
+        },
+        "rpe3": {
+          "effort": "Facile",
+          "talkTest": "Frasi complete con agio",
+          "session": "Aerobico facile / Base"
+        },
+        "rpe4": {
+          "effort": "Moderato",
+          "talkTest": "Frasi ritmiche",
+          "session": "Aerobico sostenuto / Lungo"
+        },
+        "rpe5": {
+          "effort": "Moderato-sostenuto",
+          "talkTest": "Frasi più brevi",
+          "session": "Ritmo costante / Ritmo maratona"
+        },
+        "rpe6": {
+          "effort": "Impegnativo",
+          "talkTest": "Solo brevi frasi",
+          "session": "Tempo / Soglia"
+        },
+        "rpe7": {
+          "effort": "Impegnativo–Soglia",
+          "talkTest": "Frasi spezzate",
+          "session": "Soglia / Ripetute cruise"
+        },
+        "rpe8": {
+          "effort": "Molto impegnativo",
+          "talkTest": "Solo 1–2 parole",
+          "session": "Ripetute VO2 max / Passo 5K"
+        },
+        "rpe9": {
+          "effort": "Quasi massimale",
+          "talkTest": "Al massimo una parola",
+          "session": "Ripetute brevi VO2 / Anaerobico"
+        },
+        "rpe10": {
+          "effort": "Massimale",
+          "talkTest": "Impossibile parlare",
+          "session": "Sprint massimale / Volata finale"
+        }
+      },
+      "actions": {
+        "jumpToChart": "Vedi tabella 1–10 vs Borg 6–20",
+        "copyLink": "Copia link",
+        "copied": "Link copiato",
+        "copyError": "Impossibile copiare",
+        "print": "Stampa tabella"
+      }
     }
   },
   "lactateCurveCalculator": {
@@ -4325,6 +4527,14 @@
         {
           "question": "Quali sono i limiti?",
           "answer": "I fattori correggono solo la durata: non compensano una gestione errata del ritmo, un misuratore che deriva o una giornata anomala. Partire troppo forte nei 20 minuti e calare nel finale abbassa la media. Un forte contributo anaerobico può sovrastimare il risultato nei test da 20 minuti o a rampa: nei test a rampa capita spesso, perché l’ultimo minuto è uno step breve e massimale e 0,75 × quel minuto può restare sopra la potenza sostenibile per un’ora.\n\nUn singolo test è un punto di partenza: ripeti lo stesso protocollo prima di modificare le zone. Se vuoi un adattamento su più durate, usa il calcolatore Potenza Critica. Il risultato di questa pagina resta la FTP. Nel percorso da file viene estratta la finestra migliore di quel file, quindi un picco più intenso del test previsto può alzare la stima."
+        },
+        {
+          "question": "Come calcolare la FTP senza un test di 20 minuti?",
+          "answer": "Esistono quattro valide alternative: Ramp Test (miglior minuto × 0,75), test 2×8 minuti (media di entrambi gli intervalli × 0,90), sforzo massimale di 60 minuti (1,00 × media o NP) oppure una stima eFTP da un recente record di 3–60 minuti.\n\nUsa la scheda «eFTP (Miglior sforzo)» sopra con una salita intensa o un tratto di gara, oppure attiva la modalità CP a 2 punti con uno sforzo breve e uno lungo."
+        },
+        {
+          "question": "Qual è la differenza tra FTP ed eFTP?",
+          "answer": "La FTP testata deriva da un protocollo dedicato svolto in un giorno preciso (come il 95% di 20 minuti o il 75% di un ramp test). L'eFTP (Estimated Functional Threshold Power) modella in modo continuo la soglia dagli sforzi massimali delle uscite abituali usando il modello Critical Power a 3 parametri di Morton (CP, W′ e Pmax).\n\nL'eFTP elimina il bisogno di test frequenti, ma sforzi troppo brevi (circa 3 minuti) possono sovrastimare la FTP nei ciclisti con forte componente anaerobica."
         }
       ]
     },
@@ -4521,6 +4731,14 @@
         {
           "question": "Quali sono i limiti?",
           "answer": "Si tratta di stime, non di misurazioni fisiologiche dirette. Precisione del misuratore di potenza, gestione del ritmo, fatica e intensità registrata contano molto. Anche i dati di allenamento esistenti possono essere utili, ma un’attività facile descrive più quella seduta che la tua capacità massima. Interpreta le variazioni insieme allo storico di allenamento."
+        },
+        {
+          "question": "Come calcolare la FTP senza un test di 20 minuti?",
+          "answer": "Esistono quattro valide alternative: Ramp Test (miglior minuto × 0,75), test 2×8 minuti (media di entrambi gli intervalli × 0,90), sforzo massimale di 60 minuti (1,00 × media o NP) oppure una stima eFTP da un recente record di 3–60 minuti.\n\nUsa la scheda «eFTP (Miglior sforzo)» sopra con una salita intensa o un tratto di gara, oppure attiva la modalità CP a 2 punti con uno sforzo breve e uno lungo."
+        },
+        {
+          "question": "Qual è la differenza tra FTP ed eFTP?",
+          "answer": "La FTP testata deriva da un protocollo dedicato svolto in un giorno preciso (come il 95% di 20 minuti o il 75% di un ramp test). L'eFTP (Estimated Functional Threshold Power) modella in modo continuo la soglia dagli sforzi massimali delle uscite abituali usando il modello Critical Power a 3 parametri di Morton (CP, W′ e Pmax).\n\nL'eFTP elimina il bisogno di test frequenti, ma sforzi troppo brevi (circa 3 minuti) possono sovrastimare la FTP nei ciclisti con forte componente anaerobica."
         }
       ],
       "cta": {
@@ -4541,7 +4759,8 @@
           "howTo": "Come usarlo",
           "result": "Risultato",
           "levels": "Guida W/kg",
-          "categories": "Tabella FTP"
+          "categories": "Tabella FTP",
+          "eftp": "Cos'è l'eFTP?"
         },
         "visual": {
           "signal": "MODELLO DI POTENZA",
@@ -4557,7 +4776,7 @@
           "description": "Un calcolatore FTP stima Functional Threshold Power, un ancoraggio pratico di potenza per zone di allenamento e obiettivi delle sedute. In Trainingload.ai, i dati GPX, FIT o TCX caricati possono aiutare anche a stimare Critical Power, W' e W/kg nella corsa, così le variazioni di soglia vengono lette insieme al carico di allenamento."
         },
         "protocols": {
-          "title": "Protocolli di test FTP",
+          "title": "Come calcolare la FTP: le 5 formule a confronto",
           "description": "Scegli il test FTP ciclistico che hai svolto e inserisci la sua potenza media, oppure carica un’uscita con dati di potenza registrati.",
           "caption": "Metodi di test FTP e fattori di conversione",
           "headers": {
@@ -4575,28 +4794,34 @@
           },
           "rows": [
             {
-              "protocol": "Test da 20 minuti",
-              "multiplier": "×0,95",
-              "bestFor": "Hai uno sforzo regolare di 20 minuti.",
-              "risk": "Il fattore 0,95 è approssimativo. Gestione del ritmo, fatica e contributo anaerobico possono influenzare il risultato."
+              "protocol": "Test 20 minuti",
+              "multiplier": "FTP = 0,95 × potenza media 20 min",
+              "bestFor": "Benchmark standard su strada o rulli dopo un riscaldamento con 5 min intensi per ridurre la quota anaerobica.",
+              "risk": "Saltare i 5 min intensi o partire troppo forte consente al contributo anaerobico di gonfiare la media."
             },
             {
-              "protocol": "Test a rampa",
-              "multiplier": "×0,75",
-              "bestFor": "Hai completato un test progressivo a rampa.",
-              "risk": "Usa il dato previsto dal protocollo del tuo test. La potenza su brevi durate può sovrastimare quella sostenibile."
+              "protocol": "Ramp Test (MAP)",
+              "multiplier": "FTP = 0,75 × miglior minuto",
+              "bestFor": "Test indoor senza gestione del ritmo con incrementi di potenza ogni minuto fino ad esaurimento.",
+              "risk": "Il rapporto reale varia tra 0,72 e 0,77; ciclisti esplosivi tendono a sovrastimare la soglia sostenibile."
             },
             {
               "protocol": "Test 2 × 8 minuti",
-              "multiplier": "×0,90",
-              "bestFor": "Hai registrato due sforzi da 8 minuti.",
-              "risk": "Entrambi gli sforzi contribuiscono al risultato: inserire solo il più alto falsa il calcolo."
+              "multiplier": "FTP = 0,90 × media dei due blocchi",
+              "bestFor": "Due sforzi da 8 min separati da 10 min facili quando gestire un unico blocco da 20 min è difficile.",
+              "risk": "Entrambi gli intervalli contano; inserire solo il primo blocco più alto falsa la FTP verso l'alto."
             },
             {
-              "protocol": "Test da 60 minuti",
-              "multiplier": "= FTP",
-              "bestFor": "Hai un’ora continua di pedalata.",
-              "risk": "Condizioni, fatica e ritmo contano comunque. Un’ora facile riflette quell’uscita, non la tua capacità massima."
+              "protocol": "Cronometro 60 minuti",
+              "multiplier": "FTP = 1,00 × potenza media/NP 60 min",
+              "bestFor": "Riferimento diretto di un'ora da una crono di 40 km, una lunga salita o una gara tirata.",
+              "risk": "Molto impegnativo fisicamente e mentalmente; errori di ritmo o caldo possono sottostimare il valore."
+            },
+            {
+              "protocol": "eFTP (FTP stimata)",
+              "multiplier": "Modello CP Morton 3P (sforzi max 3–30 min)",
+              "bestFor": "Monitorare la soglia in modo continuo dai record quotidiani di 3–30 min senza test dedicati.",
+              "risk": "Una durata minima troppo breve (es. 3 min) sovrastima la eFTP per velocisti con W′ elevato."
             }
           ],
           "details": [
@@ -4737,6 +4962,17 @@
           "wattNote": "Le colonne 65, 70 e 75 kg mostrano watt arrotondati calcolati dagli intervalli maschili.",
           "citation": "Fonte: Garmin FTP Ratings, attribuiti a Hunter Allen e Andrew Coggan, Training and Racing with a Power Meter (2010).",
           "sourceLink": "Vedi fonte"
+        },
+        "eftp": {
+          "title": "Cos'è l'eFTP? (E in cosa differisce dalla FTP testata)",
+          "paragraphs": [
+            "eFTP significa Estimated Functional Threshold Power: una stima continua della potenza di soglia calcolata automaticamente dagli sforzi massimali registrati in uscite, salite e gare ordinarie invece che da un singolo test programmato. Resa popolare da piattaforme come Intervals.icu, l'eFTP modella la tua curva potenza-durata recente con il modello Critical Power a 3 parametri di Morton, separando Critical Power aerobica (CP), capacità anaerobica (W′) e potenza di picco (Pmax).",
+            "Il vantaggio principale rispetto a un test da 20 minuti o a un ramp test è la praticità: puoi seguire i progressi settimana dopo settimana senza dedicare una seduta a uno sforzo massimale estenuante. Tuttavia, l'eFTP è affidabile solo quanto i dati che la alimentano. Impostare una durata minima troppo breve — come 3 minuti — sovrastima spesso la soglia nei velocisti e negli atleti con W′ elevato. Ancora la tua eFTP ad almeno uno sforzo massimale di 8–20 minuti o verificala con una stima CP a due punti prima di aggiornare le zone. Per seguire curve di potenza e carico insieme al tuo piano, confronta Trainingload.ai con Intervals.icu o scopri il nostro stimatore CP, FTP e LTHR."
+          ],
+          "links": {
+            "intervalsGuide": "Confronta Trainingload.ai vs Intervals.icu",
+            "estimatorFeature": "Esplora lo stimatore CP, FTP e LTHR"
+          }
         }
       },
       "proof": [
@@ -4868,6 +5104,41 @@
         "title": "Metti la tua FTP al lavoro nella prossima uscita.",
         "body": "Sincronizza le uscite, segui l’evoluzione della condizione e allenati all’intensità giusta per te.",
         "button": "Inizia a pianificare l’allenamento"
+      },
+      "boardTitle": "Calcolatore FTP",
+      "eftp": {
+        "tab": "eFTP (Miglior sforzo)",
+        "lead": "Stima la FTP da un singolo record di 3–60 min o da due sforzi massimali, senza fare un test di 20 minuti.",
+        "modeLabel": "Modalità stima eFTP",
+        "modes": {
+          "single": "Singolo miglior sforzo",
+          "twoPoint": "Stima CP a 2 punti"
+        },
+        "durationLabel": "Durata sforzo (3–60 min)",
+        "powerLabel": "Potenza media (W)",
+        "minutesSuffix": "min",
+        "shortDurationLabel": "Durata sforzo breve",
+        "shortPowerLabel": "Potenza sforzo breve (W)",
+        "longDurationLabel": "Durata sforzo lungo",
+        "longPowerLabel": "Potenza sforzo lungo (W)",
+        "cardLabel": "eFTP stimata",
+        "empty": "Inserisci durata e potenza valide per stimare la eFTP.",
+        "estimateDisclaimer": "Stima semplificata potenza-durata (3–60 min), non un test lattato di laboratorio.",
+        "singleEstimateNote": "Stima con fattore ×{multiplier} (sforzo di {duration} min). Non è un test di laboratorio.",
+        "singleFormulaSummary": "{power} W × {multiplier} · miglior sforzo {duration} min (stima)",
+        "twoPointFormulaNote": "Modello lineare CP: CP = (P₂ × t₂ − P₁ × t₁) / (t₂ − t₁). Il secondo sforzo deve essere più lungo e a potenza inferiore.",
+        "twoPointEstimateNote": "Stima CP a 2 punti: {cp} W · Capacità anaerobica W′ = {wPrimeKj} kJ.",
+        "twoPointFormulaSummary": "Stima CP 2 punti · W′ {wPrimeKj} kJ",
+        "cpCta": "Apri il calcolatore completo Critical Power & W′",
+        "errors": {
+          "invalidDuration": "Inserisci una durata tra 3 e 60 minuti.",
+          "invalidCpDuration": "Inserisci durate tra 1 e 180 minuti.",
+          "invalid_duration": "Inserisci durate tra 1 e 180 minuti.",
+          "invalid_power": "Inserisci potenze tra 1 e 2000 W.",
+          "duration_order": "La durata dello sforzo lungo deve essere maggiore di quello breve.",
+          "power_order": "La potenza dello sforzo breve deve essere maggiore di quello lungo.",
+          "non_positive_cp": "Questi sforzi producono una Critical Power non positiva. Controlla durate e watt."
+        }
       }
     }
   },

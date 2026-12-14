@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { getConverterDirectionSlugs } from "@/lib/converter-directions";
 import { i18n, SEO_INDEXED_LANGUAGES } from "@/lib/i18n";
 
 const HREFLANG_CODE_BY_LOCALE: Readonly<Record<string, string>> = {
@@ -26,61 +25,60 @@ function normalizeSitePath(path: string) {
   return withLeadingSlash === "/" ? "/" : withLeadingSlash.replace(/\/+$/, "");
 }
 
-export const ALL_LOCALE_INDEXED_PATHS = [
-  "/",
-  "/tools",
-  "/free-ai-workout-review",
-  "/workout-editor",
-  "/fit-file-viewer",
-  "/converter",
-  "/fit-course-converter",
-  "/ftp-calculator",
-  "/critical-power-calculator",
-  "/lactate-threshold-calculator",
-  "/lactate-curve-calculator",
-  "/max-heart-rate-calculator",
-  "/heart-rate-zones-calculator",
-  "/zone-2-heart-rate-calculator",
-  "/css-calculator",
-  "/vo2-max-calculator",
-  "/vdot-calculator",
-  "/daniels-running-formula",
-  "/running-pace-calculator",
-  "/race-time-predictor",
-  "/power-zones-calculator",
-  "/tss-calculator",
-  "/training-load-calculator",
-  "/brick-workout",
-  ...getConverterDirectionSlugs().map((slug) => `/${slug}`),
-] as const;
-
 /** English-only SEO pages that should not be indexed or listed in non-English locales yet. */
 export const ENGLISH_ONLY_INDEXED_PATHS = [
+  "/fit-to-csv",
+  "/combine-fit-files",
+  "/combine-gpx-files",
+  "/fit-file-repair",
+  "/cycling-calorie-calculator",
+  "/altitude-pace-calculator",
+  "/heat-adjusted-pace-calculator",
   "/race-pace-conversion-chart",
   "/steps-to-miles-calculator",
   "/treadmill-pace-calculator",
+  "/treadmill-calorie-calculator",
+  "/walking-calorie-calculator",
+  "/running-calorie-calculator",
   "/pace-charts",
   "/pace-charts/5k",
   "/pace-charts/10k",
   "/pace-charts/15k",
   "/pace-charts/10-miles",
   "/pace-charts/half-marathon",
+  "/pace-charts/half-marathon/1-45",
+  "/pace-charts/half-marathon/2-00",
   "/pace-charts/marathon",
   "/pace-charts/marathon/3-00",
   "/pace-charts/marathon/3-30",
+  "/pace-charts/marathon/3-45",
+  "/pace-charts/marathon/4-00",
+  "/running-times/1-mile",
+  "/running-times/5k",
+  "/running-times/10k",
+  "/running-times/half-marathon",
+  "/running-times/marathon",
+  "/docs/guide/garmin-connect-alternative-for-training-load",
+  "/docs/guide/strava-alternative-for-training-load",
+  "/docs/guide/chatgpt-and-claude-alternative-for-training-load",
+  "/age-grading-calculator",
+  "/watts-per-kg-calculator",
+  "/ironman-training-plan",
+  "/triathlon-training-plan",
+  "/blog/running-electrolytes",
 ] as const;
 
-const allLocaleIndexedPaths = new Set<string>(ALL_LOCALE_INDEXED_PATHS);
 const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);
 
+export function isEnglishOnlyIndexedPath(path: string): boolean {
+  return englishOnlyIndexedPaths.has(normalizeSitePath(path));
+}
+
 export function seoIndexedLanguagesForPath(path: string): readonly string[] {
-  const normalized = normalizeSitePath(path);
-  if (englishOnlyIndexedPaths.has(normalized)) {
+  if (isEnglishOnlyIndexedPath(path)) {
     return [i18n.defaultLanguage];
   }
-  return allLocaleIndexedPaths.has(normalized)
-    ? i18n.languages
-    : SEO_INDEXED_LANGUAGES;
+  return SEO_INDEXED_LANGUAGES;
 }
 
 export function robotsForPublicPath(

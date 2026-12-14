@@ -74,10 +74,10 @@ export const llmProductPages: LlmToolPage[] = [
       "Browse reviewed official 5K templates plus 10K, half-marathon, and marathon planning workflows that can connect to AI Coach review.",
   },
   {
-    title: "RPE Scale for Running",
+    title: "RPE Scale & Meaning: 1–10 & Borg 6–20 Effort Chart + sRPE",
     path: "/rpe-scale",
     description:
-      "Understand the 1–10 rating of perceived exertion scale, talk-test cues, RPE use in official 5K plans, and the differences between workout RPE, session RPE, pace, and heart rate.",
+      "Understand RPE meaning with a 1–10 vs. Borg 6–20 effort chart, heart-rate zone and talk-test mapping, and an interactive Foster (1998) Session RPE (sRPE) training load calculator.",
   },
   {
     title: "Couch to 5K Training Plan",
@@ -120,6 +120,18 @@ export const llmProductPages: LlmToolPage[] = [
     path: "/cycling-training-plan",
     description:
       "Load-based cycling training plan hub for gran fondo and century goals. Official week-by-day templates are running-only; this page is a 12–16 week framework plus FTP, TSS, and confirmable AI—not a fake bike template export.",
+  },
+  {
+    title: "24-Week Ironman Training Plan (140.6 Schedule & CTL)",
+    path: "/ironman-training-plan",
+    description:
+      "Structured 24-week full-distance Ironman (140.6) training plan with interactive race-day countdown scheduler, 3 weekly volume tiers (8–12h, 12–16h, 16–20h), Base/Build/Peak/Taper CTL and TSS targets, peak week schedule, and bike/run pacing and nutrition anchors.",
+  },
+  {
+    title: "Triathlon Training Plans & Programs (Sprint to Ironman 140.6)",
+    path: "/triathlon-training-plan",
+    description:
+      "English-first triathlon training plan hub comparing Sprint, Olympic, Half Ironman 70.3, and Full Ironman 140.6 distances, weekly hours, swim-bike-run splits, weekly TSS/CTL targets, an interactive Distance & Plan Matcher, and a beginner 8-week Sprint sample week.",
   },
   {
     title: "IRONMAN 70.3 Training Plan",
@@ -185,7 +197,7 @@ export const llmProductPages: LlmToolPage[] = [
     title: "Best training load app alternatives",
     path: "/alternatives",
     description:
-      "Compare TrainingPeaks, Intervals.icu, Runalyze, and FormBeat alternatives. Trainingload.ai is a training load app that turns completed workouts into AI-reviewed plan adjustments.",
+      "Compare Garmin Connect, Strava, TrainingPeaks, Intervals.icu, Runalyze, and FormBeat alternatives. Trainingload.ai is a training load app that turns completed workouts into AI-reviewed plan adjustments.",
   },
 ];
 
@@ -305,6 +317,24 @@ export const llmGuidePages: LlmToolPage[] = [
       "Use history tabs and activity estimates, distinguish the current value from the four-week outlook and reference range, and handle unavailable or outdated running observations.",
   },
   {
+    title: "Garmin Connect Alternative for Serious Training Load Analysis",
+    path: "/api/docs-markdown/en/guide/garmin-connect-alternative-for-training-load",
+    description:
+      "Honest Garmin Connect alternative for endurance athletes who keep Garmin watch sync and add transparent PMC (CTL/ATL/TSB) forecasting, multi-device aggregation, CP/eFTP/LTHR thresholds, free browser FIT tools, self-hosted Garmin Personal API, and native MCP.",
+  },
+  {
+    title: "ChatGPT & Claude as a Running Coach vs. TrainingLoad.ai",
+    path: "/api/docs-markdown/en/guide/chatgpt-and-claude-alternative-for-training-load",
+    description:
+      "Compare using raw ChatGPT or Claude as a running or cycling coach against TrainingLoad.ai's deterministic PMC (CTL/ATL/TSB) engine, adaptive AI Coach, and native MCP for Claude Desktop and ChatGPT.",
+  },
+  {
+    title: "Strava Alternative for Training Load & Endurance Analytics",
+    path: "/api/docs-markdown/en/guide/strava-alternative-for-training-load",
+    description:
+      "Honest Strava alternative for runners, cyclists, and triathletes who want transparent PMC (CTL/ATL/TSB) forecasting, CP/W'/eFTP/LTHR thresholds, adaptive AI plans, native MCP, and direct Strava sync.",
+  },
+  {
     title: "TrainingPeaks Alternative for Training Load",
     path: "/api/docs-markdown/en/guide/trainingpeaks-alternative-for-training-load",
     description:
@@ -368,10 +398,40 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Open Garmin FIT files entirely in the browser to inspect file identity, activity summaries, CRC integrity, developer fields, and decoded FIT messages. Files are never uploaded; JSON and per-message CSV exports are generated locally.",
   },
   {
-    title: "FTP Calculator",
+    title: "FIT to CSV Converter",
+    path: "/fit-to-csv",
+    description:
+      "Convert Garmin, Wahoo, Coros, and Zwift .FIT files to clean CSV spreadsheets locally in the browser with zero upload. Preview the first 20 rows, select Records, Laps, or Session tables, customize speed/pace and metric/imperial units, and download Excel-ready UTF-8 BOM CSV.",
+  },
+  {
+    title: "Combine FIT Files Online",
+    path: "/combine-fit-files",
+    description:
+      "Combine two or more Garmin, Wahoo, Zwift, or COROS .FIT activity files into one continuous .FIT recording in the browser. Automatically sorts segments chronologically, recalculates cumulative distance and session totals, preserves or inserts boundary laps, and writes verified Header + File CRCs.",
+  },
+  {
+    title: "Combine GPX Files Online",
+    path: "/combine-gpx-files",
+    description:
+      "Merge two or more GPX 1.1 or GPX 1.0 tracks or timeless routes into one clean .GPX file locally in the browser with zero upload. Supports chronological sorting and manual route ordering, single vs. separate <trkseg> blocks, overlap trimming, verbatim heart rate/power/cadence/elevation extension preservation, and an interactive SVG route map preview.",
+  },
+  {
+    title: "Free Online FIT File Repair Tool",
+    path: "/fit-file-repair",
+    description:
+      "Repair corrupt, truncated, or malformed Garmin, Wahoo, COROS, and Zwift .FIT files locally in the browser with zero upload. Rescues intact records before truncation, filters invalid timestamps, GPS teleport spikes (> 500 m), and extreme HR (> 240 bpm) or power (> 2500 W) spikes, and rebuilds verified 14-byte headers, Session/Activity summaries, and Header + File CRC-16 checksums.",
+  },
+  {
+    title: "FTP Calculator: Calculate Cycling FTP, eFTP & 7 Power Zones",
     path: "/ftp-calculator",
     description:
-      "Free FTP calculator: estimate cycling FTP from a 20-minute, ramp, 2×8, or 60-minute field test, or an optional GPX, FIT, or TCX ride. Includes W/kg and Coggan zones.",
+      "Calculate cycling FTP from a 20-minute, ramp, 2×8, or 60-minute test, an eFTP best-effort PR or 2-point Critical Power estimate, or an optional GPX, FIT, or TCX ride. Includes W/kg and Coggan 7 power zones.",
+  },
+  {
+    title: "Watts per Kg Calculator (W/kg) & Coggan Cycling Power Chart",
+    path: "/watts-per-kg-calculator",
+    description:
+      "Calculate cycling power-to-weight ratio (W/kg) from FTP and body weight in kg or lbs, match Dr. Andrew Coggan male and female 5s/1m/5m/FTP categories, check Zwift racing categories (Cat A–D), classify 4-duration rider profiles, and compare Gain Watts vs. Lose Weight targets.",
   },
   {
     title: "CSS Calculator",
@@ -398,10 +458,94 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate VDOT from a recent race or local activity file, then generate Daniels-style E, M, T, I and R training paces and equivalent race times while keeping VDOT distinct from measured VO2max.",
   },
   {
+    title: "Age Grading Calculator (WMA Age-Graded Running Calculator)",
+    path: "/age-grading-calculator",
+    description:
+      "Calculate WMA age-graded running percentage, age-graded equivalent open time, open world standard, age factor, performance level (World Class to Recreational), and equivalent VDOT across 8 distances from 1 Mile to Marathon, plus side-by-side Compare Two Runners mode.",
+  },
+  {
+    title: "Average Mile Time by Age & Gender (1-Mile Running Standards)",
+    path: "/running-times/1-mile",
+    description:
+      "Check all-out 1-mile running time standards by age (15–70+) and gender across Beginner to Elite levels, with instant age-graded score, equivalent Daniels VDOT, and Riegel 5K/10K/half/marathon predictions.",
+  },
+  {
+    title: "Average 5K Time by Age & Gender (Good & Fast 5K Standards)",
+    path: "/running-times/5k",
+    description:
+      "Check average, good, and fast 5K running time standards by age (15–70+) and gender from Beginner to Elite, contrasting regular-runner benchmarks against recreational race averages with live min/km and min/mi pace, Daniels VDOT, and Riegel 10K/half/marathon predictions.",
+  },
+  {
+    title: "Average 10K Time by Age & Gender (Good 10K Run Standards)",
+    path: "/running-times/10k",
+    description:
+      "Learn how long a 10K is in miles (6.21 miles / 10,000 meters) and check 10K running time standards by age (15–70+) and gender across Beginner to Elite levels, with average pace, age-graded score, equivalent Daniels VDOT, Sub-60 to Sub-40 benchmarks, and Riegel 5K/half/marathon predictions.",
+  },
+  {
+    title: "Average Half Marathon Time by Age & Gender (Good 13.1-Mile Standards)",
+    path: "/running-times/half-marathon",
+    description:
+      "Learn how long a half marathon is (13.1 miles / 21.0975 km) and check half marathon time standards by age (18–70+) and gender from Beginner to Elite, contrasting regular-runner averages (1:45:48 men / 2:02:58 women) with mass-race averages (~2:05–2:20), plus instant VDOT, Sub-2:00/Sub-1:45/Sub-1:30 paces, and full marathon predictions.",
+  },
+  {
+    title: "Average Marathon Time by Age & Gender (Good 26.2 Standards)",
+    path: "/running-times/marathon",
+    description:
+      "Compare 26.2-mile marathon finish times by age (18–75+) and gender from Beginner to Elite, contrast global mass-race averages (~4:21–4:32) against trained-runner standards, calculate live pace, Daniels VDOT, and BAA 2026 Boston Marathon qualifying (BQ) gaps, and browse Sub-4:00 to Sub-3:00 milestones.",
+  },
+  {
+    title: "1:45 Half Marathon Pace Chart (Mile & KM Splits)",
+    path: "/pace-charts/half-marathon/1-45",
+    description:
+      "Exact 1:45 half marathon pace chart (8:00.6/mile or 4:58.6/km; hold 8:00/mi for 1:44:53 or 4:58/km for a 1:44:47 cushion) with full 13.1-mile and 21.1-km splits, a 50:15 / 54:35 negative split plan, VDOT ~42.5 training paces, and a printable race wristband.",
+  },
+  {
+    title: "3:45 Marathon Pace Chart (Mile & KM Splits)",
+    path: "/pace-charts/marathon/3-45",
+    description:
+      "Exact 3:45 marathon pace chart (8:34.9/mile or 5:19.9/km; 5:19/km for a 3:44:20 sub-3:45 cushion) with full 26.2-mile and 42.2-km splits, a 1:53:30 / 1:51:20 negative split strategy, VDOT ~41.1 training paces, and a printable race wristband.",
+  },
+  {
     title: "Running Pace Calculator",
     path: "/running-pace-calculator",
     description:
       "Calculate running pace, time, or distance; convert min/km, min/mile, km/h, and mph; and use goal-time pace charts and even splits for 5K, 10K, half marathon, and marathon. Times at the same pace are arithmetic conversions, not fitness-based race predictions. Includes formulas, examples, and print/share results.",
+  },
+  {
+    title: "Altitude Pace Calculator (Elevation & Sea-Level Race Converter)",
+    path: "/altitude-pace-calculator",
+    description:
+      "Calculate altitude-adjusted running pace or convert high-elevation 5K, 10K, half marathon, and marathon race times to sea-level equivalents and Daniels-Gilbert VDOT in ft or meters. Uses the Péronnet / Daniels VO2max hypoxic model with distance aerobic weights, unacclimated vs. 2+ week acclimation toggle, six high-altitude venue presets (Denver, Albuquerque, Flagstaff, Mexico City, Bogotá, Leadville), and a 1,000–10,000 ft slowdown chart.",
+  },
+  {
+    title: "Heat Adjusted Pace Calculator (Temperature & Dew Point)",
+    path: "/heat-adjusted-pace-calculator",
+    description:
+      "Adjust running pace for heat, relative humidity, and dew point in °F or °C and min/mi or min/km. Uses Magnus-Tetens dew point conversion, piecewise temperature-plus-dew-point slowdown interpolation, heat acclimation toggle, adjusted Easy/Marathon/Threshold/Interval training paces, extreme heat warnings, and a 9-band reference chart.",
+  },
+  {
+    title: "Treadmill Calorie Calculator (With Incline, Walk & Run)",
+    path: "/treadmill-calorie-calculator",
+    description:
+      "Calculate exact calories burned on a treadmill using ACSM incline walking and running metabolic equations across speed (mph or km/h), incline (0–30%), duration, and body weight (kg or lbs). Includes 12-3-30, Incline Power Walk, and Easy 5K Run presets, gross vs. net calorie burn, handrail accuracy disclaimer, and a 30-minute reference chart.",
+  },
+  {
+    title: "Walking Calorie Calculator",
+    path: "/walking-calorie-calculator",
+    description:
+      "Calculate gross and net calories burned walking by distance, duration, or steps using the ACSM metabolic walking equation. Adjusts for walking speed, 0%–15% incline grade, and 0–40 lbs (0–18 kg) rucking backpack weight, with an 8-row body-weight chart and printable PNG.",
+  },
+  {
+    title: "Running Electrolytes Guide & Sweat Sodium Calculator",
+    path: "/blog/running-electrolytes",
+    description:
+      "Science-backed running electrolytes and hydration guide with an interactive Sweat & Sodium Loss Estimator (Quick Estimator and Exact Weigh-In Test in metric or imperial units), Duration x Heat decision table covering <60 min to marathon 2.5h+ with carb pairing, electrolyte formula criteria, and hyponatremia safety guidance.",
+  },
+  {
+    title: "Running Calorie Calculator",
+    path: "/running-calorie-calculator",
+    description:
+      "Calculate gross and net calories burned running by distance or duration, pace, body weight, and incline grade or elevation gain using the ACSM running metabolic equation. Includes 5K, 10K, half marathon, and marathon quick presets, carbohydrate/glycogen burn and gel fueling guidance, a 6-distance body-weight chart, and a printable PNG.",
   },
   {
     title: "Race Time Predictor",
@@ -420,6 +564,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
     path: "/vo2-max-calculator",
     description:
       "Estimate VO2 max from distance, time, pace, resting heart rate, or fitness data.",
+  },
+  {
+    title: "Cycling Calorie Calculator",
+    path: "/cycling-calorie-calculator",
+    description:
+      "Calculate calories burned cycling by road speed, MTB trail, stationary bike intensity (Compendium METs), or power meter watts (kJ with 22%–25% gross mechanical efficiency). Includes gross vs. net calories, carbohydrate fueling guidance, and a printable weight-by-speed chart.",
   },
   {
     title: "Cycling Power Zone Calculator",

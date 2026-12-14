@@ -197,4 +197,70 @@ describe("running plan SEO ownership", () => {
     expect(facts).not.toContain("metaTitle");
     expect(facts).not.toContain("metaDescription");
   });
+
+  it("links /5k-training-plan to /running-times/5k only in English and guards non-English routes against prefixed English-only links", async () => {
+    const enPlan = await getRunningPlan("5k-training-plan", "en");
+    const enStandardsLink = enPlan.relatedLinks?.find(
+      ([, href]) => href === "/running-times/5k",
+    );
+    expect(enStandardsLink).toBeDefined();
+    expect(enStandardsLink?.[0]).toBe("Average 5K Time by Age");
+
+    for (const locale of ["zh", "zh-hant", "ja"]) {
+      const localizedPlan = await getRunningPlan("5k-training-plan", locale);
+      const hrefs = localizedPlan.relatedLinks?.map(([, href]) => href) ?? [];
+      expect(hrefs).not.toContain("/running-times/5k");
+      expect(hrefs.some((href) => href.includes("running-times/5k"))).toBe(
+        false,
+      );
+    }
+
+    const experienceSource = readFileSync(
+      new URL("../components/DistancePlanExperience.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(experienceSource).toContain("isEnglishOnlyIndexedPath");
+  });
+
+  it("links /half-marathon-training-plan to /running-times/half-marathon only in English and never emits non-English links", async () => {
+    const enPlan = await getRunningPlan("half-marathon-training-plan", "en");
+    const enStandardsLink = enPlan.relatedLinks?.find(
+      ([, href]) => href === "/running-times/half-marathon",
+    );
+    expect(enStandardsLink).toBeDefined();
+    expect(enStandardsLink?.[0]).toBe("Average Half Marathon Time by Age");
+
+    for (const locale of ["zh", "zh-hant", "ja"]) {
+      const localizedPlan = await getRunningPlan(
+        "half-marathon-training-plan",
+        locale,
+      );
+      const hrefs = localizedPlan.relatedLinks?.map(([, href]) => href) ?? [];
+      expect(hrefs).not.toContain("/running-times/half-marathon");
+      expect(
+        hrefs.some((href) => href.includes("running-times/half-marathon")),
+      ).toBe(false);
+    }
+  });
+
+  it("links /marathon-training-plan to /running-times/marathon only in English and never emits non-EN /running-times/marathon links", async () => {
+    const enPlan = await getRunningPlan("marathon-training-plan", "en");
+    const enStandardsLink = enPlan.relatedLinks?.find(
+      ([, href]) => href === "/running-times/marathon",
+    );
+    expect(enStandardsLink).toBeDefined();
+    expect(enStandardsLink?.[0]).toBe("Average Marathon Time by Age");
+
+    for (const locale of ["zh", "zh-hant", "ja"]) {
+      const localizedPlan = await getRunningPlan(
+        "marathon-training-plan",
+        locale,
+      );
+      const hrefs = localizedPlan.relatedLinks?.map(([, href]) => href) ?? [];
+      expect(hrefs).not.toContain("/running-times/marathon");
+      expect(
+        hrefs.some((href) => href.includes("running-times/marathon")),
+      ).toBe(false);
+    }
+  });
 });

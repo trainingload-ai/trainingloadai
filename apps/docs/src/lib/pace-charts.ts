@@ -107,7 +107,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
     metadata: {
       title: "5K Pace Chart (Miles & KM) — Finish Times 14 to 45 Min",
       description:
-        "Complete 5K pace chart from 14:00 to 45:00 in min/mile and min/km. Click any goal time for full 1K/mile splits, negative-split plans, and printable pace bands.",
+        "5K pace chart for 20:00 (6:26/mi), 25:00 (8:03/mi), 30:00 (9:39/mi) & every finish from 14:00–45:00. Instant min/mi & min/km splits + printable pace band.",
       keywords: [
         "5k pace chart",
         "5k pace chart miles",
@@ -182,7 +182,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
     metadata: {
       title: "10K Pace Chart (Miles & KM) — Goal Splits 30 to 80 Min",
       description:
-        "Complete 10K pace chart from 30:00 to 1:20:00 in min/mile and min/km. Expand any finish time for full kilometer or mile splits and a printable race pace band.",
+        "10K pace chart for 40:00 (6:26/mi), 50:00 (8:03/mi), 60:00 (9:39/mi) & every goal from 30:00–1:20:00. Instant min/mi & min/km splits + printable pace band.",
       keywords: [
         "10k pace chart",
         "10k pace chart miles",
@@ -411,7 +411,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
     metadata: {
       title: "Half Marathon Pace Chart (Miles & KM) — Goal Splits",
       description:
-        "Complete half marathon pace chart from 1:10 to 3:15 in min/mile and min/km. Click any finish time for full mile/km splits and a printable race pace band.",
+        "Half marathon pace chart for 1:45 (8:01/mi), 2:00 (9:09/mi), 2:15 (10:18/mi) & every goal from 1:10–3:15. Instant min/mi & min/km splits + printable band.",
       keywords: [
         "half marathon pace chart",
         "pace chart for half marathon",
@@ -430,11 +430,19 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
         question: "What pace do I need for a 2-hour half marathon?",
         answer:
           "To finish a half marathon (21.0975 km / 13.11 miles) in 2:00:00, you need an average pace of 5:41 min/km or 9:09 min/mile, passing 5K in 28:26 and 10K in 56:53.",
+        link: {
+          label: "View full 2-hour half marathon split chart",
+          href: "/pace-charts/half-marathon/2-00",
+        },
       },
       {
         question: "What pace do I need for a 1:45 half marathon?",
         answer:
           "A 1:45:00 half marathon requires an average pace of 4:59 min/km or 8:01 min/mile, passing 5K in 24:53 and 10K in 49:46.",
+        link: {
+          label: "View full 1:45 half marathon split chart",
+          href: "/pace-charts/half-marathon/1-45",
+        },
       },
       {
         question: "What pace do I need for a 1:30 half marathon?",
@@ -476,6 +484,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       [180 * 60]: "Sub-3 · BQ",
       [195 * 60]: "3:15 · BQ",
       [210 * 60]: "3:30 · BQ",
+      [225 * 60]: "3:45",
       [240 * 60]: "Sub-4",
       [270 * 60]: "4:30",
       [300 * 60]: "Sub-5",
@@ -508,6 +517,10 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
         question: "What pace do I need for a 4-hour marathon?",
         answer:
           "A 4:00:00 marathon (42.195 km / 26.22 miles) requires 5:41 min/km or 9:09 min/mile, crossing halfway in 2:00:00 and 30K in 2:50:38.",
+        link: {
+          label: "Open the full 4-Hour Marathon Pace Chart",
+          href: "/pace-charts/marathon/4-00",
+        },
       },
       {
         question: "What pace do I need for a 3:30 marathon?",

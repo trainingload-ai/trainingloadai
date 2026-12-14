@@ -238,6 +238,13 @@ export default async function FtpCalculatorPage({
     locale: lang,
     namespace: "estimateCp.jsonLd",
   });
+  const tWattsPerKg =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "wattsPerKgCalculator.crossLinks",
+        })
+      : null;
 
   const pageFaq = normalizeFaqItems(tPage.raw("faq"));
   const definitionFaq = pageFaq[0];
@@ -254,6 +261,7 @@ export default async function FtpCalculatorPage({
     ? lang
     : "en";
   const bandRows = readBandRows(tPage.raw("sections.levels.rows"));
+  const eftpParagraphs = readProof(tPage.raw("sections.eftp.paragraphs"));
   const pageLinks = readPageLinks(tPage.raw("links"));
 
   const ui = tPage.raw("ui") as {
@@ -325,7 +333,10 @@ export default async function FtpCalculatorPage({
     }),
   ]);
 
-  const relatedLinks = [
+  const relatedLinks: readonly (readonly [string, string])[] = [
+    ...(tWattsPerKg
+      ? ([["/watts-per-kg-calculator", tWattsPerKg("label")]] as const)
+      : []),
     [`${prefix}/power-zones-calculator`, pageLinks.powerZones],
     [`${prefix}/critical-power-calculator`, pageLinks.criticalPower],
     [`${prefix}/lactate-threshold-calculator`, pageLinks.lactate],
@@ -333,7 +344,7 @@ export default async function FtpCalculatorPage({
     [`${prefix}/cycling-training-plan`, tCommon("cyclingTrainingPlanAction")],
     [`${prefix}/docs/metrics/power/functional-threshold-power`, ui.docs],
     [`${prefix}/tools`, tCommon("allToolsAction")],
-  ] as const;
+  ];
 
   const detailLabels = ["formula", "method", "basis", "limits"] as const;
 
@@ -373,7 +384,9 @@ export default async function FtpCalculatorPage({
                   </div>
                   <div className={styles.heroProductCopy}>
                     <p className={styles.kicker}>Trainingload.ai</p>
-                    <h2>{tPage("heroProduct.title")}</h2>
+                    <p className={styles.heroProductTitle}>
+                      {tPage("heroProduct.title")}
+                    </p>
                     <p>{tPage("heroProduct.body")}</p>
                     <ul>
                       {readProof(tPage.raw("heroProduct.benefits")).map(
@@ -406,6 +419,7 @@ export default async function FtpCalculatorPage({
                         definitionFaq?.question ?? ui.jump.protocols,
                       ],
                       ["#protocols", ui.jump.protocols],
+                      ["#what-is-eftp", ui.jump.eftp],
                       ["#levels", ui.jump.levels],
                       ["#categories", ui.jump.categories],
                       ["#using-ftp", zonesFaq?.question ?? ui.jump.levels],
@@ -605,6 +619,51 @@ export default async function FtpCalculatorPage({
             </div>
           </Section>
 
+          <Section id="what-is-eftp" title={tPage("sections.eftp.title")}>
+            {eftpParagraphs.map((paragraph) => (
+              <p key={paragraph} className={styles.sectionBody}>
+                {paragraph}
+              </p>
+            ))}
+            <div className={styles.inlineLinks}>
+              <TrackedLink
+                href={`${prefix}/docs/guide/intervals-icu-alternative-for-training-load`}
+                eventName="related_tool_clicked"
+                eventProperties={{
+                  href: `${prefix}/docs/guide/intervals-icu-alternative-for-training-load`,
+                  location: "ftp_calculator_what_is_eftp",
+                }}
+                className={styles.inlineLink}
+              >
+                {tPage("sections.eftp.links.intervalsGuide")}{" "}
+                <span aria-hidden="true">→</span>
+              </TrackedLink>
+              <TrackedLink
+                href={`${prefix}/features/cp-ftp-lthr-estimator`}
+                eventName="related_tool_clicked"
+                eventProperties={{
+                  href: `${prefix}/features/cp-ftp-lthr-estimator`,
+                  location: "ftp_calculator_what_is_eftp",
+                }}
+                className={styles.inlineLink}
+              >
+                {tPage("sections.eftp.links.estimatorFeature")}{" "}
+                <span aria-hidden="true">→</span>
+              </TrackedLink>
+              <TrackedLink
+                href={`${prefix}/critical-power-calculator`}
+                eventName="related_tool_clicked"
+                eventProperties={{
+                  href: `${prefix}/critical-power-calculator`,
+                  location: "ftp_calculator_what_is_eftp",
+                }}
+                className={styles.inlineLink}
+              >
+                {pageLinks.criticalPower} <span aria-hidden="true">→</span>
+              </TrackedLink>
+            </div>
+          </Section>
+
           <Section id="levels" title={tPage("sections.levels.title")}>
             <ScrollableRegion
               label={tPage("sections.levels.caption")}
@@ -692,6 +751,22 @@ export default async function FtpCalculatorPage({
             <p className={styles.note}>
               {tPage("sections.categories.wattNote")}
             </p>
+            {tWattsPerKg ? (
+              <div className={styles.inlineLinks}>
+                <TrackedLink
+                  href="/watts-per-kg-calculator"
+                  eventName="related_tool_clicked"
+                  eventProperties={{
+                    href: "/watts-per-kg-calculator",
+                    location: "ftp_calculator_categories",
+                  }}
+                  className={styles.inlineLink}
+                >
+                  {tWattsPerKg("ftpSectionCta")}{" "}
+                  <span aria-hidden="true">→</span>
+                </TrackedLink>
+              </div>
+            ) : null}
             <p className={styles.sourceNote}>
               {tPage("sections.categories.citation")}{" "}
               <a

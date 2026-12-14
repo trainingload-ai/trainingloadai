@@ -6,117 +6,338 @@ import { Download } from "lucide-react";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { PaceBandExporter } from "@/components/calculators/pace-band-exporter";
 import { Button } from "@/components/ui/button";
-import { formatClock, type DistanceUnit } from "@/lib/running-pace";
+import { KM_PER_MILE, formatClock, type DistanceUnit } from "@/lib/running-pace";
 import {
   buildMarathonTargetSplits,
   formatExactPace,
+  getMarathonTargetHalfwaySeconds,
   getMarathonTargetMetrics,
+  getMarathonTargetTotalSeconds,
   type MarathonPacingStrategy,
+  type MarathonSplitCheckpointKey,
   type MarathonTargetConfig,
 } from "@/lib/marathon-target-paces";
+import {
+  buildHalfMarathonPageSplits,
+  getHalfMarathonActiveMetrics,
+  type HalfMarathonTargetClientContent,
+  type HalfMarathonTargetPageSpec,
+  type HalfMarathonTargetSplitRow,
+  type HalfMarathonTargetUiCopy,
+} from "@/lib/race-target-paces";
 import styles from "../../pace-charts.module.css";
+
+export type MarathonTargetClientTargetCopy = {
+  shortLabel: string;
+  roundingNoteTitle: string;
+  roundingNoteBody: string;
+};
+
+export type MarathonTargetClientUi = {
+  summary: {
+    regionAriaLabel: string;
+    avgPaceMile: string;
+    avgPaceKm: string;
+    speedHalfwayVdot: string;
+    unitPerMile: string;
+    unitPerKm: string;
+    speedMph: string;
+    speedKph: string;
+    vdotLabel: string;
+  };
+  splits: {
+    title: string;
+    lead: string;
+    unitLabel: string;
+    unitMiles: string;
+    unitKm: string;
+    strategyLabel: string;
+    strategyEven: string;
+    strategyNegative: string;
+    strategyBuffer: string;
+    tableAriaLabel: string;
+    tableCaption: string;
+    unitSingularMile: string;
+    unitSingularKm: string;
+    colMile: string;
+    colKm: string;
+    colSegmentPace: string;
+    colSegmentTime: string;
+    colCumulativeElapsed: string;
+    colCheckpoint: string;
+    emptyCheckpoint: string;
+    rowMilePrefix: string;
+    rowKmSuffix: string;
+    rowFinishMi: string;
+    rowFinishKm: string;
+    checkpoints: Record<MarathonSplitCheckpointKey, string>;
+  };
+  paceBand: {
+    title: string;
+    lead: string;
+    unitPluralMiles: string;
+    unitPluralKm: string;
+    strategyEven: string;
+    strategyNegative: string;
+    strategyBuffer: string;
+    avgPaceMile: string;
+    avgPaceKm: string;
+    downloadPng: string;
+    printBand: string;
+    bandTitle: string;
+    checkpointMile: string;
+    checkpointKm: string;
+    split: string;
+    elapsed: string;
+    finish: string;
+    cutLine: string;
+    cardAlt: string;
+    cardCaption: string;
+    pngButton: string;
+  };
+};
+
+function interpolate(
+  template: string,
+  values: Readonly<Record<string, string | number>>,
+): string {
+  return template.replace(
+    /\{([a-zA-Z0-9_]+)\}/g,
+    (_, key: string) =>
+      key in values ? String(values[key]) : `{${key}}`,
+  );
+}
+
+function MarathonSplitRowsTable({
+  rows,
+  unit,
+  shortLabel,
+  strategyLabel,
+  ui,
+  hidden,
+}: {
+  rows: ReturnType<typeof buildMarathonTargetSplits>;
+  unit: DistanceUnit;
+  shortLabel: string;
+  strategyLabel: string;
+  ui: MarathonTargetClientUi;
+  hidden: boolean;
+}) {
+  const unitSingular =
+    unit === "mi" ? ui.splits.unitSingularMile : ui.splits.unitSingularKm;
+
+  return (
+    <div
+      hidden={hidden}
+      className={styles.tableWrap}
+      role="region"
+      tabIndex={0}
+      aria-label={interpolate(ui.splits.tableAriaLabel, {
+        shortLabel,
+        unitName: unitSingular,
+      })}
+    >
+      <table className={styles.table}>
+        <caption className="sr-only">
+          {interpolate(ui.splits.tableCaption, {
+            shortLabel,
+            strategyLabel,
+            unitName: unitSingular,
+          })}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              {unit === "mi" ? ui.splits.colMile : ui.splits.colKm}
+            </th>
+            <th scope="col">{ui.splits.colSegmentPace}</th>
+            <th scope="col">{ui.splits.colSegmentTime}</th>
+            <th scope="col">{ui.splits.colCumulativeElapsed}</th>
+            <th scope="col">{ui.splits.colCheckpoint}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => {
+            const prevKm = index === 0 ? 0 : rows[index - 1].distanceKm;
+            const segKm = row.distanceKm - prevKm;
+            const segPaceSec =
+              unit === "mi"
+                ? row.splitSec / (segKm / KM_PER_MILE)
+                : row.splitSec / segKm;
+            const checkpointLabel = row.checkpointKey
+              ? ui.splits.checkpoints[row.checkpointKey]
+              : undefined;
+            return (
+              <tr
+                key={`${unit}-${row.label}`}
+                className={checkpointLabel ? styles.highlightRow : undefined}
+              >
+                <th scope="row">{row.label}</th>
+                <td>
+                  {formatExactPace(segPaceSec)} /{unit}
+                </td>
+                <td>{formatClock(row.displaySplitSec)}</td>
+                <td>{formatClock(row.displayElapsedSec)}</td>
+                <td>
+                  {checkpointLabel ? (
+                    <span className={styles.rowBadge}>{checkpointLabel}</span>
+                  ) : (
+                    ui.splits.emptyCheckpoint
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export function MarathonTargetClient({
   config,
+  targetCopy,
+  ui,
 }: {
   config: MarathonTargetConfig;
+  targetCopy: MarathonTargetClientTargetCopy;
+  ui: MarathonTargetClientUi;
 }) {
   const [unit, setUnit] = useState<DistanceUnit>("mi");
   const [strategy, setStrategy] = useState<MarathonPacingStrategy>("even");
 
-  const activeTotalSec =
-    strategy === "buffer" ? config.bufferSeconds : config.targetSeconds;
+  const negativeTotalSec = getMarathonTargetTotalSeconds(config, "negative");
+  const activeTotalSec = getMarathonTargetTotalSeconds(config, strategy);
   const metrics = useMemo(
     () => getMarathonTargetMetrics(activeTotalSec),
     [activeTotalSec],
   );
-  const rows = useMemo(
-    () => buildMarathonTargetSplits(config, unit, strategy),
-    [config, unit, strategy],
+  const halfwayDisplayClock = formatClock(
+    getMarathonTargetHalfwaySeconds(config, strategy),
   );
+  const splitRowLabels = useMemo(
+    () => ({
+      mileLabel: (mile: number) => `${ui.splits.rowMilePrefix} ${mile}`,
+      kmLabel: (km: number) => `${km} ${ui.splits.rowKmSuffix}`,
+      finishMiLabel: ui.splits.rowFinishMi,
+      finishKmLabel: ui.splits.rowFinishKm,
+    }),
+    [
+      ui.splits.rowFinishKm,
+      ui.splits.rowFinishMi,
+      ui.splits.rowKmSuffix,
+      ui.splits.rowMilePrefix,
+    ],
+  );
+  const mileRows = useMemo(
+    () => buildMarathonTargetSplits(config, "mi", strategy, splitRowLabels),
+    [config, strategy, splitRowLabels],
+  );
+  const kmRows = useMemo(
+    () => buildMarathonTargetSplits(config, "km", strategy, splitRowLabels),
+    [config, strategy, splitRowLabels],
+  );
+  const rows = unit === "mi" ? mileRows : kmRows;
+
+  const firstHalfClock = formatClock(config.negativeFirstHalfSec);
+  const secondHalfClock = formatClock(
+    negativeTotalSec - config.negativeFirstHalfSec,
+  );
+  const bufferClock = formatClock(config.bufferSeconds);
+  const evenFinishClock = formatClock(config.targetSeconds);
+  const vdotDisplay = `~${config.vdotApprox.toFixed(1)}`;
 
   const strategyLabel =
     strategy === "even"
-      ? "Even split"
+      ? ui.paceBand.strategyEven
       : strategy === "negative"
-        ? `Negative split (${formatClock(config.negativeFirstHalfSec)} / ${formatClock(config.targetSeconds - config.negativeFirstHalfSec)})`
-        : `Buffer preset (${formatClock(config.bufferSeconds)})`;
+        ? interpolate(ui.paceBand.strategyNegative, {
+            firstHalf: firstHalfClock,
+            secondHalf: secondHalfClock,
+          })
+        : interpolate(ui.paceBand.strategyBuffer, { bufferClock });
 
   const avgPaceLabel =
     unit === "mi"
-      ? `${metrics.exactPacePerMile} min/mile`
-      : `${metrics.exactPacePerKm} min/km`;
+      ? interpolate(ui.paceBand.avgPaceMile, { pace: metrics.exactPacePerMile })
+      : interpolate(ui.paceBand.avgPaceKm, { pace: metrics.exactPacePerKm });
+
+  const unitPlural =
+    unit === "mi" ? ui.paceBand.unitPluralMiles : ui.paceBand.unitPluralKm;
 
   const bandLabels = {
-    downloadPng: "Download Pace Band PNG",
-    printBand: "Print Wristband",
-    bandTitle: `${config.shortLabel} (${metrics.finishClock})`,
-    checkpoint: unit === "mi" ? "Mile" : "KM",
-    split: "Split",
-    elapsed: "Elapsed",
-    finish: "Finish",
-    cutLine: "Cut along dashed line",
+    downloadPng: ui.paceBand.downloadPng,
+    printBand: ui.paceBand.printBand,
+    bandTitle: interpolate(ui.paceBand.bandTitle, {
+      shortLabel: targetCopy.shortLabel,
+      finishClock: metrics.finishClock,
+    }),
+    checkpoint:
+      unit === "mi" ? ui.paceBand.checkpointMile : ui.paceBand.checkpointKm,
+    split: ui.paceBand.split,
+    elapsed: ui.paceBand.elapsed,
+    finish: ui.paceBand.finish,
+    cutLine: ui.paceBand.cutLine,
   };
 
   return (
     <>
-      <section className={styles.section} aria-label="Target pace summary">
+      <section className={styles.section} aria-label={ui.summary.regionAriaLabel}>
         <dl className={styles.quickAnswer}>
           <div>
-            <dt>Average pace · per mile</dt>
+            <dt>{ui.summary.avgPaceMile}</dt>
             <dd>
-              {metrics.roundedPacePerMile} /mi{" "}
+              {metrics.roundedPacePerMile} {ui.summary.unitPerMile}{" "}
               <span>({metrics.exactPacePerMile})</span>
             </dd>
           </div>
           <div>
-            <dt>Average pace · per km</dt>
+            <dt>{ui.summary.avgPaceKm}</dt>
             <dd>
-              {metrics.roundedPacePerKm} /km{" "}
+              {metrics.roundedPacePerKm} {ui.summary.unitPerKm}{" "}
               <span>({metrics.exactPacePerKm})</span>
             </dd>
           </div>
           <div>
-            <dt>Speed &amp; halfway · VDOT</dt>
+            <dt>{ui.summary.speedHalfwayVdot}</dt>
             <dd>
-              {metrics.halfwayClock}{" "}
+              {halfwayDisplayClock}{" "}
               <span>
-                · {metrics.speedMph} mph / {metrics.speedKph} km/h · VDOT{" "}
-                {config.vdotApprox}
+                · {metrics.speedMph} {ui.summary.speedMph} / {metrics.speedKph}{" "}
+                {ui.summary.speedKph} · {ui.summary.vdotLabel} {vdotDisplay}
               </span>
             </dd>
           </div>
         </dl>
 
-        <div className="mt-4 rounded-surface border border-border bg-secondary/50 p-4 text-sm leading-6 text-foreground">
-          <p className="font-semibold">{config.roundingNoteTitle}</p>
+        <div className="mt-4 rounded-surface bg-secondary p-4 text-sm leading-6 text-foreground">
+          <p className="font-semibold">{targetCopy.roundingNoteTitle}</p>
           <p className="mt-1 text-muted-foreground">
-            {config.roundingNoteBody}
+            {targetCopy.roundingNoteBody}
           </p>
         </div>
       </section>
 
       <section id="splits" className={styles.section}>
         <h2 className={styles.sectionTitle}>
-          {config.shortLabel} Split Chart (Even vs. Negative Split)
+          {interpolate(ui.splits.title, { shortLabel: targetCopy.shortLabel })}
         </h2>
         <p className={styles.sectionLead}>
-          Switch between miles (1–26.22) and kilometers (1–42.20), or compare
-          even pacing against a negative split and a 30-second GPS buffer.
+          {interpolate(ui.splits.lead, { bufferClock })}
         </p>
 
         <div className={styles.toolbar}>
           <ToolChoiceGroup
-            label="Split unit"
+            label={ui.splits.unitLabel}
             value={unit}
             onValueChange={(next) => setUnit(next as DistanceUnit)}
             options={[
-              { value: "mi", label: "Miles (1–26.2)" },
-              { value: "km", label: "Kilometers (1–42.2)" },
+              { value: "mi", label: ui.splits.unitMiles },
+              { value: "km", label: ui.splits.unitKm },
             ]}
           />
           <ToolChoiceGroup
-            label="Pacing strategy"
+            label={ui.splits.strategyLabel}
             value={strategy}
             onValueChange={(next) =>
               setStrategy(next as MarathonPacingStrategy)
@@ -125,95 +346,60 @@ export function MarathonTargetClient({
             options={[
               {
                 value: "even",
-                label: `Even (${formatClock(config.targetSeconds)})`,
+                label: interpolate(ui.splits.strategyEven, {
+                  finishClock: evenFinishClock,
+                }),
               },
               {
                 value: "negative",
-                label: `Negative (${formatClock(config.negativeFirstHalfSec)} / ${formatClock(config.targetSeconds - config.negativeFirstHalfSec)})`,
+                label: interpolate(ui.splits.strategyNegative, {
+                  firstHalf: firstHalfClock,
+                  secondHalf: secondHalfClock,
+                }),
               },
               {
                 value: "buffer",
-                label: `GPS Buffer (${formatClock(config.bufferSeconds)})`,
+                label: interpolate(ui.splits.strategyBuffer, { bufferClock }),
               },
             ]}
           />
         </div>
 
-        <div
-          className={styles.tableWrap}
-          role="region"
-          tabIndex={0}
-          aria-label={`${config.shortLabel} ${unit === "mi" ? "mile" : "kilometer"} split chart`}
-        >
-          <table className={styles.table}>
-            <caption className="sr-only">
-              {config.shortLabel} {strategyLabel} splits by{" "}
-              {unit === "mi" ? "mile" : "kilometer"}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">{unit === "mi" ? "Mile" : "Kilometer"}</th>
-                <th scope="col">Segment Pace</th>
-                <th scope="col">Segment Time</th>
-                <th scope="col">Cumulative Elapsed</th>
-                <th scope="col">Checkpoint</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => {
-                const prevKm = index === 0 ? 0 : rows[index - 1].distanceKm;
-                const segKm = row.distanceKm - prevKm;
-                const segPaceSec =
-                  unit === "mi"
-                    ? row.splitSec / (segKm / 1.609344)
-                    : row.splitSec / segKm;
-                return (
-                  <tr
-                    key={row.label}
-                    className={
-                      row.checkpointTag ? styles.highlightRow : undefined
-                    }
-                  >
-                    <th scope="row">{row.label}</th>
-                    <td>
-                      {formatExactPace(segPaceSec)} /{unit}
-                    </td>
-                    <td>{formatClock(row.displaySplitSec)}</td>
-                    <td>{formatClock(row.displayElapsedSec)}</td>
-                    <td>
-                      {row.checkpointTag ? (
-                        <span className={styles.rowBadge}>
-                          {row.checkpointTag}
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <MarathonSplitRowsTable
+          rows={mileRows}
+          unit="mi"
+          shortLabel={targetCopy.shortLabel}
+          strategyLabel={strategyLabel}
+          ui={ui}
+          hidden={unit !== "mi"}
+        />
+        <MarathonSplitRowsTable
+          rows={kmRows}
+          unit="km"
+          shortLabel={targetCopy.shortLabel}
+          strategyLabel={strategyLabel}
+          ui={ui}
+          hidden={unit !== "km"}
+        />
       </section>
 
       <section id="pace-band" className={styles.section}>
         <h2 className={styles.sectionTitle}>
-          Printable {config.shortLabel} Pace Band (PNG &amp; PDF)
+          {interpolate(ui.paceBand.title, {
+            shortLabel: targetCopy.shortLabel,
+          })}
         </h2>
         <p className={styles.sectionLead}>
-          Export a wrist-ready pace band matching your selected unit (
-          {unit === "mi" ? "Miles" : "Kilometers"}) and strategy (
-          {strategyLabel}) to wear on race day.
+          {interpolate(ui.paceBand.lead, { unitPlural, strategyLabel })}
         </p>
         <div className={styles.pngCard}>
           <div className={styles.expandedHead}>
             <span className={styles.expandedMeta}>
-              {config.shortLabel}: {metrics.finishClock} — {avgPaceLabel} ·{" "}
+              {targetCopy.shortLabel}: {metrics.finishClock} — {avgPaceLabel} ·{" "}
               {strategyLabel}
             </span>
             <PaceBandExporter
-              raceLabel={config.shortLabel}
+              raceLabel={targetCopy.shortLabel}
               finishTime={metrics.finishClock}
               avgPaceLabel={avgPaceLabel}
               strategyLabel={strategyLabel}
@@ -227,7 +413,9 @@ export function MarathonTargetClient({
           <figure className={styles.pngCard}>
             <Image
               src={config.quickChartPng}
-              alt={`${config.shortLabel} pace chart showing 5K, 10K, halfway, 30K, 40K, and finish splits`}
+              alt={interpolate(ui.paceBand.cardAlt, {
+                shortLabel: targetCopy.shortLabel,
+              })}
               width={1200}
               height={800}
               unoptimized
@@ -235,8 +423,9 @@ export function MarathonTargetClient({
             />
             <div className={styles.pngActions}>
               <figcaption className={styles.sectionLead}>
-                {config.shortLabel} Checkpoint Card — Save to Phone or Share
-                (PNG)
+                {interpolate(ui.paceBand.cardCaption, {
+                  shortLabel: targetCopy.shortLabel,
+                })}
               </figcaption>
               <Button
                 variant="outline"
@@ -250,7 +439,350 @@ export function MarathonTargetClient({
                 }
               >
                 <Download className="size-4 shrink-0" aria-hidden />
-                PNG
+                {ui.paceBand.pngButton}
+              </Button>
+            </div>
+          </figure>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function formatHalfMarathonSplitRowLabel(
+  row: HalfMarathonTargetSplitRow,
+  unit: DistanceUnit,
+  ui: HalfMarathonTargetUiCopy,
+): string {
+  if (row.isFinish) {
+    return unit === "mi" ? ui.finishMileRowLabel : ui.finishKmRowLabel;
+  }
+  const step = row.stepNumber ?? 1;
+  return unit === "mi"
+    ? interpolate(ui.mileRowTemplate, { step })
+    : interpolate(ui.kmRowTemplate, { step });
+}
+
+function HalfMarathonSplitRowsTable({
+  rows,
+  unit,
+  shortLabel,
+  strategyLabel,
+  ui,
+  hidden,
+}: {
+  rows: readonly HalfMarathonTargetSplitRow[];
+  unit: DistanceUnit;
+  shortLabel: string;
+  strategyLabel: string;
+  ui: HalfMarathonTargetUiCopy;
+  hidden: boolean;
+}) {
+  const tableAria = unit === "mi" ? ui.tableAriaMile : ui.tableAriaKm;
+  const tableCaption = interpolate(
+    unit === "mi" ? ui.tableCaptionMile : ui.tableCaptionKm,
+    { shortLabel, strategyLabel },
+  );
+  const unitPaceSuffix =
+    unit === "mi" ? ui.pacePerMileUnit : ui.pacePerKmUnit;
+
+  return (
+    <div
+      hidden={hidden}
+      className={styles.tableWrap}
+      role="region"
+      tabIndex={0}
+      aria-label={tableAria}
+    >
+      <table className={styles.table}>
+        <caption className="sr-only">{tableCaption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{unit === "mi" ? ui.colMile : ui.colKilometer}</th>
+            <th scope="col">{ui.colSegmentPace}</th>
+            <th scope="col">{ui.colSegmentTime}</th>
+            <th scope="col">{ui.colCumulativeElapsed}</th>
+            <th scope="col">{ui.colSplitCheckpoint}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => {
+            const prevKm = index === 0 ? 0 : rows[index - 1].distanceKm;
+            const segKm = row.distanceKm - prevKm;
+            const segPaceSec =
+              unit === "mi"
+                ? row.splitSec / (segKm / KM_PER_MILE)
+                : row.splitSec / segKm;
+            const rowLabel = formatHalfMarathonSplitRowLabel(row, unit, ui);
+            const tagLabel = row.checkpointTagId
+              ? ui.tagLabels[row.checkpointTagId]
+              : null;
+
+            return (
+              <tr
+                key={`${unit}-${index}`}
+                className={tagLabel ? styles.highlightRow : undefined}
+              >
+                <th scope="row">{rowLabel}</th>
+                <td>
+                  {formatExactPace(segPaceSec)} {unitPaceSuffix}
+                </td>
+                <td>{formatClock(row.displaySplitSec)}</td>
+                <td>{formatClock(row.displayElapsedSec)}</td>
+                <td>
+                  {tagLabel ? (
+                    <span className={styles.rowBadge}>{tagLabel}</span>
+                  ) : (
+                    ui.emptyCell
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function HalfMarathonTargetClient({
+  spec,
+  content,
+  ui,
+}: {
+  spec: HalfMarathonTargetPageSpec;
+  content: HalfMarathonTargetClientContent;
+  ui: HalfMarathonTargetUiCopy;
+}) {
+  const [unit, setUnit] = useState<DistanceUnit>("mi");
+  const [strategy, setStrategy] = useState<MarathonPacingStrategy>("even");
+
+  const metrics = useMemo(
+    () => getHalfMarathonActiveMetrics(spec, strategy),
+    [spec, strategy],
+  );
+  const mileRows = useMemo(
+    () => buildHalfMarathonPageSplits(spec, "mi", strategy),
+    [spec, strategy],
+  );
+  const kmRows = useMemo(
+    () => buildHalfMarathonPageSplits(spec, "km", strategy),
+    [spec, strategy],
+  );
+  const activeRows = useMemo(
+    () =>
+      (unit === "mi" ? mileRows : kmRows).map((row) => ({
+        ...row,
+        label: formatHalfMarathonSplitRowLabel(row, unit, ui),
+      })),
+    [unit, mileRows, kmRows, ui],
+  );
+
+  const strategyLabel =
+    strategy === "even"
+      ? ui.strategyEvenLabel
+      : strategy === "negative"
+        ? ui.strategyNegativeLabel
+        : ui.strategyBufferLabel;
+
+  const avgPaceLabel =
+    unit === "mi"
+      ? interpolate(ui.avgPacePerMileTemplate, {
+          pace: metrics.exactPacePerMile,
+        })
+      : interpolate(ui.avgPacePerKmTemplate, {
+          pace: metrics.exactPacePerKm,
+        });
+
+  const bandLabels = {
+    downloadPng: ui.downloadPng,
+    printBand: ui.printBand,
+    bandTitle: interpolate(ui.bandTitleTemplate, {
+      bandLabel: content.bandLabel,
+      finishTime: metrics.finishClock,
+    }),
+    checkpoint: unit === "mi" ? ui.bandCheckpointMile : ui.bandCheckpointKm,
+    split: ui.bandSplit,
+    elapsed: ui.bandElapsed,
+    finish: ui.bandFinish,
+    cutLine: ui.bandCutLine,
+  };
+
+  const paceBandLead = interpolate(ui.paceBandLeadTemplate, {
+    unitName: unit === "mi" ? ui.unitMiles : ui.unitKilometers,
+    strategyLabel,
+  });
+
+  const paceBandMeta = interpolate(ui.paceBandMetaTemplate, {
+    bandLabel: content.bandLabel,
+    finishTime: metrics.finishClock,
+    avgPaceLabel,
+    strategyLabel,
+  });
+
+  const speedAndVdot = interpolate(ui.speedAndVdotTemplate, {
+    speedMph: metrics.speedMph,
+    speedKph: metrics.speedKph,
+    vdot: spec.vdotApprox,
+  });
+
+  return (
+    <>
+      <section className={styles.section} aria-label={ui.summaryAriaLabel}>
+        <dl className={styles.quickAnswer}>
+          <div>
+            <dt>{ui.avgPacePerMile}</dt>
+            <dd>
+              {metrics.roundedPacePerMile} {ui.perMileSuffix}{" "}
+              <span>({metrics.exactPacePerMile})</span>
+            </dd>
+          </div>
+          <div>
+            <dt>{ui.avgPacePerKm}</dt>
+            <dd>
+              {metrics.roundedPacePerKm} {ui.perKmSuffix}{" "}
+              <span>({metrics.exactPacePerKm})</span>
+            </dd>
+          </div>
+          <div>
+            <dt>{content.summaryThirdLabel}</dt>
+            <dd>
+              {metrics.keySplitClock} <span>{speedAndVdot}</span>
+            </dd>
+          </div>
+        </dl>
+
+        <div className="mt-4 rounded-surface bg-secondary p-4 text-sm leading-6 text-foreground">
+          <p className="font-semibold">{content.roundingNoteTitle}</p>
+          <p className="mt-1 text-muted-foreground">
+            {content.roundingNoteBody}
+          </p>
+        </div>
+
+        <div
+          className={`${styles.tableWrap} mt-4`}
+          role="region"
+          tabIndex={0}
+          aria-label={ui.checkpointsAria}
+        >
+          <table className={styles.table}>
+            <caption className="sr-only">{ui.checkpointsCaption}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{ui.colCheckpoint}</th>
+                <th scope="col">{ui.colEven}</th>
+                <th scope="col">{ui.colNegative}</th>
+                <th scope="col">{ui.colBuffer}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {spec.checkpointRows.map((cp) => (
+                <tr
+                  key={cp.id}
+                  className={cp.isHighlight ? styles.highlightRow : undefined}
+                >
+                  <th scope="row">{ui.checkpointLabels[cp.id]}</th>
+                  <td>{cp.evenElapsed}</td>
+                  <td>{cp.negativeElapsed}</td>
+                  <td>{cp.bufferElapsed}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="splits" className={styles.section}>
+        <h2 className={styles.sectionTitle}>{ui.splitsSectionTitle}</h2>
+        <p className={styles.sectionLead}>{content.splitSectionLead}</p>
+
+        <div className={styles.toolbar}>
+          <ToolChoiceGroup
+            label={ui.unitLabel}
+            value={unit}
+            onValueChange={(next) => setUnit(next as DistanceUnit)}
+            options={[
+              { value: "mi", label: content.milesToggleLabel },
+              { value: "km", label: content.kmToggleLabel },
+            ]}
+          />
+          <ToolChoiceGroup
+            label={ui.strategyLabel}
+            value={strategy}
+            onValueChange={(next) =>
+              setStrategy(next as MarathonPacingStrategy)
+            }
+            presentation="chips"
+            options={[
+              { value: "even", label: ui.strategyEvenChip },
+              { value: "negative", label: ui.strategyNegativeChip },
+              { value: "buffer", label: ui.strategyBufferChip },
+            ]}
+          />
+        </div>
+
+        <HalfMarathonSplitRowsTable
+          rows={mileRows}
+          unit="mi"
+          shortLabel={content.shortLabel}
+          strategyLabel={strategyLabel}
+          ui={ui}
+          hidden={unit !== "mi"}
+        />
+        <HalfMarathonSplitRowsTable
+          rows={kmRows}
+          unit="km"
+          shortLabel={content.shortLabel}
+          strategyLabel={strategyLabel}
+          ui={ui}
+          hidden={unit !== "km"}
+        />
+      </section>
+
+      <section id="pace-band" className={styles.section}>
+        <h2 className={styles.sectionTitle}>{ui.paceBandSectionTitle}</h2>
+        <p className={styles.sectionLead}>{paceBandLead}</p>
+        <div className={styles.pngCard}>
+          <div className={styles.expandedHead}>
+            <span className={styles.expandedMeta}>{paceBandMeta}</span>
+            <PaceBandExporter
+              raceLabel={content.bandLabel}
+              finishTime={metrics.finishClock}
+              avgPaceLabel={avgPaceLabel}
+              strategyLabel={strategyLabel}
+              rows={activeRows}
+              fileSlug={`${spec.paceBandFilePrefix}-${strategy}-${unit}`}
+              labels={bandLabels}
+            />
+          </div>
+        </div>
+        <div className={`${styles.singleChart} mt-5`}>
+          <figure className={styles.pngCard}>
+            <Image
+              src={spec.quickChartPng}
+              alt={content.quickChartAlt}
+              width={1200}
+              height={800}
+              unoptimized
+              className={styles.pngImg}
+            />
+            <div className={styles.pngActions}>
+              <figcaption className={styles.sectionLead}>
+                {ui.checkpointCardCaption}
+              </figcaption>
+              <Button
+                variant="outline"
+                size="sm"
+                nativeButton={false}
+                render={
+                  <a
+                    href={spec.quickChartPng}
+                    download={spec.quickChartDownloadName}
+                  />
+                }
+              >
+                <Download className="size-4 shrink-0" aria-hidden />
+                {ui.pngButton}
               </Button>
             </div>
           </figure>

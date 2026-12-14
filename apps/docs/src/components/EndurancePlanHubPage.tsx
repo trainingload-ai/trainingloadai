@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { TrackedLink } from "@/components/TrackedLink";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
-import { localePrefix } from "@/lib/locale-url";
+import { isEnglishOnlyIndexedPath, localePrefix } from "@/lib/locale-url";
 import {
   breadcrumbSchema,
   howToSchema,
@@ -61,6 +61,10 @@ export function EndurancePlanHubPage({
       : page.appIntent === "swimming"
         ? `${prefix}/ai-training-plan`
         : `${prefix}/ai-training-plan`;
+
+  const visibleRelatedLinks = page.relatedLinks.filter(
+    ([, href]) => lang === "en" || !isEnglishOnlyIndexedPath(href),
+  );
 
   const jsonLd = schemaGraph([
     {
@@ -447,7 +451,7 @@ export function EndurancePlanHubPage({
         </div>
       </section>
 
-      {page.relatedLinks.length ? (
+      {visibleRelatedLinks.length ? (
         <section className="mx-auto grid max-w-7xl gap-8 px-4 pb-12 md:pb-16 lg:grid-cols-[0.7fr_1fr]">
           <div>
             <Route className="size-6 text-emerald-600 dark:text-emerald-300" />
@@ -456,7 +460,7 @@ export function EndurancePlanHubPage({
             </h2>
           </div>
           <div className="grid gap-3">
-            {page.relatedLinks.map(([title, href, text]) => (
+            {visibleRelatedLinks.map(([title, href, text]) => (
               <TrackedLink
                 key={href}
                 href={withLocalePath(prefix, href)}

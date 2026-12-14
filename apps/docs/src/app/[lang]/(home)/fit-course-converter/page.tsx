@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { i18n } from "@/lib/i18n";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { optimizeSeoText } from "@/lib/seo-metadata";
+import {
+  buildConverterDirection,
+  type ConverterDirectionCopy,
+} from "@/lib/converter-directions";
 import { FitCourseConverterClient } from "./client.tsx";
 import {
   absoluteAlternatesForPath,
@@ -96,6 +100,37 @@ export default async function FitCourseConverterPage({
     locale: lang,
     namespace: "fitCourseConverter.page",
   });
+  const tDirections = await getTranslations({
+    locale: lang,
+    namespace: "converterDirections",
+  });
+  const directionCopy = tDirections.raw("copy") as ConverterDirectionCopy;
+  const tCombineGpxHub =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "combineGpxFiles.hub",
+        })
+      : null;
+  const directionLinks = [
+    ...(
+      ["tcx-to-fit", "gpx-to-fit", "fit-to-tcx"] as const
+    )
+      .map((slug) => buildConverterDirection(slug, directionCopy))
+      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+      .map((item) => ({
+        href: `${prefix}/${item.slug}`,
+        label: item.ui.linkLabel,
+      })),
+    ...(lang === "en" && tCombineGpxHub
+      ? [
+          {
+            href: "/combine-gpx-files",
+            label: tCombineGpxHub("title"),
+          },
+        ]
+      : []),
+  ];
 
   const pageUrl = `${siteUrl}${prefix}/fit-course-converter`;
   const appId = schemaId(pageUrl, "app");
@@ -145,7 +180,7 @@ export default async function FitCourseConverterPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <FitCourseConverterClient lang={lang} />
+      <FitCourseConverterClient lang={lang} directionLinks={directionLinks} />
     </>
   );
 }

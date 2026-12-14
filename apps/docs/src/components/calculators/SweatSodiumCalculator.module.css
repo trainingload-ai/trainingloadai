@@ -1,0 +1,506 @@
+.calculator {
+  margin-block: 1.75rem;
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
+  color: var(--foreground);
+  padding: clamp(1.15rem, 2.5vw, 1.65rem);
+  display: grid;
+  gap: 1.25rem;
+}
+
+.header {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.eyebrow {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brand);
+  margin: 0;
+}
+
+.title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--foreground);
+  margin: 0;
+}
+
+.subtitle {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+
+.tabList {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 0.25rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--background);
+}
+
+.tabButton {
+  position: relative;
+  flex: 1 0 auto;
+  padding: 0.6rem 0.95rem;
+  border: 0;
+  border-radius: var(--tl-radius-compact, 6px);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.tabButton:hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.tabButton:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.tabButton[aria-selected="true"] {
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.tabButton[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.75rem;
+  inset-block-end: 0;
+  border-block-end: 3px solid var(--brand);
+}
+
+.tabPanel {
+  min-width: 0;
+}
+
+.panelBody {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.fieldGrid {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .fieldGridTwo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+}
+
+.fieldHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.hint {
+  font-size: 0.76rem;
+  color: var(--muted-foreground);
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.numberInput {
+  width: 100%;
+  min-height: 2.55rem;
+  padding: 0.5rem 0.78rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent);
+  transition: box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.numberInput:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.numberInput[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 6%, var(--card));
+}
+
+.errorText {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--destructive);
+}
+
+.presetChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.presetChip {
+  padding: 0.28rem 0.62rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.presetChip:hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 6%, var(--card));
+}
+
+.presetChip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.presetChip[aria-pressed="true"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.choiceGrid {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.choiceGridThree {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.choiceGridTwo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 520px) {
+  .choiceGridThree {
+    grid-template-columns: 1fr;
+  }
+}
+
+.choiceButton {
+  padding: 0.58rem 0.75rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.83rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.choiceButton:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, var(--card));
+}
+
+.choiceButton:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.choiceButton[aria-pressed="true"] {
+  background: var(--card);
+  box-shadow: inset 3px 0 0 var(--brand), inset 0 0 0 1px color-mix(in srgb, var(--brand) 38%, transparent);
+}
+
+.formulaHint {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.resultsSection {
+  display: grid;
+  gap: 0.9rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.resultsHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.resultsHeading {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.priorityBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--tl-radius-control);
+  background: color-mix(in srgb, var(--brand) 14%, var(--card));
+  color: var(--foreground);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.metricsGrid {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .metricsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.metricCard {
+  display: grid;
+  gap: 0.28rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+}
+
+.metricCardPrimary {
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+
+.metricLabel {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.metricValue {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.metricSub {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.carbBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--background);
+  font-size: 0.84rem;
+}
+
+.carbLabel {
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.carbValue {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.warningBanner {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: var(--tl-radius-control);
+  background: color-mix(in srgb, var(--destructive) 10%, var(--card));
+  box-shadow: inset 3px 0 0 var(--destructive);
+}
+
+.warningTitle {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.warningBody {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--foreground);
+}
+
+.safetyNote {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+
+.visuallyHidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* SSR Duration x Heat Decision Table */
+.tableWrapper {
+  margin-block: 1.5rem;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
+  padding: 0.35rem;
+}
+
+.tableWrapper:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.decisionTable {
+  width: 100%;
+  min-width: 42rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--card);
+  border-radius: var(--tl-radius-control);
+  overflow: hidden;
+}
+
+.decisionTable thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  padding: 0.75rem 0.9rem;
+  white-space: nowrap;
+}
+
+.decisionTable tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: inherit;
+  color: var(--foreground);
+  font-weight: 700;
+  text-align: left;
+  padding: 0.8rem 0.9rem;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.decisionTable tbody td {
+  padding: 0.8rem 0.9rem;
+  color: var(--foreground);
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+.decisionTable tbody tr {
+  background: var(--card);
+}
+
+.decisionTable tbody tr:nth-child(even):not(.highlightRow):not(.warningRow) {
+  background: color-mix(in srgb, var(--secondary) 55%, var(--card));
+}
+
+.decisionTable tbody tr:not(.highlightRow):not(.warningRow):hover {
+  background: color-mix(in srgb, var(--foreground) 4%, var(--card));
+}
+
+.decisionTable tbody tr.highlightRow {
+  background: color-mix(in srgb, var(--brand) 10%, var(--card));
+}
+
+.decisionTable tbody tr.highlightRow th:first-child {
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+
+.decisionTable tbody tr.warningRow {
+  background: color-mix(in srgb, var(--destructive) 8%, var(--card));
+}
+
+.numericCell {
+  white-space: nowrap;
+  font-weight: 600;
+}

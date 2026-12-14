@@ -1,0 +1,520 @@
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import enMessages from "@trainingloadai/messages/docs/en.json";
+import {
+  ENGLISH_ONLY_INDEXED_PATHS,
+  absoluteAlternatesForPath,
+  robotsForPublicPath,
+} from "@/lib/locale-url";
+import {
+  MARATHON_TARGET_CONFIGS,
+  MARATHON_TARGET_SLUGS,
+} from "@/lib/marathon-target-paces";
+import { buildRaceChartRows } from "@/lib/pace-charts";
+import {
+  SEO_METADATA_LIMITS,
+  optimizeSeoText,
+  seoDisplayUnits,
+} from "@/lib/seo-metadata";
+
+function lookup(root: unknown, dottedPath: string): unknown {
+  return dottedPath.split(".").reduce<unknown>((current, key) => {
+    if (current && typeof current === "object" && key in current) {
+      return (current as Record<string, unknown>)[key];
+    }
+    return undefined;
+  }, root);
+}
+
+vi.mock("next-intl/server", () => ({
+  getTranslations: async ({
+    namespace,
+  }: {
+    locale: string;
+    namespace: string;
+  }) => {
+    const scope = lookup(enMessages, namespace);
+    const t = (key: string, values?: Record<string, string | number>) => {
+      const value = lookup(scope, key);
+      if (typeof value !== "string") {
+        throw new Error(`Missing test translation: ${namespace}.${key}`);
+      }
+      if (!values) return value;
+      return Object.entries(values).reduce(
+        (acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)),
+        value,
+      );
+    };
+    t.raw = (key: string) => lookup(scope, key);
+    return t;
+  },
+}));
+
+vi.mock("@/components/calculators/app-promo", () => ({
+  CalculatorPromo: () => null,
+}));
+
+import Page, { generateMetadata, generateStaticParams } from "./page";
+
+describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
+  const pageSource = readFileSync(
+    new URL("./page.tsx", import.meta.url),
+    "utf8",
+  );
+  const clientSource = readFileSync(
+    new URL("./client.tsx", import.meta.url),
+    "utf8",
+  );
+  const libSource = readFileSync(
+    new URL("../../../../../../lib/marathon-target-paces.ts", import.meta.url),
+    "utf8",
+  );
+  const parentClientSource = readFileSync(
+    new URL("../client.tsx", import.meta.url),
+    "utf8",
+  );
+
+  it("registers 3-45 and 4-00 in static target slugs and English-only indexed paths", () => {
+    expect(MARATHON_TARGET_SLUGS).toEqual(["3-00", "3-30", "3-45", "4-00"]);
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/3-45");
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/4-00");
+  });
+
+  it("keeps display copy in packages/messages/docs/en.json and lib strictly numeric/math", () => {
+    expect(pageSource).toContain('namespace: "marathonTargetPace"');
+    expect(pageSource).toContain("getTranslations");
+    expect(clientSource).toContain("getMarathonTargetHalfwaySeconds");
+
+    // Ensure marathon-target-paces.ts holds pure numeric/config/math data with zero display copy
+    expect(libSource).not.toContain("roundingNoteBody");
+    expect(libSource).not.toContain("benchmarks:");
+    expect(libSource).not.toContain("trainingPaces:");
+    expect(libSource).not.toContain("faqs:");
+    expect(libSource).not.toContain("metadata:");
+  });
+
+  it("produces canonical English-only metadata within SEO length limits for 4-00", () => {
+    const cfg = MARATHON_TARGET_CONFIGS["4-00"];
+    const targetCopy = enMessages.marathonTargetPace.targets["4-00"];
+    const routePath = `/pace-charts/marathon/${cfg.slug}`;
+    const siteUrl = "https://www.trainingload.ai";
+    const seo = optimizeSeoText({
+      locale: "en",
+      context: "calculator",
+      title: targetCopy.metadata.title,
+      description: targetCopy.metadata.description,
+    });
+
+    expect(seo.title).toBe(
+      "4-Hour Marathon Pace Chart — 9:09/mi & 5:41/km Splits & Band",
+    );
+    expect(seoDisplayUnits(seo.title)).toBeGreaterThanOrEqual(
+      SEO_METADATA_LIMITS.title.min,
+    );
+    expect(seoDisplayUnits(seo.title)).toBeLessThanOrEqual(
+      SEO_METADATA_LIMITS.title.max,
+    );
+    expect(seoDisplayUnits(seo.description)).toBeGreaterThanOrEqual(
+      SEO_METADATA_LIMITS.description.min,
+    );
+    expect(seoDisplayUnits(seo.description)).toBeLessThanOrEqual(
+      SEO_METADATA_LIMITS.description.max,
+    );
+
+    expect(robotsForPublicPath("en", routePath)).toMatchObject({
+      index: true,
+      follow: true,
+    });
+    expect(robotsForPublicPath("zh", routePath)).toMatchObject({
+      index: false,
+      follow: true,
+    });
+    expect(absoluteAlternatesForPath(siteUrl, routePath)).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/marathon/4-00",
+      "x-default": "https://www.trainingload.ai/pace-charts/marathon/4-00",
+    });
+  });
+
+  it("emits FAQPage + BreadcrumbList schema and links from the parent /pace-charts/marathon target rows", () => {
+    expect(pageSource).toContain("faqPageSchema");
+    expect(pageSource).toContain("breadcrumbSchema");
+    expect(pageSource).toContain("webApplicationSchema");
+    expect(pageSource).toContain('lang !== "en"');
+
+    const marathonRows = buildRaceChartRows("marathon");
+    const threeFortyFiveRow = marathonRows.find((r) => r.timeSec === 225 * 60);
+    expect(threeFortyFiveRow?.finishTime).toBe("3:45:00");
+    const fourHourRow = marathonRows.find((r) => r.timeSec === 240 * 60);
+    expect(fourHourRow?.finishTime).toBe("4:00:00");
+    expect(parentClientSource).toContain("getTargetPageHrefForParentRow");
+    expect(parentClientSource).toContain("isEnglishOnlyIndexedPath");
+  });
+
+  it("renders /pace-charts/marathon/3-45 with canonical EN-only metadata, full mile & km SSR splits, single @graph JSON-LD, and bidirectional links", async () => {
+    const targetCopy = enMessages.marathonTargetPace.targets["3-45"];
+    const seo = optimizeSeoText({
+      locale: "en",
+      context: "calculator",
+      title: targetCopy.metadata.title,
+      description: targetCopy.metadata.description,
+    });
+
+    expect(seo.title).toBe(
+      "3:45 Marathon Pace Chart — 8:35/mi & 5:20/km Splits & Band",
+    );
+    expect(seo.description).toBe(
+      "Run a 3:45 marathon at 8:35/mile or 5:20/km (5:19/km for a sub-3:45 cushion). View full mile & km splits, negative split strategy, VDOT paces & printable band.",
+    );
+    expect(seoDisplayUnits(seo.title)).toBeGreaterThanOrEqual(
+      SEO_METADATA_LIMITS.title.min,
+    );
+    expect(seoDisplayUnits(seo.title)).toBeLessThanOrEqual(
+      SEO_METADATA_LIMITS.title.max,
+    );
+    expect(seoDisplayUnits(seo.description)).toBeGreaterThanOrEqual(
+      SEO_METADATA_LIMITS.description.min,
+    );
+    expect(seoDisplayUnits(seo.description)).toBeLessThanOrEqual(
+      SEO_METADATA_LIMITS.description.max,
+    );
+
+    const meta = await generateMetadata({
+      params: Promise.resolve({
+        lang: "en",
+        distance: "marathon",
+        target: "3-45",
+      }),
+    });
+    expect(meta.title).toBe(targetCopy.metadata.title);
+    expect(meta.description).toBe(targetCopy.metadata.description);
+    expect(meta.alternates?.canonical).toBe(
+      "https://www.trainingload.ai/pace-charts/marathon/3-45",
+    );
+    expect(meta.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/marathon/3-45",
+      "x-default": "https://www.trainingload.ai/pace-charts/marathon/3-45",
+    });
+    expect(meta.robots).toMatchObject({ index: true, follow: true });
+
+    for (const nonEn of ["zh", "ja", "de"]) {
+      const props = {
+        params: Promise.resolve({
+          lang: nonEn,
+          distance: "marathon",
+          target: "3-45",
+        }),
+      };
+      await expect(Page(props)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+      await expect(generateMetadata(props)).resolves.toEqual({});
+    }
+
+    const element = await Page({
+      params: Promise.resolve({
+        lang: "en",
+        distance: "marathon",
+        target: "3-45",
+      }),
+    });
+    const html = renderToStaticMarkup(element);
+
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).toContain("3:45 Marathon Pace Chart (Mile &amp; KM Splits)");
+
+    const jsonLdMatches = [
+      ...html.matchAll(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+      ),
+    ];
+    expect(jsonLdMatches).toHaveLength(1);
+    const graph = JSON.parse(jsonLdMatches[0][1])["@graph"] as Array<
+      Record<string, unknown>
+    >;
+    expect(graph.map((node) => node["@type"])).toEqual([
+      "WebPage",
+      "BreadcrumbList",
+      "WebApplication",
+      "FAQPage",
+    ]);
+
+    // Full 26.2 mi & 42.2 km SSR splits + key checkpoints
+    expect(html).toContain("26.22 mi (Finish)");
+    expect(html).toContain("42.20 km (Finish)");
+    expect(html).toContain("26:40");
+    expect(html).toContain("53:19");
+    expect(html).toContain("1:19:59");
+    expect(html).toContain("1:52:30");
+    expect(html).toContain("2:39:58");
+    expect(html).toContain("3:06:38");
+    expect(html).toContain("3:33:18");
+    expect(html).toContain("3:45:00");
+    expect(html).toContain("1:53:30");
+    expect(html).toContain("1:51:20");
+    expect(html).toContain("3:44:20");
+
+    // Bidirectional & related links (including live /blog/running-electrolytes hydration guide)
+    expect(html).toContain('href="/pace-charts/marathon"');
+    expect(html).toContain('href="/pace-charts/marathon/3-30"');
+    expect(html).toContain('href="/pace-charts/marathon/4-00"');
+    expect(html).toContain('href="/pace-charts/half-marathon/1-45"');
+    expect(html).toContain('href="/running-times/marathon"');
+    expect(html).toContain('href="/vdot-calculator"');
+    expect(html).toContain('href="/marathon-training-plan"');
+    expect(html).toContain('href="/blog/running-electrolytes"');
+  });
+
+  it("renders /pace-charts/marathon/4-00 with reciprocal cross-link to /pace-charts/half-marathon/2-00", async () => {
+    const element = await Page({
+      params: Promise.resolve({
+        lang: "en",
+        distance: "marathon",
+        target: "4-00",
+      }),
+    });
+    const html = renderToStaticMarkup(element);
+
+    expect(html).toContain(enMessages.marathonTargetPace.targets["4-00"].h1);
+    expect(html).toContain('href="/pace-charts/marathon/3-45"');
+    expect(html).toContain('href="/pace-charts/half-marathon/2-00"');
+    expect(html).toContain('href="/running-times/marathon"');
+  });
+});
+
+describe("pace-charts/[distance]/[target] route (/pace-charts/half-marathon/2-00)", () => {
+  it("exports static params for marathon (3-00, 3-30, 3-45, 4-00) and half-marathon (1-45, 2-00) targets", () => {
+    const params = generateStaticParams();
+    expect(params).toContainEqual({
+      distance: "half-marathon",
+      target: "1-45",
+    });
+    expect(params).toContainEqual({
+      distance: "half-marathon",
+      target: "2-00",
+    });
+    expect(params).toContainEqual({ distance: "marathon", target: "3-00" });
+    expect(params).toContainEqual({ distance: "marathon", target: "3-30" });
+    expect(params).toContainEqual({ distance: "marathon", target: "3-45" });
+    expect(params).toContainEqual({ distance: "marathon", target: "4-00" });
+  });
+
+  it("generates English-only canonical metadata from packages/messages/docs/en.json", async () => {
+    const meta = await generateMetadata({
+      params: Promise.resolve({
+        lang: "en",
+        distance: "half-marathon",
+        target: "2-00",
+      }),
+    });
+
+    expect(meta.title).toBe(enMessages.paceChartHalfMarathon200.metadata.title);
+    expect(meta.description).toBe(
+      enMessages.paceChartHalfMarathon200.metadata.description,
+    );
+    expect(meta.openGraph?.title).toBe(
+      enMessages.paceChartHalfMarathon200.metadata.openGraph.title,
+    );
+    expect(meta.openGraph?.description).toBe(
+      enMessages.paceChartHalfMarathon200.metadata.openGraph.description,
+    );
+    expect(meta.alternates?.canonical).toBe(
+      "https://www.trainingload.ai/pace-charts/half-marathon/2-00",
+    );
+    expect(Object.keys(meta.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(meta.robots).toMatchObject({
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true },
+    });
+  });
+
+  it.each([
+    { lang: "zh", distance: "half-marathon", target: "1-45" },
+    { lang: "ja", distance: "half-marathon", target: "1-45" },
+    { lang: "de", distance: "half-marathon", target: "1-45" },
+    { lang: "zh", distance: "half-marathon", target: "2-00" },
+    { lang: "de", distance: "half-marathon", target: "2-00" },
+    { lang: "en", distance: "half-marathon", target: "unknown" },
+    { lang: "en", distance: "half-marathon", target: "constructor" },
+    { lang: "en", distance: "half-marathon", target: "__proto__" },
+    { lang: "en", distance: "5k", target: "20-00" },
+    { lang: "en", distance: "toString", target: "2-00" },
+  ])(
+    "returns not found and empty metadata for invalid params %o",
+    async (params) => {
+      const props = { params: Promise.resolve(params) };
+      await expect(Page(props)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+      await expect(generateMetadata(props)).resolves.toEqual({});
+    },
+  );
+
+  it("renders SSR splits, breadcrumbs, single schema graph, and verified cross-links for half-marathon/2-00", async () => {
+    const element = await Page({
+      params: Promise.resolve({
+        lang: "en",
+        distance: "half-marathon",
+        target: "2-00",
+      }),
+    });
+    const html = renderToStaticMarkup(element);
+
+    // Single H1 matching en.json and zero uninterpolated placeholders
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).toContain(enMessages.paceChartHalfMarathon200.page.title);
+    expect(html).not.toMatch(
+      /\{(shortLabel|bandLabel|unitName|strategyLabel|finishTime|avgPaceLabel|speedMph|speedKph|vdot|step|pace|time|first|second|distance)\}/,
+    );
+
+    // Single JSON-LD script with BreadcrumbList + FAQPage
+    const jsonLdMatches = html.match(
+      /<script type="application\/ld\+json">[\s\S]*?<\/script>/g,
+    );
+    expect(jsonLdMatches).toHaveLength(1);
+    expect(html).toContain('"@type":"BreadcrumbList"');
+    expect(html).toContain('"@type":"FAQPage"');
+    expect(html).toContain("What pace is a 2 hour half marathon?");
+    expect(html).toContain("What pace is a sub-2 hour half marathon?");
+
+    // Breadcrumb & verified cross-links (including live /pace-charts/marathon/4-00 & sibling 1-45)
+    expect(html).toContain('href="/pace-charts/half-marathon"');
+    expect(html).toContain('href="/pace-charts/half-marathon/1-45"');
+    expect(html).toContain("2:00 Half Marathon");
+    expect(html).toContain('href="/pace-charts/marathon/4-00"');
+    expect(html).toContain('href="/half-marathon-training-plan"');
+    expect(html).toContain('href="/vdot-calculator"');
+    expect(html).toContain('href="/running-pace-calculator"');
+    expect(html).toContain('href="/race-time-predictor"');
+    expect(html).toContain('href="/pace-charts/marathon"');
+    expect(html).toContain('href="/running-times/half-marathon"');
+    expect(html).toContain('href="/blog/what-to-eat-before-running"');
+
+    // SSR full 13.1 mi & 21.1 km splits + key checkpoints + Sub-2 Half pace band
+    expect(html).toContain("13.11 mi (Finish)");
+    expect(html).toContain("21.10 km (Finish)");
+    expect(html).toContain("28:26");
+    expect(html).toContain("56:53");
+    expect(html).toContain("1:25:19");
+    expect(html).toContain("1:53:45");
+    expect(html).toContain("57:30");
+    expect(html).toContain("1:59:59");
+    expect(html).toContain("1:59:33");
+    expect(html).toContain("Sub-2 Half");
+  });
+
+  it("renders /pace-charts/half-marathon/1-45 with EN-only metadata, full mile & km SSR splits, single @graph JSON-LD, and bidirectional links", async () => {
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(
+      "/pace-charts/half-marathon/1-45",
+    );
+
+    const meta = await generateMetadata({
+      params: Promise.resolve({
+        lang: "en",
+        distance: "half-marathon",
+        target: "1-45",
+      }),
+    });
+
+    expect(meta.title).toBe(enMessages.paceChartHalfMarathon145.metadata.title);
+    expect(meta.description).toBe(
+      enMessages.paceChartHalfMarathon145.metadata.description,
+    );
+    expect(meta.openGraph?.title).toBe(
+      enMessages.paceChartHalfMarathon145.metadata.openGraph.title,
+    );
+    expect(meta.openGraph?.description).toBe(
+      enMessages.paceChartHalfMarathon145.metadata.openGraph.description,
+    );
+    expect(meta.alternates?.canonical).toBe(
+      "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+    );
+    expect(meta.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+      "x-default": "https://www.trainingload.ai/pace-charts/half-marathon/1-45",
+    });
+    expect(meta.robots).toMatchObject({
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true },
+    });
+
+    const element = await Page({
+      params: Promise.resolve({
+        lang: "en",
+        distance: "half-marathon",
+        target: "1-45",
+      }),
+    });
+    const html = renderToStaticMarkup(element);
+
+    // Single H1 matching en.json and zero uninterpolated placeholders
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).toContain("1:45 Half Marathon Pace Chart (Mile &amp; KM Splits)");
+    expect(html).not.toMatch(
+      /\{(shortLabel|bandLabel|unitName|strategyLabel|finishTime|avgPaceLabel|speedMph|speedKph|vdot|step|pace|time|first|second|distance)\}/,
+    );
+
+    // Single @graph JSON-LD with WebPage, BreadcrumbList, WebApplication, FAQPage (5 Q&As)
+    const jsonLdMatches = [
+      ...html.matchAll(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+      ),
+    ];
+    expect(jsonLdMatches).toHaveLength(1);
+    const graph = JSON.parse(jsonLdMatches[0][1])["@graph"] as Array<
+      Record<string, unknown>
+    >;
+    expect(graph.map((node) => node["@type"])).toEqual([
+      "WebPage",
+      "BreadcrumbList",
+      "WebApplication",
+      "FAQPage",
+    ]);
+    const faqNode = graph.find((node) => node["@type"] === "FAQPage");
+    expect(faqNode?.mainEntity).toHaveLength(5);
+
+    // Full 13.11 mi & 21.10 km splits, checkpoints, negative split, GPS buffer, and 1:45 Half pace band
+    expect(html).toContain("13.11 mi (Finish)");
+    expect(html).toContain("21.10 km (Finish)");
+    expect(html).toContain("8:00.6");
+    expect(html).toContain("4:58.6");
+    expect(html).toContain("24:53");
+    expect(html).toContain("49:46");
+    expect(html).toContain("1:14:39");
+    expect(html).toContain("1:39:32");
+    expect(html).toContain("1:45:00");
+    expect(html).toContain("50:15");
+    expect(html).toContain("54:35");
+    expect(html).toContain("1:44:50");
+    expect(html).toContain("1:44:47");
+    expect(html).toContain("1:45 Half");
+
+    // Bidirectional & related links
+    expect(html).toContain('href="/pace-charts/half-marathon"');
+    expect(html).toContain('href="/pace-charts/half-marathon/2-00"');
+    expect(html).toContain('href="/running-times/half-marathon"');
+    expect(html).toContain('href="/pace-charts/marathon/3-45"');
+    expect(html).toContain('href="/half-marathon-training-plan"');
+    expect(html).toContain('href="/vdot-calculator"');
+    expect(html).toContain('href="/running-pace-calculator"');
+    expect(html).toContain('href="/race-time-predictor"');
+    expect(html).toContain('href="/pace-charts/marathon"');
+    expect(html).toContain('href="/blog/what-to-eat-before-running"');
+  });
+
+  it("continues rendering existing marathon/3-00 page without regression", async () => {
+    const element = await Page({
+      params: Promise.resolve({
+        lang: "en",
+        distance: "marathon",
+        target: "3-00",
+      }),
+    });
+    const html = renderToStaticMarkup(element);
+
+    expect(html).toContain("Sub-3 Hour Marathon Pace Chart (2:59:59)");
+    expect(html).toContain("26.22 mi (Finish)");
+    expect(html).toContain('href="/pace-charts/marathon/3-30"');
+  });
+});

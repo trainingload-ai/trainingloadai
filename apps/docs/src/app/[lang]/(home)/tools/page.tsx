@@ -17,9 +17,11 @@ import {
   FileChartColumn,
   FlaskConical,
   Footprints,
+  GitMerge,
   Heart,
   HeartPulse,
   Map,
+  Mountain,
   RefreshCw,
   ScanHeart,
   Target,
@@ -28,6 +30,7 @@ import {
   Waves,
   Wind,
   Workflow,
+  Wrench,
 } from "lucide-react";
 import {
   absoluteAlternatesForPath,
@@ -143,6 +146,45 @@ export default async function ToolsPage({
     locale: lang,
     namespace: "fitFileViewer",
   });
+  const tCombineFitFiles = await getTranslations({
+    locale: lang,
+    namespace: "combineFitFiles",
+  });
+  const tCombineGpxFiles =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "combineGpxFiles",
+        })
+      : null;
+  const tFitFileRepair =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "fitFileRepair.hub",
+        })
+      : null;
+  const tAgeGrading =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "ageGradingCalculator.hub",
+        })
+      : null;
+  const tWattsPerKg =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "wattsPerKgCalculator.hub",
+        })
+      : null;
+  const tAltitudePace =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "altitudePaceCalculator.hub",
+        })
+      : null;
   const tHubs = await getTranslations({
     locale: lang,
     namespace: "endurancePlanHubs",
@@ -258,6 +300,46 @@ export default async function ToolsPage({
       docsLabel: toolDetails.runningPaceCalculator.docsLabel,
       featured: false,
     },
+    ...(tAltitudePace
+      ? [
+          {
+            key: "altitudePaceCalculator",
+            title: tAltitudePace("title"),
+            description: tAltitudePace("description"),
+            href: "/altitude-pace-calculator",
+            icon: Mountain,
+            tone: toolTones.running,
+            signal: tAltitudePace("signal"),
+            type: ui.training,
+            bestFor: tAltitudePace("bestFor"),
+            output: tAltitudePace("output"),
+            question: tAltitudePace("question"),
+            docsHref: "/docs/metrics/pace/grade-adjusted-pace",
+            docsLabel: tAltitudePace("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tAgeGrading
+      ? [
+          {
+            key: "ageGradingCalculator",
+            title: tAgeGrading("title"),
+            description: tAgeGrading("description"),
+            href: "/age-grading-calculator",
+            icon: Trophy,
+            tone: toolTones.running,
+            signal: tAgeGrading("signal"),
+            type: ui.training,
+            bestFor: tAgeGrading("bestFor"),
+            output: tAgeGrading("output"),
+            question: tAgeGrading("question"),
+            docsHref: "/running-times/5k",
+            docsLabel: tAgeGrading("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
     {
       key: "raceTimePredictor",
       title: t("raceTimePredictor.title"),
@@ -306,6 +388,26 @@ export default async function ToolsPage({
       docsLabel: toolDetails.criticalPowerCalculator.docsLabel,
       featured: true,
     },
+    ...(tWattsPerKg
+      ? [
+          {
+            key: "wattsPerKgCalculator",
+            title: tWattsPerKg("title"),
+            description: tWattsPerKg("description"),
+            href: "/watts-per-kg-calculator",
+            icon: Bike,
+            tone: toolTones.power,
+            signal: tWattsPerKg("signal"),
+            type: ui.training,
+            bestFor: tWattsPerKg("bestFor"),
+            output: tWattsPerKg("output"),
+            question: tWattsPerKg("question"),
+            docsHref: "/ftp-calculator",
+            docsLabel: tWattsPerKg("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
     {
       key: "tssCalculator",
       title: t("tssCalculator.title"),
@@ -491,6 +593,66 @@ export default async function ToolsPage({
       docsLabel: tFitFileViewer("hub.docsLabel"),
       featured: false,
     },
+    ...(lang === "en"
+      ? [
+          {
+            key: "combineFitFiles",
+            title: tCombineFitFiles("hub.title"),
+            description: tCombineFitFiles("hub.description"),
+            href: "/combine-fit-files",
+            icon: GitMerge,
+            tone: toolTones.files,
+            signal: tCombineFitFiles("hub.signal"),
+            type: ui.utility,
+            bestFor: tCombineFitFiles("hub.bestFor"),
+            output: tCombineFitFiles("hub.output"),
+            question: tCombineFitFiles("hub.question"),
+            docsHref: "https://developer.garmin.com/fit/",
+            docsLabel: tCombineFitFiles("hub.docsLabel"),
+            featured: false,
+          },
+          ...(tCombineGpxFiles
+            ? [
+                {
+                  key: "combineGpxFiles",
+                  title: tCombineGpxFiles("hub.title"),
+                  description: tCombineGpxFiles("hub.description"),
+                  href: "/combine-gpx-files",
+                  icon: GitMerge,
+                  tone: toolTones.routes,
+                  signal: tCombineGpxFiles("hub.signal"),
+                  type: ui.utility,
+                  bestFor: tCombineGpxFiles("hub.bestFor"),
+                  output: tCombineGpxFiles("hub.output"),
+                  question: tCombineGpxFiles("hub.question"),
+                  docsHref: "https://www.topografix.com/gpx/1/1/",
+                  docsLabel: tCombineGpxFiles("hub.docsLabel"),
+                  featured: false,
+                },
+              ]
+            : []),
+          ...(tFitFileRepair
+            ? [
+                {
+                  key: "fitFileRepair",
+                  title: tFitFileRepair("title"),
+                  description: tFitFileRepair("description"),
+                  href: "/fit-file-repair",
+                  icon: Wrench,
+                  tone: toolTones.files,
+                  signal: tFitFileRepair("signal"),
+                  type: ui.utility,
+                  bestFor: tFitFileRepair("bestFor"),
+                  output: tFitFileRepair("output"),
+                  question: tFitFileRepair("question"),
+                  docsHref: "https://developer.garmin.com/fit/",
+                  docsLabel: tFitFileRepair("docsLabel"),
+                  featured: false,
+                },
+              ]
+            : []),
+        ]
+      : []),
     {
       key: "converter",
       title: t("converter.title"),

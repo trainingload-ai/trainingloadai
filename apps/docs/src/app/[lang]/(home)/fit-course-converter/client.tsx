@@ -63,7 +63,13 @@ function parseFilenameFromContentDisposition(
   return null;
 }
 
-export function FitCourseConverterClient({ lang }: { lang: string }) {
+export function FitCourseConverterClient({
+  lang,
+  directionLinks = [],
+}: {
+  lang: string;
+  directionLinks?: Array<{ href: string; label: string }>;
+}) {
   const t = useTranslations("fitCourseConverter.page");
   const tConverter = useTranslations("converter.page");
   const tCommon = useTranslations("commonLinks");
@@ -350,13 +356,14 @@ export function FitCourseConverterClient({ lang }: { lang: string }) {
         <ToolRelatedLinks
           title={ui.related}
           links={[
+            ...directionLinks,
             {
               href: `${prefix}/converter`,
               label: tCommon("gpxFitTcxConverterAction"),
             },
             {
-              href: `${prefix}/ftp-calculator`,
-              label: tCommon("ftpCalculatorAction"),
+              href: `${prefix}/fit-file-viewer`,
+              label: tCommon("fitFileViewerAction"),
             },
             {
               href: `${prefix}/tools`,
