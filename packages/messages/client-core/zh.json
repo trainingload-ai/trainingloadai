@@ -8124,6 +8124,7 @@
       "planChanged": "正式课表在草稿生成后已发生变化，请放弃当前草稿或让教练基于最新课表重新调整。",
       "operationInProgress": "当前仍有正在处理的课表操作，请稍候完成后再试。",
       "conflictRefreshNeeded": "部分日期与休息日或赛事存在冲突，已加载最新冲突信息，请核对后再确认。",
+      "scheduleInvalid": "当前课表变更与排期规则冲突，请调整冲突课次后再确认。",
       "zoneImpactPower": "将重算功率区间",
       "zoneImpactHr": "将重算心率区间",
       "zoneImpactPace": "将重算配速区间",

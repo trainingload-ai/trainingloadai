@@ -447,6 +447,7 @@ export class PlanProposalApplyService {
           durationSeconds: plannedDurationSeconds,
         })),
         changedWorkoutIds: workoutIds,
+        projectDates: true,
         scheduleRuleMetadata: rules,
         validationRange: {
           from: proposal.effectiveFrom,

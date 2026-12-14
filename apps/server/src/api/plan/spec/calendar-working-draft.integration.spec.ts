@@ -1415,4 +1415,233 @@ describe('durable calendar workspace / PostgreSQL', () => {
     ).rejects.toThrow();
     expect((await drafts.begin('user', planId)).id).not.toBe(stale.id);
   }, 30000);
+
+  it.each(['FIXED', 'ROLLING'] as const)(
+    'Item 273: confirms valid working draft on %s ACTIVE plan containing historical scheduled_date=NULL workouts without false PLAN_SCHEDULE_INVALID',
+    async (planningMode) => {
+      // 2099-11-23 is Monday: dayOffset 1 = Tue (2099-11-24), dayOffset 2 = Wed (2099-11-25), dayOffset 6 = Sun (2099-11-29).
+      const created = await f.service.createPlan('user', {
+        title: `Primary ${planningMode} plan`,
+        planningMode,
+        ...(planningMode === 'FIXED' ? { periodWeeks: 2 } : {}),
+        generationMetadata: {
+          scheduleConstraints: {
+            version: 1,
+            revision: 1,
+            calendarTimeZone: 'Asia/Shanghai',
+            fixedRestWeekdays: [7],
+            unavailableDates: [],
+            availableDateOverrides: [],
+            effectiveFrom: '2099-11-23',
+            confirmation: { source: 'USER', reference: 'item-273-test' },
+          },
+          qualityContract: { maxDailyMinutes: 70 },
+        },
+        workouts: [
+          {
+            weekIndex: 1,
+            dayIndex: 2,
+            sportType: 'RUN',
+            name: 'Tuesday Easy Run',
+            definition: {
+              kind: 'FREEFORM',
+              version: 1,
+              source: 'STRUCTURE',
+              structure: {
+                kind: 'FREEFORM',
+                version: 1,
+                text: 'Easy 40m',
+                durationSeconds: 40 * 60,
+              },
+            },
+          },
+        ],
+      });
+      await f.write.activatePlan(
+        'user',
+        created.plan.id,
+        '2099-11-23',
+        undefined,
+        { validatedStartPreview: true, calendarTimeZone: 'Asia/Shanghai' },
+      );
+
+      const planId = created.plan.id;
+      const activeWorkout = await prisma.planWorkout.findFirstOrThrow({
+        where: { planId, scheduledDate: { not: null } },
+      });
+
+      // Seed historical unscheduled workouts (scheduled_date IS NULL) matching 0055_single_primary_plan:
+      // 1) Overlapping Tuesday (dayOffset 1) with 60m duration (would exceed 70m if projected)
+      // 2) Landing on Sunday (dayOffset 6) (would hit fixedRestWeekdays: [7] if projected)
+      // 3) Beyond FIXED periodWeeks (dayOffset 20)
+      await prisma.planWorkout.createMany({
+        data: [
+          {
+            id: `legacy-overlap-${planningMode}`,
+            userId: 'user',
+            planId,
+            dayOffset: 1,
+            sessionIndex: 2,
+            scheduledDate: null,
+            status: 'PLANNED',
+            sportType: 'RUN',
+            name: 'Legacy Draft Tuesday',
+            structureKind: 'FREEFORM',
+            text: 'Legacy 60m',
+            plannedDurationSeconds: 60 * 60,
+          },
+          {
+            id: `legacy-sunday-${planningMode}`,
+            userId: 'user',
+            planId,
+            dayOffset: 6,
+            sessionIndex: 1,
+            scheduledDate: null,
+            status: 'PLANNED',
+            sportType: 'RUN',
+            name: 'Legacy Draft Sunday',
+            structureKind: 'FREEFORM',
+            text: 'Legacy Sunday 50m',
+            plannedDurationSeconds: 50 * 60,
+          },
+          {
+            id: `legacy-beyond-${planningMode}`,
+            userId: 'user',
+            planId,
+            dayOffset: 20,
+            sessionIndex: 1,
+            scheduledDate: null,
+            status: 'PLANNED',
+            sportType: 'RUN',
+            name: 'Legacy Draft Week 3',
+            structureKind: 'FREEFORM',
+            text: 'Legacy 45m',
+            plannedDurationSeconds: 45 * 60,
+          },
+        ],
+      });
+
+      // 1. Valid edit on Tuesday (45m) + valid add on Wednesday (35m) must review READY and confirm APPLIED.
+      let d = await drafts.begin('user', planId);
+      d = await drafts.patch('user', planId, d.id, d.revision, [
+        {
+          kind: 'UPDATE',
+          workoutId: activeWorkout.id,
+          expectedRevision: activeWorkout.revision,
+          targetDate: '2099-11-24',
+          workout: {
+            sportType: 'RUN',
+            name: 'Tuesday Tempo Adjusted',
+            definition: {
+              kind: 'FREEFORM',
+              version: 1,
+              source: 'STRUCTURE',
+              structure: {
+                kind: 'FREEFORM',
+                version: 1,
+                text: 'Easy 45m',
+                durationSeconds: 45 * 60,
+              },
+            },
+          },
+        },
+        {
+          kind: 'ADD',
+          candidateKey: `add-wed-${planningMode}`,
+          targetDate: '2099-11-25',
+          workout: {
+            sportType: 'RUN',
+            name: 'Wednesday Recovery',
+            definition: {
+              kind: 'FREEFORM',
+              version: 1,
+              source: 'STRUCTURE',
+              structure: {
+                kind: 'FREEFORM',
+                version: 1,
+                text: 'Recovery 35m',
+                durationSeconds: 35 * 60,
+              },
+            },
+          },
+        },
+      ]);
+      d = await drafts.review('user', planId, d.id, d.revision);
+      expect(d.stage).toBe('READY');
+      const confirmed = await drafts.confirm('user', planId, d.id, d.revision);
+      expect(confirmed.stage).toBe('APPLIED');
+
+      // Verify persisted scheduled workouts and intact historical unscheduled rows.
+      const storedAfter = await prisma.planWorkout.findMany({
+        where: { planId },
+        orderBy: [{ id: 'asc' }],
+      });
+      expect(
+        storedAfter.find((w) => w.id === activeWorkout.id),
+      ).toMatchObject({
+        name: 'Tuesday Tempo Adjusted',
+        plannedDurationSeconds: 45 * 60,
+      });
+      expect(
+        storedAfter.find((w) => w.name === 'Wednesday Recovery')
+          ?.scheduledDate?.toISOString()
+          .slice(0, 10),
+      ).toBe('2099-11-25');
+      expect(
+        storedAfter.find((w) => w.id === `legacy-sunday-${planningMode}`)
+          ?.scheduledDate,
+      ).toBeNull();
+      expect(
+        storedAfter.find((w) => w.id === `legacy-overlap-${planningMode}`)
+          ?.scheduledDate,
+      ).toBeNull();
+
+      // 2. Real conflict: scheduling a new workout on Sunday (2099-11-29) MUST still be blocked with FIXED_REST_DAY.
+      let conflictDraft = await drafts.begin('user', planId);
+      conflictDraft = await drafts.patch(
+        'user',
+        planId,
+        conflictDraft.id,
+        conflictDraft.revision,
+        [
+          {
+            kind: 'ADD',
+            candidateKey: `add-sun-${planningMode}`,
+            targetDate: '2099-11-29',
+            workout: {
+              sportType: 'RUN',
+              name: 'Sunday Long Run',
+              definition: {
+                kind: 'FREEFORM',
+                version: 1,
+                source: 'STRUCTURE',
+                structure: {
+                  kind: 'FREEFORM',
+                  version: 1,
+                  text: 'Sunday 40m',
+                  durationSeconds: 40 * 60,
+                },
+              },
+            },
+          },
+        ],
+      );
+      conflictDraft = await drafts.review(
+        'user',
+        planId,
+        conflictDraft.id,
+        conflictDraft.revision,
+      );
+      expect(conflictDraft.stage).toBe('NEEDS_ATTENTION');
+      expect(conflictDraft.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            code: 'FIXED_REST_DAY',
+            date: '2099-11-29',
+          }),
+        ]),
+      );
+    },
+    30000,
+  );
 });

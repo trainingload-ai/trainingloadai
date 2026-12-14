@@ -77,14 +77,25 @@ export class PlanCalendarValidationService {
           qualityContract: input.qualityContract,
         });
     const touched = new Set(input.changedWorkoutIds);
-    const candidate = input.workouts.map((w) => ({
-      ...w,
-      planId: input.planId,
-      scheduledDate:
-        input.projectDates || !w.scheduledDate
-          ? addCalendarDays(input.startDate, w.dayOffset)
-          : w.scheduledDate,
-    }));
+    // Only project dayOffset dates when explicitly requested (e.g., draft activation
+    // or new-plan projection). In incremental schedule checks on active plans, skip
+    // historical unscheduled rows (scheduledDate == null) instead of fabricating dates.
+    const candidate = input.projectDates
+      ? input.workouts.map((w) => ({
+          ...w,
+          planId: input.planId,
+          scheduledDate: addCalendarDays(input.startDate, w.dayOffset),
+        }))
+      : input.workouts.flatMap((w) => {
+          if (!w.scheduledDate) return [];
+          return [
+            {
+              ...w,
+              planId: input.planId,
+              scheduledDate: w.scheduledDate,
+            },
+          ];
+        });
     // Materialize each projected date once. Both local rules and the athlete-wide
     // budget must evaluate the same final dates after swaps and activation.
     const report = assessPlanSchedule({

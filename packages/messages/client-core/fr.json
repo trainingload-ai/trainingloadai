@@ -7507,6 +7507,7 @@
       "planChanged": "Le calendrier publié a changé après la création de ce brouillon. Abandonnez-le ou demandez au coach de le réajuster.",
       "operationInProgress": "Une autre opération de calendrier est encore en cours. Patientez un instant puis réessayez.",
       "conflictRefreshNeeded": "Certaines dates chevauchent des jours de repos ou des compétitions. Les conflits actuels ont été chargés ; vérifiez-les avant de confirmer.",
+      "scheduleInvalid": "Ces modifications entrent en conflit avec vos règles de planification. Ajustez les séances concernées avant de confirmer.",
       "zoneImpactPower": "Recalcule les zones de puissance",
       "zoneImpactHr": "Recalcule les zones de fréquence cardiaque",
       "zoneImpactPace": "Recalcule les zones d’allure",

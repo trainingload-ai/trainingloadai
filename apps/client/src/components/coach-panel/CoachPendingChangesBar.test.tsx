@@ -1731,4 +1731,136 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
         .disabled,
     ).toBe(false);
   });
+
+  it("Item 273: surfaces 422 PLAN_SCHEDULE_INVALID issue copy or localized server message on confirm instead of generic failed toast", async () => {
+    const readyDraft: CalendarWorkingDraft = {
+      id: "draft-schedule-invalid",
+      planId: "plan-1",
+      title: "Base Plan",
+      revision: 3,
+      stage: "READY",
+      edits: [
+        {
+          kind: "ADD",
+          candidateKey: "cand-1",
+          targetDate: "2099-12-20",
+          workout: {
+            sportType: "RUN",
+            name: "Easy Run",
+            definition: {
+              kind: "FREEFORM",
+              version: 1,
+              source: "STRUCTURE",
+              structure: {
+                kind: "FREEFORM",
+                version: 1,
+                text: "Easy 40m",
+                durationSeconds: 2400,
+              },
+            },
+          },
+        },
+      ],
+      workouts: {},
+      afterWorkouts: {
+        "cand-1": {
+          id: "cand-1",
+          name: "Easy Run",
+          sportType: "RUN",
+          scheduledDate: "2099-12-20",
+          summary: { durationSeconds: 2400 },
+        },
+      },
+      progress: { completed: 1, total: 1 },
+      review: {
+        adjustmentId: "draft-schedule-invalid",
+        versionId: "ver-3",
+        revision: 3,
+      },
+      calendarContext: {
+        markers: [],
+        competitions: [],
+        conflicts: [],
+      },
+      updatedAt: "2099-12-14T10:00:00.000Z",
+    };
+
+    const cases: Array<{
+      name: string;
+      error: ApiFetchError;
+      expectedToast: string;
+    }> = [
+      {
+        name: "mapped issue code",
+        error: new ApiFetchError(
+          "请检查计划排期，调整有冲突的课次。",
+          422,
+          "PLAN_SCHEDULE_INVALID",
+          { issues: [{ code: "FIXED_REST_DAY", date: "2099-12-20" }] },
+        ),
+        expectedToast: zhMessages.CalendarMove.workingDraft.issues.FIXED_REST_DAY,
+      },
+      {
+        name: "server localized message without mapped issue",
+        error: new ApiFetchError(
+          "请检查计划排期，调整有冲突的课次。",
+          422,
+          "PLAN_SCHEDULE_INVALID",
+          null,
+        ),
+        expectedToast: "请检查计划排期，调整有冲突的课次。",
+      },
+      {
+        name: "raw machine message fallback",
+        error: new ApiFetchError(
+          "PLAN_SCHEDULE_INVALID: UNKNOWN_RULE@2099-12-20",
+          422,
+          "PLAN_SCHEDULE_INVALID",
+          { issues: [{ code: "UNKNOWN_RULE", date: "2099-12-20" }] },
+        ),
+        expectedToast: zhMessages.CalendarMove.workingDraft.scheduleInvalid,
+      },
+    ];
+
+    for (const testCase of cases) {
+      vi.clearAllMocks();
+      mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+      mocks.listCalendarWorkingDrafts.mockResolvedValue([
+        {
+          id: readyDraft.id,
+          planId: readyDraft.planId,
+          title: readyDraft.title,
+          stage: "READY",
+          revision: readyDraft.revision,
+          updatedAt: readyDraft.updatedAt,
+        },
+      ]);
+      mocks.getCalendarWorkingDraft.mockResolvedValue(readyDraft);
+      mocks.writeCalendarWorkingDraft.mockRejectedValueOnce(testCase.error);
+
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const rendered = render(
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <QueryClientProvider client={client}>
+            <CoachPendingChangesBar enabled running={false} />
+          </QueryClientProvider>
+        </NextIntlClientProvider>,
+      );
+
+      const confirmButton = await screen.findByRole("button", {
+        name: /^确认变更$/,
+      });
+      fireEvent.click(confirmButton);
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(testCase.expectedToast);
+      });
+      expect(toast.error).not.toHaveBeenCalledWith(
+        zhMessages.CalendarMove.workingDraft.failed,
+      );
+      rendered.unmount();
+    }
+  });
 });

@@ -7507,6 +7507,7 @@
       "planChanged": "El calendario publicado cambió después de preparar este borrador. Descártalo o pide al entrenador que lo vuelva a ajustar.",
       "operationInProgress": "Todavía hay otra operación de calendario en curso. Espera un momento e inténtalo de nuevo.",
       "conflictRefreshNeeded": "Algunas fechas coinciden con días de descanso o competiciones. Se han cargado los conflictos actuales; revísalos antes de confirmar.",
+      "scheduleInvalid": "Estos cambios entran en conflicto con las reglas de tu calendario. Ajusta las sesiones en conflicto antes de confirmar.",
       "zoneImpactPower": "Recalcula las zonas de potencia",
       "zoneImpactHr": "Recalcula las zonas de frecuencia cardíaca",
       "zoneImpactPace": "Recalcula las zonas de ritmo",
