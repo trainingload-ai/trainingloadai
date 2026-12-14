@@ -323,12 +323,134 @@ export type CalendarConflictLike = {
   title?: string;
 };
 
+export const MAX_PENDING_PROPOSAL_IDS = 100;
+
+export type NormalizeRequiredProposalIdsResult =
+  | { ok: true; ids: string[] }
+  | { ok: false; code: "INVALID_PROPOSAL_IDS"; message: string };
+
+/**
+ * Validates, trims, deduplicates, and bounds a required `proposalIds` list.
+ * Shared across controller and service boundaries to keep validation single-sourced.
+ */
+export function normalizeRequiredProposalIds(
+  proposalIds: unknown,
+  maxCount = MAX_PENDING_PROPOSAL_IDS,
+): NormalizeRequiredProposalIdsResult {
+  if (!Array.isArray(proposalIds) || proposalIds.length === 0) {
+    return {
+      ok: false,
+      code: "INVALID_PROPOSAL_IDS",
+      message: "proposalIds must be a non-empty array of valid proposal IDs",
+    };
+  }
+  const normalized: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of proposalIds) {
+    if (typeof raw !== "string" || raw.trim().length === 0) {
+      return {
+        ok: false,
+        code: "INVALID_PROPOSAL_IDS",
+        message: "Every proposalId must be a non-empty string",
+      };
+    }
+    const trimmed = raw.trim();
+    if (!seen.has(trimmed)) {
+      seen.add(trimmed);
+      normalized.push(trimmed);
+    }
+  }
+  if (normalized.length === 0 || normalized.length > maxCount) {
+    return {
+      ok: false,
+      code: "INVALID_PROPOSAL_IDS",
+      message: `proposalIds must contain between 1 and ${maxCount} unique IDs`,
+    };
+  }
+  return { ok: true, ids: normalized };
+}
+
 const BLOCKING_MARKER_KINDS = new Set<string>([
   "REST",
   "SICK",
   "INJURED",
   "VACATION",
 ]);
+
+function matchesDayMarkerClearSnapshot(args: {
+  payload: DayMarkerProposalPayload;
+  markersByDate: ReadonlyMap<
+    string,
+    { type: string; note: string | null; updatedAt?: string | null }
+  >;
+  targetDateSet: ReadonlySet<string>;
+  minTargetDate: string;
+  maxTargetDate: string;
+  hasFullBaseMarkers: boolean;
+}): boolean {
+  const {
+    payload,
+    markersByDate,
+    targetDateSet,
+    minTargetDate,
+    maxTargetDate,
+    hasFullBaseMarkers,
+  } = args;
+  if (!Array.isArray(payload.existingMarkers)) {
+    return false;
+  }
+  const expectedByDate = new Map(
+    payload.existingMarkers.map((item) => [
+      item.date,
+      {
+        type: String(item.type),
+        note: item.note ?? null,
+        updatedAt: item.updatedAt ?? undefined,
+      },
+    ]),
+  );
+  const uniqueDates = Array.from(new Set(payload.dates));
+  for (const date of uniqueDates) {
+    const current = markersByDate.get(date) ?? null;
+    const expected = expectedByDate.get(date) ?? null;
+    if (!current && !expected) continue;
+    if (current && !expected) {
+      return false;
+    }
+    if (!current && expected) {
+      if (
+        targetDateSet.has(date) ||
+        (hasFullBaseMarkers &&
+          date >= minTargetDate &&
+          date <= maxTargetDate)
+      ) {
+        return false;
+      }
+      continue;
+    }
+    if (!current || !expected) {
+      return false;
+    }
+    if (current.type !== expected.type) {
+      return false;
+    }
+    if (hasFullBaseMarkers) {
+      if ((current.note ?? null) !== (expected.note ?? null)) {
+        return false;
+      }
+      if (
+        expected.updatedAt !== undefined &&
+        current.updatedAt != null &&
+        current.updatedAt !== expected.updatedAt
+      ) {
+        return false;
+      }
+    } else if ((current.note || null) !== (expected.note || null)) {
+      return false;
+    }
+  }
+  return true;
+}
 
 /**
  * Projects pending day-marker and competition proposals onto persisted calendar
@@ -341,12 +463,14 @@ export function overlayBatchCalendarConflicts(args: {
     date: string;
     type: string;
     note?: string | null;
+    updatedAt?: string | null;
   }>;
   baseCompetitions?: ReadonlyArray<{
     id: string;
     title: string;
     startDate: string;
     endDate?: string | null;
+    version?: number;
   }>;
   baseConflicts?: ReadonlyArray<CalendarConflictLike>;
   proposals: ReadonlyArray<
@@ -357,13 +481,25 @@ export function overlayBatchCalendarConflicts(args: {
     new Set(args.targetDates.filter((d) => typeof d === "string" && d.length > 0)),
   ).sort();
   if (sortedDates.length === 0) return [];
+  const targetDateSet = new Set(sortedDates);
+  const minTargetDate = sortedDates[0]!;
+  const maxTargetDate = sortedDates[sortedDates.length - 1]!;
 
-  const markersByDate = new Map<string, { type: string; note: string | null }>();
-  if (args.baseMarkers && args.baseMarkers.length > 0) {
+  const hasFullBaseMarkers = Boolean(
+    args.baseMarkers && args.baseMarkers.length > 0,
+  );
+  const markersByDate = new Map<
+    string,
+    { type: string; note: string | null; updatedAt?: string | null }
+  >();
+  if (hasFullBaseMarkers && args.baseMarkers) {
     for (const marker of args.baseMarkers) {
       markersByDate.set(marker.date, {
         type: String(marker.type),
         note: marker.note ?? null,
+        ...(marker.updatedAt !== undefined
+          ? { updatedAt: marker.updatedAt }
+          : {}),
       });
     }
   } else if (args.baseConflicts) {
@@ -379,7 +515,7 @@ export function overlayBatchCalendarConflicts(args: {
 
   const competitionsById = new Map<
     string,
-    { title: string; startDate: string; endDate: string }
+    { title: string; startDate: string; endDate: string; version?: number }
   >();
   if (args.baseCompetitions && args.baseCompetitions.length > 0) {
     for (const event of args.baseCompetitions) {
@@ -387,6 +523,7 @@ export function overlayBatchCalendarConflicts(args: {
         title: event.title,
         startDate: event.startDate,
         endDate: event.endDate ?? event.startDate,
+        ...(event.version !== undefined ? { version: event.version } : {}),
       });
     }
   } else if (args.baseConflicts) {
@@ -404,10 +541,24 @@ export function overlayBatchCalendarConflicts(args: {
   for (const proposal of args.proposals) {
     const payload = proposal.payload;
     if (payload.kind === "day_marker_update") {
-      for (const date of payload.dates) {
-        if (payload.type === null) {
+      if (payload.type === null) {
+        if (
+          !matchesDayMarkerClearSnapshot({
+            payload,
+            markersByDate,
+            targetDateSet,
+            minTargetDate,
+            maxTargetDate,
+            hasFullBaseMarkers,
+          })
+        ) {
+          continue;
+        }
+        for (const date of payload.dates) {
           markersByDate.delete(date);
-        } else {
+        }
+      } else {
+        for (const date of payload.dates) {
           markersByDate.set(date, {
             type: payload.type,
             note: payload.note ?? null,
@@ -425,6 +576,13 @@ export function overlayBatchCalendarConflicts(args: {
         });
       } else if (payload.action === "UPDATE" && payload.eventId) {
         const prev = competitionsById.get(payload.eventId);
+        if (
+          prev?.version !== undefined &&
+          payload.expectedVersion !== undefined &&
+          prev.version !== payload.expectedVersion
+        ) {
+          continue;
+        }
         const startDate =
           payload.startDate ?? prev?.startDate ?? payload.previousStartDate ?? null;
         if (startDate) {
@@ -438,10 +596,36 @@ export function overlayBatchCalendarConflicts(args: {
             endDate,
           });
         }
+      } else if (payload.action === "RESTORE") {
+        const eventKey = payload.eventId ?? `pending:${proposal.id}`;
+        const prev = payload.eventId
+          ? competitionsById.get(payload.eventId)
+          : undefined;
+        const startDate =
+          payload.startDate ?? prev?.startDate ?? payload.previousStartDate ?? null;
+        if (startDate) {
+          const endDate =
+            payload.endDate !== undefined
+              ? (payload.endDate ?? startDate)
+              : (prev?.endDate ?? startDate);
+          competitionsById.set(eventKey, {
+            title: payload.title ?? prev?.title ?? payload.previousTitle ?? "",
+            startDate,
+            endDate,
+          });
+        }
       } else if (
         (payload.action === "CANCEL" || payload.action === "DELETE") &&
         payload.eventId
       ) {
+        const prev = competitionsById.get(payload.eventId);
+        if (
+          prev?.version !== undefined &&
+          payload.expectedVersion !== undefined &&
+          prev.version !== payload.expectedVersion
+        ) {
+          continue;
+        }
         competitionsById.delete(payload.eventId);
       }
     }

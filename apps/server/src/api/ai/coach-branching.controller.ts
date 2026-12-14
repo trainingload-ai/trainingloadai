@@ -1,6 +1,5 @@
 import { TodaySuggestionGuidanceService } from './today-suggestion/today-suggestion-guidance.service';
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -12,7 +11,10 @@ import {
 } from '@nestjs/common';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { CoachBranchingService } from './coach-branching.service';
-import { CoachPendingProposalService } from './coach-pending-proposal.service';
+import {
+  CoachPendingProposalService,
+  parseRequiredProposalIds,
+} from './coach-pending-proposal.service';
 import { CoachAssessmentCaseService } from './athlete-state/coach-assessment-case.service';
 import { RequiresRuntimeCapability } from '@/runtime-capabilities/requires-runtime-capability.decorator';
 import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
@@ -328,45 +330,13 @@ export class CoachBranchingController {
     return { proposals };
   }
 
-  private parseRequiredProposalIds(body?: { proposalIds?: unknown }): string[] {
-    const raw = body?.proposalIds;
-    if (!Array.isArray(raw) || raw.length === 0) {
-      throw new BadRequestException({
-        code: 'INVALID_PROPOSAL_IDS',
-        message: 'proposalIds must be a non-empty array of valid proposal IDs',
-      });
-    }
-    const normalized: string[] = [];
-    const seen = new Set<string>();
-    for (const item of raw) {
-      if (typeof item !== 'string' || item.trim().length === 0) {
-        throw new BadRequestException({
-          code: 'INVALID_PROPOSAL_IDS',
-          message: 'Every proposalId must be a non-empty string',
-        });
-      }
-      const trimmed = item.trim();
-      if (!seen.has(trimmed)) {
-        seen.add(trimmed);
-        normalized.push(trimmed);
-      }
-    }
-    if (normalized.length === 0 || normalized.length > 100) {
-      throw new BadRequestException({
-        code: 'INVALID_PROPOSAL_IDS',
-        message: 'proposalIds must contain between 1 and 100 unique IDs',
-      });
-    }
-    return normalized;
-  }
-
   @Post('pending-proposals/confirm')
   @SkipThrottle({ default: true, ai: true })
   async confirmPendingProposals(
     @CurrentUserId() userId: string,
     @Body() body?: { proposalIds?: string[] },
   ) {
-    const proposalIds = this.parseRequiredProposalIds(body);
+    const proposalIds = parseRequiredProposalIds(body?.proposalIds);
     if (!this.pendingProposals) {
       return { appliedIds: [], results: [], failed: [] };
     }
@@ -379,7 +349,7 @@ export class CoachBranchingController {
     @CurrentUserId() userId: string,
     @Body() body?: { proposalIds?: string[] },
   ) {
-    const proposalIds = this.parseRequiredProposalIds(body);
+    const proposalIds = parseRequiredProposalIds(body?.proposalIds);
     if (!this.pendingProposals) {
       return { discarded: 0, discardedIds: [] };
     }

@@ -4,11 +4,13 @@ import {
   type ArgumentsHost,
   Logger,
 } from '@nestjs/common';
+import { CoachDecisionState, CompetitionStatus } from '@prisma/client';
 import { PlanCalendarDraftService } from '../application/plan-calendar-draft.service';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { HttpExceptionFilter } from '@/filters/http-exception/http-exception.filter';
 import { classifyCalendarDraftError } from '@shared/plan-calendar-draft';
+import { COACH_ENTITY_PROPOSAL_DECISION_TYPES } from '@shared/coach-pending-proposal';
 
 function createServiceHarness(options: {
   draftRow: {
@@ -27,9 +29,29 @@ function createServiceHarness(options: {
     note: string | null;
     updatedAt: Date;
   }>;
+  competitions?: Array<{
+    id: string;
+    title: string;
+    startDate: Date;
+    endDate: Date | null;
+    importance: string;
+    version: number;
+    status?: CompetitionStatus;
+    deletedAt?: Date | null;
+  }>;
+  pendingDecisions?: Array<{
+    id: string;
+    decisionType: string;
+    state?: CoachDecisionState;
+    payload: unknown;
+  }>;
   coachingAttempt?: { id: string } | null;
   confirmCalendarAdjustment?: jest.Mock;
 }) {
+  const pendingDecisions = options.pendingDecisions ?? [];
+  const allMarkers = options.markers ?? [];
+  const allCompetitions = options.competitions ?? [];
+
   const tx = {
     $executeRaw: jest.fn().mockResolvedValue(1),
     planCalendarDraft: {
@@ -51,6 +73,50 @@ function createServiceHarness(options: {
     coachRunAttempt: {
       findFirst: jest.fn().mockResolvedValue(options.coachingAttempt ?? null),
     },
+    coachDecision: {
+      findMany: jest.fn().mockImplementation(async ({ where }: any) =>
+        pendingDecisions.filter((row) => {
+          const state = row.state ?? CoachDecisionState.PROPOSED;
+          if (where?.state && state !== where.state) return false;
+          if (
+            where?.decisionType?.in &&
+            !where.decisionType.in.includes(row.decisionType)
+          ) {
+            return false;
+          }
+          if (where?.id?.in && !where.id.in.includes(row.id)) return false;
+          return true;
+        }),
+      ),
+    },
+    calendarDayMarker: {
+      findMany: jest.fn().mockImplementation(async ({ where }: any) => {
+        const requestedDates = Array.isArray(where?.date?.in)
+          ? new Set(
+              where.date.in.map((d: Date) => d.toISOString().slice(0, 10)),
+            )
+          : null;
+        return allMarkers.filter((m) =>
+          requestedDates
+            ? requestedDates.has(m.date.toISOString().slice(0, 10))
+            : true,
+        );
+      }),
+    },
+    competitionEvent: {
+      findMany: jest.fn().mockImplementation(async ({ where }: any) => {
+        const requestedIds = Array.isArray(where?.id?.in)
+          ? new Set(where.id.in)
+          : null;
+        return allCompetitions
+          .filter((e) => (requestedIds ? requestedIds.has(e.id) : true))
+          .map((e) => ({
+            ...e,
+            status: e.status ?? CompetitionStatus.PLANNED,
+            deletedAt: e.deletedAt ?? null,
+          }));
+      }),
+    },
   };
 
   const prisma = {
@@ -62,8 +128,13 @@ function createServiceHarness(options: {
 
   const storage = {
     calendarDateContext: jest.fn().mockResolvedValue({
-      markers: options.markers ?? [],
-      competitions: [],
+      markers: allMarkers,
+      competitions: allCompetitions.filter(
+        (e) =>
+          (e.deletedAt ?? null) === null &&
+          (e.status ?? CompetitionStatus.PLANNED) !==
+            CompetitionStatus.CANCELLED,
+      ),
     }),
   };
 
@@ -96,7 +167,7 @@ function createServiceHarness(options: {
     {} as never,
   );
 
-  return { service, starts };
+  return { service, starts, tx };
 }
 
 function makeReadyDraftRow(overrides?: {
@@ -361,5 +432,269 @@ describe('PlanCalendarDraftService.confirm structured 409 conflict codes', () =>
         errorCode: 'CALENDAR_DRAFT_OPERATION_IN_PROGRESS',
       }),
     ).toEqual({ kind: 'operation_in_progress' });
+  });
+
+  it('R3: does not load unselected pending proposals when pendingProposalIds is undefined or empty', async () => {
+    const restMarker = {
+      id: 'm-rest',
+      date: new Date('2026-12-15T00:00:00.000Z'),
+      type: 'REST',
+      note: null,
+      updatedAt: new Date('2026-12-10T00:00:00.000Z'),
+    };
+    const clearProposal = {
+      id: 'prop-clear-15',
+      decisionType: COACH_ENTITY_PROPOSAL_DECISION_TYPES.dayMarkers,
+      payload: {
+        summary: 'Clear REST on 2026-12-15',
+        payload: {
+          kind: 'day_marker_update',
+          dates: ['2026-12-15'],
+          type: null,
+          note: null,
+          existingMarkers: [
+            {
+              date: '2026-12-15',
+              type: 'REST',
+              note: null,
+              updatedAt: '2026-12-10T00:00:00.000Z',
+            },
+          ],
+        },
+      },
+    };
+
+    const { service, starts, tx } = createServiceHarness({
+      draftRow: makeReadyDraftRow({ revision: 32 }),
+      markers: [restMarker],
+      pendingDecisions: [clearProposal],
+    });
+
+    await expect(
+      service.confirm('user-1', 'plan-1', 'draft-1', 32),
+    ).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED' },
+    });
+    expect(tx.coachDecision.findMany).not.toHaveBeenCalled();
+    expect(starts.confirmCalendarAdjustment).not.toHaveBeenCalled();
+
+    await expect(
+      service.confirm('user-1', 'plan-1', 'draft-1', 32, undefined, []),
+    ).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED' },
+    });
+    expect(tx.coachDecision.findMany).not.toHaveBeenCalled();
+    expect(starts.confirmCalendarAdjustment).not.toHaveBeenCalled();
+  });
+
+  it('R3: blocks move with VERSION_CONFLICT before committing when selected REST clear proposal is stale against INJURED', async () => {
+    const { service, starts } = createServiceHarness({
+      draftRow: makeReadyDraftRow({ revision: 32 }),
+      markers: [
+        {
+          id: 'm-15',
+          date: new Date('2026-12-15T00:00:00.000Z'),
+          type: 'INJURED',
+          note: 'Left hamstring',
+          updatedAt: new Date('2026-12-12T00:00:00.000Z'),
+        },
+      ],
+      pendingDecisions: [
+        {
+          id: 'prop-clear-15',
+          decisionType: COACH_ENTITY_PROPOSAL_DECISION_TYPES.dayMarkers,
+          payload: {
+            summary: 'Clear REST on 2026-12-15',
+            payload: {
+              kind: 'day_marker_update',
+              dates: ['2026-12-15'],
+              type: null,
+              note: null,
+              existingMarkers: [
+                {
+                  date: '2026-12-15',
+                  type: 'REST',
+                  note: null,
+                  updatedAt: '2026-12-10T00:00:00.000Z',
+                },
+              ],
+            },
+          },
+        },
+      ],
+    });
+
+    await expect(
+      service.confirm('user-1', 'plan-1', 'draft-1', 32, undefined, [
+        'prop-clear-15',
+      ]),
+    ).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'VERSION_CONFLICT' },
+    });
+    expect(starts.confirmCalendarAdjustment).not.toHaveBeenCalled();
+  });
+
+  it('R3: allows move when selected REST clear proposal snapshot still matches current marker', async () => {
+    const { service, starts } = createServiceHarness({
+      draftRow: makeReadyDraftRow({ revision: 32 }),
+      markers: [
+        {
+          id: 'm-15',
+          date: new Date('2026-12-15T00:00:00.000Z'),
+          type: 'REST',
+          note: null,
+          updatedAt: new Date('2026-12-10T00:00:00.000Z'),
+        },
+      ],
+      pendingDecisions: [
+        {
+          id: 'prop-clear-15',
+          decisionType: COACH_ENTITY_PROPOSAL_DECISION_TYPES.dayMarkers,
+          payload: {
+            summary: 'Clear REST on 2026-12-15',
+            payload: {
+              kind: 'day_marker_update',
+              dates: ['2026-12-15'],
+              type: null,
+              note: null,
+              existingMarkers: [
+                {
+                  date: '2026-12-15',
+                  type: 'REST',
+                  note: null,
+                  updatedAt: '2026-12-10T00:00:00.000Z',
+                },
+              ],
+            },
+          },
+        },
+      ],
+    });
+
+    const result = await service.confirm(
+      'user-1',
+      'plan-1',
+      'draft-1',
+      32,
+      undefined,
+      ['prop-clear-15'],
+    );
+    expect(result.stage).toBe('APPLIED');
+    expect(starts.confirmCalendarAdjustment).toHaveBeenCalledTimes(1);
+  });
+
+  it('R3: blocks move with VERSION_CONFLICT before committing when selected competition CANCEL proposal has stale expectedVersion', async () => {
+    const { service, starts } = createServiceHarness({
+      draftRow: makeReadyDraftRow({ revision: 32 }),
+      competitions: [
+        {
+          id: 'race-1',
+          title: 'City 10K',
+          startDate: new Date('2026-12-15T00:00:00.000Z'),
+          endDate: new Date('2026-12-15T00:00:00.000Z'),
+          importance: 'HIGH',
+          version: 3,
+          status: CompetitionStatus.PLANNED,
+          deletedAt: null,
+        },
+      ],
+      pendingDecisions: [
+        {
+          id: 'prop-cancel-race',
+          decisionType: COACH_ENTITY_PROPOSAL_DECISION_TYPES.competitions,
+          payload: {
+            summary: 'Cancel City 10K',
+            payload: {
+              kind: 'competition_event_mutation',
+              action: 'CANCEL',
+              eventId: 'race-1',
+              expectedVersion: 2,
+            },
+          },
+        },
+      ],
+    });
+
+    await expect(
+      service.confirm('user-1', 'plan-1', 'draft-1', 32, undefined, [
+        'prop-cancel-race',
+      ]),
+    ).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'VERSION_CONFLICT' },
+    });
+    expect(starts.confirmCalendarAdjustment).not.toHaveBeenCalled();
+  });
+
+  it('R3: counts same-batch RESTORE competition proposal as a calendar conflict and requires matching confirmationToken', async () => {
+    const { service, starts } = createServiceHarness({
+      draftRow: makeReadyDraftRow({ revision: 32 }),
+      competitions: [
+        {
+          id: 'race-restore-1',
+          title: 'Winter Half',
+          startDate: new Date('2026-12-15T00:00:00.000Z'),
+          endDate: new Date('2026-12-15T00:00:00.000Z'),
+          importance: 'HIGH',
+          version: 2,
+          status: CompetitionStatus.CANCELLED,
+          deletedAt: null,
+        },
+      ],
+      pendingDecisions: [
+        {
+          id: 'prop-restore-race',
+          decisionType: COACH_ENTITY_PROPOSAL_DECISION_TYPES.competitions,
+          payload: {
+            summary: 'Restore Winter Half',
+            payload: {
+              kind: 'competition_event_mutation',
+              action: 'RESTORE',
+              eventId: 'race-restore-1',
+              expectedVersion: 2,
+            },
+          },
+        },
+      ],
+    });
+
+    let caught: unknown;
+    try {
+      await service.confirm('user-1', 'plan-1', 'draft-1', 32, undefined, [
+        'prop-restore-race',
+      ]);
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(ConflictException);
+    const response = (caught as ConflictException).getResponse() as {
+      code?: string;
+      calendarContext?: {
+        conflicts?: Array<{ date: string; kind: string; title?: string }>;
+        confirmationToken?: string;
+      };
+    };
+    expect(response.code).toBe('CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED');
+    expect(response.calendarContext?.conflicts).toEqual([
+      { date: '2026-12-15', kind: 'COMPETITION', title: 'Winter Half' },
+    ]);
+    expect(response.calendarContext?.confirmationToken).toMatch(/^[a-f0-9]{64}$/);
+    expect(starts.confirmCalendarAdjustment).not.toHaveBeenCalled();
+
+    // Passing the returned token allows confirmation.
+    const applied = await service.confirm(
+      'user-1',
+      'plan-1',
+      'draft-1',
+      32,
+      response.calendarContext!.confirmationToken,
+      ['prop-restore-race'],
+    );
+    expect(applied.stage).toBe('APPLIED');
+    expect(starts.confirmCalendarAdjustment).toHaveBeenCalledTimes(1);
   });
 });

@@ -25,6 +25,7 @@ import {
   categoryForEntityProposalDecisionType,
   decisionTypeForProposalPayload,
   decisionTypesForCategory,
+  normalizeRequiredProposalIds,
   type ActivityDeleteProposalPayload,
   type ActivityPlanLinkProposalPayload,
   type ActivityPlanUnlinkProposalPayload,
@@ -42,6 +43,7 @@ import {
 import { PrismaService } from '@/prisma/prisma.service';
 import type { PrismaTx } from '@/prisma/prisma-db';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { PlanService } from '@/api/plan/plan.service';
 import { UserQueryService } from '@/api/user/user-query.service';
 import { CoachContextService } from '@/api/plan/coach-context.service';
@@ -75,6 +77,17 @@ function parseEnvelope(raw: unknown): StoredProposalEnvelope | null {
 
 function asJson(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
+}
+
+export function parseRequiredProposalIds(proposalIds: unknown): string[] {
+  const normalized = normalizeRequiredProposalIds(proposalIds);
+  if ('ids' in normalized) {
+    return normalized.ids;
+  }
+  throw new BadRequestException({
+    code: normalized.code,
+    message: normalized.message,
+  });
 }
 
 @Injectable()
@@ -315,37 +328,6 @@ export class CoachPendingProposalService {
     });
   }
 
-  private normalizeRequiredProposalIds(proposalIds?: unknown): string[] {
-    if (!Array.isArray(proposalIds) || proposalIds.length === 0) {
-      throw new BadRequestException({
-        code: 'INVALID_PROPOSAL_IDS',
-        message: 'proposalIds must be a non-empty array of valid proposal IDs',
-      });
-    }
-    const normalized: string[] = [];
-    const seen = new Set<string>();
-    for (const raw of proposalIds) {
-      if (typeof raw !== 'string' || raw.trim().length === 0) {
-        throw new BadRequestException({
-          code: 'INVALID_PROPOSAL_IDS',
-          message: 'Every proposalId must be a non-empty string',
-        });
-      }
-      const trimmed = raw.trim();
-      if (!seen.has(trimmed)) {
-        seen.add(trimmed);
-        normalized.push(trimmed);
-      }
-    }
-    if (normalized.length === 0 || normalized.length > 100) {
-      throw new BadRequestException({
-        code: 'INVALID_PROPOSAL_IDS',
-        message: 'proposalIds must contain between 1 and 100 unique IDs',
-      });
-    }
-    return normalized;
-  }
-
   private extractStructuredErrorCode(error: unknown): string | null {
     if (!error || typeof error !== 'object') return null;
     const maybeResponse =
@@ -368,7 +350,7 @@ export class CoachPendingProposalService {
     userId: string,
     proposalIds: string[],
   ): Promise<DiscardPendingEntityProposalsResponse> {
-    const ids = [...this.normalizeRequiredProposalIds(proposalIds)].sort();
+    const ids = [...parseRequiredProposalIds(proposalIds)].sort();
     return this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
       const pendingRows = await tx.coachDecision.findMany({
@@ -406,7 +388,7 @@ export class CoachPendingProposalService {
     userId: string,
     proposalIds: string[],
   ): Promise<ConfirmPendingEntityProposalsResponse> {
-    const requestedIds = this.normalizeRequiredProposalIds(proposalIds);
+    const requestedIds = parseRequiredProposalIds(proposalIds);
 
     const appliedIds: string[] = [];
     const results: ConfirmPendingProposalItemResult[] = [];
@@ -904,6 +886,11 @@ export class CoachPendingProposalService {
     userId: string,
     payload: FitnessMetricProposalPayload,
   ): Promise<(() => Promise<void>) | undefined> {
+    // Acquire the per-user fitness write lock before reading the current row
+    // so concurrent settings/manual writes cannot interleave between snapshot
+    // verification and delete/upsert (reentrant pg_advisory_xact_lock).
+    await lockFitnessUser(tx, userId);
+
     const metricType = payload.metricType as UserFitnessMetricType;
     const sport =
       metricType === UserFitnessMetricType.VO2_MAX

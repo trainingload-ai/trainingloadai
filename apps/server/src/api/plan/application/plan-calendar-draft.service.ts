@@ -6,12 +6,14 @@ import {
   Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { CoachDecisionState, Prisma } from '@prisma/client';
+import { CoachDecisionState, CompetitionStatus, Prisma } from '@prisma/client';
 import {
   COACH_ENTITY_PROPOSAL_DECISION_TYPES,
   overlayBatchCalendarConflicts,
   type CoachPendingEntityProposal,
   type CoachPendingEntityProposalPayload,
+  type CompetitionProposalPayload,
+  type DayMarkerProposalPayload,
 } from '@shared/coach-pending-proposal';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -333,17 +335,18 @@ export class PlanCalendarDraftService {
   ): Promise<Array<Pick<CoachPendingEntityProposal, 'id' | 'payload'>>> {
     const client = tx as PrismaService;
     if (typeof client?.coachDecision?.findMany !== 'function') return [];
-    const normalizedIds = Array.isArray(pendingProposalIds)
-      ? Array.from(
-          new Set(
-            pendingProposalIds
-              .filter((v): v is string => typeof v === 'string')
-              .map((v) => v.trim())
-              .filter(Boolean),
-          ),
-        )
-      : undefined;
-    if (Array.isArray(pendingProposalIds) && normalizedIds?.length === 0) {
+    if (!Array.isArray(pendingProposalIds) || pendingProposalIds.length === 0) {
+      return [];
+    }
+    const normalizedIds = Array.from(
+      new Set(
+        pendingProposalIds
+          .filter((v): v is string => typeof v === 'string')
+          .map((v) => v.trim())
+          .filter(Boolean),
+      ),
+    );
+    if (normalizedIds.length === 0) {
       return [];
     }
     const rows = await client.coachDecision.findMany({
@@ -356,7 +359,7 @@ export class PlanCalendarDraftService {
           ],
         },
         context: { userId },
-        ...(normalizedIds?.length ? { id: { in: normalizedIds } } : {}),
+        id: { in: normalizedIds },
       },
       orderBy: { createdAt: 'asc' },
       select: { id: true, payload: true },
@@ -376,21 +379,242 @@ export class PlanCalendarDraftService {
     return parsed;
   }
 
+  private async validateAndEnrichPendingConflictProposals(
+    userId: string,
+    proposals: Array<Pick<CoachPendingEntityProposal, 'id' | 'payload'>>,
+    base: CalendarDateContext,
+    tx: PlanDb,
+  ): Promise<Array<Pick<CoachPendingEntityProposal, 'id' | 'payload'>>> {
+    if (proposals.length === 0) return proposals;
+    const client = tx as PrismaService;
+
+    const markerProposals = proposals.filter(
+      (
+        item,
+      ): item is { id: string; payload: DayMarkerProposalPayload } =>
+        item.payload.kind === 'day_marker_update',
+    );
+    if (markerProposals.length > 0) {
+      const allMarkerDates = Array.from(
+        new Set(markerProposals.flatMap((item) => item.payload.dates)),
+      ).sort();
+      const currentByDate = new Map<
+        string,
+        { type: string; note: string | null; updatedAt: string | null }
+      >();
+      if (
+        allMarkerDates.length > 0 &&
+        typeof client?.calendarDayMarker?.findMany === 'function'
+      ) {
+        const rows = await client.calendarDayMarker.findMany({
+          where: {
+            userId,
+            date: {
+              in: allMarkerDates.map((d) => new Date(`${d}T00:00:00.000Z`)),
+            },
+          },
+          orderBy: { date: 'asc' },
+        });
+        for (const row of rows) {
+          currentByDate.set(row.date.toISOString().slice(0, 10), {
+            type: String(row.type),
+            note: row.note ?? null,
+            updatedAt:
+              row.updatedAt instanceof Date
+                ? row.updatedAt.toISOString()
+                : typeof row.updatedAt === 'string'
+                  ? row.updatedAt
+                  : null,
+          });
+        }
+      } else {
+        for (const marker of base.markers) {
+          currentByDate.set(marker.date, {
+            type: String(marker.type),
+            note: marker.note ?? null,
+            updatedAt: marker.updatedAt ?? null,
+          });
+        }
+      }
+
+      for (const proposal of markerProposals) {
+        const uniqueDates = Array.from(new Set(proposal.payload.dates)).sort();
+        if (uniqueDates.length === 0) continue;
+        if (!Array.isArray(proposal.payload.existingMarkers)) {
+          if (proposal.payload.type === null) {
+            const conflictingDate = uniqueDates.find((dateStr) =>
+              currentByDate.has(dateStr),
+            );
+            if (conflictingDate) {
+              throw new ConflictException({
+                code: 'VERSION_CONFLICT',
+                message: `Calendar day marker on ${conflictingDate} changed since proposal preview; refresh and review before confirming`,
+              });
+            }
+          }
+          continue;
+        }
+        const expectedByDate = new Map(
+          proposal.payload.existingMarkers.map((item) => [
+            item.date,
+            {
+              type: String(item.type),
+              note: item.note ?? null,
+              updatedAt: item.updatedAt ?? undefined,
+            },
+          ]),
+        );
+        for (const dateStr of uniqueDates) {
+          const current = currentByDate.get(dateStr) ?? null;
+          const expected = expectedByDate.get(dateStr) ?? null;
+          if (!current && !expected) continue;
+          if (
+            !current ||
+            !expected ||
+            current.type !== expected.type ||
+            current.note !== expected.note ||
+            (expected.updatedAt !== undefined &&
+              current.updatedAt !== null &&
+              current.updatedAt !== expected.updatedAt)
+          ) {
+            throw new ConflictException({
+              code: 'VERSION_CONFLICT',
+              message: `Calendar day marker on ${dateStr} changed since proposal preview; refresh and review before confirming`,
+            });
+          }
+        }
+      }
+    }
+
+    const competitionMutationProposals = proposals.filter(
+      (
+        item,
+      ): item is { id: string; payload: CompetitionProposalPayload } =>
+        item.payload.kind === 'competition_event_mutation' &&
+        item.payload.action !== 'CREATE',
+    );
+    const enrichedCompetitionPayloadByProposalId = new Map<
+      string,
+      CompetitionProposalPayload
+    >();
+    if (competitionMutationProposals.length > 0) {
+      const eventIds: string[] = [];
+      for (const proposal of competitionMutationProposals) {
+        if (!proposal.payload.eventId || !proposal.payload.expectedVersion) {
+          throw new ConflictException({
+            code: 'VERSION_CONFLICT',
+            message:
+              'Competition event proposal is missing eventId or expectedVersion; refresh and review before confirming',
+          });
+        }
+        eventIds.push(proposal.payload.eventId);
+      }
+
+      const uniqueEventIds = Array.from(new Set(eventIds));
+      if (typeof client?.competitionEvent?.findMany === 'function') {
+        const rows = await client.competitionEvent.findMany({
+          where: {
+            userId,
+            id: { in: uniqueEventIds },
+          },
+          select: {
+            id: true,
+            title: true,
+            startDate: true,
+            endDate: true,
+            status: true,
+            version: true,
+            deletedAt: true,
+          },
+        });
+        const byId = new Map(rows.map((row) => [row.id, row]));
+        for (const proposal of competitionMutationProposals) {
+          const eventId = proposal.payload.eventId!;
+          const row = byId.get(eventId);
+          if (
+            !row ||
+            row.deletedAt !== null ||
+            row.version !== proposal.payload.expectedVersion ||
+            (proposal.payload.action === 'CANCEL' &&
+              row.status !== CompetitionStatus.PLANNED) ||
+            (proposal.payload.action === 'RESTORE' &&
+              row.status !== CompetitionStatus.CANCELLED)
+          ) {
+            throw new ConflictException({
+              code: 'VERSION_CONFLICT',
+              message: `Competition event ${eventId} changed since proposal preview; refresh and review before confirming`,
+            });
+          }
+          if (
+            proposal.payload.action === 'RESTORE' ||
+            proposal.payload.action === 'UPDATE'
+          ) {
+            const rowStartDate = row.startDate.toISOString().slice(0, 10);
+            const rowEndDate = row.endDate
+              ? row.endDate.toISOString().slice(0, 10)
+              : null;
+            enrichedCompetitionPayloadByProposalId.set(proposal.id, {
+              ...proposal.payload,
+              title: proposal.payload.title ?? row.title,
+              startDate: proposal.payload.startDate ?? rowStartDate,
+              endDate:
+                proposal.payload.endDate !== undefined
+                  ? proposal.payload.endDate
+                  : rowEndDate,
+            });
+          }
+        }
+      } else {
+        const baseById = new Map(base.competitions.map((e) => [e.id, e]));
+        for (const proposal of competitionMutationProposals) {
+          const eventId = proposal.payload.eventId!;
+          const existing = baseById.get(eventId);
+          if (
+            existing &&
+            existing.version !== proposal.payload.expectedVersion
+          ) {
+            throw new ConflictException({
+              code: 'VERSION_CONFLICT',
+              message: `Competition event ${eventId} changed since proposal preview; refresh and review before confirming`,
+            });
+          }
+        }
+      }
+    }
+
+    if (enrichedCompetitionPayloadByProposalId.size === 0) {
+      return proposals;
+    }
+    return proposals.map((proposal) => {
+      const enriched = enrichedCompetitionPayloadByProposalId.get(proposal.id);
+      return enriched ? { id: proposal.id, payload: enriched } : proposal;
+    });
+  }
+
   private async contextForDraft(
     userId: string,
     draft: CalendarWorkingDraft,
     tx: PlanDb,
     pendingProposalIds?: string[],
+    options?: { validateProposalSnapshots?: boolean },
   ) {
     const dates = draft.edits.flatMap((edit) =>
       edit.kind === 'ADD' || edit.kind === 'UPDATE' ? [edit.targetDate] : [],
     );
     const base = await this.dateContext(userId, dates, tx);
-    const pendingProposals = await this.loadPendingConflictProposals(
+    const loadedPendingProposals = await this.loadPendingConflictProposals(
       userId,
       tx,
       pendingProposalIds,
     );
+    const pendingProposals = options?.validateProposalSnapshots
+      ? await this.validateAndEnrichPendingConflictProposals(
+          userId,
+          loadedPendingProposals,
+          base,
+          tx,
+        )
+      : loadedPendingProposals;
     const conflicts = pendingProposals.length
       ? overlayBatchCalendarConflicts({
           targetDates: dates,
@@ -1866,6 +2090,7 @@ export class PlanCalendarDraftService {
         draft,
         tx,
         pendingProposalIds,
+        { validateProposalSnapshots: true },
       );
       if (
         context.conflicts.length &&

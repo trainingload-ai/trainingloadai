@@ -601,7 +601,14 @@ describe('Batch 1C server confirmations, tools, units, events, and concurrency g
 
     const clearedConflict = overlayBatchCalendarConflicts({
       targetDates: ['2026-12-18'],
-      baseMarkers: [{ date: '2026-12-18', type: 'REST', note: null }],
+      baseMarkers: [
+        {
+          date: '2026-12-18',
+          type: 'REST',
+          note: null,
+          updatedAt: '2026-12-10T00:00:00.000Z',
+        },
+      ],
       baseCompetitions: [],
       proposals: [
         {
@@ -611,11 +618,179 @@ describe('Batch 1C server confirmations, tools, units, events, and concurrency g
             dates: ['2026-12-18'],
             type: null,
             note: null,
+            existingMarkers: [
+              {
+                date: '2026-12-18',
+                type: 'REST',
+                note: null,
+                updatedAt: '2026-12-10T00:00:00.000Z',
+              },
+            ],
           },
         },
       ],
     });
     expect(clearedConflict).toEqual([]);
+
+    // Stale REST clear proposal MUST NOT erase a current INJURED conflict.
+    const staleClearPreservesInjured = overlayBatchCalendarConflicts({
+      targetDates: ['2026-12-18'],
+      baseMarkers: [
+        {
+          date: '2026-12-18',
+          type: 'INJURED',
+          note: 'Left hamstring',
+          updatedAt: '2026-12-12T00:00:00.000Z',
+        },
+      ],
+      baseCompetitions: [],
+      proposals: [
+        {
+          id: 'prop-clear-stale-18',
+          payload: {
+            kind: 'day_marker_update',
+            dates: ['2026-12-18'],
+            type: null,
+            note: null,
+            existingMarkers: [
+              {
+                date: '2026-12-18',
+                type: 'REST',
+                note: null,
+                updatedAt: '2026-12-10T00:00:00.000Z',
+              },
+            ],
+          },
+        },
+      ],
+    });
+    expect(staleClearPreservesInjured).toEqual([
+      { date: '2026-12-18', kind: 'INJURED', title: 'Left hamstring' },
+    ]);
+
+    // Stale multi-day clear proposal where one date drifted MUST NOT clear the other date either.
+    const multiDayPartialDriftPreservesAll = overlayBatchCalendarConflicts({
+      targetDates: ['2026-12-18', '2026-12-19'],
+      baseMarkers: [
+        {
+          date: '2026-12-18',
+          type: 'REST',
+          note: null,
+          updatedAt: '2026-12-10T00:00:00.000Z',
+        },
+        {
+          date: '2026-12-19',
+          type: 'INJURED',
+          note: 'Calf strain',
+          updatedAt: '2026-12-12T00:00:00.000Z',
+        },
+      ],
+      baseCompetitions: [],
+      proposals: [
+        {
+          id: 'prop-clear-multi-stale',
+          payload: {
+            kind: 'day_marker_update',
+            dates: ['2026-12-18', '2026-12-19'],
+            type: null,
+            note: null,
+            existingMarkers: [
+              {
+                date: '2026-12-18',
+                type: 'REST',
+                note: null,
+                updatedAt: '2026-12-10T00:00:00.000Z',
+              },
+              {
+                date: '2026-12-19',
+                type: 'REST',
+                note: null,
+                updatedAt: '2026-12-10T00:00:00.000Z',
+              },
+            ],
+          },
+        },
+      ],
+    });
+    expect(multiDayPartialDriftPreservesAll).toEqual([
+      { date: '2026-12-18', kind: 'REST' },
+      { date: '2026-12-19', kind: 'INJURED', title: 'Calf strain' },
+    ]);
+
+    // Clear proposal missing existingMarkers snapshot MUST NOT erase conflicts.
+    const unsnapshottedClearPreservesConflict = overlayBatchCalendarConflicts({
+      targetDates: ['2026-12-18'],
+      baseMarkers: [{ date: '2026-12-18', type: 'REST', note: null }],
+      baseCompetitions: [],
+      proposals: [
+        {
+          id: 'prop-clear-no-snapshot',
+          payload: {
+            kind: 'day_marker_update',
+            dates: ['2026-12-18'],
+            type: null,
+            note: null,
+          },
+        },
+      ],
+    });
+    expect(unsnapshottedClearPreservesConflict).toEqual([
+      { date: '2026-12-18', kind: 'REST' },
+    ]);
+
+    // Same-batch RESTORE competition proposal counts as a COMPETITION conflict.
+    const restoredCompetitionConflict = overlayBatchCalendarConflicts({
+      targetDates: ['2026-12-20', '2026-12-21'],
+      baseMarkers: [],
+      baseCompetitions: [],
+      proposals: [
+        {
+          id: 'prop-restore-race',
+          payload: {
+            kind: 'competition_event_mutation',
+            action: 'RESTORE',
+            eventId: 'race-1',
+            expectedVersion: 2,
+            previousTitle: 'City Marathon',
+            previousStartDate: '2026-12-20',
+            endDate: '2026-12-21',
+          },
+        },
+      ],
+    });
+    expect(restoredCompetitionConflict).toEqual([
+      { date: '2026-12-20', kind: 'COMPETITION', title: 'City Marathon' },
+      { date: '2026-12-21', kind: 'COMPETITION', title: 'City Marathon' },
+    ]);
+
+    // Stale CANCEL competition proposal MUST NOT erase current competition conflict.
+    const staleCancelPreservesRace = overlayBatchCalendarConflicts({
+      targetDates: ['2026-12-20'],
+      baseMarkers: [],
+      baseCompetitions: [
+        {
+          id: 'race-1',
+          title: 'City Marathon',
+          startDate: '2026-12-20',
+          endDate: '2026-12-20',
+          version: 3,
+        },
+      ],
+      proposals: [
+        {
+          id: 'prop-stale-cancel',
+          payload: {
+            kind: 'competition_event_mutation',
+            action: 'CANCEL',
+            eventId: 'race-1',
+            expectedVersion: 2,
+          },
+        },
+      ],
+    });
+    expect(staleCancelPreservesRace).toEqual([
+      { date: '2026-12-20', kind: 'COMPETITION', title: 'City Marathon' },
+    ]);
 
     // Server PlanCalendarDraftService.contextForDraft overlays pending INJURED marker and binds confirmationToken.
     const service = Object.create(PlanCalendarDraftService.prototype);

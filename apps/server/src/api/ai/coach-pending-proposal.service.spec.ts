@@ -1,6 +1,12 @@
+import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, jest } from '@jest/globals';
 import { CoachDecisionState } from '@prisma/client';
-import { CoachPendingProposalService } from './coach-pending-proposal.service';
+import { normalizeRequiredProposalIds } from '@shared/coach-pending-proposal';
+import { CoachBranchingController } from './coach-branching.controller';
+import {
+  CoachPendingProposalService,
+  parseRequiredProposalIds,
+} from './coach-pending-proposal.service';
 
 function makeServiceFixture() {
   const stored: Array<{
@@ -28,6 +34,7 @@ function makeServiceFixture() {
 
   const tx: any = {
     $executeRaw: jest.fn(async () => 1),
+    $queryRaw: jest.fn(async () => [{ pg_advisory_xact_lock: '' }]),
     coachBranch: {
       findFirst: jest.fn(async () => ({ id: 'branch-entity-1' })),
       create: jest.fn(async () => ({ id: 'branch-entity-1' })),
@@ -182,6 +189,7 @@ function makeServiceFixture() {
 
   return {
     service,
+    tx,
     stored,
     calendarDayMarker,
     userFitnessMetric,
@@ -715,5 +723,326 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
       expect.objectContaining({ id: proposal.id, status: 'ALREADY_REJECTED' }),
     ]);
     expect(f.fitnessApply.applyFromPendingProposal).not.toHaveBeenCalled();
+  });
+
+  it('R5: acquires lockFitnessUser before reading fitnessMetricsRepo.findFirst on both DELETE and UPSERT', async () => {
+    for (const action of ['DELETE', 'UPSERT'] as const) {
+      const f = makeServiceFixture();
+      const events: string[] = [];
+
+      f.tx.$queryRaw.mockImplementation(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+        const sql = Array.isArray(strings) ? strings.join('') : String(strings);
+        if (sql.includes('pg_advisory_xact_lock')) {
+          events.push(`lock:${String(values[0] ?? '')}`);
+        }
+        return [{ pg_advisory_xact_lock: '' }];
+      });
+      f.userFitnessMetric.findFirst.mockImplementation(async () => {
+        events.push('findFirst');
+        return { id: 'metric-row-1', value: 220, value2: null };
+      });
+      f.userService.deleteManualFitnessMetricByDate.mockImplementation(
+        async () => {
+          events.push('delete');
+          return { deleted: 1, afterCommit: jest.fn(async () => undefined) };
+        },
+      );
+      f.userService.replaceManualFitnessMetricsForDialog.mockImplementation(
+        async () => {
+          events.push('replace');
+          return { afterCommit: jest.fn(async () => undefined) };
+        },
+      );
+
+      const proposal = await f.service.createProposal({
+        userId: 'u-1',
+        category: 'metrics',
+        summary: `${action} CYCLING FTP on 2026-12-10`,
+        payload: {
+          kind: 'fitness_metric_mutation',
+          action,
+          metricType: 'FTP',
+          sportType: 'CYCLING',
+          effectiveDate: '2026-12-10',
+          ...(action === 'UPSERT' ? { value: 255 } : {}),
+          previousValue: 220,
+          previousValueSource: 'TARGET_DATE_MANUAL',
+          targetDateManualRecordId: 'metric-row-1',
+          targetDateManualValue: 220,
+          targetDateManualValue2: null,
+        },
+      });
+
+      const res = await f.service.confirmProposals('u-1', [proposal.id]);
+      expect(res.appliedIds).toEqual([proposal.id]);
+      expect(events[0]).toBe('lock:fitness:u-1');
+      expect(events[1]).toBe('findFirst');
+      expect(events[2]).toBe(action === 'DELETE' ? 'delete' : 'replace');
+    }
+  });
+
+  it('R5: serializes concurrent settings update (220W -> 235W) and fitness delete proposal via lockFitnessUser so new 235W is never deleted', async () => {
+    // Simple per-key async mutex simulating PostgreSQL transaction-scoped pg_advisory_xact_lock.
+    function createPgAdvisoryLockPool() {
+      const queues = new Map<string, Promise<void>>();
+      return {
+        async acquire(key: string): Promise<() => void> {
+          const prev = queues.get(key) ?? Promise.resolve();
+          let release!: () => void;
+          const next = new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          queues.set(key, prev.then(() => next));
+          await prev;
+          return release;
+        },
+      };
+    }
+
+    // Interleaving A: settings update acquires fitness:u-1 first, writes 235W, commits;
+    // concurrent proposal confirm waits on fitness:u-1 before findFirst, then observes 235W and fails with VERSION_CONFLICT.
+    {
+      const f = makeServiceFixture();
+      const locks = createPgAdvisoryLockPool();
+      let dbRow: { id: string; value: number; value2: number | null } | null = {
+        id: 'metric-row-1',
+        value: 220,
+        value2: null,
+      };
+      const heldTxLocks: Array<() => void> = [];
+
+      // Intercept Prisma $transaction to release xact locks at tx end.
+      const originalTransaction = f.tx;
+      const prismaWithRealLocks = (f.service as unknown as { prisma: any }).prisma;
+      prismaWithRealLocks.$transaction = jest.fn(async (cb: any) => {
+        const txReleases: Array<() => void> = [];
+        const txHeldKeys = new Set<string>();
+        const txProxy = {
+          ...originalTransaction,
+          $queryRaw: jest.fn(async (_strings: TemplateStringsArray, ...values: unknown[]) => {
+            const key = String(values[0] ?? '');
+            if (!txHeldKeys.has(key)) {
+              const release = await locks.acquire(key);
+              txHeldKeys.add(key);
+              txReleases.push(release);
+            }
+            return [{ pg_advisory_xact_lock: '' }];
+          }),
+        };
+        try {
+          return await cb(txProxy);
+        } finally {
+          for (const release of txReleases.reverse()) release();
+        }
+      });
+
+      f.userFitnessMetric.findFirst.mockImplementation(async () =>
+        dbRow ? { ...dbRow } : null,
+      );
+      f.userService.deleteManualFitnessMetricByDate.mockImplementation(
+        async () => {
+          dbRow = null;
+          return { deleted: 1, afterCommit: jest.fn(async () => undefined) };
+        },
+      );
+
+      const delProposal = await f.service.createProposal({
+        userId: 'u-1',
+        category: 'metrics',
+        summary: 'Delete CYCLING FTP 220W on 2026-12-10',
+        payload: {
+          kind: 'fitness_metric_mutation',
+          action: 'DELETE',
+          metricType: 'FTP',
+          sportType: 'CYCLING',
+          effectiveDate: '2026-12-10',
+          previousValue: 220,
+          previousValueSource: 'TARGET_DATE_MANUAL',
+          targetDateManualRecordId: 'metric-row-1',
+          targetDateManualValue: 220,
+          targetDateManualValue2: null,
+        },
+      });
+
+      // Settings page acquires fitness:u-1 lock first.
+      const releaseSettingsLock = await locks.acquire('fitness:u-1');
+      heldTxLocks.push(releaseSettingsLock);
+
+      // Start proposal confirm while settings transaction holds fitness:u-1.
+      const confirmPromise = f.service.confirmProposals('u-1', [delProposal.id]);
+      await new Promise((r) => setTimeout(r, 15));
+
+      // Proposal MUST NOT have read or deleted while settings holds the lock.
+      expect(f.userFitnessMetric.findFirst).not.toHaveBeenCalled();
+      expect(f.userService.deleteManualFitnessMetricByDate).not.toHaveBeenCalled();
+
+      // Settings updates 220W -> 235W and commits.
+      dbRow = { id: 'metric-row-1', value: 235, value2: null };
+      releaseSettingsLock();
+
+      const res = await confirmPromise;
+      expect(res.appliedIds).toEqual([]);
+      expect(res.failed).toEqual([
+        expect.objectContaining({
+          id: delProposal.id,
+          category: 'metrics',
+          code: 'VERSION_CONFLICT',
+        }),
+      ]);
+      expect(f.userService.deleteManualFitnessMetricByDate).not.toHaveBeenCalled();
+      expect(dbRow).toEqual({ id: 'metric-row-1', value: 235, value2: null });
+    }
+
+    // Interleaving B: proposal confirm acquires fitness:u-1 first, deletes 220W, commits;
+    // settings update waits on fitness:u-1 and then writes 235W cleanly after commit.
+    {
+      const f = makeServiceFixture();
+      const locks = createPgAdvisoryLockPool();
+      let dbRow: { id: string; value: number; value2: number | null } | null = {
+        id: 'metric-row-1',
+        value: 220,
+        value2: null,
+      };
+      let releaseDeletePause!: () => void;
+      const deleteEntered = new Promise<void>((resolve) => {
+        f.userService.deleteManualFitnessMetricByDate.mockImplementation(
+          async () => {
+            resolve();
+            await new Promise<void>((r) => {
+              releaseDeletePause = r;
+            });
+            dbRow = null;
+            return { deleted: 1, afterCommit: jest.fn(async () => undefined) };
+          },
+        );
+      });
+      f.userFitnessMetric.findFirst.mockImplementation(async () =>
+        dbRow ? { ...dbRow } : null,
+      );
+
+      const originalTransaction = f.tx;
+      const prismaWithRealLocks = (f.service as unknown as { prisma: any }).prisma;
+      prismaWithRealLocks.$transaction = jest.fn(async (cb: any) => {
+        const txReleases: Array<() => void> = [];
+        const txHeldKeys = new Set<string>();
+        const txProxy = {
+          ...originalTransaction,
+          $queryRaw: jest.fn(async (_strings: TemplateStringsArray, ...values: unknown[]) => {
+            const key = String(values[0] ?? '');
+            if (!txHeldKeys.has(key)) {
+              const release = await locks.acquire(key);
+              txHeldKeys.add(key);
+              txReleases.push(release);
+            }
+            return [{ pg_advisory_xact_lock: '' }];
+          }),
+        };
+        try {
+          return await cb(txProxy);
+        } finally {
+          for (const release of txReleases.reverse()) release();
+        }
+      });
+
+      const delProposal = await f.service.createProposal({
+        userId: 'u-1',
+        category: 'metrics',
+        summary: 'Delete CYCLING FTP 220W on 2026-12-10',
+        payload: {
+          kind: 'fitness_metric_mutation',
+          action: 'DELETE',
+          metricType: 'FTP',
+          sportType: 'CYCLING',
+          effectiveDate: '2026-12-10',
+          previousValue: 220,
+          previousValueSource: 'TARGET_DATE_MANUAL',
+          targetDateManualRecordId: 'metric-row-1',
+          targetDateManualValue: 220,
+          targetDateManualValue2: null,
+        },
+      });
+
+      const confirmPromise = f.service.confirmProposals('u-1', [delProposal.id]);
+      await deleteEntered;
+
+      // Settings tries to save 235W concurrently, waiting on fitness:u-1.
+      const settingsPromise = (async () => {
+        const release = await locks.acquire('fitness:u-1');
+        try {
+          dbRow = { id: 'metric-row-2', value: 235, value2: null };
+        } finally {
+          release();
+        }
+      })();
+
+      await new Promise((r) => setTimeout(r, 15));
+      expect(dbRow).toEqual({ id: 'metric-row-1', value: 220, value2: null });
+
+      releaseDeletePause();
+      const [res] = await Promise.all([confirmPromise, settingsPromise]);
+      expect(res.appliedIds).toEqual([delProposal.id]);
+      expect(dbRow).toEqual({ id: 'metric-row-2', value: 235, value2: null });
+    }
+  });
+
+  it('ST-Note: shares single proposalIds normalization across pure helper, controller, and service', async () => {
+    expect(normalizeRequiredProposalIds([' p-1 ', 'p-2', 'p-1'])).toEqual({
+      ok: true,
+      ids: ['p-1', 'p-2'],
+    });
+    expect(normalizeRequiredProposalIds([])).toEqual({
+      ok: false,
+      code: 'INVALID_PROPOSAL_IDS',
+      message: 'proposalIds must be a non-empty array of valid proposal IDs',
+    });
+    expect(normalizeRequiredProposalIds(['ok', '  '])).toEqual({
+      ok: false,
+      code: 'INVALID_PROPOSAL_IDS',
+      message: 'Every proposalId must be a non-empty string',
+    });
+    expect(
+      normalizeRequiredProposalIds(
+        Array.from({ length: 101 }, (_, i) => `p-${i}`),
+      ),
+    ).toEqual({
+      ok: false,
+      code: 'INVALID_PROPOSAL_IDS',
+      message: 'proposalIds must contain between 1 and 100 unique IDs',
+    });
+
+    expect(() => parseRequiredProposalIds(undefined)).toThrow(BadRequestException);
+
+    const confirmProposals = jest.fn(async () => ({
+      appliedIds: ['p-1', 'p-2'],
+      results: [],
+      failed: [],
+    }));
+    const discardAll = jest.fn(async () => ({
+      discarded: 2,
+      discardedIds: ['p-1', 'p-2'],
+    }));
+    const controller = new CoachBranchingController(
+      {} as never,
+      {} as never,
+      {} as never,
+      { confirmProposals, discardAll } as never,
+    );
+
+    await expect(
+      controller.confirmPendingProposals('u-1', { proposalIds: [] }),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      controller.discardPendingProposals('u-1', { proposalIds: ['   '] }),
+    ).rejects.toThrow(BadRequestException);
+
+    await controller.confirmPendingProposals('u-1', {
+      proposalIds: [' p-1 ', 'p-2', 'p-1'],
+    });
+    expect(confirmProposals).toHaveBeenCalledWith('u-1', ['p-1', 'p-2']);
+
+    await controller.discardPendingProposals('u-1', {
+      proposalIds: [' p-1 ', 'p-2', 'p-2'],
+    });
+    expect(discardAll).toHaveBeenCalledWith('u-1', ['p-1', 'p-2']);
   });
 });
