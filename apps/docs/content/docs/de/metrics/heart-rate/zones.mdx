@@ -1,59 +1,59 @@
 ---
-title: Herzfrequenzzonen
-description: "Herzfrequenzzonen im Ausdauertraining – einschließlich Karvonen-Modell (HRR), LTHR-basierten Joe-Friel-Zonen und Max-HF-Fallback-Zonen."
-keywords: ["Herzfrequenzzonen", "Herzfrequenzzonen Rechner", "Karvonen Formel", "HRR", "LTHR Zonen", "Maximale Herzfrequenz", "Joe Friel"]
+title: "Herzfrequenzzonen"
+description: "Herzfrequenzzonen fürs Ausdauertraining: Karvonen-HRR, LTHR-basierte Joe-Friel-Zonen und das maximale Herzfrequenz-Fallback-Modell."
+keywords: ["Herzfrequenzzonen", "Herzfrequenzzonen Rechner", "Karvonen Herzfrequenzzonen", "HRR", "LTHR Zonen", "HFmax", "Joe Friel"]
 ---
 
 # Herzfrequenzzonen
 
-**Herzfrequenzzonen** übersetzen Herzfrequenzdaten in praxisnahe Intensitätsbereiche. Sie sind besonders wertvoll, um deine **interne Trainingsbelastung** zu verstehen, denn die Herzfrequenz spiegelt wider, wie dein Körper auf die Belastung reagiert – nicht nur, wie schnell oder kräftig du dich bewegt hast.
+**Herzfrequenzzonen** übersetzen Herzfrequenzdaten in praxisnahe Intensitätsbereiche. Sie sind besonders wertvoll für das Verständnis der **internen Trainingsbelastung**, weil der Puls zeigt, wie dein Körper auf die Arbeit reagiert – nicht nur, wie schnell oder stark du dich bewegt hast.
 
-Am aussagekräftigsten sind Herzfrequenzzonen im Zusammenspiel mit Pace, Leistung, Temperatur, Ermüdung, Flüssigkeitsversorgung und subjektivem Belastungsempfinden. Trainingload.ai unterstützt drei gängige Modelle, damit das Zonensystem zu den Daten passt, die dir tatsächlich vorliegen.
+Am hilfreichsten sind Herzfrequenzzonen im Zusammenspiel mit Pace, Leistung, Temperatur, Ermüdung, Flüssigkeitsstatus und Anstrengungsgefühl. Trainingload.ai unterstützt drei etablierte Modelle, damit das Zonensystem zu den Daten passt, die dir tatsächlich vorliegen.
 
 ## Modellübersicht
 
-Trainingload.ai wählt das passende Modell auf Grundlage deiner vorhandenen Daten:
+Je nach verfügbaren Daten nutzt Trainingload.ai das passende Modell:
 
-1.  **Karvonen**: ein praxisnaher Standard. Nutzt die Herzfrequenzreserve (HRR), passt sich individuellen Unterschieden an und funktioniert sehr gut, sobald deine Ruheherzfrequenz bekannt ist.
-2.  **Joe Friel**: ein schwellenbasiertes Modell. Verankert die Zonen an deiner Laktatschwellen-Herzfrequenz (LTHR) und ist ideal, wenn du eine verlässliche LTHR-Schätzung hast.
-3.  **Max-HF**: ein einfacher Fallback. Kommt zum Einsatz, wenn weder Ruheherzfrequenz noch LTHR hinterlegt sind.
+1. **Karvonen:** Praxisnaher Standard. Nutzt die Herzfrequenzreserve (HRR), passt sich individuellen Unterschieden an und funktioniert gut, sobald der Ruhepuls vorliegt.
+2. **Joe Friel:** Schwellenbasiertes Modell. Orientiert sich an der Laktatschwellen-Herzfrequenz (LTHR) – ideal mit verlässlichem LTHR-Wert.
+3. **HFmax:** Einfaches Fallback. Wird genutzt, wenn weder Ruhepuls noch LTHR vorliegen.
 
 ---
 
 ## 1. Karvonen-Modell (HRR-basiert)
 
-Dies ist das **Standardmodell** in Trainingload.ai. Die Karvonen-Formel (nach Martti Karvonen) führt die **Herzfrequenzreserve (HRR, Heart Rate Reserve)** ein.
+Dies ist das **Standardmodell** in Trainingload.ai. Die Karvonen-Formel (Martti Karvonen) arbeitet mit der **Herzfrequenzreserve (HRR)**.
 
-### Grundidee
-Berücksichtige nicht nur die maximale Herzfrequenz, sondern auch deine **Ruheherzfrequenz**.
+### Kernidee
+Nicht nur die maximale Herzfrequenz nutzen, sondern auch den **Ruhepuls**:
 $$
 HRR = HR_{max} - HR_{rest}
 $$
-Daraus ergibt sich:
+Daraus folgt:
 $$
 TargetHR = (HRR \times Intensity\%) + HR_{rest}
 $$
--   **Passt sich deiner Fitness an**: Wenn du fitter wirst, sinkt deine Ruheherzfrequenz häufig und die HRR wächst. Die Zonengrenzen verschieben sich entsprechend mit deinem Fortschritt.
--   **Warum es der Standard ist**: Im Vergleich zum Max-HF-Modell nutzt es die Ruheherzfrequenz (ein wichtiges Fitnesssignal). Im Vergleich zum Joe-Friel-Modell erfordert es keinen harten Schwellentest. Es bietet eine sehr gute Balance aus Individualisierung und Alltagstauglichkeit.
+- **Wächst mit deiner Fitness:** Sinkt dein Ruhepuls mit besserer Fitness, wächst die HRR und die Zonengrenzen passen sich sinnvoll an.
+- **Warum es der Standard ist:** Gegenüber dem HFmax-Modell bezieht es den Ruhepuls als starkes Fitnesssignal ein; gegenüber Joe Friel braucht es keinen harten Schwellentest. Das ergibt eine gute Balance aus Individualisierung und Alltagstauglichkeit.
 
 ### Zonendefinitionen
-Verwendet ein klassisches **5-Zonen-System**:
+Nutzt ein klassisches **5-Zonen-System**:
 
-| Zone | Bezeichnung | Intensität % (HRR) | Typisches Gefühl | Trainingsziel |
+| Zone | Name | Intensität % (HRR) | Typisches Gefühl | Trainingsziel |
 | :--- | :--- | :--- | :--- | :--- |
-| **Zone 1** | **Aufwärmen / Regeneration** | 50 % – 60 % | Lockere Unterhaltung möglich | Aufwärmen, aktive Erholung, sanfte Durchblutung. |
-| **Zone 2** | **Fettstoffwechsel / Aerob** | 60 % – 70 % | Tiefere Atmung | Aerobe Grundlage; typisch für lockeres Grundlagenvolumen. |
-| **Zone 3** | **Aerob** | 70 % – 80 % | Sprechen fällt schwerer | Aerobe Ausdauer und Herz-Kreislauf-Kapazität ausbauen. |
-| **Zone 4** | **Anaerob** | 80 % – 90 % | Nur noch kurze Sätze | Toleranz gegenüber hohen Intensitäten und Belastungsfestigkeit steigern. |
-| **Zone 5** | **VO₂max** | 90 % – 100 % | Sprechen kaum möglich | Sehr harte Belastungen; nur kurzzeitig durchhaltbar. |
+| **Zone 1** | **Aufwärmen / Erholung** | 50% - 60% | Entspannte Unterhaltung | Aufwärmen, Regeneration, lockere Durchblutung. |
+| **Zone 2** | **Fettstoffwechsel / Aerob** | 60% - 70% | Tiefere Atmung | Aerobe Grundlage, lockeres Volumen. |
+| **Zone 3** | **Aerob** | 70% - 80% | Sprechen fällt schwerer | Aerobe Ausdauer und Herz-Kreislauf-Kapazität stärken. |
+| **Zone 4** | **Anaerob** | 80% - 90% | Nur kurze Wortgruppen | Hohe Intensitätstoleranz und Haltbarkeit verbessern. |
+| **Zone 5** | **VO2max** | 90% - 100% | Kein Sprechen möglich | Sehr harte Belastung, nur kurz haltbar. |
 
-### Wann sich das Modell eignet
--   **Für die meisten Athletinnen und Athleten**: von allgemeiner Fitness bis hin zu ambitionierten Läuferinnen und Läufern.
--   **Fitnessverlauf verfolgen**: bildet Veränderungen der Ruheherzfrequenz über die Zeit ab.
+### Wann geeignet
+- **Die meisten Athleten:** Vom Fitness-Einstieg bis zu fortgeschrittenen Läufern.
+- **Fitnessverlauf abbilden:** Spiegelt Veränderungen des Ruhepulses über die Zeit wider.
 
 ### Grenzen
--   **Präzision bei hoher Intensität**: In Z4–Z5 können HRR-basierte Zonen etwas ungenauer sein als schwellenbasierte Zonen, da sie nicht direkt an einem metabolischen Übergangspunkt verankert sind.
--   **Datenqualität**: Setzt eine verlässliche Messung der Ruheherzfrequenz voraus (am besten direkt nach dem Aufwachen, noch vor dem Aufstehen).
+- **Genauigkeit bei hoher Intensität:** In Z4–Z5 teils weniger präzise als schwellenbasierte Modelle, da kein direkter metabolischer Umschlagpunkt verankert ist.
+- **Datenqualität:** Benötigt einen verlässlichen Ruhepuls (am besten direkt nach dem Aufwachen noch im Liegen gemessen).
 
 ---
 
@@ -61,86 +61,86 @@ Verwendet ein klassisches **5-Zonen-System**:
 
 Dies ist ein **schwellenbasiertes Modell** für strukturiertes Ausdauertraining.
 
-### Grundidee
-Alle Zonen richten sich an deiner **Laktatschwellen-Herzfrequenz (LTHR)** aus.
--   **Physiologie**: Die Herzfrequenz rund um den Punkt, ab dem die Laktatbildung den Laktatabbau zu übersteigen beginnt (häufig nahe der anaeroben Schwelle).
--   **Warum es spezifischer sein kann**: Zwei Menschen können dieselbe maximale Herzfrequenz haben, aber trainingsbedingt sehr unterschiedliche Schwellenherzfrequenzen. Die Verankerung an der LTHR verringert diese Abweichung – besonders beim Schwellentraining.
+### Kernidee
+Alle Zonen verankern sich an deiner **Laktatschwellen-Herzfrequenz (LTHR)**.
+- **Physiologie:** Der Puls nahe dem Punkt, an dem die Laktatbildung den Abbau übersteigt (oft nahe der anaeroben Schwelle).
+- **Warum es genauer sein kann:** Zwei Personen mit derselben HFmax können je nach Trainingsstand sehr unterschiedliche Schwellenpulse haben. Die Ausrichtung an der LTHR reduziert diese Abweichung – besonders im Schwellenbereich.
 
 ### Zonendefinitionen
-Verwendet ein feiner abgestuftes **7-Zonen-System**:
+Nutzt ein feineres **7-Zonen-System**:
 
-| Zone | Kürzel | Bezeichnung | % LTHR | RPE | Anpassung / Trainingsziel |
+| Zone | Code | Name | % LTHR | RPE | Anpassung / Trainingsziel |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Zone 1** | **Z1** | **Regeneration** | < 81 % | < 2 | Aktive Erholung; minimale Ermüdung. |
-| **Zone 2** | **Z2** | **Aerob** | 81 % – 89 % | 2 – 3 | Aerobe Grundlage; Fettstoffwechsel und Ermüdungsresistenz verbessern. |
-| **Zone 3** | **Z3** | **Tempo** | 90 % – 93 % | 3 – 4 | Gemischt aerob/glykolytisch; Marathon- bzw. Halbmarathon-nahe Intensität. |
-| **Zone 4** | **Z4** | **Sub-Schwelle** | 94 % – 99 % | 4 – 5 | Schwellennahes Training; Laktatabbau und nachhaltige Pace verbessern. |
-| **Zone 5a** | **Z5a** | **Über-Schwelle** | 100 % – 102 % | 5 – 6 | Leicht oberhalb der Schwelle; Zeitfahr- / ca. 10-km-Intensität. |
-| **Zone 5b** | **Z5b** | **VO₂max** | 103 % – 106 % | 7 – 8 | Aerobes Limit anheben; sehr harte Intervalle. |
-| **Zone 5c** | **Z5c** | **Anaerob** | > 106 % | 9 – 10 | Kurze maximale Belastungsspitzen; Phosphagen- + anaerobe Glykolyse. |
+| **Zone 1** | **Z1** | **Erholung (Recovery)** | < 81% | < 2 | Aktive Regeneration; minimale Ermüdung. |
+| **Zone 2** | **Z2** | **Aerob (Aerobic)** | 81% - 89% | 2 - 3 | Aerobe Basis; Fettstoffwechsel und Haltbarkeit stärken. |
+| **Zone 3** | **Z3** | **Tempo** | 90% - 93% | 3 - 4 | Gemischt aerob/glykolytisch; Marathon-/Halbmarathon-Bereich. |
+| **Zone 4** | **Z4** | **SubThreshold** | 94% - 99% | 4 - 5 | Arbeit nahe der Schwelle; Laktatabbau und haltbares Tempo verbessern. |
+| **Zone 5a** | **Z5a** | **SuperThreshold** | 100% - 102% | 5 - 6 | Knapp über der Schwelle; Zeitfahren / ~10-km-Intensität. |
+| **Zone 5b** | **Z5b** | **VO2max** | 103% - 106% | 7 - 8 | Aerobe Obergrenze anheben; sehr harte Intervalle. |
+| **Zone 5c** | **Z5c** | **Anaerob** | > 106% | 9 - 10 | Kurze Maximalbelastungen; Phosphagen + anaerobe Glykolyse. |
 
-### Wann sich das Modell eignet
--   **Ambitionierte Ausdauersportlerinnen und -sportler**: Triathlon, Radsport, Marathon.
--   **Strukturiertes Training**: besonders hilfreich bei differenzierten Trainingsplänen (z. B. Sweet-Spot-Einheiten im Grenzbereich zwischen Z3 und Z4).
+### Wann geeignet
+- **Ambitionierte Ausdauersportler:** Triathlon, Radfahren, Marathon.
+- **Strukturiertes Training:** Hilfreich bei fein gesteuerten Plänen (z. B. Sweet Spot am Übergang Z3/Z4).
 
 ### Grenzen
--   **Testaufwand**: Für eine belastbare LTHR ist oft ein hartes 30-Minuten-Zeitfahren nötig – anspruchsvoll und für viele Einsteigerinnen und Einsteiger nicht ideal.
--   **Veränderlichkeit**: Die LTHR verändert sich mit Fitness und Ermüdung; wenn du dich darauf verlässt, teste alle 4–6 Wochen neu.
+- **Testaufwand:** Eine gute LTHR erfordert meist ein hartes 30-Minuten-Zeitfahren, was für Einsteiger anspruchsvoll ist.
+- **Veränderlichkeit:** Die LTHR wandert mit Fitness und Ermüdung; bei aktiver Nutzung alle 4–6 Wochen neu prüfen.
 
 ---
 
-## 3. Max-HF-Modell (Fallback)
+## 3. HFmax-Modell (Fallback)
 
-Das einfachste und traditionellste Modell. Wenn du weder **LTHR** noch **Ruheherzfrequenz** hinterlegt hast, greift Trainingload.ai auf die maximale Herzfrequenz zurück, damit grundlegende Berechnungen trotzdem verfügbar bleiben.
+Das einfachste und traditionellste Modell. Sind weder **LTHR** noch **Ruhepuls** hinterlegt, fällt Trainingload.ai auf HFmax zurück, damit Basisberechnungen funktionieren.
 
-### Grundidee
-Die Zonen sind direkte Prozentwerte der maximalen Herzfrequenz – ohne individuelle Anpassung.
+### Kernidee
+Die Zonen sind direkte Prozentanteile der maximalen Herzfrequenz ohne individuelle Korrektur:
 $$
 TargetHR = HR_{max} \times Intensity\%
 $$
 
 ### Zonendefinitionen
-Verwendet ein grobes **5-Zonen-System** (beachte: diese Prozentwerte unterscheiden sich von Karvonen):
+Nutzt ein grobes **5-Zonen-System** (Hinweis: andere Bedeutung als bei Karvonen):
 
-| Zone | Bezeichnung | Intensität % (Max-HF) | Mögliches Problem |
+| Zone | Name | Intensität % (HFmax) | Mögliche Schwäche |
 | :--- | :--- | :--- | :--- |
-| **Zone 1** | **Sehr leicht** | 50 % – 60 % | Bei sehr fitten Athletinnen und Athleten liegt das teils nahe der Ruheherzfrequenz. |
-| **Zone 2** | **Leicht** | 60 % – 70 % | Oft unterhalb einer echten aeroben Zone; kann zu geringer Belastung führen. |
-| **Zone 3** | **Moderat** | 70 % – 80 % | Breite „aerobe Zone“, die mehrere Intensitätsbereiche vermischen kann. |
-| **Zone 4** | **Hart** | 80 % – 90 % | Grenzt die Schwelle schlecht ab; erschwert die Steuerung der Intensitätsverteilung. |
-| **Zone 5** | **Maximal** | 90 % – 100 % | Zeigt lediglich maximale oder nahezu maximale Belastung an. |
+| **Zone 1** | **Sehr leicht** | 50% - 60% | Bei sehr fitten Athleten teils schon nahe am Ruhepuls. |
+| **Zone 2** | **Leicht** | 60% - 70% | Oft unterhalb einer echten aeroben Zone; kann unterfordern. |
+| **Zone 3** | **Moderat** | 70% - 80% | Breite „aerobe Zone“, die mehrere Bereiche vermischen kann. |
+| **Zone 4** | **Hart** | 80% - 90% | Trennt die Schwelle nicht sauber; erschwert präzise Steuerung. |
+| **Zone 5** | **Maximal** | 90% - 100% | Zeigt lediglich Belastung nahe dem Maximum an. |
 
-### Wann sich das Modell eignet
--   **Einsteigerinnen und Einsteiger**: wenn erst sehr wenige Daten oder kaum Struktur vorliegen.
--   **Fallback**: verhindert Ausfälle durch fehlende Eingabedaten.
+### Wann geeignet
+- **Einsteiger:** Sehr wenige Daten oder geringe Struktur.
+- **Fallback:** Verhindert Ausfälle bei fehlenden Messwerten.
 
 ### Grenzen
--   **Große individuelle Streuung**: ignoriert Unterschiede bei der Ruheherzfrequenz vollständig.
--   **Schätzfehler bei der Max-HF**: Die Faustformel „220 − Alter“ hat große Fehlerbreiten (oft ±10–12 Schläge/min oder mehr).
--   **Empfehlung**: Hinterlege möglichst bald deine Ruheherzfrequenz (und/oder LTHR) und wechsle zu Karvonen oder Joe Friel.
+- **Große individuelle Streuung:** Ignoriert Unterschiede beim Ruhepuls.
+- **Schätzfehler bei HFmax:** „220 − Alter“ hat eine große Streuung (oft ±10–12 bpm oder mehr).
+- **Empfehlung:** Ergänze Ruhepuls (und/oder LTHR) und wechsle möglichst bald auf Karvonen oder Joe Friel.
 
 ---
 
-## Empfehlung im Überblick
+## Empfehlung auf einen Blick
 
 | Wenn du… | Empfohlenes Modell | Warum |
 | :--- | :--- | :--- |
-| **Fitness- oder fortgeschrittene Ausdauersportler:in bist** | **Karvonen** | Praxisnaher Standard; verbindet einfache Handhabung mit Individualisierung und passt sich an Änderungen der Ruheherzfrequenz an. |
-| **Ambitioniert läufst, Rad fährst oder Triathlon machst** | **Joe Friel** | Ideal, wenn du rund um die Schwelle und darüber hinaus eine präzisere Steuerung brauchst. |
-| **Gerade erst einsteigst** | **Max-HF** | Einfacher Fallback; erst einmal ins Training kommen und dann bessere Daten für das Upgrade sammeln. |
+| **Allgemein trainierst / dich steigerst** | **Karvonen** | Praxisnaher Standard; verbindet Einfachheit mit Individualisierung und folgt dem Ruhepuls. |
+| **Ambitioniert läufst / Triathlon machst** | **Joe Friel** | Ideal für präzise Steuerung rund um und oberhalb der Schwelle. |
+| **Gerade erst anfängst** | **HFmax** | Fallback; erst loslegen, dann bessere Daten für das Upgrade sammeln. |
 
-## Wie Trainingload.ai Herzfrequenzzonen nutzt
+## So nutzt Trainingload.ai Herzfrequenzzonen
 
-Trainingload.ai nutzt Herzfrequenzzonen als eine Ebene im Gesamtbild deines Trainings:
+Trainingload.ai nutzt Herzfrequenzzonen als eine Ebene im Gesamtbild:
 
-- **Kontext für interne Belastung**: geplante Intensität mit der tatsächlichen Körperreaktion vergleichen.
-- **Einheiten-Auswertung**: lockere Läufe oder Ausfahrten erkennen, die wegen Hitze, Ermüdung, Gelände oder Pacing in höhere Zonen gedriftet sind.
-- **Zonenverteilung**: prüfen, ob eine Woche überwiegend locker, schwellenlastig oder stark hochintensiv geprägt war.
-- **Modellwahl**: Karvonen nutzen, sobald die Ruheherzfrequenz vorliegt, LTHR-Zonen bei verlässlicher Schwellenschätzung und Max-HF als Fallback.
+- **Interner Belastungskontext:** Vergleicht geplante Intensität mit der tatsächlichen Körperreaktion.
+- **Session-Review:** Zeigt lockere Läufe oder Ausfahrten, die wegen Hitze, Ermüdung, Gelände oder Pacing in höhere Zonen gedriftet sind.
+- **Zonenverteilung:** Prüft, ob eine Woche überwiegend locker, schwellenlastig oder zu hochintensiv war.
+- **Modellwahl:** Nutzt Karvonen bei vorhandenem Ruhepuls, LTHR-Zonen bei verlässlicher Schwelle und HFmax als Fallback.
 
-## Verwandte Tools und Seiten
+## Verwandte Tools und Dokumente
 
-- [Herzfrequenzzonen für die Trainingsbelastung berechnen](/de/heart-rate-zones-calculator)
-- [Kostenloser Maximalpuls-Rechner — HRmax-Formeln vergleichen](/de/max-heart-rate-calculator)
+- [Herzfrequenz-Trainingszonen berechnen](/de/heart-rate-zones-calculator)
+- [Kostenloser HFmax-Rechner — Formeln vergleichen](/de/max-heart-rate-calculator)
 - [Laktatschwelle](/de/docs/metrics/physiology/lactate-threshold)
 - [Training Impulse (TRIMP)](/de/docs/metrics/training-load/training-impulse)

@@ -1,128 +1,128 @@
 ---
 title: Aktivitätsdetails
-description: Werte eine absolvierte Trainingseinheit in Trainingload.ai mit Zusammenfassung, Timeline, Runden, Bestleistungen, Herzfrequenz, Leistung, Route, Trainingsbelastung und Plankontext aus.
-seoTitle: "Aktivitätsanalyse: Einheiten richtig auswerten | Trainingload.ai"
-seoDescription: "Erfahre, wie du eine Einheit auswertest, den passenden Analyse-Tab wählst, Sensor- und Belastungsdaten prüfst, mit deinem Plan vergleichst und den KI-Coach fragst."
-keywords: ["Aktivitätsanalyse", "Einheiten auswerten", "Aktivitätsdetails", "Trainings-Timeline", "Trainingload.ai Anleitung"]
+description: Analysiere eine absolvierte Einheit in Trainingload.ai mit Streckenkarte, Zusammenfassung, Zeitachse, Runden, Bestleistungen, Herzfrequenz, Leistung, Trainingsbelastung und Planverknüpfung.
+seoTitle: "Aktivitätsanalyse Anleitung | Trainingload.ai"
+seoDescription: "Prüfe absolvierte Einheiten in Trainingload.ai, wechsle Analyse-Tabs, kontrolliere Sensordaten und Trainingsbelastung, vergleiche mit dem Plan und frage den KI-Coach."
+keywords: ["Aktivitätsanalyse", "Workout Auswertung", "Aktivitätsdetails", "Trainings-Zeitachse", "Trainingload.ai Anleitung"]
 ---
 
 # Aktivitätsdetails
 
-Nutze die Aktivitätsdetails, um eine einzelne absolvierte Trainingseinheit genau zu verstehen. Hier laufen Aufzeichnung, Route, Diagramme, sportartspezifische Kennzahlen und verfügbare Coach-Auswertungen zusammen. Beginne mit Quelle und Zusammenfassung, untersuche einen konkreten Belastungsabschnitt und vergleiche die Daten anschließend mit dem Ziel der Einheit.
+Die Aktivitätsdetails fassen Streckenkarte, Kennzahlen, Diagramme, Trainingsbelastung und Planvergleich einer einzelnen Einheit in einer Ansicht zusammen. Prüfe zuerst Quelle und Zusammenfassung, wechsle für Details in die Tabs darunter und klicke oben rechts auf **KI-Coach**, wann immer du Coaching-Feedback oder eine vertiefte Auswertung im Chat möchtest.
 
-[10-km-Wettkampf in der Demo öffnen](https://demo.trainingload.ai/en/activities/17921623926005309429). Der Link öffnet eine echte Aktivität in einem schreibgeschützten Demo-Konto. Du kannst alle Tabs und Diagramme untersuchen; zum Speichern von Änderungen benötigst du ein eigenes Konto.
+[10-km-Wettkampf-Demo öffnen](https://demo.trainingload.ai/de/activities/17921623926005309429). Dort lädt eine echte Aktivität im schreibgeschützten Demo-Konto, sodass du Tabs und Diagramme frei testen kannst; zum Speichern von Änderungen brauchst du dein eigenes Konto.
 
-## Bevor du beginnst
+## Bevor du startest
 
-- Importiere oder zeichne eine Aktivität auf und warte, bis die Verarbeitung abgeschlossen ist.
-- Prüfe Sportart und Datum der Aktivität. Kontrolliere dein Einheitensystem und die relevanten Schwellenwerte in deinem Profil.
-- Wähle eine Aktivität, die tatsächlich die Daten enthält, die du untersuchen möchtest. Eine Herzfrequenzanalyse braucht Herzfrequenz-Messwerte, eine Leistungsanalyse Leistungsdaten und die Route GPS-Daten.
-- Um geplantes und absolviertes Training zu vergleichen, identifiziere die zugehörige geplante Einheit und ihre Aktivitätsverknüpfung.
+- Importiere oder zeichne eine Aktivität auf und warte, bis der Status **Bereit** anzeigt.
+- Prüfe Einheitensystem und Schwellenwerte unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones), damit deine Intensitätszonen deiner aktuellen Form entsprechen.
+- Vergewissere dich, dass das Workout die gewünschten Sensoren aufgezeichnet hat (Herzfrequenz-Samples für Herzfrequenz, Leistungsmesser für Leistung, GPS für die Karte).
+- Vergleiche nur mit einem geplanten Workout, nachdem du im **Kalender** geprüft hast, dass die richtige Verknüpfung besteht.
 
-Auch eine Aktivität mit reinen Zusammenfassungswerten lässt sich auswerten, bietet aber möglicherweise weniger Diagramme. Welche Tabs verfügbar sind, hängt von der Sportart und den aufgezeichneten Daten ab.
+Auch reine Zusammenfassungsdateien öffnen sauber mit Grundwerten, zeigen aber weniger Diagramme. Welche Tabs erscheinen, richtet sich nach Sportart und aufgezeichneten Sensoren.
 
-## 1. Aktivität öffnen und Quelle prüfen
+## 1. Aktivität öffnen und Verarbeitungsstatus prüfen
 
-Öffne **Aktivitäten**, wähle eine Einheit aus und kontrolliere Titel, Sportart, Startzeit, Quelle, Distanz und Dauer. Du erreichst eine Aktivität auch über die Suche, die Karte, den Kalender oder die verknüpfte geplante Einheit.
+Öffne eine Einheit über **Aktivitäten**, Suche, Karte oder eine verknüpfte Einheit im **Kalender**. Prüfe zuerst Titel, Sportart, Startzeit, Quellen-Badge, Distanz und Dauer.
 
-Läuft die Verarbeitung noch, warte sie ab, bevor du fehlende Diagramme bewertest. Eine Aktivität kann bereits sichtbar sein, bevor jede einzelne Analyse fertiggestellt ist.
+Sind Diagramme direkt nach dem Import noch nicht sichtbar, prüfe das Status-Badge oben:
 
-| Verarbeitungsstatus | Was du tun solltest |
+| Verarbeitungsstatus | Bedeutung und nächster Schritt |
 | --- | --- |
-| Wird analysiert | Warte, bis die Verarbeitung der Aktivität abgeschlossen ist, und lade die Ansicht neu. |
-| Bereit | Werte die verfügbaren Daten weiter aus. |
-| Teilweise fehlgeschlagen | Prüfe, welche Analyse fehlt, und arbeite mit den erfolgreich abgeschlossenen Bereichen. |
-| Fehlgeschlagen | Prüfe Datei und Fehlerhinweis, bevor du es erneut versuchst oder neu importierst. |
+| Wird analysiert | Diagramme und Kennzahlen werden noch berechnet; kurz warten und neu laden. |
+| Bereit | Alle verfügbaren Diagramme und Kennzahlen sind vollständig. |
+| Teilweise fehlgeschlagen | Einige Diagrammbereiche konnten nicht erstellt werden; fertige Tabs sind trotzdem nutzbar. |
+| Fehlgeschlagen | Fehlermeldung lesen (z. B. beschädigte Datei), bevor du es erneut versuchst oder neu hochlädst. |
 
 <DocsScreenshot
   id="activity-detail-review"
-  title="Analyse-Tabs unterhalb von Aktivitätszusammenfassung und Karte finden"
-  description="Prüfe zuerst Quelle und Zusammenfassung. Die Tabs unterhalb der Route führen zu Übersicht, Runden, Herzfrequenz, Leistung, Pace, Bestleistungen und Timeline – je nachdem, welche Ansichten verfügbar sind."
-  imageAlt="Zusammenfassung und Route des Demo-Wettkampfs mit den Analyse-Tabs direkt darunter"
+  title="Analyse-Tabs unter Zusammenfassung und Karte finden"
+  description="Prüfe zuerst Quelle und Zusammenfassung. Die Tabs unter der Strecke führen zu Überblick, Runden, Herzfrequenz, Leistung, Pace, Bestleistungen und Zeitachse, sofern verfügbar."
+  imageAlt="Demo-Wettkampf mit Zusammenfassung, Strecke und den Analyse-Tabs darunter"
   route="Aktivitäten → Aktivitätsdetails"
   demoLabel="Diese Demo-Aktivität öffnen"
 />
 
-## 2. Passende Ansicht für deine Frage wählen
+## 2. Den passenden Analyse-Tab wählen
 
-Im Desktop-Web befinden sich die Analyse-Tabs unterhalb der Route. Beginne in der **Übersicht** und wechsle dann in den Tab, der zu deiner Frage passt. In der mobilen App nutzt du die Detail- und Diagrammansichten, die für die jeweilige Sportart angeboten werden. Die unten beschriebene synchronisierte Timeline ist ein Desktop-Web-Workflow.
+Im Desktop-Web liegen die Analyse-Tabs direkt unter der Streckenkarte. Starte im **Überblick** für das Gesamtbild und wechsle dann in den Tab, der deine Frage beantwortet. Mobil zeigt die passenden Detail- und Diagrammbereiche für die Sportart, während die synchronisierte Zeitachse unten eine Desktop-Web-Funktion ist.
 
-| Ansicht | Ideal zur Untersuchung von | Daten oder Geltungsbereich |
+| Tab | Ideal für | Voraussetzungen |
 | --- | --- | --- |
-| Übersicht | Zusammenfassung der Einheit, verfügbare Datendiagramme, Wetter und sportartspezifischer Kontext | Die angezeigten Felder hängen von der Aktivität ab. |
-| Timeline | Einzelner Zeitpunkt oder ausgewählter Abschnitt über synchronisierte Diagramme und Route hinweg | Laufen oder Radfahren mit nutzbaren Zeitreihendaten im Desktop-Web. |
-| Runden | Vergleich aufgezeichneter Runden und ihrer Zusammenfassungswerte | Verfügbar, wenn die Aktivität Runden liefert und die Sportart diese Ansicht unterstützt. |
-| Bestleistungen | Längste oder schnellste gehaltene Belastungen nach Distanz oder Dauer inkl. Statistiken | Verfügbarkeit hängt von Sportart und aufgezeichneten Datenreihen ab. |
-| Herzfrequenz | Herz-Kreislauf-Reaktion, Zonen und unterstützte abgeleitete Kennzahlen | Erfordert Herzfrequenzdaten für die jeweilige Analyse. |
-| Leistung | Leistungsabgabe, Zonen und effizienzbezogene Kennzahlen | Erfordert passende Leistungsdaten. Geschätzte Leistung ist gekennzeichnet. |
-| Pace | Tempogestaltung und pace-bezogene Auswertungen | Wird für unterstützte Laufaktivitäten angezeigt. |
-| Laufdynamik | Aufgezeichnete technikbezogene Messwerte | Laufen mit den entsprechenden Sensordaten. |
+| Überblick | Gesamtsummen, Kerndiagramme, Wetter und Sportkontext | Bei jeder Aktivität verfügbar; Felder je nach Datenlage. |
+| Zeitachse (Timeline) | Punktgenaue Prüfung oder Ziehen über einen Abschnitt mit synchronisierten Kurven und Karte | Desktop-Web, Laufen oder Radfahren mit Sekundendaten. |
+| Runden (Laps) | Vergleich der von der Uhr aufgezeichneten Runden und Splits | Aktivität enthält Runden und die Sportart unterstützt Rundenansicht. |
+| Bestleistungen (Best efforts) | Schnellste gehaltene Distanz- oder Zeitabschnitte finden | Abhängig von Sportart und Datenreihen. |
+| Herzfrequenz | Herzfrequenzkurve, Zonenverteilung und aerobe Entkopplung | Erfordert Herzfrequenz-Samples. |
+| Leistung | Leistungsoutput, Zonen und Effizienzkennzahlen | Erfordert Leistungsdaten (geschätzte Leistung wird separat gekennzeichnet). |
+| Pace | Pace-Stabilität und steigungsbereinigte Pace (GAP) | Unterstützte Laufaktivitäten. |
+| Laufdynamik | Schrittfrequenz, Schrittlänge, Bodenkontaktzeit und Laufstil | Laufeinheiten mit kompatiblen Sensordaten. |
 
-Schwimmen und andere Sportarten folgen eigenen Detailregeln. Ein fehlender Tab kann schlicht an der Sportart oder an fehlenden Sensordaten liegen und bedeutet nicht automatisch einen Verarbeitungsfehler.
+Schwimmen und andere Sportarten nutzen eigene Detail-Layouts. Ein fehlender Tab spiegelt fast immer Sportart oder nicht aufgezeichnete Sensoren wider, keinen Fehler.
 
-## 3. Einen Belastungsabschnitt im Kontext untersuchen
+## 3. Anstieg, Tempowechsel oder Intervall gezielt untersuchen
 
-Um einen Anstieg, eine Tempoverschärfung oder ein Intervall zu analysieren, öffne die **Timeline**. Wähle einen einzelnen Zeitpunkt, um die Messwerte direkt zu vergleichen, oder markiere einen Bereich, um Durchschnitts-, Minimal- und Maximalwerte zusammen mit dem zugehörigen Streckenabschnitt zu prüfen.
+Öffne **Zeitachse (Timeline)**, wann immer du einen Anstieg, einen Intervallblock oder einen späten Leistungsabfall zerlegen möchtest. Fahre mit der Maus über einen Punkt für Momentanwerte auf der Karte, oder ziehe über einen Abschnitt, um Durchschnitt, Minimum und Maximum zusammen mit dem exakten Streckenabschnitt zu sehen.
 
-Den vollständigen Ablauf für Bereichsauswahl, Diagrammkonfiguration und das Bearbeiten von Analysesegmenten findest du unter [Einheit mit der Timeline analysieren](/de/docs/guide/activity-timeline).
+Alles zu Bereichsauswahl, Diagramm-Setup und eigenen Segmenten steht unter [Workout mit der Zeitachse analysieren](/de/docs/guide/activity-timeline).
 
-Nutze **Runden**, um die vom Gerät aufgezeichneten Runden zu vergleichen. Öffne **Bestleistungen**, wenn du nach den stärksten durchgehenden Abschnitten suchst. Dort kannst du – sofern angeboten – zwischen Distanz und Zeit wechseln. Über **Spalten bearbeiten** legst du fest, welche verfügbaren Statistiken in welcher Reihenfolge angezeigt werden. Klickst du auf die erste Spalte oder den Wert einer Bestleistung, wird bei vorhandenen GPS-Daten der passende Streckenabschnitt auf der Route markiert.
+Nutze **Runden** für deine Geräte-Splits. In **Bestleistungen** findest du deine stärksten Abschnitte – wechsle zwischen Distanz- und Zeitmodus, passe Spalten über **Spalten bearbeiten** an und klicke auf eine Bestleistung, um den Abschnitt bei vorhandenem GPS auf der Karte hervorzuheben.
 
-## 4. Intensität und Trainingsbelastung einordnen
+## 4. Intensität und Trainingsbelastung prüfen
 
-Beurteile Pace-, Herzfrequenz- und Leistungsanalyse immer im Kontext der jeweiligen Sportart und deiner Schwellenwerte. Beim Vergleich mehrerer Einheiten spielt die Belastungsquelle eine entscheidende Rolle.
+Lies Pace-, Herzfrequenz- und Leistungsverteilungen zusammen mit dem Sensor, aus dem die Trainingsbelastung berechnet wurde:
 
-- Leistungsbasierte Belastung nutzt Wattdaten und die zutreffende Leistungsschwelle.
-- Lauf-Pace-basierte Belastung hängt von verfügbarer Pace, Gelände und Schwellenkontext ab.
-- Herzfrequenzbasierte Belastung nutzt die aufgezeichnete Herzfrequenz und deine Profileinstellungen.
-- Stehen diese Signale nicht zur Verfügung, können andere Belastungsmethoden greifen.
+- Leistungsbasierte Belastung nutzt Leistungsmesser-Daten sowie FTP oder CP.
+- Laufpace-basierte Belastung nutzt Pace, Gelände und Schwellenpace.
+- Herzfrequenz-Belastung nutzt Herzfrequenz-Datenreihe und Herzfrequenzschwellen.
+- Fehlt jeder dieser Sensoren, greift Trainingload.ai auf Methoden wie Einheits-RPE zurück.
 
-Unter [Trainingsbelastung](/de/docs/metrics/training-load) erfährst du mehr über die unterstützten Konzepte. Prüfe [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones), wenn Zonen oder Intensitäten unplausibel wirken.
+Definitionen stehen unter [Trainingsbelastung](/de/docs/metrics/training-load); wirken Zonen unstimmig, prüfe [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones).
 
-In unterstützten Herzfrequenzanalysen vergleicht das aerobe Decoupling das Verhältnis zwischen Output und Herzfrequenz über den Verlauf der Einheit. Lies [Aerobes Decoupling](/de/docs/metrics/heart-rate/aerobic-decoupling), um die Voraussetzungen zu prüfen, bevor du Pw:Hr oder Pa:Hr interpretierst. Eine wechselhafte oder unterbrochene Einheit braucht eine andere Einordnung als eine gleichmäßige Dauerbelastung.
+In unterstützten Herzfrequenz-Tabs zeigt die **aerobe Entkopplung** (`Pa:Hr` oder `Pw:Hr`), ob die Herzfrequenz im Verhältnis zur Leistung nach oben gedriftet ist. Am aussagekräftigsten ist sie bei gleichmäßigen aeroben Einheiten statt bei wechselhaften Intervallen oder Stop-and-go-Läufen; siehe [Aerobe Entkopplung](/de/docs/metrics/heart-rate/aerobic-decoupling).
 
-## 5. Routen- und Plankontext einbeziehen
+## 5. Mit Gelände und Trainingsplan vergleichen
 
-Nutze die Route, um Belastungsveränderungen mit dem Gelände abzugleichen. Steigungen, Ampelstopps und äußere Bedingungen erklären häufig Schwankungen bei Pace oder Herzfrequenz. Ohne GPS stützt du dich auf die übrigen aufgezeichneten Signale.
+Lies Kurven immer zusammen mit der Streckenkarte, um zu erkennen, ob ein Pace-Abfall oder Pulsanstieg von einem Anstieg, einer Ampel oder Ermüdung kam. Bei Indoor-Einheiten ohne GPS verlasse dich direkt auf Herzfrequenz, Leistung oder Pace.
 
-Gehört die Einheit zu einer geplanten Trainingseinheit, prüfe die Verknüpfung im Kalender oder im Trainingsplan. Vergewissere dich, dass die richtige Aufzeichnung zugeordnet ist, bevor du geplante Inhalte, Ausführung und Trainingsbelastung vergleichst. Korrigiere eine falsche Zuordnung, bevor du eine Planauswertung anforderst. Den Ablauf für die Verknüpfung findest du unter [Aktiven Plan verwalten](/de/docs/guide/manage-active-plan).
+Gehört das Workout zu einer geplanten Einheit, prüfe zuerst im **Kalender**, ob die richtige Verknüpfung besteht, bevor du Ausführung und Belastung vergleichst; siehe [Hauptplan verwalten](/de/docs/guide/manage-active-plan).
 
-## 6. On-Demand-KI-Auswertung auslösen oder gezielt nachfragen
+## 6. Den KI-Coach zu dieser Einheit fragen
 
-Aktivitäts-KI-Auswertungen werden **auf Abruf durch dich ausgelöst** – beim Import oder nach einer Aufzeichnung laufen keine automatischen Hintergrund-KI-Reviews mehr. Wähle auf der Aktivitätsdetailseite **KI-Auswertung (AI Review)**, wenn Trainingload.ai Ausführung, Intensität und Planabgleich für diese Einheit zusammenfassen soll. Hast du noch keine KI-Datenfreigabe erteilt, führt dich die Seite zuerst durch diese Wahl. Schlägt eine Anfrage fehl, nutze die angezeigte Aktion zum erneuten Versuch.
+Das Importieren oder Öffnen einer Aktivität verbraucht niemals automatisch KI-Credits. Klicke nach deinem Blick auf Splits, Kurven und Planabgleich oben rechts auf **KI-Coach**, um das Seitenpanel (oder die Vollbildansicht) zu öffnen und direkt zu fragen – etwa *„Warum ist mein Puls am Ende meines heutigen 10-km-Tempolaufs gestiegen, und sollte ich den Wochenumfang anpassen?“*. Vorgeschlagene Planänderungen warten in der Leiste **Ausstehende Änderungen** über dem Eingabefeld auf deinen Klick auf **Änderungen bestätigen**; siehe [KI-Coach](/de/docs/guide/ai-coach).
 
-Um tiefer einzusteigen, öffne die rechte KI-Coach-Seitenleiste (oder den vollständigen `/ai-coach`-Arbeitsbereich) mit der Aktivität im Kontext. Gute Einstiegsfragen sind zum Beispiel, ob die Einheit die geplante Intensität getroffen hat, was sich im letzten Abschnitt verändert hat und wie die Aktivität in dein jüngstes Training passt. Prüfe Aktivität, Zeitraum und Datengrundlage in der Antwort, bevor du eine vorgeschlagene Planänderung in der gruppierten Bestätigungsleiste bestätigst.
+## Auswertung absichern
 
-Den vollständigen Prüf- und Bestätigungsablauf findest du unter [KI-Coach](/de/docs/guide/ai-coach).
+Bevor du aus einer einzelnen Einheit Planänderungen ableitest, prüfe kurz drei Punkte:
 
-## Auswertung überprüfen
-
-Am Ende solltest du die Aktivität und ihre Datenquelle eindeutig benennen, den untersuchten Abschnitt erklären und genau angeben können, welche aufgezeichneten Signale deine Einschätzung stützen. Prüfe bei geplantem Training die verknüpfte Einheit im Kalender. Halte fehlende Sensordaten oder unsichere Interpretationen fest, bevor du die nächste Trainingsentscheidung triffst.
+- Quellen-Badge, Sportart, Datum und Dauer stimmen mit der realen Einheit überein, ohne unerwartete Sensoraussetzer.
+- Geplante Einheiten sind im **Kalender** mit dem richtigen Workout verknüpft.
+- Zonen und Trainingsbelastung passen zum Anstrengungsgefühl – falls nicht, prüfe Schwellenwerte oder Sensorgenauigkeit, bevor du den Plan änderst.
 
 ## Fehlerbehebung
 
-### Warum fehlen bestimmte Diagramme oder Tabs?
+### Warum fehlen einige Diagramme oder Tabs?
 
-Prüfe Verarbeitungsstatus, Sportart und Sensorabdeckung. Dateien mit reinen Zusammenfassungswerten liefern nicht dieselben Analysen wie Dateien mit aufgezeichneten Messreihen. Außerdem bieten Desktop-Web und mobile Apps teils unterschiedliche Detail-Workflows.
+Prüfe, ob oben noch **Wird analysiert** steht, und kontrolliere, ob die Originaldatei diese Sensoren aufgezeichnet hat (ohne Herzfrequenzgurt kein Herzfrequenz-Tab; reine Zusammenfassungsdateien unterstützen keine sekundengenaue Zeitachse). Die synchronisierte Zeitachse ist zudem Desktop-Web-exklusiv.
 
-### Warum gibt es nach dem Import keine automatische KI-Auswertung?
+### Warum wurde nach dem Import keine automatische KI-Auswertung erstellt?
 
-Trainingload.ai erstellt KI-Auswertungen für Aktivitäten nur, wenn du sie ausdrücklich auf der Aktivitätsdetailseite anforderst. Klicke dort auf **KI-Auswertung** (und aktiviere bei entsprechender Aufforderung zuerst die KI-Dateneinwilligung in den Kontoeinstellungen).
+Der Import einer Einheit bucht niemals automatisch KI-Credits im Hintergrund ab. Wann immer du Feedback möchtest, klicke oben rechts auf **KI-Coach** und frage direkt im Chat (aktiviere bei Aufforderung die KI-Datenfreigabe unter **Konto → Datenschutz & KI**).
 
-### Warum weicht ein Wert zwischen verschiedenen Ansichten ab?
+### Warum weichen Zahlen zwischen Ansichten leicht ab?
 
-Prüfe Einheit, ausgewählten Bereich und die jeweils angezeigte Berechnung. Die Bereichsstatistiken der Timeline beschreiben die gesamte Einheit oder den markierten Abschnitt, während der Cursor-Wert einen einzelnen Messpunkt zeigt. Aufgezeichnete Rundenzusammenfassungen und neu berechnete Analysesegmente können zudem unterschiedliche Datengrundlagen verwenden.
+Prüfe den gewählten Bereich und die Definition: Die linke Spalte der Zeitachse fasst die gesamte Einheit bzw. den gewählten Abschnitt zusammen, während der Cursor einen einzelnen Messpunkt zeigt. Auch Geräte-Runden und neu berechnete Analyseabschnitte können leicht abweichen.
 
-### Warum fehlt die Route?
+### Warum fehlt die Streckenkarte?
 
-Möglicherweise enthält die Datei kein GPS, Datenschutz-Einstellungen entfernen die Standortdaten oder die Kartenanfrage ist fehlgeschlagen. Prüfe die verfügbaren Diagramme und den Fehlerstatus der Karte getrennt voneinander.
+Die Einheit war möglicherweise indoor oder ohne GPS, Datenschutzeinstellungen der Quellplattform haben den Standort entfernt oder die Karte konnte nicht laden. Schlug nur der Kartenabruf fehl, lade neu.
 
 ### Kann ich die Demo-Aktivität bearbeiten?
 
-In der öffentlichen Demo kannst du das Beispiel ausführlich untersuchen. Änderungen an Aktivitäten, gespeicherte Analysesegmente und Plananpassungen erfordern ein angemeldetes Konto mit den entsprechenden Rechten.
+Nein. Die öffentliche Demo ist schreibgeschützt; zum Bearbeiten von Aktivitäten, Speichern eigener Segmente oder Chatten mit dem KI-Coach brauchst du dein eigenes angemeldetes Konto.
 
 ## Nächste Schritte
 
-- [Einheit mit der Timeline analysieren](/de/docs/guide/activity-timeline)
+- [Workout mit der Zeitachse analysieren](/de/docs/guide/activity-timeline)
 - [Leistungsanalyse-Seiten](/de/docs/guide/performance-analysis-pages)
 - [Wöchentlicher Trainingsrückblick](/de/docs/workflow/weekly-review)

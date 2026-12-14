@@ -1,11 +1,11 @@
 ---
 title: Cursor verbinden
-description: Konfiguriere den Remote-MCP-Server von TrainingLoad in der Cursor-Datei mcp.json.
+description: Den Remote-MCP-Server von Trainingload.ai in der Cursor-Datei mcp.json konfigurieren.
 ---
 
 # Cursor verbinden
 
-Füge diesen Eintrag unter macOS/Linux in `~/.cursor/mcp.json` hinzu und behalte bestehende Server bei:
+Füge unter macOS/Linux folgenden Eintrag in `~/.cursor/mcp.json` ein, ohne bestehende Server zu entfernen:
 
 ```json
 {
@@ -17,8 +17,8 @@ Füge diesen Eintrag unter macOS/Linux in `~/.cursor/mcp.json` hinzu und behalte
 }
 ```
 
-Starte Cursor neu oder aktualisiere die Server in den MCP-Einstellungen und schließe bei Aufforderung TrainingLoad OAuth ab. Nachdem die Tools aktiviert sind, frage: „Zeige meinen Lauffitnesstrend in diesem Jahr, meine aktuellen Trainingszonen und meine persönliche 5-km-Bestleistung.“
+Starte Cursor neu oder aktualisiere die Server in den MCP-Einstellungen und schließe Trainingload.ai-OAuth ab, sobald die Aufforderung erscheint. Frage nach dem Aktivieren der Tools: „Zeige meinen Lauf-Fitnesstrend dieses Jahr, meine aktuellen Trainingszonen und meine 5-km-Bestzeit.“
 
-Bleibt die Verbindung getrennt, prüfe JSON-Syntax und URL und authentifiziere dich in den Cursor-MCP-Einstellungen erneut. Hinterlege niemals ein Zugriffstoken fest unter `headers`.
+Bleibt die Verbindung getrennt, prüfe JSON-Syntax und URL und authentifiziere dich in den Cursor-MCP-Einstellungen erneut. Hinterlege niemals fest ein Token unter `headers`.
 
 [Offizielle Cursor-MCP-Anleitung](https://docs.cursor.com/context/model-context-protocol)

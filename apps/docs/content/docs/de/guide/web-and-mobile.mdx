@@ -1,115 +1,116 @@
 ---
 title: Web und Mobil
-description: Erfahre, wie Trainingload.ai über Desktop-Web, iPhone und iPad synchron bleibt – einschließlich KI-Coach-Seitenleiste vs. BottomSheet, BLE-Sensoren, freiem Kraft-Logging und Apple Watch WorkoutKit.
+description: Erfahre, wie Trainingload.ai auf Desktop-Web, iPhone und iPad synchron bleibt, wofür sich jedes Gerät am besten eignet und was offline funktioniert.
 keywords:
   [
-    "Trainingload.ai Mobil",
+    "Trainingload.ai mobil",
     "Trainingload.ai Web-App",
     "Web und Mobil synchronisieren",
-    "iPad Dual-Sidebar",
-    "Apple Watch WorkoutKit",
+    "iPad Split View",
+    "Apple Watch Workouts",
   ]
 ---
 
 # Web und Mobil
 
-Die Cloud-Web-App, die iPhone-App und das iPad-Layout teilen dasselbe Trainingload.ai-Konto und denselben fortlaufenden Hauptplan. Änderungen auf einer Oberfläche synchronisieren sich geräteübergreifend, während jeder Formfaktor Navigation und KI-Coach-Container an die Bildschirmgröße anpasst.
+Die Web-App, die iPhone-App und die iPad-App nutzen alle dasselbe Trainingload.ai-Konto und denselben Trainingsplan. Alles, was du auf einem Gerät speicherst oder bestätigst, synchronisiert sich automatisch mit den anderen – während sich jedes Layout natürlich an seine Bildschirmgröße anpasst.
 
-Diese Seite gilt für Cloud-Konten. Für Self-Hosting folge [Self-Host-Installation](/de/docs/self-host/installation), um deine Instanz im Browser zu öffnen.
+Diese Anleitung gilt für Cloud-Konten. Wenn du Trainingload.ai selbst hostest, folge [Self-Host-Installation](/de/docs/self-host/installation) für den Zugriff im Browser.
 
-## Vor dem Gerätewechsel
+## Bevor du das Gerät wechselst
 
 - Melde dich auf jedem Gerät mit demselben Trainingload.ai-Konto an.
-- Prüfe Zeitzone und Einheitensystem unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones), da Kalendertage und Anzeige-Einheiten davon abhängen.
-- Speichere oder bestätige deine aktuelle Bearbeitung, bevor du dieselbe Einheit oder das `athlete.md`-Dokument auf einem anderen Gerät öffnest.
-- Halte eine Internetverbindung für Hauptplan-Änderungen, KI-Coach, Importe und serverseitige Diagramme bereit.
+- Prüfe Zeitzone und Anzeigeeinheiten unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones), da Kalendertage und Werte diesen Einstellungen folgen.
+- Speichere oder bestätige deine Änderungen auf einem Gerät, bevor du dieselbe Einheit oder dein Athleten-Gedächtnis auf einem anderen bearbeitest.
+- Halte eine Internetverbindung bereit, wenn du den Kalender bearbeitest, mit dem KI-Coach chattest, Drittanbieter synchronisierst oder vollständige Analysediagramme öffnest.
 
-## Wie sich Layout und KI-Coach pro Gerät anpassen
+## Wie sich jedes Gerät bedienen lässt
 
-- **Desktop-Web**: Nutzt drei Hauptbereiche links (**Startseite**, **Kalender**, **Aktivitäten**) plus Breadcrumb-Unterseiten (**Gesundheit**, **Übungsbibliothek**, **Wettkämpfe**, **Beste Distanz**, **Karte**, **Benachrichtigungen**). Ein Klick auf **Trainingload AI fragen** oder den Coach-Schalter öffnet rechts die **420px breite KI-Coach-Seitenleiste** (`CoachSidePanel`, anpassbar 320px–680px) direkt neben deiner aktiven Seite, sodass du Änderungen im Kalender live verfolgen kannst; für tiefere Analysen erweitere per Klick auf **`/ai-coach`** mit geteiltem Vorschaubereich.
-- **iPhone**: Nutzt eine 5-Tab-Leiste unten (**Übersicht / Heute**, **Plan**, **Coach**, **Kalender**, **Profil**). Im **Coach** öffnen sich Vorschauen und Bestätigungen in einem einheitlichen **BottomSheet**, damit du auf kleinen Bildschirmen den Überblick behältst.
-- **iPad**: Wechselt automatisch in einen **Dual-Sidebar-Arbeitsbereich**, der Navigation und Detailansichten übersichtlich nebeneinander anzeigt.
+- **Desktop-Web**: nutzt links drei Haupt-Tabs (**Überblick**, **Kalender**, **Aktivitäten**) plus schnelle Direktlinks oben zu **Gesundheit**, **Übungsbibliothek**, **Wettkämpfe**, **Beste Distanz**, **Karte** und **Benachrichtigungen**. Öffne das rechte KI-Coach-Panel neben dem Kalender, um Einheiten anzupassen, während das Zieldatum automatisch ins Bild scrollt und hervorgehoben wird; wechsle jederzeit in den Vollbild-KI-Coach für tiefe Auswertungen und Vergleichsdiagramme.
+- **iPhone**: nutzt fünf Tabs unten (**Überblick**, **Plan**, **Coach**, **Kalender**, **Profil**). Im **Coach** fahren Datenvorschauen und ausstehende Änderungen von unten als Sheet ein, sodass du bequem mit einer Hand prüfen und bestätigen kannst.
+- **iPad**: schaltet im Querformat auf eine zweispaltige Ansicht um, sodass die Navigation neben Workout-Details oder dem KI-Coach sichtbar bleibt.
 
 <DocsScreenshot
   id="web-mobile-navigation"
-  title="Mobile 5-Tab-Navigation"
-  description="Übersicht, Plan, Coach, Kalender und Profil halten Tagesausführung, Aufzeichnung und Coaching auf dem iPhone einen Tipp entfernt."
-  route="Haupttabs"
+  title="Mobile Fünf-Tab-Navigation"
+  description="Überblick, Plan, Coach, Kalender und Profil halten tägliches Training, Aufzeichnung und Coaching auf dem iPhone einen Fingertipp entfernt."
+  imageAlt="Trainingload.ai iPhone-App mit der fünfgliedrigen unteren Navigationsleiste"
+  route="Haupt-Tabs"
   platform="mobile"
 />
 
-## Wann Web die bessere Wahl ist
+## Wofür das Desktop-Web am besten passt
 
-- Beim Prüfen oder Umplanen mehrerer Wochen im endlos scrollbaren **Kalender** mit geöffneter **KI-Coach-Seitenleiste**.
-- Beim Vergleichen breiter **Leistungs-**, **Pace-**, **Herzfrequenz-** oder **PMC**-Diagramme auf der Startseite.
-- Für Massen-Uploads von Aktivitätsdateien, vollständige Drittanbieter-Einstellungen oder große Garmin-Verlaufsimporte.
-- Zum detaillierten Bearbeiten strukturierter Ausdauer- oder Krafteinheiten im visuellen oder DSL-Modus.
+- Mehrere Wochen im endlos scrollbaren **Kalender** planen oder umstellen, während der KI-Coach direkt daneben geöffnet ist.
+- Breite Mehrwochen-Diagramme für **Leistung**, **Pace**, **Herzfrequenz** und **PMC** auf einem großen Bildschirm vergleichen.
+- Workout-Dateien gesammelt hochladen, alle Drittanbieter-Verbindungen verwalten oder große Garmin-Historienarchive importieren.
+- Detaillierte strukturierte Ausdauer- oder Krafteinheiten bauen.
 
-## Wann Mobil (iPhone / iPad) die bessere Wahl ist
+## Wofür iPhone und iPad am besten passen
 
-- **Outdoor-Aufzeichnung** mit iPhone-GPS und **BLE-Bluetooth-Sensoren** (`account/sensors`, etwa Standard-BLE-Herzfrequenzgurten).
-- **Planen und Spiegeln von Apple-Watch-Einheiten** per nativem **WorkoutKit** (`record/watch`) und Live-Aktivität.
-- **Satzweises Protokollieren geplanter oder freier Krafteinheiten** (`strength/log`) direkt aus deiner Übungsbibliothek.
-- **Synchronisieren von Apple Health**-Workouts und 24/7-Erholungsmetriken (Schlaf, HRV, Ruhepuls, SpO2, Schritte).
-- Schneller Blick unterwegs auf **Übersicht (Heute)**, Tagesmarkierungen, Benachrichtigungen und kurze Coach-Anpassungen.
+- **Outdoor-Aufzeichnung mit Bluetooth-Sensoren**: Bluetooth-Herzfrequenzgurt koppeln und Outdoor-Einheiten per iPhone-GPS aufzeichnen.
+- **Apple-Watch-Workouts**: strukturierte Einheiten direkt an deine Apple Watch senden und Live-Werte auf dem iPhone spiegeln.
+- **Krafttraining im Studio loggen**: Übungen aus deiner Kraft-Übungsbibliothek auswählen und Gewicht, Wiederholungen und RIR Satz für Satz erfassen – für geplante wie freie Einheiten.
+- **Apple-Health-Sync**: Schlaf, HRV, Ruhepuls, SpO2, Schritte und Watch-Workouts automatisch abrufen.
+- Schnelle Tages-Checks im **Überblick (Heute)**, Tagesmarkierungen setzen, Benachrichtigungen abhaken oder den KI-Coach um eine kurze Anpassung bitten.
 
 ## Was zwischen Web und Mobil synchronisiert wird
 
-| Funktion | Web | Mobil (iPhone / iPad) | Hinweise |
+| Funktion | Desktop-Web | Mobil (iPhone / iPad) | Hinweise |
 | --- | --- | --- | --- |
-| **Profil, Schwellenwerte, Zonen, Beckenlänge** | Lesen & bearbeiten | Lesen & bearbeiten | Kalendertage folgen der Konto-Zeitzone. |
-| **Einzelner Hauptplan & Kalender** | Vollständiges Endlos-Scroll-Editing, Vorlagen, Tagesmarkierungen | Plan-Tab, Wochenkalender, Vorlagen, Tagesmarkierungen, Verknüpfungen | Beide Oberflächen bearbeiten denselben Hauptplan und gemeinsamen Coach-Entwurf. |
-| **KI-Coach & Athleten-Gedächtnis (`athlete.md`)** | 420px rechte Seitenleiste + `/ai-coach` Split-Ansicht | Coach-Tab + iPhone BottomSheet / iPad Dual-Sidebar | Gleiche `sid`, gemeinsame Bestätigungsleiste und gemeinsames `athlete.md`. |
-| **24/7-Gesundheitsdaten** | Startseiten-Gesundheitskarten & KI-Coach (früheres `/health` leitet auf `/` weiter) | `Profil → Gesundheitsdaten` (`account/health-records`) + Apple Health Sync | Einheitliche anbieterneutrale Gesundheitsschicht. |
-| **Kraftübungsbibliothek & Logging** | `/exercise-library` + Kalender-Krafteditor | `account/strength-exercises` + geplantes & **freies Kraft-Logging (`strength/log`)** | Zuletzt genutzte Übungen bleiben synchron. |
-| **Aktivitäten & Analyse** | Volldetails, Startseiten-Tiefenanalyse (`PMC`/`Leistung`/`Pace`/`HF`), Karte, Beste Distanz | Tagesansichten, Aktivitätsdetails, Diagramme, mobiles PMC/Leistung/Pace/HF | On-Demand-Aktivitäts-KI-Erklärungen synchronisieren sich nach Erstellung. |
-| **Benachrichtigungen & On-Demand-Reviews** | `/notifications` + On-Demand-Aktivitäts-/Coach-Reviews | `Profil → Benachrichtigungen` + On-Demand-Reviews | Gelesen-/Ungelesen-Status synchronisiert sich geräteübergreifend. |
-| **Drittanbieter-Verbindungen & Geräte-Sync** | Vollverwaltung (`Konto → Drittanbieter-Verbindungen`) | OAuth-Verbindungen, Garmin-Verlaufsimport, **Apple Health**, **BLE-Sensoren**, **Apple Watch WorkoutKit** | Cloud-Verbindungen teilen den Backend-Status; iOS-Rechte und BLE/Watch sind gerätelokal. |
+| **Profil, Schwellenwerte, Zonen, Beckenlänge** | Ansehen & bearbeiten | Ansehen & bearbeiten | Kalendertage richten sich nach deiner Konto-Zeitzone. |
+| **Trainingsplan & Kalender** | Endlos-Kalender, Vorlagen, Tagesmarkierungen | Plan-Tab, Wochenkalender, Vorlagen, Tagesmarkierungen, Aktivitätsverknüpfung | Beide Geräte bearbeiten denselben Plan und dieselben Entwürfe. |
+| **KI-Coach & Athleten-Gedächtnis** | Rechtes Seitenpanel & Vollbildseite | Coach-Tab (iPhone-Sheet / iPad-Split-View) | Gespräche, ausstehende Änderungen und Athleten-Gedächtnis bleiben synchron. |
+| **Tägliche Gesundheitsdaten** | Überblick-Gesundheitskarten & KI-Coach | **Profil → Gesundheitsdaten** + Apple-Health-Sync | Gesundheitsdaten verschiedener Geräte und Plattformen laufen an einem Ort zusammen. |
+| **Kraft-Übungsbibliothek & Protokollierung** | **Übungsbibliothek** & Kalender-Krafteditor | Mobile Übungsbibliothek, geplante & freie Kraftaufzeichnung | Häufig genutzte Übungen behalten auf beiden Geräten dieselbe Reihenfolge. |
+| **Aktivitäten & Analyse** | Aktivitätsdetails, Überblick-Detailanalysen (PMC/Leistung/Pace/HF), Karte, Beste Distanz | Aktivitätsliste, Detaildiagramme, mobile Analyseansichten | Beide Geräte zeigen dieselben Aktivitätsdaten und Diagramme; für Feedback jederzeit den KI-Coach öffnen. |
+| **Benachrichtigungen** | **Überblick → Benachrichtigungen** (oder Glockensymbol oben) | **Profil → Benachrichtigungen** | Gelesen-/Ungelesen-Status synchronisiert sich geräteübergreifend. |
+| **Drittanbieter & lokale Geräte** | **Konto → Drittanbieter-Verbindungen** (komplettes Setup) | Plattform-Verbindungen, Garmin-Historienimport, Apple Health, Bluetooth-Sensoren, Apple-Watch-Workouts | Strava, Garmin usw. einmal verbinden und auf beiden Geräten nutzen; iPhone-Berechtigungen, Bluetooth-Sensoren und Apple-Watch-Einstellungen werden auf dem Smartphone verwaltet. |
 
-## Aktualisierungs- und Konfliktregeln
+## Gerätewechsel während der Bearbeitung
 
-Wenn zwei Geräte gleichzeitig dieselbe Einheit, denselben Coach-Entwurf oder `athlete.md` bearbeiten, verhindern optimistische Versionsprüfungen (`409`-Konfliktschutz) stilles Überschreiben neuerer Serverdaten. Vor einer zweiten Bearbeitung:
+Wenn du dieselbe Einheit, denselben Entwurf oder dein Athleten-Gedächtnis gleichzeitig auf Smartphone und Computer bearbeitest, blockiert Trainingload.ai das Speichern auf der veralteten Seite, damit neuere Änderungen des anderen Geräts nicht versehentlich überschrieben werden. Bevor du auf einem zweiten Gerät weitermachst:
 
-1. Speichere oder bestätige die Änderung auf dem ersten Gerät.
-2. Ziehe mobil zum Aktualisieren nach unten oder lade die Web-Seite neu.
-3. Prüfe den aktuellen Stand, bevor du weiter bearbeitest.
+1. Speichere oder bestätige deine Änderungen auf dem ersten Gerät.
+2. Ziehe mobil zum Aktualisieren nach unten oder lade die Seite im Web neu.
+3. Prüfe, ob du die neueste Version siehst, bevor du weitere Änderungen vornimmst.
 
-## Offline-Verhalten
+## Die App offline nutzen
 
-iPhone-GPS-Aufzeichnung, BLE-Sensordaten und Live-Kraft-Logging speichern Daten während der Einheit lokal und stellen unterbrochene Sitzungen sicher wieder her. Servergestützte Ansichten – Kalenderbearbeitungen, KI-Coach-Antworten und serverseitige Diagramme – benötigen Internetzugang. Lass nach der Wiederverbindung den ausstehenden Upload abschließen, statt die Datei doppelt hochzuladen.
+Wenn du ein Workout mit iPhone-GPS aufzeichnest, einen Bluetooth-Herzfrequenzsensor koppelst oder im Studio Kraftsätze protokollierst, werden deine Daten in Echtzeit direkt auf dem Smartphone gespeichert. Selbst bei Netzverlust oder unerwartetem Schließen der App lässt sich deine Sitzung wiederherstellen und wird automatisch hochgeladen, sobald du wieder online bist – kein manueller Nachimport nötig. Kalenderbearbeitung, KI-Coach-Chats und vollständige Analysediagramme erfordern eine Internetverbindung.
 
-## Synchronisierung prüfen
+## Synchronisierung überprüfen
 
-- Web und Mobil zeigen dieselbe Konto-E-Mail, dasselbe Einheitensystem und dieselbe Zeitzone.
-- Eine auf iPhone oder Apple Watch aufgezeichnete Einheit erscheint genau einmal unter Web-**Aktivitäten** mit passender Startzeit und Quelle.
-- Das Bestätigen eines Coach-Entwurfs im Web aktualisiert mobil **Plan** und **Kalender** nach dem Aktualisieren (und umgekehrt).
-- Eigene Kraftübungen und `athlete.md`-Änderungen erscheinen nach Aktualisierung auf beiden Oberflächen.
-- Das Markieren einer Benachrichtigung als gelesen auf einem Gerät entfernt den Ungelesen-Status auf dem anderen.
+- Web und Mobil zeigen dieselbe Konto-E-Mail, Einheiten und Zeitzone.
+- Eine auf iPhone oder Apple Watch aufgezeichnete Einheit erscheint einmalig unter Web-**Aktivitäten** mit korrekter Startzeit und Quelle.
+- Das Bestätigen einer KI-Coach-Anpassung im Web aktualisiert die mobilen Tabs **Plan** und **Kalender** direkt nach dem Aktualisieren (und umgekehrt).
+- Eigene Kraftübungen und Änderungen am Athleten-Gedächtnis stimmen nach dem Aktualisieren auf beiden Geräten überein.
+- Das Abhaken einer Benachrichtigung auf einem Gerät entfernt das Ungelesen-Badge auf dem anderen.
 
 ## Fehlerbehebung
 
-### Ein Gerät zeigt ältere Plan- oder Gedächtnisdaten
+### Ein Gerät zeigt einen älteren Plan oder ältere Gedächtnisnotizen
 
-Ziehe mobil zum Aktualisieren oder lade im Web neu, prüfe die Netzwerkverbindung und stelle sicher, dass beide Geräte mit demselben Trainingload.ai-Konto angemeldet sind.
+Ziehe mobil zum Aktualisieren nach unten oder lade im Web neu, prüfe deine Internetverbindung und stelle sicher, dass beide Geräte mit demselben Konto angemeldet sind.
 
-### Beim Bearbeiten tritt ein Versionskonflikt (`409`) auf
+### Beim Speichern erscheint der Hinweis, der Inhalt sei anderswo aktualisiert worden
 
-Ein anderer Tab, ein anderes Gerät oder eine Coach-Bestätigung hat Entwurf oder `athlete.md` zuerst aktualisiert. Lade neu und wende nur die verbleibende Änderung an.
+Ein anderer Browser-Tab, ein Smartphone oder eine KI-Coach-Bestätigung hat zuerst eine neuere Version dieser Einheit oder des Athleten-Gedächtnisses gespeichert. Lade neu, um den neuesten Stand abzurufen, und trage verbleibende Änderungen erneut ein.
 
-### Eine mobile Aufzeichnung fehlt im Web
+### Eine auf dem iPhone aufgezeichnete Einheit erscheint noch nicht im Web
 
-Lass die iPhone-App kurz online geöffnet, damit der FIT-Upload abschließt, und aktualisiere dann Web-**Aktivitäten**. Lade währenddessen keine zweite Kopie manuell hoch.
+Lass die iPhone-App kurz mit Internetverbindung geöffnet, damit der automatische Upload abschließt, und aktualisiere dann **Aktivitäten** im Web. Lade während der Verarbeitung keine zweite Datei manuell hoch.
 
-### Lokale iPhone-Rechte oder BLE-Sensoren erscheinen nicht im Web
+### Bluetooth-Sensoren oder Apple-Watch-Einstellungen erscheinen nicht im Web
 
-iOS HealthKit, Standort, Bluetooth-Sensor-Kopplungen und Apple-Watch-WorkoutKit-Zeitpläne sind lokal auf dem iPhone und lassen sich nicht im Browser verwalten.
+Apple-Health-Zugriff, iPhone-Standortberechtigungen, Bluetooth-Herzfrequenzsensoren und Apple-Watch-Workout-Sync sind reine iPhone-Funktionen und können nur in der mobilen App verwaltet werden.
 
-### Kalenderdaten unterscheiden sich zwischen Geräten
+### Kalenderdaten weichen zwischen Geräten um einen Tag ab
 
-Prüfe deine Konto-Zeitzone unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones), bevor du Einheiten verschiebst.
+Prüfe deine Konto-Zeitzone unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones) und schau dir die ursprüngliche Startzeit der Aktivität an, bevor du Einheiten verschiebst.
 
 ## Nächste Schritte
 
-- GPS, BLE-Sensoren und Apple Watch WorkoutKit einrichten in [Mobile Aufzeichnung](/de/docs/guide/mobile-recording).
-- Hauptplan und Krafteinheiten auf dem iPhone verwalten in [Plan verwalten und Krafttraining mobil abschließen](/de/docs/guide/mobile-plans-and-strength).
-- Desktop-Seitenleiste und `/ai-coach`-Split-Ansicht kennenlernen im [KI-Coach](/de/docs/guide/ai-coach).
+- Richte GPS-Aufzeichnung, Bluetooth-Sensoren und Apple-Watch-Workouts unter [Mobile Aufzeichnung](/de/docs/guide/mobile-recording) ein.
+- Erfahre unter [Mobile Pläne und Krafttraining](/de/docs/guide/mobile-plans-and-strength), wie du deinem Plan folgst und Studio-Einheiten auf dem iPhone protokollierst.
+- Entdecke Auswertung und Plananpassungen mit dem [KI-Coach](/de/docs/guide/ai-coach).

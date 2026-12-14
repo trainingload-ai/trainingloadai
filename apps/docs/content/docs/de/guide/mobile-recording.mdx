@@ -1,111 +1,111 @@
 ---
-title: Mobile Aufzeichnung, BLE-Sensoren und Apple Watch
-description: Konfiguriere Standort- und Gesundheitsberechtigungen, kopple BLE-Herzfrequenzsensoren, synchronisiere und zeichne strukturierte Einheiten mit Apple Watch WorkoutKit auf und prüfe hochgeladene Aktivitäten.
+title: Mobile Aufzeichnung, Bluetooth-Sensoren und Apple Watch
+description: Zeichne Workouts auf dem iPhone auf, kopple Bluetooth-Herzfrequenzsensoren, synchronisiere und spiegle strukturierte Workouts mit der Apple Watch und stelle Sitzungen nach Netzverlust oder App-Schließen sicher wieder her.
 keywords:
   [
-    "mobile Trainingsaufzeichnung",
-    "iOS BLE Herzfrequenzsensor",
-    "Apple Watch WorkoutKit Aufzeichnung",
+    "mobile Workout-Aufzeichnung",
+    "Bluetooth Herzfrequenzsensor iOS",
+    "Apple Watch Workout-Aufzeichnung",
     "Trainingload.ai Aufzeichnung",
-    "GPS Trainings-App",
+    "GPS Workout-App",
   ]
 ---
 
-# Mobile Aufzeichnung, BLE-Sensoren und Apple Watch
+# Mobile Aufzeichnung, Bluetooth-Sensoren und Apple Watch
 
-Zeichne strukturierte oder freie Ausdauereinheiten direkt auf dem iPhone auf – optional mit Bluetooth-Low-Energy-Sensoren (BLE) sowie nativem Apple-Watch-WorkoutKit-Scheduling und Live-Spiegelung – und prüfe, ob die fertige Einheit sauber in deinem Trainingload.ai-Verlauf ankommt.
+Zeichne strukturierte oder freie Ausdauereinheiten direkt auf deinem iPhone auf, kopple Standard-Bluetooth-Herzfrequenz- oder Radsensoren und synchronisiere bzw. spiegle Einheiten mit deiner Apple Watch. Selbst wenn unterwegs der Empfang abreißt oder die App geschlossen wird, bleibt deine Sitzung lokal auf dem Smartphone gesichert, sodass du nahtlos weitermachen kannst.
 
-## Bevor du beginnst
+## Bevor du startest
 
 - Melde dich in der mobilen App mit demselben Trainingload.ai-Konto an wie im Web.
-- Erlaube **Standort**-Berechtigung (sowie Hintergrundstandort, falls angeboten) für Outdoor-GPS und **Bluetooth** für externe BLE-Sensoren.
-- Deaktiviere aggressive Energiesparbeschränkungen, die Hintergrundaufzeichnungen anhalten könnten.
-- Prüfe Akku und freien Speicher auf deinem iPhone (und ggf. deiner gekoppelten Apple Watch).
+- Erlaube **Standort** (inklusive Hintergrund-Standort für GPS bei gesperrtem Bildschirm) für Outdoor-Einheiten sowie **Bluetooth**, wenn du einen externen Sensor trägst.
+- Deaktiviere strenge Energiesparmodi, die Hintergrund-Tracking pausieren.
+- Achte darauf, dass dein iPhone (und ggf. deine gekoppelte Apple Watch) genug Akku und freien Speicherplatz hat.
 
-## 1. Berechtigungen und BLE-Sensoren prüfen
+## 1. Berechtigungen prüfen und Bluetooth-Sensoren koppeln
 
-1. Öffne **Profil → Menü → Datenfreigabe** und prüfe **Standort** sowie **Gesundheit**. Eine Cloud-Plattformverbindung erteilt keine Smartphone-GPS- oder HealthKit-Rechte – das sind getrennte Zustände.
-2. Wenn du einen Standard-**BLE-Herzfrequenzgurt** (oder unterstützten BLE-Sensor) trägst, öffne **Profil → Menü → Sensoren** (`account/sensors`, sofern Bluetooth-Sensor-Support in deinem Build aktiv ist):
-   - Scanne und kopple deinen bevorzugten Standard-BLE-Herzfrequenzsensor (nur CoreBluetooth BLE Central; ANT+ und proprietäre Protokolle werden nicht unterstützt).
-   - Die App merkt sich deinen bevorzugten Sensor und verbindet vor dem Start automatisch vorab, blockiert den Start aber niemals bei getrenntem Sensor.
-   - Bricht die BLE-Verbindung unterwegs kurz ab, verbindet sich die App automatisch neu und schreibt eingehende Werte in ein dauerhaftes lokales Journal für die spätere Zusammenführung in der Multi-Sensor-FIT-Timeline. Manuelles Trennen oder Vergessen verhindert automatische Wiederverbindung bis zur erneuten Kopplung.
+1. Öffne **Profil → Menü → Datenautorisierung** und prüfe, ob **Standort** und **Health** aktiviert sind. Smartphone-Berechtigungen sind von Cloud-Drittanbieter-Verbindungen getrennt.
+2. Für einen Standard-**Bluetooth-Herzfrequenzgurt** oder unterstützten Radsensor öffne **Profil → Menü → Sensoren** (sichtbar, wenn Bluetooth-Sensorunterstützung in deinem Build aktiv ist):
+   - Suche und kopple deinen Standard-Bluetooth-Low-Energy-Sensor (ANT+ und proprietäre Protokolle werden auf dem iPhone nicht unterstützt).
+   - Die App merkt sich deinen bevorzugten Sensor und verbindet sich vor dem Start automatisch neu – blockiert dich aber nie am Starten, falls der Sensor ausgeschaltet ist.
+   - Bricht die Gurtverbindung unterwegs kurz ab, verbindet sich die App automatisch wieder, speichert Sensordaten sicher lokal weiter – auch bei gesperrtem Bildschirm – und führt am Ende alles in der fertigen Workoutdatei zusammen. Nur wenn du den Sensor manuell trennst oder entfernst, bleibt die automatische Wiederverbindung aus.
 
 <DocsScreenshot
   id="mobile-sensors-ble"
-  title="BLE-Sensoren koppeln und verwalten"
-  description="Scanne nach Standard-BLE-Herzfrequenzgurten und Radsensoren, prüfe den Verbindungsstatus und verwalte bevorzugte Geräte vor der Aufzeichnung."
+  title="Bluetooth-Sensoren koppeln und verwalten"
+  description="Suche nach Standard-Bluetooth-Herzfrequenzgurten und Radsensoren, prüfe den Live-Verbindungsstatus und verwalte bevorzugte Geräte vor der Aufzeichnung."
   route="Profil → Menü → Sensoren"
   platform="mobile"
 />
 
-## 2. Mit Apple Watch (WorkoutKit) synchronisieren und aufzeichnen
+## 2. Mit der Apple Watch synchronisieren und aufzeichnen
 
-Trainingload.ai nutzt natives iOS **WorkoutKit** (`WorkoutScheduler`), um strukturierte Ausdauereinheiten aus deinem einzelnen Hauptplan direkt auf deine gekoppelte Apple Watch zu übertragen (Apple bietet keine Cloud-Workout-Push-API).
+Da Apple keinen Cloud-Workout-Push anbietet, synchronisiert die Trainingload.ai-iPhone-App kommende strukturierte Ausdauereinheiten direkt auf deine gekoppelte Apple Watch (siehe [Geplante Einheiten mit Uhren und Radcomputern synchronisieren](/de/docs/guide/workout-sync-to-devices)).
 
-- Öffne die iPhone-App mit Internetverbindung, damit kommende strukturierte Einheiten automatisch auf der Apple Watch geplant werden (siehe [Geplante Einheiten auf Uhren und Radcomputer synchronisieren](/de/docs/guide/workout-sync-to-devices)).
-- Bei der Aufzeichnung auf der Apple Watch bietet die iPhone-App einen **Watch-Aufzeichnungsspiegel** (`record/watch`) sowie eine **Live-Aktivität**, damit du Live-Werte, Streckenkarte und Phase (`preparing`, `recording`, `paused`, `interrupted`, `ended`) verfolgen kannst, ohne versehentlich eine zweite iPhone-Aufzeichnung zu starten.
+- Öffne die iPhone-App mit Internetverbindung, damit kommende strukturierte Einheiten automatisch auf die Apple Watch übertragen werden.
+- Während du auf der Apple Watch aufzeichnest, kann dein iPhone Live-Werte, Streckenkarte und Workout-Status spiegeln – plus Kennzahlen per Live Activity auf dem Sperrbildschirm –, ohne eine zweite doppelte Aufzeichnung auf dem Smartphone zu starten.
 
-## 3. Recorder öffnen und Vorbereitungsleiste prüfen
+## 3. GPS-, Sensor- und Watch-Status vor dem Start prüfen
 
-Öffne unter **Übersicht (Heute)** oder im Tab **Plan** deine heutige geplante Einheit, prüfe Schritte und Ziele und tippe **Heutige Einheit starten** (oder starte eine freie Aufzeichnung direkt im Recorder).
+Öffne unter **Heute** oder **Plan** die heutige geplante Einheit, prüfe Schritte und Ziele und tippe auf **Heutiges Workout starten** (oder öffne den Rekorder für eine freie Einheit).
 
-Die überarbeitete Kopfzeile zeigt GPS-Bereitschaft, verbundenen BLE-Sensorstatus sowie Apple-Watch-Sync-/-Spiegelstatus übersichtlich vor dem Start.
+Die obere Statusleiste des Aufzeichnungsbildschirms zeigt GPS-Bereitschaft, verbundene Bluetooth-Sensoren und Apple-Watch-Sync-Status auf einen Blick, damit du vor dem Start sicher bist, dass alles bereit ist.
 
 <DocsScreenshot
   id="mobile-recording-ready"
-  title="Aufzeichnung aus der heutigen Einheit starten"
-  description="Prüfe Struktur, GPS-, Sensor- und Watch-Bereitschaft in der Recorder-Kopfzeile und starte die Einheit."
-  route="Heute → Geplante Einheit → Heutige Einheit starten"
+  title="Aufzeichnung direkt aus dem heutigen Workout starten"
+  description="Prüfe die Struktur der heutigen Einheit, kontrolliere oben GPS-, Sensor- und Watch-Bereitschaft und starte die Sitzung."
+  route="Heute → Geplante Einheit → Heutiges Workout starten"
   platform="mobile"
 />
 
-## 4. Sicher starten, überwachen und wiederherstellen
+## 4. Sicher aufzeichnen mit automatischer Wiederherstellung auf dem Gerät
 
 1. Tippe einmal auf Start und warte den Countdown ab.
-2. Prüfe, ob die Zeit läuft, draußen Distanz/Pace aktualisiert werden und ein gekoppelter BLE-Sensor Live-Herzfrequenz liefert.
-3. Sperre den Bildschirm erst, wenn die Aufzeichnung sichtbar läuft (die Live-Aktivität hält zentrale Werte auf dem Sperrbildschirm sichtbar).
+2. Prüfe, ob die Zeit läuft – plus Distanz/Pace im Freien und Live-Herzfrequenz bei gekoppeltem Gurt.
+3. Sperre den Bildschirm, sobald die Aufzeichnung stabil läuft; Live Activity hält wichtige Werte auf dem Sperrbildschirm sichtbar.
 
-Kehrt die App nach einer Unterbrechung oder Systempause in den Vordergrund zurück, lass die lokale SQLite-Wiederherstellung die aktive Sitzung wiederaufnehmen. Starte währenddessen niemals eine zweite Aufzeichnung.
+Schließt sich die App unerwartet oder verliert dein Smartphone unterwegs das Netz, bleibt die Aufzeichnung sicher lokal gespeichert. Öffne die App einfach wieder und lass sie die aktive Sitzung wiederherstellen, statt eine zweite Einheit zu beginnen.
 
 ## 5. Beenden, speichern und hochladen
 
-1. Stoppe die Aufzeichnung und prüfe Dauer, Distanz, Sportart und Sensorübersicht.
-2. Speichere die Einheit und halte die App online, bis der FIT-Upload übergeben wurde.
-3. Analysediagramme und Trainingsbelastung werden nach dem ersten Eintrag asynchron auf dem Server fertiggestellt.
+1. Tippe auf Stopp und prüfe Dauer, Distanz, Sportart und Sensorübersicht.
+2. Speichere das Workout und bleibe online, bis der Upload abgeschlossen ist.
+3. Die Aktivität erscheint sofort in deiner Liste; Diagramme und Trainingsbelastung folgen wenige Augenblicke später.
 
 ## Ergebnis überprüfen
 
-Öffne **Profil → Aktivitäten** oder den passenden Kalendertag und prüfe:
+Öffne **Profil → Aktivitäten** oder den passenden Tag im **Kalender** und prüfe:
 
-- Es existiert genau eine Aktivität für diese Einheit (kein Duplikat zwischen iPhone und Apple Watch/HealthKit).
-- Startzeit, Sportart, Dauer und Distanz sind plausibel.
-- Outdoor-GPS-Einheiten zeigen eine Streckenkarte, und gekoppelte BLE-Sensoren zeigen eine durchgehende Herzfrequenzkurve (Pausenintervalle werden aus aktiven Durchschnitten ausgeschlossen).
-- Die absolvierte Aktivität ist sauber mit deiner geplanten Einheit im [Kalender](/de/docs/guide/calendar) verknüpft.
+- Es existiert genau eine Aktivität für die Einheit (kein Duplikat zwischen iPhone-Aufzeichnung und Apple Watch/Apple Health).
+- Startzeit, Sportart, Dauer und Distanz stimmen mit deiner Aufzeichnung überein.
+- Outdoor-Einheiten enthalten eine GPS-Strecke, und Einheiten mit Bluetooth-Gurt zeigen eine durchgehende Herzfrequenzkurve (Pausenzeit wird aus aktiven Durchschnittswerten ausgeschlossen).
+- Geplante Einheiten sind sauber mit dem richtigen Workout im [Kalender](/de/docs/guide/calendar) verknüpft.
 
 ## Fehlerbehebung
 
-### Zeit läuft, aber Distanz bleibt bei null
+### Die Zeit läuft, aber die Distanz bleibt bei null
 
-Prüfe **Standort**-Berechtigung, GPS-Fix und ob die gewählte Sportart Outdoor-GPS-Distanz erwartet. Begib dich vor dem Start ins Freie.
+Prüfe **Standort**-Berechtigung, GPS-Fix und ob die gewählte Sportart Outdoor-GPS-Distanz misst. Geh ins Freie und warte vor dem Start auf den GPS-Fix.
 
-### BLE-Herzfrequenzgurt verbindet nicht oder bricht ab
+### Der Bluetooth-Herzfrequenzgurt verbindet sich nicht oder bricht ständig ab
 
-Prüfe in den iOS-Einstellungen, ob Bluetooth für Trainingload.ai aktiviert ist, wecke den Gurt auf (Elektroden anfeuchten) und prüfe, ob eine andere App oder Uhr exklusiv verbunden ist. Unterstützt werden nur Standard-BLE-Central-Sensoren (kein ANT+).
+Prüfe in den iOS-Einstellungen, ob Bluetooth für Trainingload.ai erlaubt ist, feuchte die Elektroden an, um den Gurt aufzuwecken, und stelle sicher, dass keine andere Uhr oder App die Verbindung belegt. Nur Standard-Bluetooth-Low-Energy-Sensoren werden unterstützt (keine reinen ANT+-Gurte).
 
-### Apple Watch zeigt die heutige strukturierte Einheit nicht
+### Die Apple Watch zeigt die heutige strukturierte Einheit nicht an
 
-Öffne die Trainingload.ai-iPhone-App mit Internetverbindung, damit WorkoutKit geplante Einheiten aktualisiert, und prüfe Watch-Verbindung sowie Gesundheitsberechtigungen.
+Öffne die Trainingload.ai-iPhone-App mit Internetverbindung, damit kommende Einheiten auf deine Uhr aktualisiert werden, und prüfe Apple-Watch-Kopplung sowie Health-Berechtigungen.
 
-### Aufzeichnung stoppt beim Sperren des Bildschirms
+### Die Aufzeichnung stoppt beim Sperren des Bildschirms
 
-Aktiviere Hintergrundstandort für Trainingload.ai und deaktiviere restriktive Energiesparmodi.
+Erlaube Hintergrund-Standortzugriff für Trainingload.ai und deaktiviere aggressive Energiesparfunktionen für die App.
 
-### Aktivität erscheint doppelt
+### Dieselbe Einheit erscheint zweimal
 
-Lade keine lokale Datei manuell hoch, solange der mobile Upload oder HealthKit-Import noch läuft. Vergleiche Startzeit und Quellen-Badges und lösche nur das bestätigte Duplikat.
+Lade keine Datei manuell hoch, solange der mobile Upload oder Apple-Health-Sync noch läuft. Vergleiche Startzeit und Quellen-Badges und lösche nur das bestätigte Duplikat.
 
 ## Nächste Schritte
 
-- Splits, Zonen und On-Demand-KI-Erklärungen prüfen unter [Aktivitätsdetails](/de/docs/guide/activity-detail).
-- Sync-Regeln aller 6 Plattformen nachlesen unter [Geplante Einheiten auf Uhren und Radcomputer synchronisieren](/de/docs/guide/workout-sync-to-devices).
-- Absolvierte Einheiten mit deinem Hauptplan verknüpfen unter [Aktiven Plan verwalten](/de/docs/guide/manage-active-plan).
+- Prüfe Splits, Sensorkurven und Planvergleiche in den [Aktivitätsdetails](/de/docs/guide/activity-detail) oder frage jederzeit den **KI-Coach** nach Feedback.
+- Sieh dir den Uhr-Sync für alle 6 Plattformen unter [Geplante Einheiten mit Uhren und Radcomputern synchronisieren](/de/docs/guide/workout-sync-to-devices) an.
+- Verknüpfe absolvierte Einheiten mit deinem Plan unter [Hauptplan verwalten](/de/docs/guide/manage-active-plan).

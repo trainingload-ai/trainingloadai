@@ -1,6 +1,6 @@
 ---
 title: opencode verbinden
-description: Verbinde TrainingLoad MCP über die opencode-Konfiguration und OAuth-Befehle.
+description: Trainingload.ai MCP über die opencode-Konfiguration und OAuth-Befehle verbinden.
 ---
 
 # opencode verbinden
@@ -20,15 +20,15 @@ Füge den Remote-Server in `opencode.json` hinzu:
 }
 ```
 
-Führe anschließend folgende Befehle aus:
+Führe anschließend aus:
 
 ```bash
 opencode mcp auth trainingload
 opencode mcp list
 ```
 
-Frage nach OAuth: „Prüfe meine Verbindungen zu Drittanbieter-Trainingsplattformen und erkläre, welche Synchronisierungsrichtungen derzeit verfügbar sind.“ Dabei sollte `get_integration_status` aufgerufen werden.
+Frage nach dem OAuth-Abschluss: „Prüfe meine Drittanbieter-Verbindungen und erkläre, welche Synchronisierungsrichtungen derzeit verfügbar sind.“ Dabei sollte `get_integration_status` aufgerufen werden.
 
-Falls sich die Authentifizierung nicht automatisch öffnet, führe `opencode mcp auth trainingload` erneut aus. Hinterlege kein Zugriffstoken in der Konfigurationsdatei.
+Öffnet sich die Authentifizierung nicht automatisch, führe `opencode mcp auth trainingload` erneut aus. Trage kein Token in die Konfigurationsdatei ein.
 
 [Offizielle opencode-MCP-Anleitung](https://opencode.ai/docs/mcp-servers/)

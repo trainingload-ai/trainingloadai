@@ -1,20 +1,20 @@
 ---
-title: Self-Hosting-Instanz verwalten
-description: Nutze den unterstützten Management-Einstiegspunkt für Systemprüfungen, Logs, Backup, Wiederherstellung, Upgrade, Rollback und Herunterfahren.
+title: Self-Host-Instanz verwalten
+description: Nutze die offizielle Verwaltungs-CLI für Gesundheitschecks, Logs, Start/Stopp, Backup, Wiederherstellung, Upgrade und Rollback.
 ---
 
-# Self-Hosting-Instanz verwalten
+# Self-Host-Instanz verwalten
 
-Steuere deine Instanz über `./self-host <command> --json` unter Linux, macOS und WSL2 oder über `.\self-host.ps1 <command> --json` in Windows PowerShell. Der Management-Einstiegspunkt stellt sicher, dass alle Prüf-, Sperr-, Audit- und Datensicherheitsregeln des Releases eingehalten werden.
+Steuere deine Instanz unter Linux, macOS und WSL2 mit `./self-host <command> --json` oder in Windows PowerShell mit `.\self-host.ps1 <command> --json`. Über die einheitliche Verwaltungs-CLI bleiben Konfigurationsprüfungen, Sperren, Audit-Logs und Schutzmechanismen für deine Daten vollständig wirksam.
 
 ## Bevor du startest
 
-- Halte das installierte Release-Verzeichnis und dessen `.env.selfhost` streng privat.
-- Bewerte Automatisierungen anhand der JSON-Felder `ok`, `exitCode`, `error.code` und `details` – nicht anhand lesbarer Textmeldungen.
-- Führe vor jeder zustandsändernden Aktion denselben Befehl zuerst mit `--dry-run` aus.
-- Verwende niemals `docker compose down -v`, lösche keine Lifecycle-Marker und führe niemals manuelle Datenbank-Downgrades durch.
+- Halte das installierte Release-Verzeichnis und die darin liegende `.env.selfhost` privat.
+- Verlasse dich in Automatisierungsskripten auf die JSON-Felder `ok`, `exitCode`, `error.code` und `details`, statt menschenlesbaren Text zu parsen.
+- Führe vor jedem Befehl, der den Zustand der Instanz ändert, denselben Befehl mit identischen Flags und `--dry-run` aus.
+- Führe niemals `docker compose down -v` aus, lösche keine Lifecycle-Marker-Dateien und führe niemals ein manuelles Datenbank-Downgrade durch.
 
-## Status, Zustand und Logs prüfen
+## Status, Gesundheitscheck und Logs prüfen
 
 ```bash
 ./self-host status --json
@@ -22,9 +22,9 @@ Steuere deine Instanz über `./self-host <command> --json` unter Linux, macOS un
 ./self-host logs --tail 200 --service server --service client --json
 ```
 
-`status` liefert einen begrenzten Laufzeit-Schnappschuss. `doctor` prüft vertrauenswürdige Konfiguration, Host-Ressourcen, Datenpfade, Datenbankzustand, Readiness und aktivierte Anbieter. Logs sind automatisch geschwärzt und in der Länge begrenzt, können aber dennoch Nutzdaten enthalten – prüfe sie daher vor jeder Weitergabe.
+`status` liefert einen kompakten Laufzeit-Überblick. `doctor` prüft Konfiguration, Host-Ressourcen, Datenpfade, Datenbankzustand, Dienstbereitschaft und konfigurierte Anbieter. Logs werden automatisch geschwärzt und begrenzt, können aber dennoch Trainings- oder Kontodaten enthalten – prüfe sie vor dem Teilen immer lokal.
 
-## Starten und stoppen
+## Starten und Stoppen
 
 ```bash
 ./self-host start --dry-run --json
@@ -34,20 +34,20 @@ Steuere deine Instanz über `./self-host <command> --json` unter Linux, macOS un
 ./self-host stop --json
 ```
 
-Beim Stoppen bleiben Container, Konfiguration und persistente Daten erhalten. Um Laufzeitressourcen zu entfernen und Daten dennoch zu bewahren, nutze den dokumentierten `uninstall`-Ablauf; entferne Volumes niemals manuell.
+Beim Stoppen bleiben Container, Konfiguration und dauerhafte Daten erhalten. Wenn du Laufzeit-Container entfernen möchtest, ohne deine Trainingsdaten zu verlieren, nutze den dokumentierten `uninstall`-Ablauf statt Docker-Volumes manuell zu löschen.
 
-## Verifiziertes Backup erstellen
+## Geprüftes Backup erstellen
 
 ```bash
 ./self-host backup --output weekly-<yyyy-mm-dd> --dry-run --json
 ./self-host backup --output weekly-<yyyy-mm-dd> --json
 ```
 
-Ein Backup enthält einen logischen PostgreSQL-Dump sowie alle maßgeblichen Uploads. Ausgeschlossen sind Caches, Diagnosedaten, Bootstrap-Tokens, private TLS-Zustände, lokale Berechtigungsdaten und Secret-Werte. Bewahre das fertige Backup-Paket verschlüsselt außerhalb des Hosts auf und teste es regelmäßig gegen ein sauberes, isoliertes Ziel.
+Ein Backup enthält einen logischen PostgreSQL-Dump sowie deine hochgeladenen Aktivitätsdateien. Ausgenommen sind Caches, Diagnosepakete, Bootstrap-Token, privater TLS-Zustand, lokale Höhendaten und Klartext-Secrets. Lagere das fertige Paket verschlüsselt außerhalb des Hosts und teste es regelmäßig an einer sauberen, separaten Testinstanz.
 
 ## Sicher wiederherstellen
 
-Stelle Backups ausschließlich in eine frisch initialisierte Zielinstanz mit exakt gleicher Version wieder her, deren Datenbank und Uploads leer sind:
+Stelle ausschließlich in einer frisch initialisierten, exakt versionsgleichen Zielinstanz wieder her, deren Datenbank und Uploads-Verzeichnis leer sind:
 
 ```bash
 ./self-host restore /secure/path/to/backup --dry-run --json
@@ -55,11 +55,11 @@ Stelle Backups ausschließlich in eine frisch initialisierte Zielinstanz mit exa
 ./self-host doctor --json
 ```
 
-Überschreibe niemals die laufende Instanz. Eine fehlgeschlagene Wiederherstellung hinterlässt einen blockierenden Marker und einen Bericht, damit ein unvollständiges Ziel nicht versehentlich als intakt gestartet werden kann.
+Überschreibe niemals deine laufende Produktivinstanz. Schlägt eine Wiederherstellung unterwegs fehl, hinterlässt sie eine Sperrmarkierung und einen Bericht, damit ein unvollständiges Datenverzeichnis nicht irrtümlich als gesund gestartet wird.
 
-## Upgrade durchführen
+## Upgrade
 
-Für ein Upgrade benötigst du das vollständige, signierte Ziel-Release-Verzeichnis. Halte die aktuelle Instanz, das Ziel-Bundle und ein verifiziertes externes Backup bereit. Führe vor dem eigentlichen Upgrade durch den Ziel-Controller die Kompatibilitäts-Dry-Runs sowohl mit dem aktuellen als auch mit dem Ziel-Controller aus:
+Für ein Upgrade benötigst du ein vollständiges, signiertes Ziel-Release-Verzeichnis. Halte deine aktuelle Instanz, das Ziel-Release-Paket und ein verifiziertes externes Backup bereit. Führe vor dem eigentlichen Upgrade Kompatibilitäts-Probeläufe mit der aktuellen und der Ziel-CLI aus:
 
 ```bash
 instance='/absolute/path/to/current-instance'
@@ -71,26 +71,26 @@ target='/absolute/path/to/trainingload-selfhost-<target-version>'
 "$target/self-host" doctor --directory "$instance" --json
 ```
 
-Datenbankmigrationen laufen ausschließlich vorwärts. Ein Anwendungs-Rollback steht nur zur Verfügung, wenn der Upgrade-Bericht ihn ausdrücklich deklariert und die alten Images weiterhin verifizierbar sind; die Datenbank wird dabei niemals zurückgestuft.
+Datenbank-Migrationen sind ausschließlich vorwärtsgerichtet. Ein Anwendungs-Rollback ist nur zulässig, wenn der Upgrade-Bericht es ausdrücklich als unterstützt ausweist und die vorherigen Images weiter verifizierbar sind; ein Rollback stuft die Datenbank niemals zurück.
 
 ## Empfohlene Routine
 
-- Täglich: `status` und freien Festplattenplatz prüfen.
+- Täglich: `status` und freien Speicherplatz prüfen.
 - Wöchentlich: `doctor` ausführen und ein verifiziertes externes Backup erstellen.
-- Vor jedem Upgrade: Release Notes der Zielversion lesen, Ziel-Bundle verifizieren, Backup prüfen und Rollback-Angaben kontrollieren.
-- In regelmäßigen Abständen: ein Backup in eine isolierte Testinstanz wiederherstellen und Owner, Aktivitäten sowie Uploads verifizieren.
+- Vor jedem Upgrade: Release-Notes der Zielversion lesen, Paket-Signatur prüfen, Instanz sichern und Rollback-Hinweise im Upgrade-Bericht prüfen.
+- Regelmäßig: ein Backup in einer separaten Testinstanz wiederherstellen und Owner-Konto, Aktivitäten sowie hochgeladene Dateien verifizieren.
 
-## Überprüfung
+## Prüfen
 
-- Jeder zustandsändernden Aktion ging derselbe Befehl mit identischen Parametern und `--dry-run` voraus.
+- Vor jedem zustandsändernden Befehl lieferte der identische `--dry-run` `"ok": true`.
 - `doctor` liefert nach Start, Wiederherstellung oder Upgrade `"ok": true`.
-- Mindestens ein aktuelles, verifiziertes Backup liegt außerhalb des Instanz-Hosts.
-- Ein Wiederherstellungstest hat bestätigt, dass das Backup wirklich nutzbar ist und nicht nur existiert.
+- Mindestens ein aktuelles, verifiziertes Backup liegt außerhalb des Host-Rechners.
+- Ein Wiederherstellungstest hat bestätigt, dass das Backup tatsächlich wiederherstellbar ist und nicht nur auf der Platte liegt.
 
 ## Fehlerbehebung
 
-Schlägt eine Operation fehl, bewahre ihren stabilen Fehlercode auf und führe `doctor` aus. Erstelle Diagnosedaten nur bei Bedarf, prüfe sie lokal und veröffentliche niemals die rohe `.env.selfhost`, einen Datenbank-Dump, Uploads, Passwörter, Tokens oder Anbieter-Schlüssel. Starte keine zweite zustandsändernde Aktion parallel, solange eine laufende Operation die Instanzsperre hält.
+Speichere bei einem Fehler den ursprünglichen `error.code` und führe `doctor` aus. Erzeuge ein Diagnosepaket nur bei Bedarf, prüfe es zuerst lokal und veröffentliche niemals `.env.selfhost`, Datenbank-Dumps, hochgeladene Aktivitätsdateien, Passwörter, Token oder Anbieter-API-Schlüssel. Starte keine weiteren ändernden Befehle parallel, solange eine andere Operation die Instanzsperre hält.
 
 ## Nächster Schritt
 
-Halte [Fehlerbehebung](/de/docs/self-host/troubleshooting) griffbereit für deinen Betriebsalltag. Prüfe [Konfiguration](/de/docs/self-host/configuration), bevor du Netzwerk- oder Anbietereinstellungen änderst.
+Halte [Fehlerbehebung](/de/docs/self-host/troubleshooting) in deinem Betriebshandbuch griffbereit. Lies [Konfiguration](/de/docs/self-host/configuration), bevor du Ports oder KI-Anbieter-Einstellungen änderst.

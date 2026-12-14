@@ -1,72 +1,72 @@
 ---
 title: MCP-Anwendungsfälle
-description: Prompts zum Kopieren, der erwartete Tool-Ablauf und die Belege, die eine gute Antwort enthalten sollte.
+description: Kopierfertige Prompts, der erwartete Tool-Pfad und die Belege, die eine gute Antwort enthalten sollte.
 ---
 
 # MCP-Anwendungsfälle
 
-Füge einen beliebigen Prompt unten in einen mit TrainingLoad verbundenen KI-Client ein. Der Client muss nicht jedes aufgeführte Tool verwenden – er sollte die kleinste Kombination wählen, die deine Frage zuverlässig beantwortet.
+Füge einen der folgenden Prompts in einen mit Trainingload.ai verbundenen KI-Client ein. Der Client muss nicht jedes aufgeführte Tool aufrufen – er sollte die kleinste Kombination wählen, die deine Frage präzise beantwortet.
 
-## Aktueller Zustand und gefühlte Ermüdung
+## Aktueller Zustand und wahrgenommene Ermüdung
 
-> Nutze TrainingLoad, um meinen Trainingszustand zum heutigen Stand zusammenzufassen. Vergleiche die letzten 7 Tage mit den 7 Tagen davor, beziehe meine Form und meine nächsten drei geplanten Einheiten mit ein und trenne Fakten klar von Interpretationen.
+> Nutze Trainingload.ai, um meinen Trainingszustand per heute zusammenzufassen. Vergleiche die letzten 7 Tage mit den 7 Tagen davor, nenne Form sowie meine nächsten drei geplanten Einheiten und trenne Fakten sauber von Interpretationen.
 
-Erwarteter Ablauf: `get_training_snapshot` → `get_training_readiness` → bei Bedarf `list_planned_workouts`.
+Erwarteter Pfad: `get_training_snapshot` → `get_training_readiness` → bei Bedarf `list_planned_workouts`.
 
-Die Antwort sollte `asOf`, Zeitzone, Belastungsdifferenz, die Verfügbarkeit von ATL/CTL/TSB sowie den Hinweis enthalten, dass die Bereitschaftsausgabe ein beobachtbares Belastungssignal ist – keine medizinische Bewertung und keine Freigabe im Sinne von „sicher zu trainieren“.
+Die Antwort sollte `asOf`, Zeitzone, Belastungsdifferenz, Verfügbarkeit von ATL/CTL/TSB nennen und klarstellen, dass Bereitschaftsindikatoren belastungsbasierte Signale sind und keine medizinische Beurteilung oder Freigabe zum Trainieren.
 
 ## Zwei Trainingsblöcke vergleichen
 
-> Vergleiche den Zeitraum 1.–28. September 2026 mit dem 1.–28. Oktober 2026. Schlüssle die Trainingsbelastung nach Laufen, Radfahren und Schwimmen auf und nenne nur Veränderungen, die durch die Daten belegt sind.
+> Vergleiche den 1.–28. September 2026 mit dem 1.–28. Oktober 2026. Schlüssle die Belastung nach Laufen, Radfahren und Schwimmen auf und hebe nur Veränderungen hervor, die durch die Daten belegt sind.
 
-Erwarteter Ablauf: `compare_training_periods` + `get_training_breakdown`.
+Erwarteter Pfad: `compare_training_periods` + `get_training_breakdown`.
 
-Für eine wiederholbare Variante wähle den nativen Prompt `compare-training-blocks`. Ergänze `get_activity_statistics`, wenn sich Einheitenanzahl, Dauer oder Distanz unabhängig von der Trainingsbelastung verändert haben, und `get_training_consistency`, wenn Trainingshäufigkeit, Serien oder Schwankungen relevant sind.
+Für einen wiederholbaren Ablauf wähle den integrierten Prompt `compare-training-blocks`. Ergänze `get_activity_statistics`, wenn sich Einheitszahl, Dauer oder Distanz anders entwickelt haben als die Belastung, und `get_training_consistency`, wenn Häufigkeit, Serien oder tägliche Schwankungen wichtig sind.
 
-## Eine absolvierte Aktivität analysieren
+## Eine absolvierte Aktivität prüfen
 
-> Zeige die Zeit-in-Zonen-Verteilung sowie die Runden- oder Split-Zusammenfassung für diese Aktivität. Hebe ungleichmäßiges Pacing ausschließlich anhand gespeicherter aggregierter Felder hervor; fordere weder den Roh-Track noch Sensordatenströme an.
+> Zeige die Zeit-in-Zonen-Verteilung sowie die Runden- oder Split-Zusammenfassung dieser Aktivität. Markiere ungleichmäßiges Pacing ausschließlich anhand gespeicherter aggregierter Felder; fordere keine Roh-GPS-Spur und keine Sensorreihen an.
 
-Erwarteter Ablauf: `get_activity` → `get_activity_zones` + `get_activity_splits`.
+Erwarteter Pfad: `get_activity` → `get_activity_zones` + `get_activity_splits`.
 
 ## Fitnesstrends und persönliche Bestleistungen
 
-> Zeige meinen geschätzten Lauf-VO2_MAX-Trend in diesem Jahr, meine aktuellen Trainingszonen sowie meine besten 5-km- und 10-km-Leistungen. Stelle Schätzwerte nicht als Labormessung dar.
+> Zeige meinen geschätzten Lauf-VO2_MAX-Trend in diesem Jahr, meine aktuellen Trainingszonen und meine besten 5-km- und 10-km-Leistungen. Beschreibe eine Schätzung nicht als Labormessung.
 
-Erwarteter Ablauf: `get_fitness_trends` + `get_training_zones` + `get_personal_bests`.
+Erwarteter Pfad: `get_fitness_trends` + `get_training_zones` + `get_personal_bests`.
 
-## Umsetzung des Trainingsplans
+## Planumsetzung
 
-> Fasse die Umsetzung meines Trainingsplans in den letzten 8 Wochen zusammen: absolvierte, übersprungene und noch ausstehende Einheiten. Liste anschließend die Einheiten der nächsten Woche auf und erkläre den Nenner der Erfüllungsquote.
+> Fasse die Planumsetzung der letzten 8 Wochen zusammen: erledigte, übersprungene und noch offene Einheiten. Liste danach die Einheiten der nächsten Woche auf und erkläre den Nenner der Erfüllungsquote.
 
-Erwarteter Ablauf: `get_plan_adherence` + `list_planned_workouts`.
+Erwarteter Pfad: `get_plan_adherence` + `list_planned_workouts`.
 
-`get_plan_adherence` wertet den Status der Einheiten aus, anstatt zu raten, ob eine Aktivität zu einem Trainingsplan passt. Nur `DONE` zählt als absolviert; künftige `PLANNED`-Einheiten bleiben im Nenner des gewählten Zeitraums.
+`get_plan_adherence` stützt sich auf den Einheitsstatus, statt zu raten, ob eine Aktivität zu einer geplanten Einheit passt. Nur als `DONE` markierte Einheiten zählen als erledigt; zukünftige `PLANNED`-Einheiten innerhalb des gewählten Fensters bleiben im Nenner.
 
-Für den fortlaufenden Hauptplan des Athleten nutze zuerst `list_training_plans`, um dessen opake ID zu ermitteln (fortlaufende Pläne liefern `null` für `periodWeeks` und `endDate` und weisen mit `generatedThrough` das zuletzt veröffentlichte Datum statt eines festen Planendes aus), und rufe danach `get_plan_summary` für fensterbezogene Erfüllung, tatsächliche vs. geschätzte Belastung, Wochenfortschritt und Sportartenmix ab (`workoutWindow`-Summen statt Gesamtsummen über die gesamte Historie). Beachte, dass interaktive ChatGPT-/MCP-Planvorschau-Entwürfe bis zur ausdrücklichen Speicherung im Managed-MCP-Vorschau-DTO isoliert bleiben.
+Um deinen durchgehenden Hauptplan auszuwerten, sucht der Client den Plan per `list_training_plans` und ruft anschließend `get_plan_summary` für Erfüllungsquoten, Soll-Ist-Belastung, Wochenfortschritt und Sportartverteilung im angeforderten Zeitfenster auf (begrenzt auf dieses Fenster statt Gesamtsummen über die gesamte Laufzeit). In Clients mit interaktiver Planvorschau bleiben Vorschau-Entwürfe von deinem aktiven Kalender getrennt, bis du sie ausdrücklich bestätigst und speicherst.
 
 ## Wettkampfvorbereitung
 
-> Finde meinen nächsten Wettkampf und prüfe den zugehörigen Trainingsplan, aktuelle Belastungs- und Formsignale sowie anstehende Einheiten. Benenne fehlende Belege und mache aus Bereitschaftswerten keine medizinische Bewertung oder Startfreigabe.
+> Finde meinen nächsten Wettkampf und prüfe den zugehörigen Plan, aktuelle Belastungs-/Formsignale und kommende Einheiten. Nenne fehlende Daten und mache aus der Bereitschaft keine medizinische oder Startfreigabe-Entscheidung.
 
-Erwarteter Ablauf: `list_competitions` → `get_competition` → `list_training_plans` / `get_plan_summary` → `get_training_readiness` → `list_planned_workouts`.
+Erwarteter Pfad: `list_competitions` → `get_competition` → `list_training_plans` / `get_plan_summary` → `get_training_readiness` → `list_planned_workouts`.
 
-Clients mit Unterstützung für MCP-Prompts können direkt `race-preparation-check` auswählen, statt die gesamte Anfrage zu kopieren.
+Clients mit MCP-Prompt-Unterstützung können direkt `race-preparation-check` auswählen, statt den kompletten Prompt zu kopieren.
 
-## Synchronisierungsprobleme prüfen
+## Sync-Fehlerbehebung
 
-> Prüfe meine Strava-Verbindung. Sag mir, ob Import und Export absolvierter Aktivitäten verfügbar und automatisch aktiv sind und ob bei der letzten Synchronisierung ein Fehler aufgetreten ist. Gib keine Konto-IDs oder rohe Fehlertexte aus.
+> Prüfe meine Strava-Verbindung. Sag mir, ob der Import und Export absolvierter Aktivitäten verfügbar und automatisch ist und ob der letzte Sync einen Fehler gemeldet hat. Gib keine Konto-IDs oder rohen Fehlertexte aus.
 
-Erwarteter Ablauf: `get_integration_status`.
+Erwarteter Pfad: `get_integration_status`.
 
-## Gesundheitskontext (separate Freigabe)
+## Gesundheitskontext (separate Zustimmung)
 
-> Nachdem ich den Gesundheitszugriff freigegeben habe, fasse die verfügbaren Wellness-Veränderungen der letzten 14 Tage zusammen. Markiere fehlende Werte und stelle keine Diagnosen.
+> Nachdem ich den Gesundheitszugriff freigegeben habe, fasse die verfügbaren Schlaf-, HRV- und Erholungsveränderungen der letzten 14 Tage zusammen. Kennzeichne fehlende Werte klar und stelle keine Diagnosen.
 
-Erwarteter Ablauf: `get_health_summary`. Wenn `health:read` noch nicht erteilt wurde, sollte der Client eine inkrementelle Freigabe anzeigen, statt nach einem Token zu fragen.
+Erwarteter Pfad: `get_health_summary`. Wenn `health:read` noch nicht freigegeben ist, sollte der Client eine schrittweise Zustimmung anstoßen statt ein Token anzufordern.
 
 ## Jede Antwort leichter überprüfbar machen
 
-Hänge diesen Zusatz an einen beliebigen Prompt an:
+Hänge diesen Satz an beliebige Prompts an:
 
-> Liste die tatsächlich aufgerufenen TrainingLoad-Tools, den jeweiligen Datumsbereich und die zurückgegebenen Felder auf, auf denen deine Schlussfolgerung beruht. Ergänze keine fehlenden Werte.
+> Liste die tatsächlich aufgerufenen Trainingload.ai-Tools, jeden Zeitraum und die zurückgegebenen Felder auf, die deine Schlussfolgerung stützen. Fülle fehlende Werte nicht auf.

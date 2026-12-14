@@ -1,85 +1,82 @@
 ---
 title: Ausdauer-Workout-DSL
-description: Schreibe und validiere Schritte, Ziele, Wiederholungen und sportartspezifische Zonen für Ausdauer-Workouts im Text-/Regeln-Modus von Trainingload.ai.
+description: Schreibe und validiere strukturierte Lauf-, Rad-, Schwimm- und Dehneinheiten als Klartext im Regel-Modus von Trainingload.ai.
 ---
 
 # Ausdauer-Workout-DSL
 
-Mit dieser DSL beschreibst du ein einzelnes strukturiertes Ausdauer-Workout im Modus **Regeln (Rules)**. Ein Trainingsplan kann viele Workouts enthalten; jedes Workout wird separat geparst und validiert. **Eine Zeile entspricht einem Schritt**, und die Schritte laufen von oben nach unten ab.
+Mit der Ausdauer-Workout-DSL schreibst du strukturierte Ausdauereinheiten als Klartext im Modus **Regeln**. **Jede Zeile ist ein Schritt**, der von oben nach unten ausgeführt wird.
 
-Diese Seite deckt Ausdauerschritte für Laufen, Radfahren, Schwimmen und Stretching/Mobilität (`STRETCHING`) ab. Für Übungs- und Satz-basierte Einheiten nutze stattdessen [Krafttrainingseinheiten](/de/docs/planning/strength-workouts).
+Nutze diese Syntax für Laufen, Radfahren, Schwimmen sowie Dehnen/Mobilität. Für Kraftsätze und Wiederholungen nutze stattdessen die [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl).
 
 ## Bevor du startest
 
-- Wähle vor dem Schreiben die exakte Sportart; sie steuert Zonen- und Einheiteninterpretation.
-- Konfiguriere Pace-, Leistungs- oder Herzfrequenzzonen, bevor du `z1`, `z2` usw. verwendest.
-- Lege fest, ob jeder Schritt nach Zeit, Distanz, Energie oder einer Sensorbedingung endet.
-- Nutze den visuellen Builder, wenn du keine Texteingabe benötigst.
+- Wähle zuerst die exakte Sportart (z. B. Straßenlauf, Indoor-Cycling oder Beckenschwimmen), denn die Sportart bestimmt, wie Zonen und Einheiten interpretiert werden.
+- Richte deine Pace-, Leistungs- oder Herzfrequenzzonen unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones) ein, bevor du `z1`, `z2` usw. verwendest.
+- Lieber visuell arbeiten? Du kannst exakt dieselben Einheiten im Modus **Manuell** erstellen, ohne Textsyntax zu lernen.
 
 ---
 
 ## Jede Zeile von links nach rechts schreiben
 
-Jede Zeile enthält bis zu drei durch Leerzeichen getrennte Teile in dieser Reihenfolge:
+Jede Zeile hat bis zu drei durch Leerzeichen getrennte Teile in dieser Reihenfolge:
 
 | Teil | Zweck | Beispiele |
 | --- | --- | --- |
-| ① Schritttyp | Aufwärmen, Arbeit, Erholung, Pause, Auslaufen… | `warmup`, `work`, `recovery`, `rest`, `cooldown` |
-| ② Dauer / Endbedingung | **Nur einmal** „Zahl + Einheit“ zuerst: Zeit, Distanz, kJ oder HF-Regel | `5m`, `3km`, `500kj`, `hr<150bpm` |
-| ③ Ziel (optional) | Pace, Leistung, HF, Trittfrequenz… | `pace …`, `power …`, `hr …` |
+| ① Schritttyp | Aufwärmen, Belastung, Erholung, Pause oder Auslaufen | `warmup`, `work`, `recovery`, `rest`, `cooldown` |
+| ② Endbedingung | Wodurch dieser Schritt endet (nur eine pro Zeile) | `5m`, `3km`, `500kj`, `hr<150bpm` |
+| ③ Intensitätsziel (optional) | Pace, Leistung, Herzfrequenz, Trittfrequenz oder Steigung | `pace …`, `power …`, `hr …` |
 
-Verwende bei Laufen, Schwimmen und allen Nicht-Rad-Sportarten **höchstens ein Ziel** in ③. Nur **Radfahren (`CYCLING`)** unterstützt ein Doppelziel aus primärer `power` und sekundärer `cadence` im selben Schritt (z. B. `work 10m power 180-210W cadence 85-95rpm`). Für alle anderen Sportarten teile mehrere Ziele auf getrennte Schritte auf oder schreibe sekundäre Hinweise in die Workout-Notizen. `work: 20m` und `work 20m` sind gleichwertig; der Doppelpunkt ist optional.
+Beim Laufen, Schwimmen und anderen Nicht-Radsportarten darf in ③ **höchstens ein Intensitätsziel** stehen. Nur **Radfahren** unterstützt ein Doppelziel aus primärer `power` und sekundärer `cadence` in derselben Zeile (z. B. `work 10m power 180-210W cadence 85-95rpm`). Teile zusätzliche Ziele bei anderen Sportarten in eigene Schritte auf oder schreibe Nebenhinweise in die Workout-Notizen. `work: 20m` und `work 20m` sind identisch; der Doppelpunkt ist optional.
 
 ---
 
 ## ① Schritttyp wählen
 
-Schreibe eines dieser Schlüsselwörter zuerst (Groß-/Kleinschreibung egal):
+Beginne jede Zeile mit einem dieser Schlüsselwörter (Groß-/Kleinschreibung egal):
 
 | Schlüsselwort | Bedeutung |
 | --- | --- |
-| `warmup` / `wu` | Aufwärmen zu Beginn |
-| `work` | Hauptarbeit |
-| `recovery` / `rec` | Aktive Erholung zwischen Arbeitsschritten |
-| `rest` | Ruhepause |
-| `cooldown` / `cd` | Auslaufen am Ende |
-| `other` | Schritt außerhalb der Standardkategorien |
+| `warmup` / `wu` | Einlaufen / Aufwärmen |
+| `work` | Hauptbelastungsabschnitt |
+| `recovery` / `rec` | Aktive lockere Erholung (Traben oder lockeres Pedalieren zwischen Intervallen) |
+| `rest` | Vollständige Pause / Stehpause |
+| `cooldown` / `cd` | Auslaufen / Abwärmen |
+| `other` | Spezieller Schritt außerhalb der obigen Kategorien |
 
-Verwende `recovery` für ein lockeres aktives Segment und `rest`, wenn wirklich geruht werden soll. Der gespeicherte Schritttyp behält diese Unterscheidung für Anzeige und Export bei.
+Nutze `recovery`, wenn du dich locker weiterbewegst, und `rest`, wenn du komplett anhältst; diese Unterscheidung bleibt in der Anzeige und beim Uhr-Export erhalten.
 
 ---
 
 ## ② Endbedingung hinzufügen
 
-Sie legt fest, **wann der Schritt endet** – nach Zeit, Distanz, Energie oder einer Sensorbedingung. Pro Zeile ist nur eine primäre Endbedingung zulässig. Ein späteres `power` oder `hr` ist ein Intensitätsziel, keine zweite Dauer.
+Die Endbedingung legt fest, wann der Schritt weitergeht – nach Zeit, Distanz, Energie oder einer Sensorregel. **Schreibe nur eine Endbedingung pro Zeile.** Jedes folgende `power`, `pace` oder `hr` ist ein Intensitätsziel.
 
 | Form | Bedeutung |
 | --- | --- |
-| `30s`, `5m`, `25min`, `1h` | Zeit (`50m` bedeutet 50 Minuten, nicht 50 Meter) |
-| `5km`, `5mi`, `400meters`, `100yd` | Distanz (`3km` sind drei km; nutze `meters` oder `yd` für kurze Strecken und Schwimmen) |
-| `500kj` | Kilojoule auf dem Rad |
-| `hr<150bpm`, `power>250W` usw. | Schritt endet, sobald HF / Leistung die Regel erreicht |
+| `30s`, `5m`, `25min`, `1h` | Zeit (`50m` bedeutet **50 Minuten**, nicht 50 Meter) |
+| `5km`, `5mi`, `400meters`, `100yd` | Distanz (für kurze Strecken und Schwimmen immer `meters` oder `yd` nutzen) |
+| `500kj` | Energie in Kilojoule auf dem Rad |
+| `hr<150bpm`, `power>250W` usw. | Schritt beenden, sobald Herzfrequenz, Leistung oder Trittfrequenz eine Schwelle über-/unterschreitet |
 
 ---
 
-## ③ Optionales Ziel hinzufügen
+## ③ Optionales Intensitätsziel hinzufügen
 
-Alles nach der ersten Angabe, durch Leerzeichen getrennt:
+Setze das Ziel durch ein Leerzeichen getrennt hinter die Endbedingung:
 
-| Schlüsselwort | Für |
+| Schlüsselwort | Verwendung |
 | --- | --- |
-| `pace` | Laufpace |
-| `speed` | Geschwindigkeit (App zeigt Pace oder km/h) |
-| `power` | Leistung: bevorzugt **Watt** (`250W`); eine bloße Zahl wie `250` wird als **Watt** geparst; älteres `%FTP` (`85%`) funktioniert weiterhin |
-| `cadence` | Tritt-/Schrittfrequenz |
-| `hr` | Herzfrequenz: **bpm** (`150bpm`, `150-160bpm`, `<150bpm` oder bloße Zahl `150`) oder Zonenreferenz wie `hr z2` |
-| `grade` | Steigung |
+| `pace` | Lauf- oder Schwimmpace |
+| `speed` | Geschwindigkeit (wird je nach Sportart als Pace oder `km/h` angezeigt) |
+| `power` | Leistung: bevorzugt Watt wie `250W` (eine nackte Zahl wie `250` wird ebenfalls als Watt gelesen); älteres `%FTP` wie `85%` funktioniert weiterhin |
+| `cadence` | Trittfrequenz beim Radfahren oder Schrittfrequenz beim Laufen |
+| `hr` | Herzfrequenz in bpm (`150bpm`, `150-160bpm`, `<150bpm` oder `150`) oder als Zonenreferenz (`hr z2`) |
+| `grade` | Steigung / Gefälle |
 
-Alte Aliase `pwr`, `cad` und `rpm` werden weiter geparst, neu erzeugte DSL verwendet jedoch die vollen Wörter.
+Ältere Kurzformen wie `pwr`, `cad` und `rpm` werden weiterhin erkannt und beim Speichern auf die vollständigen kleingeschriebenen Schlüsselwörter normiert. Schlüsselwörter, Einheiten und Zonen sind nicht case-sensitiv (`WORK 25M HR Z2` entspricht exakt `work 25m hr z2`).
 
-DSL-Schlüsselwörter, Einheiten und Zonen-Tokens unterscheiden nicht nach Groß-/Kleinschreibung: `WORK 25M HR Z2` entspricht `work 25m hr z2`. Gespeicherter Text wird in Kleinschreibung normalisiert.
-
-Wenn du die aktuellen Zonen statt fester Werte referenzieren willst, schreibe:
+Verweise auf deine dynamischen Zonen statt auf feste Zahlen, wenn sich Einheiten automatisch an deine aktuelle Form anpassen sollen:
 
 ```text
 work 25m hr z2
@@ -87,20 +84,22 @@ work 10m power z4
 work 20m pace z2
 ```
 
-Das bedeutet „gemäß aktuellem Z2-/Z4-Bereich ausführen“. Ändern sich Zonen später, interpretiert das System das Workout mit den neuen Bereichen. Für feste Zielwerte schreibe z. B. `hr 140-150bpm`, `power 220-250W` oder `pace 4:30-4:45`.
+Wenn du feste Werte vorgeben möchtest, schreibe explizite Angaben wie `hr 140-150bpm`, `power 220-250W` oder `pace 4:30-4:45/km`.
 
-Trenne Endbedingung und Ziel sauber:
+Trenne eine Sensor-Endbedingung klar von einem Zeitschritt mit Ziel:
 
 ```text
 work hr<150bpm
 work 25m hr <150bpm
 ```
 
-Die erste Zeile endet bei der HF-Regel und erlaubt kein weiteres Ziel. Die zweite dauert 25 Minuten und nutzt 150 bpm als Obergrenze.
+Die erste Zeile endet, sobald die Herzfrequenz unter 150 bpm fällt, und erlaubt kein zusätzliches Ziel. Die zweite Zeile dauert 25 Minuten mit dem Ziel, die Herzfrequenz unter 150 bpm zu halten.
 
 ---
 
-## `repeat`: denselben Block mehrfach wiederholen
+## Schrittgruppen mit `repeat` wiederholen
+
+Fasse wiederholte Intervalle in einem `repeat`-Block zusammen:
 
 ```text
 repeat 4 {
@@ -109,15 +108,20 @@ repeat 4 {
 }
 ```
 
-- `repeat 4` führt die eingeschlossenen Schritte **viermal** aus.
-- Die beiden Zeilen in den geschweiften Klammern bilden eine Runde (vier Runden à 4 min bei 270 W plus 2 min Erholung). Manche Builds erlauben statt `}` auch `end` / `endrepeat` – verwende die im aktuellen Editor akzeptierte Form.
+- `repeat 4` führt die enthaltenen Schritte viermal aus (vier Runden aus 4 Minuten bei 270 W gefolgt von 2 Minuten Erholung).
+- Je nach Editor-Version können auch `end` oder `endrepeat` einen Block schließen – prüfe es über die Validierung im Editor.
 
-Du kannst auch bis zu einer Bedingung wiederholen:
+Du kannst auch bis zum Erreichen einer Bedingung wiederholen:
 
 ```text
 repeat until 30m {
   work 4m power 270W
   recovery 2m
+}
+
+repeat until 5km {
+  work 400meters pace 4:00-4:15/km
+  recovery 200meters
 }
 
 repeat until cadence<80rpm {
@@ -126,11 +130,13 @@ repeat until cadence<80rpm {
 }
 ```
 
-`repeat until` unterstützt Zeit-, Distanz-, Kalorien-, Herzfrequenz-, Leistungs- und Kadenzbedingungen. Verschachtelte Wiederholungen werden bewusst abgelehnt. Halte die **erweiterte Schrittzahl ≤ 60** (harte Grenze **100** Schritte über alle entfalteten Wiederholungen), den Titel ≤ 160 Zeichen und Notizen ≤ 800 Zeichen. Eine Integration, die eine Bedingung nicht abbilden kann oder Gerätelimits überschreitet, meldet dies klar als `UNSUPPORTED` oder `DEGRADED`, statt das Workout still umzubauen.
+`repeat until` unterstützt Zeit-, Distanz-, Kalorien-, Herzfrequenz-, Leistungs- und Trittfrequenzbedingungen (z. B. `30m`, `5km`, `500kj`, `hr<140bpm`, `power>250W` oder `cadence<80rpm`). Beachte, dass kurze Strecken weiterhin `400meters` und `200meters` heißen – niemals `400m` (was als 400 Minuten gelesen wird).
+
+Verschachtelte Wiederholungen sind nicht erlaubt, und die aufgeklappte Gesamtschrittzahl sollte bei **maximal 60 Schritten** bleiben (harte Obergrenze **100 Schritte**). Unterstützt eine verbundene Uhr eine bedingte Wiederholung oder Schrittzahl nicht, meldet der Sync-Status dies klar, statt deine Einheit heimlich umzubauen.
 
 ---
 
-## Beispiel 1: Laufen
+## Beispiel 1: Laufeinheit
 
 ```text
 warmup 5m
@@ -140,17 +146,15 @@ work 3km
 cooldown 5m
 ```
 
-- `warmup 5m`: fünf lockere Minuten.
-- `work 20m pace …`: zwanzig Minuten Hauptteil, ~7:20–8:20/km.
-- `recovery 90s`: neunzig Sekunden locker.
-- `work 3km`: drei **km** Arbeit, nicht weitere 20 Minuten.
-- `cooldown 5m`: fünf Minuten locker zum Auslaufen.
-
-Von oben nach unten = Ausführungsreihenfolge.
+- `warmup 5m`: 5 Minuten Einlaufen.
+- `work 20m pace …`: 20 Minuten Hauptteil in 7:20–8:20/km.
+- `recovery 90s`: 90 Sekunden locker.
+- `work 3km`: 3 km Hauptteil nach Distanz.
+- `cooldown 5m`: 5 Minuten Auslaufen.
 
 ---
 
-## Beispiel 2: Radfahren (inkl. Doppelziel Leistung + Trittfrequenz)
+## Beispiel 2: Radeinheit (Doppelziel Leistung + Trittfrequenz)
 
 ```text
 work 10m power 180-210W cadence 85-95rpm
@@ -158,13 +162,13 @@ recovery 2m
 work 5m hr 150-160bpm
 ```
 
-- Zeile 1: zehn Minuten bei 180–210 W mit 85–95 rpm Trittfrequenzziel (Doppelziele `power` + `cadence` werden bei **Radfahren**-Schritten unterstützt).
-- Zeile 2: zwei Minuten locker, ohne Ziel.
-- Zeile 3: fünf Minuten bei HF 150–160 bpm.
+- Zeile 1: 10 Minuten bei 180–210 W mit 85–95 rpm Trittfrequenz.
+- Zeile 2: 2 Minuten locker ohne Ziel.
+- Zeile 3: 5 Minuten mit Herzfrequenz 150–160 bpm.
 
 ---
 
-## Beispiel 3: Beckenschwimmen (Beckenlängen-Vielfache)
+## Beispiel 3: Beckenschwimmen (Beckenlängen-Regel)
 
 ```text
 warmup 200meters freestyle
@@ -175,12 +179,12 @@ repeat 4 {
 cooldown 100meters freestyle
 ```
 
-- Schreibe Schwimmdistanzen mit `meters` oder `yd` (denke daran: `50m` bedeutet 50 Minuten, nicht 50 Meter).
-- Jede Nicht-Ruhe-Schwimmdistanz **muss ein exaktes ganzzahliges Vielfaches der eingestellten Beckenlänge** sein (z. B. `50meters`, `100meters`, `150meters`, `200meters` im `50m`-Becken oder `25yd`, `50yd`, `100yd` im `25yd`-Becken). Andere Werte scheitern bei der Garmin-Synchronisationsprüfung.
+- Schreibe Schwimmdistanzen immer mit `meters` oder `yd` (`50m` bedeutet 50 Minuten, nicht 50 Meter).
+- Jede Schwimmdistanz (außer Pausen) **muss ein exaktes ganzzahliges Vielfaches deiner konfigurierten Beckenlänge sein** (z. B. `50meters`, `100meters`, `150meters`, `200meters` im `50m`-Becken oder `25yd`, `50yd`, `100yd` im `25yd`-Becken), damit der Uhr-Sync sauber validiert.
 
 ---
 
-## Beispiel 4: Vier Intervalle
+## Beispiel 4: Vier feste Intervalle
 
 ```text
 repeat 4 {
@@ -189,64 +193,59 @@ repeat 4 {
 }
 ```
 
-Viermal: 4 min hart bei ~270 W, dann 2 min locker. Ohne `repeat` müsstest du diese zwei Zeilen viermal einfügen.
+Wenn du beide Zeilen in `repeat 4` einschließt, sparst du vierfaches Kopieren und kannst die Wiederholungszahl jederzeit leicht ändern.
 
 ---
 
 ## Validieren und speichern
 
-1. Wähle im Workout-Editor **Regeln (Rules)**.
-2. Gib die DSL ein oder füge sie ein.
-3. Nutze vor dem Speichern die Vorschau-/Prüffunktion, sofern verfügbar.
-4. Vergleiche normalisierten Text und visuelle Vorschau mit der gewünschten Schrittfolge.
-5. Speichere das Workout, öffne es erneut und prüfe Sportart, Dauer, Wiederholungen und Ziele.
+1. Wechsle im Workout-Editor auf **Regeln**.
+2. Tippe deine DSL ein oder füge sie ein.
+3. Starte Validierung/Vorschau und prüfe Schrittfolge und Ziele.
+4. Speichere und öffne die Einheit einmal erneut, um Sportart, Dauern, Wiederholungen und Ziele zu bestätigen.
 
-Gespeicherter Text kann auf kleingeschriebene Schlüsselwörter und kanonische Einheiten normalisiert werden; die Bedeutung darf sich dabei nicht ändern.
-
----
-
-## Sportarten und DSL-Fähigkeiten
-
-Geplante Workouts behalten eine exakte Sportart wie Straßenlauf, Trailrunning, Laufband, Rennrad, Mountainbike, Indoor-Cycling, Beckenschwimmen, Freiwasserschwimmen und **Stretching / Mobilität (`STRETCHING`)**. Verwandte Sportarten teilen sich weiterhin Lauf-, Rad- oder Schwimmzonen sowie die Belastungsanalyse, während Exporte an Garmin, Suunto, Intervals.icu, Wahoo, COROS und Apple Watch WorkoutKit das exakte Sportart-Mapping bevorzugen.
-
-In der API ist `sportType` die Hauptfamilie (`RUN`, `CYCLING`, `SWIM`, `STRENGTH`, `STRETCHING`), während `subSportType` den kanonischen Untertyp wie `TRAIL_RUNNING` oder `INDOOR_CYCLING` angibt.
-
-### Schritt- und Längenlimits
-
-- **Erweiterte Schrittzahl**: Halte die Gesamtzahl nach Entfalten aller Wiederholungen **≤ 60** (harte Grenze **100** Schritte).
-- **Keine verschachtelten Wiederholungen**: Ein `repeat`-Block darf keinen weiteren `repeat` enthalten.
-- **Schwimmbeckenlänge**: Nicht-Ruhe-Schwimmdistanzen müssen exakte ganzzahlige Vielfache der gewählten Beckenlänge (`25m`, `50m`, `25yd` oder benutzerdefiniert) sein.
-- **Textlängen**: Workout-Titel ≤ 160 Zeichen; Notizen ≤ 800 Zeichen.
-
-Eine ausgegraute Sportart im Auswahlmenü bedeutet, dass der strukturierte Editor sie noch nicht verlustfrei abbilden kann. Als Aktivitätstyp bleibt sie nutzbar, und die App wandelt nicht unterstützte Strukturen niemals still in ein anderes Workout um.
+Gespeicherter Text kann auf kleingeschriebene Schlüsselwörter und Standardeinheiten normiert werden – das ist normal, solange die Bedeutung identisch bleibt.
 
 ---
 
-## Workout prüfen
+## Sportarten und Schrittlimits
 
-- Jeder Schritt erscheint in der eingegebenen Reihenfolge in der Vorschau.
-- Jede Zeile hat eine primäre Endbedingung und höchstens ein Ziel (bzw. `power` + `cadence` bei Rad-Schritten).
-- Die erweiterte Schrittzahl liegt im empfohlenen 60-Schritte-Rahmen (Maximum 100) ohne verschachtelte Wiederholungen.
-- Beim Beckenschwimmen ist jede Nicht-Ruhe-Distanz ein ganzzahliges Vielfaches der Beckenlänge.
-- Zonenreferenzen lösen passend zur Sportart und zum Athletenprofil auf.
-- Wiederholungsblöcke enthalten die erwarteten Schritte und Wiederholungszahl bzw. Endbedingung.
-- Nach erneutem Öffnen bleiben Struktur und Sportart-Untertyp erhalten.
+Jede geplante Einheit behält deine exakte Sportart bei – etwa Straßenlauf, Trailrunning, Laufband, Rennrad, Mountainbike, Indoor-Cycling, Beckenschwimmen, Freiwasserschwimmen oder Dehnen. Verwandte Sportarten teilen sich deine Lauf-, Rad- oder Schwimmzonen und Belastungseinstellungen, während Uhr-Exporte an Garmin, Suunto, Intervals.icu, Wahoo, COROS und Apple Watch die jeweils passendste Sportartzuordnung verwenden.
+
+### Grenzen auf einen Blick
+
+- **Aufgeklappte Schrittzahl**: Gesamtschritte nach Auflösen aller Wiederholungen **≤ 60** (Obergrenze **100**).
+- **Keine verschachtelten Wiederholungen**: Ein `repeat`-Block darf keinen weiteren `repeat`-Block enthalten.
+- **Beckenlängen-Vielfache**: Schwimmdistanzen (außer Pausen) müssen exakte Vielfache deiner konfigurierten Beckenlänge (`25m`, `50m`, `25yd` oder benutzerdefiniert) sein.
+- **Textlängen**: Titel ≤ 160 Zeichen; Notizen ≤ 800 Zeichen.
+
+Ist eine Sportart in der Planer-Auswahl deaktiviert, lässt sie sich strukturiert noch nicht sauber abbilden – die App wandelt sie nicht stillschweigend in eine andere Sportart um.
+
+---
+
+## Einheit überprüfen
+
+- Alle Schritte erscheinen in der Vorschau in exakt der geschriebenen Reihenfolge.
+- Jede Zeile hat eine Endbedingung und höchstens ein Intensitätsziel (oder beim Radfahren primäre `power` + sekundäre `cadence`).
+- Die aufgeklappte Schrittzahl liegt bei maximal 60 (Obergrenze 100), ohne verschachtelte Wiederholungen.
+- Jede Beckenschwimm-Distanz (außer Pausen) ist ein exaktes Vielfaches der gewählten Beckenlänge.
+- Zonenreferenzen (wie `z2`) passen zur gewählten Sportart und deinen gespeicherten Profilzonen.
 
 ## Fehlerbehebung
 
-- **Eine Zeile meldet ein unbekanntes Schlüsselwort:** Nutze einen unterstützten Schritttyp oder Zielnamen und entferne nicht vorgesehene Satzzeichen.
-- **Dauer oder Distanz stimmt nicht:** Prüfe Einheit und Position. Die erste Angabe nach dem Schritttyp ist immer die Endbedingung.
-- **Der Parser lehnt mehrere Ziele ab:** Nur **Radfahren** unterstützt primäre `power` + sekundäre `cadence` in einer Zeile; nutze bei allen anderen Sportarten oder Kombinationen ein Ziel pro Zeile und verschiebe Zusatzhinweise in die Notizen oder einen eigenen Schritt.
-- **Schwimmdistanz abgelehnt oder Garmin-Sync scheitert:** Verwende `meters` oder `yd` (nicht `m` für Minuten) und stelle sicher, dass jede Nicht-Ruhe-Distanz ein exaktes Vielfaches der Beckenlänge ist.
-- **Zu viele Schritte:** Vereinfache oder kürze Wiederholungen, sodass die erweiterte Schrittzahl ≤ 60 bleibt (Maximum 100).
-- **Eine Schwellen-Endzeile lehnt ein Ziel ab:** `work hr<150bpm` nutzt die Herzfrequenz bereits als Endbedingung; schreibe `work 25m hr <150bpm` für eine feste Dauer mit HF-Obergrenze.
-- **Ein Repeat schlägt fehl:** Schließe geschweifte Klammern, vermeide Verschachtelungen und prüfe die `repeat until`-Bedingung.
-- **Die Vorschau ändert sich nach Sportartwechsel:** Zonen und Einheiten hängen von der Sportart ab. Wähle die richtige Sportart erneut und prüfe alle Ziele.
-- **Export meldet Degradierung oder nicht unterstützte Struktur:** Vereinfache erst nach dem Lesen der Anbieter-Warnung; nicht jedes Gerät unterstützt bedingte Wiederholungen.
+- **Unbekanntes Schlüsselwort:** Halte dich an die oben aufgeführten Schritttypen und Ziel-Schlüsselwörter und entferne überflüssige Satzzeichen oder Fließtext.
+- **Distanz wird als Minuten gelesen:** Denke daran, dass `m` für Minuten steht; nutze `meters` für kurze Strecken (wie `400meters`) sowie `km` oder `mi` für längere Distanzen.
+- **Mehrere Ziele werden abgelehnt:** Nur **Radfahren** unterstützt primäre `power` + sekundäre `cadence` in einer Zeile; nutze bei allen anderen Sportarten ein Ziel pro Zeile und verschiebe Nebenhinweise in die Notizen.
+- **Schwimmdistanz abgelehnt oder Garmin-Sync fehlgeschlagen:** Ersetze `m` durch `meters` oder `yd` und stelle sicher, dass jede Schwimmdistanz (außer Pausen) ein exaktes Vielfaches der Beckenlänge ist.
+- **Zu viele Schritte:** Vereinfache Schritte oder reduziere Wiederholungen, damit die aufgeklappten Schritte ≤ 60 (Obergrenze 100) bleiben.
+- **Sensor-beendeter Schritt lehnt Ziel ab:** `work hr<150bpm` nutzt Herzfrequenz bereits als Endbedingung; für 25 Minuten unter 150 bpm schreibe `work 25m hr <150bpm`.
+- **Wiederholungsblock schlägt fehl:** Prüfe schließende geschweifte Klammern, entferne verschachtelte `repeat`-Blöcke und prüfe die `repeat until`-Bedingung.
+- **Vorschau ändert sich nach Sportartwechsel:** Zonen und Einheiten hängen von der gewählten Sportart ab – prüfe die Sportart und kontrolliere jedes Ziel.
+- **Uhr-Sync zeigt teilweise Vereinfachung oder nicht unterstützten Schritt:** Prüfe in der Sync-Notiz, welcher Schritt betroffen ist, bevor du vereinfachst; nicht jede Uhr unterstützt bedingte Wiederholungen.
 
 ## Nächste Schritte
 
-- [Entwirf ein strukturiertes Workout im Workout-Editor](/de/workout-editor) und füge die DSL hier ein.
-- Nutze den [Manuellen Workout-Editor](/de/docs/planning/manual-workout-editor) für visuelle und Text-Workflows in der App.
-- Erstelle übungsbasierte Einheiten mit [Krafttrainingseinheiten](/de/docs/planning/strength-workouts).
-- Füge das gespeicherte Workout über [Trainingsplan aufbauen](/de/docs/guide/create-training-plan) zu deinem Plan hinzu.
+- [Entwirf und prüfe eine Einheit im öffentlichen Workout-Editor](/de/workout-editor) und füge die DSL danach im Kalender ein.
+- Vergleiche visuelles und textbasiertes Arbeiten unter [Manueller Workout-Editor](/de/docs/planning/manual-workout-editor).
+- Erstelle Krafttraining mit [Krafteinheiten](/de/docs/planning/strength-workouts) und [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl).
+- Plane deine Einheiten im Kalender unter [Trainingsplan aufbauen](/de/docs/guide/create-training-plan).

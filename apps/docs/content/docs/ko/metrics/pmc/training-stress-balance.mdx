@@ -1,65 +1,57 @@
 ---
-title: 컨디션 (TSB)
-description: Trainingload.ai가 같은 날의 체력(CTL)과 피로(ATL)로 컨디션(TSB)을 계산하는 방법과, 준비도와 혼동하지 않고 부하 균형을 해석하는 방법을 설명합니다.
-keywords: ["컨디션", "훈련 스트레스 균형", "TSB", "TSB 공식", "부하 균형", "TSB 해석 방법"]
+title: "컨디션 지수 (TSB)"
+description: "훈련 스트레스 밸런스(TSB)는 당일 CTL에서 ATL을 뺀 값으로, 최근 부하가 장기 기준선 대비 어느 위치에 있는지 보여 줍니다. 공식과 증량기·테이퍼 활용법을 알아보세요."
+keywords: ["컨디션", "훈련 스트레스 밸런스", "TSB", "TSB 공식", "부하 균형", "TSB 읽는 법"]
 ---
 
-# 컨디션(TSB)이란 무엇인가요?
+# 컨디션 지수 (TSB)
 
-**컨디션(TSB)**, 즉 훈련 스트레스 균형(Training Stress Balance)은 체력(CTL)과 피로(ATL)의 차이입니다. 빠르게 움직이는 최근 훈련 부하가 완만한 장기 훈련 부하 모델에 비해 어느 위치에 있는지를 보여 줍니다.
-
-“컨디션”은 이해하기 쉬운 UI 명칭입니다. TSB는 두 개의 모델링된 부하 곡선에서 파생된 값이며, 경기 준비도, 회복 상태, 건강 또는 경기력을 직접 측정하지 않습니다.
+**컨디션 지수(TSB, Training Stress Balance)**는 당일 [체력 지수 (CTL)](/ko/docs/metrics/pmc/chronic-training-load)에서 당일 [피로 지수 (ATL)](/ko/docs/metrics/pmc/acute-training-load)를 뺀 값입니다. 최근 훈련량이 장기 기준선보다 높은지 낮은지 한눈에 보여 줍니다. “컨디션(Form)”은 읽기 쉬운 차트 라벨일 뿐이며, TSB는 두 모델 부하 곡선을 비교한 수치이지 실제 준비도, 회복, 건강, 경기력을 직접 측정하는 값은 아닙니다.
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <TsbStatPreviewCard
     value="-12"
     metricLabel="TSB"
-    valuePopoverTitle="TSB 값"
-    valuePopoverBody="Trainingload.ai는 같은 날의 체력(CTL)에서 같은 날의 피로(ATL)를 뺍니다."
-    rangePopoverTitle="TSB 맥락"
-    rangePopoverBody="양수와 음수는 최근 부하와 장기 모델 부하의 관계를 뜻하며, 보편적인 준비도 구간이 아닙니다."
+    valuePopoverTitle="TSB 수치"
+    valuePopoverBody="당일 체력 지수(CTL)에서 당일 피로 지수(ATL)를 뺀 값입니다."
+    rangePopoverTitle="TSB 해석 맥락"
+    rangePopoverBody="양수와 음수는 최근 부하를 장기 기준선과 비교한 결과입니다. 일반 표보다 자신의 과거 블록과 비교해 읽으세요."
     helpTitle="부하 균형"
-    details="TSB로 두 부하 곡선을 비교한 뒤 실제 활동, 경기력 추세, 주관적 상태를 함께 확인하세요."
+    details="TSB로 두 부하 곡선의 상대적 위치를 확인한 뒤 실제 운동과 체감 컨디션을 함께 살펴보세요."
   />
 </div>
 
-_예시 값은 화면 미리보기용입니다._
+_예시 수치는 화면 미리보기용입니다._
 
-## 수치의 출처
+## 공식 및 날짜 기준
 
-TSB에는 별도의 활동 입력값이 없습니다. Trainingload.ai는 동일한 일일 부하 시계열로 같은 날의 CTL(42일 시간 상수)과 ATL(7일 시간 상수)을 먼저 계산합니다. 따라서 두 곡선 중 하나라도 바꿀 수 있는 활동 기록, 역치, 부하 소스 설정 변경은 TSB도 함께 변화시킵니다.
-
-TSB는 CTL·ATL과 동일한 모델링 부하 척도를 사용하며, 백분율이나 생리학적 단위가 아닙니다.
-
-## 공식
-
-Trainingload.ai는 Intervals.icu에서 사용하는 당일(same-day) 기준을 따릅니다.
+TSB에는 별도 입력값이 없습니다. Trainingload.ai는 동일한 일일 부하 시계열로 CTL(기본 42일)과 ATL(기본 7일)을 계산한 뒤 같은 척도에서 뺄셈합니다.
 
 ```text
 TSB_today = CTL_today − ATL_today
 ```
 
-예를 들어 오늘의 CTL이 50이고 ATL이 65라면 TSB는 `50 − 65 = −15`가 됩니다.
+예를 들어 오늘 CTL이 50이고 ATL이 65라면 오늘 TSB는 `50 − 65 = −15`입니다.
 
-모든 플랫폼이 같은 날짜 기준을 쓰는 것은 아닙니다. Intervals.icu는 당일 CTL에서 당일 ATL을 빼는 반면, TrainingPeaks는 공개 문서에서 오늘의 Form을 어제의 Fitness에서 어제의 Fatigue를 뺀 값으로 설명합니다. 플랫폼 간 수치를 비교하기 전에 날짜 기준, 시간 상수, 부하 소스를 반드시 확인하세요.
+**플랫폼을 비교할 때는 날짜 기준을 확인하세요:** Trainingload.ai는 Intervals.icu와 마찬가지로 당일 CTL에서 당일 ATL을 뺍니다. 반면 TrainingPeaks는 공개 정의상 어제 CTL에서 어제 ATL을 뺀 값을 오늘의 Form으로 사용합니다. 두 도구를 나란히 비교할 때는 날짜 기준, 시간 상수, 부하 소스가 같은지 먼저 확인하세요.
 
-## 컨디션(TSB) 해석 방법
+## 양수·음수 TSB 읽는 법
 
-- **음수 TSB:** ATL이 CTL보다 높습니다. 즉, 최근 모델링 부하가 장기 모델 수준보다 높습니다.
-- **0 부근 TSB:** 두 부하 곡선이 가까이 붙어 있습니다. 생리적으로 완벽한 균형 상태임을 증명하지는 않습니다.
-- **양수 TSB:** ATL이 CTL보다 낮습니다. 즉, 최근 모델링 부하가 장기 모델 수준보다 낮습니다.
+- **음수 TSB:** 최근 부하(ATL)가 장기 기준선(CTL)보다 높습니다. 증량 주간이나 밀도 높은 훈련 블록에서 정상적으로 나타납니다.
+- **0 부근 TSB:** 최근 부하가 장기 기준선을 따라가고 있습니다. 안정적인 유지 주간에 흔합니다.
+- **양수 TSB:** 최근 부하가 장기 기준선보다 낮습니다. 휴식일, 회복 주간, 대회 테이퍼 중에 나타납니다.
 
-훈련 부하를 늘리면 보통 ATL이 CTL보다 빨리 올라 TSB가 하락합니다. 휴식이나 테이퍼링 기간에는 ATL이 더 빨리 떨어지므로 TSB가 상승합니다. 부호는 부하 곡선 간의 수학적 관계를 나타낼 뿐, 선수가 반드시 느껴야 할 컨디션을 규정하지 않습니다.
+훈련량을 늘리면 ATL이 CTL보다 빨리 올라가 TSB가 내려가고, 훈련량을 줄이면 ATL이 CTL보다 빨리 내려가 TSB가 다시 올라갑니다.
 
-## 활용과 한계
+## 증량기와 테이퍼에서 TSB 활용하기
 
-TSB는 빌드 주간, 회복 주간, 테이퍼링이 의도한 대로 최근 부하와 장기 부하의 관계를 바꾸고 있는지 확인하는 데 도움이 됩니다. 선수 본인의 과거 유사한 훈련 시기와 비교할 때 가장 가치가 큽니다.
+- **탄탄한 증량기에는 음수가 자연스럽습니다:** 적당한 음수 TSB는 효과적인 훈련을 쌓는 과정의 일부입니다. 이 하락이 계획된 핵심 운동에서 나왔는지, 수면·근육통·수행 품질이 잘 버티고 있는지 확인하는 데 집중하세요.
+- **상승하는 TSB로 회복 주간과 테이퍼 검증:** TSB가 0 또는 양수 쪽으로 올라가는 모습을 보면 대회 전 최근 부하가 실제로 빠지고 있음을 확인할 수 있습니다. 여기에 가벼운 조깅이나 라이딩의 몸 상태를 함께 보세요.
+- **나만의 정상 범위 파악하기:** 감당 범위는 종목, 부하 계산 방식, 선수마다 크게 다릅니다. 온라인의 획일적인 “피크”나 “고위험” 표를 좇기보다 과거에 몸이 가볍고 레이스가 잘 풀렸던 블록에서 내 TSB가 어느 구간이었는지 확인하세요.
 
-반면 TSB만으로는 레이스 준비 완료를 단정하거나, 음수 값을 무조건 위험하다고 규정하거나, 양수 값을 최적이라고 단정하거나, 휴식일을 처방하거나, 통증·질병의 원인을 설명할 수 없습니다.
+다음 일정을 수정하기 전에는 TSB를 [체력 지수 (CTL)](/ko/docs/metrics/pmc/chronic-training-load), [피로 지수 (ATL)](/ko/docs/metrics/pmc/acute-training-load), 완료 운동 수행 품질, 몸 상태와 함께 살펴보세요.
 
-보편적인 “피크”, “최적”, “고위험” 구간을 맹목적으로 쫓지 마세요. 적절한 구간은 부하 계산 방식, 종목, 훈련 경력, 개인 반응, 데이터 품질에 따라 크게 달라집니다. 항상 [체력(CTL)](/ko/docs/metrics/pmc/chronic-training-load), [피로(ATL)](/ko/docs/metrics/pmc/acute-training-load), 원본 활동, 경기력 추세, 주관적 상태를 함께 살피시기 바랍니다.
-
-## 참고 자료
+## 참고 문헌
 
 - [Intervals.icu developer explanation of the same-day Form convention](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
 - [RUNALYZE glossary: Training Stress Balance (TSB)](https://runalyze.com/glossary/tsb)
@@ -70,8 +62,8 @@ TSB는 빌드 주간, 회복 주간, 테이퍼링이 의도한 대로 최근 부
 
 ## 관련 페이지
 
-- [체력 (CTL)](/ko/docs/metrics/pmc/chronic-training-load)
-- [피로 (ATL)](/ko/docs/metrics/pmc/acute-training-load)
-- [일일 TSS로 CTL, ATL, TSB 시뮬레이션하기](/ko/training-load-calculator)
-- [PMC를 활용한 마라톤 훈련 조정](/ko/docs/guide/pmc-marathon-adjustment)
-- [훈련 분석 워크플로](/ko/docs/guide/training-analysis-workflow)
+- [체력 지수 (CTL)](/ko/docs/metrics/pmc/chronic-training-load)
+- [피로 지수 (ATL)](/ko/docs/metrics/pmc/acute-training-load)
+- [일일 TSS로 CTL, ATL, TSB 예측하기](/ko/training-load-calculator)
+- [마라톤 훈련 조정에 PMC 활용하기](/ko/docs/guide/pmc-marathon-adjustment)
+- [훈련 분석 워크플로우](/ko/docs/guide/training-analysis-workflow)

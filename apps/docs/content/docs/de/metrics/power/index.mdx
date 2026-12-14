@@ -1,6 +1,6 @@
 ---
 title: "Leistung (Power)"
-description: "Was Leistung im Ausdauertraining bedeutet, wie Rad- und Laufleistung gemessen oder geschätzt werden und wie Trainingload.ai sie für Zonen, TSS, FTP, CP, NP und VI nutzt."
+description: "Was Leistung im Ausdauertraining bedeutet, wie Rad- und Laufleistung gemessen oder geschätzt werden und wie Trainingload.ai Leistung für Zonen, TSS, FTP, CP, NP und VI nutzt."
 keywords:
   - "Leistungstraining"
   - "Radleistung"
@@ -13,7 +13,7 @@ keywords:
 
 # Leistung (Power)
 
-Leistung ist eine der direktesten Möglichkeiten, Trainingsintensität zu beschreiben. Physikalisch ist Leistung definiert als verrichtete Arbeit pro Zeiteinheit.
+Leistung ist eine der direktesten Möglichkeiten, Trainingsintensität zu beschreiben. Physikalisch ist Leistung die verrichtete Arbeit pro Zeiteinheit:
 
 $$
 P = W / t = (F * d) / t = F * v
@@ -26,78 +26,78 @@ Dabei gilt:
 - `F` ist Kraft (Newton).
 - `v` ist Geschwindigkeit (m/s).
 
-Beim Radfahren bedeutet das vereinfacht: Deine Leistung steigt, wenn du mehr Kraft auf die Pedale bringst und/oder schneller trittst.
+Beim Radfahren steigt die Leistung also, wenn du kräftiger in die Pedale trittst und/oder schneller kurbelst.
 
-## Warum Leistung so hilfreich ist
+## Warum Leistung hilfreich ist
 
-Im Vergleich zu Herzfrequenz oder Pace bietet Leistung mehrere praktische Vorteile:
+Im Vergleich zu Herzfrequenz oder Pace hat Leistung mehrere praktische Vorteile:
 
-1.  **Schnelle Reaktion**: Die Herzfrequenz hinkt Intensitätswechseln hinterher, während Leistung nahezu verzögerungsfrei reagiert.
-2.  **Klarer externer Output**: Die Herzfrequenz wird von Stress, Koffein, Schlaf, Temperatur und Flüssigkeitsmangel beeinflusst; Leistung beschreibt direkt die geleistete Arbeit.
-3.  **Grundlage für Belastungsmodelle**: Leistung ist eine zentrale Eingangsgröße für FTP, CP, IF, TSS, NP und VI.
-4.  **Geländeunabhängige Steuerung**: Bergauf oder bei Gegenwind sinkt die Pace, doch über die Leistung kannst du deinen Einsatz deutlich gleichmäßiger steuern.
+1. **Schnelle Reaktion:** Während die Herzfrequenz verzögert folgt, reagiert Leistung nahezu sofort auf Intensitätswechsel.
+2. **Klares externes Maß:** Herzfrequenz schwankt durch Stress, Koffein, Schlaf, Hitze und Dehydrierung; Leistung beschreibt direkt die abgegebene Arbeit.
+3. **Stark für Belastungsmodelle:** Leistung ist eine zentrale Eingangsgröße für FTP, CP, IF, TSS, NP und VI.
+4. **Konstant über jedes Gelände:** Bergauf oder bei Gegenwind sinkt die Geschwindigkeit, doch mit Leistung hältst du den Einsatz gleichmäßig.
 
-Trotzdem erzählt Leistung allein nicht die ganze Geschichte. Sensorqualität, Kalibrierung, Antriebsverluste, Wind, Untergrund, Lauftechnik, Ermüdung und Hitze beeinflussen die Einordnung. Trainingload.ai betrachtet Leistung daher immer zusammen mit Herzfrequenz, Pace, RPE und deiner jüngsten Trainingsbelastung.
+Dennoch erzählt Leistung nicht alles. Sensorqualität, Kalibrierung, Antriebsverluste, Wind, Untergrund, Laufstil, Ermüdung und Hitze beeinflussen die Einordnung. Trainingload.ai liest Leistung deshalb zusammen mit Herzfrequenz, Pace, RPE und aktueller Belastung.
 
 ## Geschätzte Leistung
 
-Nicht jede und jeder besitzt einen Leistungsmesser. Trainingload.ai kann Leistung über ein physikalisches Modell schätzen. Schätzwerte werden in einer separaten Datenreihe `calculatedPower` gespeichert und niemals als gemessene Geräte-`power` ausgegeben.
+Nicht jede Person besitzt einen Leistungsmesser. Trainingload.ai kann Leistung über ein physikalisches Modell schätzen. Schätzwerte bleiben strikt von Leistungsmesser-Daten getrennt und werden niemals als gemessene Geräteleistung ausgegeben.
 
-Version 1 ist bewusst ein Flachstreckenmodell: Es verwendet Geschwindigkeit, Körpermasse sowie versionierte feste Parameter und ignoriert die Steigung. Enthalten mindestens 50 % der Messpunkte gültige gemessene Leistung, hat die gemessene Leistung immer Vorrang.
+Das aktuelle Modell geht von flachem Gelände aus: Es nutzt Geschwindigkeit, Körpergewicht und feste Standardparameter und ignoriert Steigungen. Enthalten mindestens 50 % der Datenpunkte gültige gemessene Leistung, hat die gemessene Leistung immer Vorrang.
 
 ### Schätzprinzipien
 
 #### Schätzung der Radleistung
 
-Beim Fahren im Freien dient deine Leistung vor allem dazu, folgende Widerstände zu überwinden:
+Bei Ausfahrten im Freien überwindet deine Leistung vor allem:
 
 $$
 P_{calculated} = (P_{rolling} + P_{air}) / (1 - drivetrainLoss)
 $$
 
-Version 1 nutzt eine flache, stationäre Gribble-Struktur mit Rollwiderstand, Luftwiderstand und Antriebsverlusten. Radgewicht, Crr, CdA, Luftdichte und Verlustfaktor beruhen auf versionierten Standardwerten. Steigung, Beschleunigung und Echtzeit-Wind werden bewusst ausgeklammert.
+Das Modell nutzt eine flache stationäre Gribble-Gleichung mit Rollwiderstand, Luftwiderstand und Antriebsverlusten sowie Standardwerten für Radgewicht, Crr, CdA, Luftdichte und Antriebsverlust. Steigung, Beschleunigung und aktueller Wind werden bewusst nicht eingerechnet.
 
 ### Voraussetzungen für brauchbare Schätzungen
 
-Die Aussagekraft geschätzter Leistung hängt stark von der Qualität der Eingangsdaten ab:
-- **Körper- und Radgewicht**: sollten möglichst genau hinterlegt sein.
-- **GPS-Geschwindigkeitspräzision**: Geschwindigkeitsschwankungen wirken sich direkt auf die Schätzung aus.
-- **Umweltfaktoren**: Modelle erfassen in der Regel weder Windrichtung (Rücken-/Gegenwind) noch Straßenbelag; bei Wind steigen die Abweichungen.
+Die Qualität geschätzter Leistung hängt stark von den Eingangsdaten ab:
+- **Körper- und Radgewicht:** Möglichst genau pflegen.
+- **GPS-Geschwindigkeit:** Geschwindigkeitssprünge verzerren die Schätzung sofort.
+- **Umgebungsbedingungen:** Windrichtung (Rücken-/Gegenwind) und Straßenbelag erkennt das Modell nicht, weshalb bei Wind größere Abweichungen entstehen.
 
-Geschätzte Leistung eignet sich vor allem für Trends innerhalb desselben Modells – nicht als Ersatz für einen echten Leistungsmesser.
+Nutze geschätzte Leistung am besten für Trends innerhalb desselben Modells – nicht wie echte Wattmesser-Daten.
 
 #### Schätzung der Laufleistung
 
-Die Schätzung der Laufleistung unterscheidet sich vom Radfahren. Es gibt keinen über einen Antrieb gemessenen mechanischen Output; stattdessen wird die metabolische Leistung modelliert, die zum Halten einer bestimmten Geschwindigkeit nötig ist.
+Laufleistung unterscheidet sich vom Radfahren: Es gibt keinen Antrieb mit direkt messbarer mechanischer Arbeit, sondern eine Modellschätzung des metabolischen Aufwands für ein bestimmtes Tempo.
 
-Wenn einem Lauf verlässliche gemessene Leistungsdaten fehlen, erstellt Trainingload.ai eine separate Schätzung aus **Geschwindigkeit, Körpermasse und Körpergröße**. Version 1 verwendet die Flachstrecken-Energiekosten und liest keine Steigung ein.
+Fehlt einem Lauf verlässliche gemessene Leistung, erstellt Trainingload.ai eine getrennte Schätzung aus **Geschwindigkeit, Körpergewicht und Körpergröße**. Das aktuelle Modell nutzt flache Energiekosten ohne Steigung.
 
-Ein gängiger Ansatz schätzt die „Energiekosten pro Distanz“ bei gegebener Steigung (`J/kg/m`) und multipliziert diese mit Geschwindigkeit und Körpergewicht, um Watt zu erhalten:
+Ein gängiger Ansatz schätzt den „Energieaufwand pro Strecke“ (`J/kg/m`) und multipliziert ihn mit Geschwindigkeit und Gewicht:
 
 $$
 Power(W) = Cost(J/kg/m) * Speed(m/s) * Weight(kg)
 $$
 
-Version 1 nutzt Flachstrecken-Kosten von `3.6 J/kg/m` zuzüglich geschwindigkeitsabhängiger Effizienz- und Luftwiderstandskosten.
+Dabei wird ein flacher Energieaufwand von `3,6 J/kg/m` mit geschwindigkeitsabhängiger Effizienz und Luftwiderstand kombiniert.
 
-**Voraussetzungen für brauchbare Schätzungen** (gelten auch fürs Laufen):
+**Voraussetzungen für brauchbare Schätzungen** (gilt auch fürs Laufen):
 
-- **Verlässliche Geschwindigkeit**: GPS-Sprünge verzerren die Schätzung unmittelbar.
-- **Genaues Körpergewicht**: Die Wattzahl skaliert linear mit dem Gewicht.
-- **Näherungscharakter**: Wind, Nachgiebigkeit des Untergrunds, Lauftechnik oder Beschleunigungswechsel lassen sich kaum vollständig abbilden. Nutze den Wert für Trends und Vergleiche, nicht als absoluten Messwert.
+- **Verlässliche Geschwindigkeit:** GPS-Rauschen verzerrt die Schätzung direkt.
+- **Genaues Körpergewicht:** Watt skalieren linear mit dem Gewicht.
+- **Näherung:** Wind, Untergrund, Laufstil und Tempowechsel lassen sich nur begrenzt erfassen – nutze den Wert für Trends und Vergleiche, nicht als absolute Messung.
 
-## Wie Trainingload.ai Leistung nutzt
+## So nutzt Trainingload.ai Leistung
 
-- **Intensitätszonen festlegen**: Gemessene Leistung verankert FTP, CP und Leistungszonen.
-- **Belastung berechnen**: Offizielle leistungsbasierte Belastungs- und Bestwerte verwenden ausschließlich gemessene Leistung; Schätzwerte beeinflussen keine Leistungsfähigkeits-Metriken.
-- **Pacing auswerten**: VI und NP zeigen, ob eine Einheit gleichmäßig oder stark von Tempoverschärfungen geprägt war.
-- **Fehlenden Kontext ergänzen**: Im Leistungsdiagramm und in der Live-Aufzeichnung kann eine klar gekennzeichnete Schätzung angezeigt werden. Running GOVSS nutzt dieselbe Modellfamilie, führt aber eine eigene Schwellen- und Zeitfensterberechnung durch.
+- **Intensitätszonen festlegen:** Gemessene Leistung verankert FTP, CP und Leistungszonen.
+- **Belastung berechnen:** Formale leistungsbasierte Belastung und Bestwerte nutzen ausschließlich gemessene Leistung; Schätzungen verändern keine Fähigkeitswerte.
+- **Pacing auswerten:** VI und NP zeigen, ob eine Einheit gleichmäßig oder stark wechselhaft war.
+- **Fehlenden Kontext ergänzen:** Leistungsdiagramm und Live-Aufzeichnung können eine klar gekennzeichnete Schätzung anzeigen. Lauf-GOVSS gehört zur selben Modellfamilie, nutzt aber eigene Schwellen- und Zeitfenster-Berechnungen.
 
-## Verwandte Tools und Seiten
+## Verwandte Tools und Dokumente
 
 - [FTP-Trainingsbelastung aus einer Aktivitätsdatei schätzen](/de/ftp-calculator)
-- [Critical Power für deine Trainingsbelastungsplanung bestimmen](/de/critical-power-calculator)
-- [Leistungszonen für die Trainingsbelastung berechnen](/de/power-zones-calculator)
+- [Critical Power für die Belastungsplanung fitten](/de/critical-power-calculator)
+- [Leistungszonen berechnen](/de/power-zones-calculator)
 - [Functional Threshold Power](/de/docs/metrics/power/functional-threshold-power)
 - [Critical Power](/de/docs/metrics/power/critical-power)
 - [Normalized Power](/de/docs/metrics/power/normalized-power)

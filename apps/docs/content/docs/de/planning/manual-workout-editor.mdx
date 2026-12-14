@@ -1,139 +1,135 @@
 ---
-title: "Manueller Workout-Editor: Workouts in Trainingload bearbeiten"
-description: "Erstelle und bearbeite strukturierte Ausdauer-, Schwimm-, Stretching- und Kraft-Workouts direkt im Kalender von Trainingload.ai – mit Pace-Fokus, Rad-Doppelzielen (Power + Kadenz), Beckenlängenregeln und Schrittlimits."
+title: "Manueller Workout-Editor: Einheiten in Trainingload bearbeiten"
+description: "Erstelle und bearbeite strukturierte Lauf-, Rad-, Schwimm-, Dehn- und Krafteinheiten direkt im Kalender von Trainingload.ai – mit Pace-Fokus, Rad-Doppelzielen aus Leistung + Trittfrequenz, Beckenlängen-Regeln und Schrittlimits."
 keywords:
   [
     "manueller Workout-Editor",
     "Workouts bearbeiten",
-    "Workouts manuell bearbeiten",
-    "Trainingload Workout-Editor Guide",
-    "strukturiertes Workout bearbeiten",
+    "strukturierte Einheit erstellen",
+    "Trainingload Workout-Editor Anleitung",
     "In-App Workout-Editor",
   ]
 ---
 
-# Workouts manuell in Trainingload bearbeiten
+# Einheiten in Trainingload manuell bearbeiten
 
-Dies ist der **Produktleitfaden für den integrierten manuellen Workout-Editor in Trainingload.ai**. Öffne einen beliebigen Tag im **Kalender** (`/calendar`), klicke auf **+ Workout hinzufügen** (oder öffne ein bestehendes geplantes Workout), wähle die Sportart, erstelle strukturierte Ausdauerschritte oder Kraftsätze, prüfe die Vorschau und speichere direkt in deinen einzelnen Hauptplan.
+Um in Trainingload.ai eine Einheit von Hand zu erstellen oder zu ändern, öffne den **Kalender**, klicke an einem beliebigen Datum auf **+ Einheit hinzufügen** (oder klicke auf eine bestehende Einheit), wähle deine Sportart, füge Schritte oder Kraftsätze hinzu, prüfe die Vorschau und speichere direkt in deinen Trainingsplan.
 
-> **Migrationshinweis:** Der frühere Assistent `/plans/create/manual` wurde eingestellt und leitet auf `/calendar` weiter. Die gesamte manuelle Ausdauer- und Kraftplanung findet jetzt direkt im **Kalender** statt.
-
-Wenn du ein kostenloses Browser-Tool ohne Anmeldung suchst, um Schritte zu entwerfen, Intervalle anzusehen und Garmin FIT oder Workout-DSL zu exportieren, nutze den [Workout-Editor & Builder](/de/workout-editor). Für das Speichern im Kalender, die Kraft-Übungsbibliothek und die 7-Tage-Gerätesynchronisation bist du hier richtig.
+Wenn du einfach ohne Anmeldung im Browser Intervalle entwerfen und als Garmin-FIT oder Text-DSL exportieren möchtest, probiere den öffentlichen [Workout-Editor & Builder](/de/workout-editor). Kehre jederzeit in den Kalender zurück, sobald du Einheiten speichern, deine Kraft-Übungsbibliothek nutzen und kommende Einheiten auf deine Uhr synchronisieren möchtest.
 
 ## Bevor du startest
 
-- Öffne den **Kalender** (`/calendar`) und wähle den gewünschten Trainingstag in deinem Hauptplan.
-- Prüfe Schwellen, Einheiten (`metric` oder `imperial`) sowie deine **Standard-Beckenlänge** (`25m`, `50m` oder `25yd`) unter [Profil, Schwellen und Zonen](/de/docs/guide/profile-thresholds-zones).
-- Entscheide, ob die Einheit Ausdauer (Laufen, Radfahren, Schwimmen, Stretching) oder Krafttraining ist.
+- Öffne den **Kalender** und wähle das gewünschte Datum.
+- Prüfe deine Schwellenwerte, Einheiten (metrisch oder imperial) und deine **Standard-Beckenlänge** (`25m`, `50m` oder `25yd`) unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones).
+- Entscheide zuerst, ob es eine Ausdauer-/Erholungseinheit (Laufen, Radfahren, Schwimmen, Dehnen) oder eine Krafteinheit wird.
 
-## 1. Editor aus dem Kalender öffnen und Sportart wählen
+## 1. Editor direkt im Kalender öffnen und Sportart wählen
 
-Klicke in einer beliebigen Tageszelle im **Kalender** auf **+ Workout hinzufügen** (oder bearbeite eine bestehende Einheit). Mehrere Einheiten am selben Tag werden nach Reihenfolge geordnet.
+Klicke im **Kalender** in einer beliebigen Tageszelle auf **+ Einheit hinzufügen** (oder öffne eine bereits geplante Einheit). Du kannst mehrere Einheiten am selben Tag anlegen – sie werden von oben nach unten geordnet.
 
 <DocsScreenshot
   id="calendar-add-workout-entry"
-  title="Editor direkt im Kalender öffnen"
-  description="Wähle + Workout hinzufügen an einem beliebigen Kalendertag, um eine strukturierte Ausdauer- oder Krafteinheit im Hauptplan anzulegen."
-  route="Kalender → + Workout hinzufügen"
+  title="Editor direkt aus dem Kalender öffnen"
+  description="Wähle + Einheit hinzufügen an einem beliebigen Kalendertag, um eine strukturierte Ausdauer- oder Krafteinheit in deinem Plan zu erstellen."
+  route="Kalender → + Einheit hinzufügen"
 />
 
-Verfügbare Planungs-Sportarten:
+Unterstützte Planungssportarten:
 
 - **Laufen**: Laufen, Trailrunning, Laufband.
 - **Radfahren**: Radfahren, Mountainbike, Indoor-Cycling.
 - **Schwimmen**: Beckenschwimmen, Freiwasserschwimmen.
-- **Regeneration / Mobilität**: **Stretching** (`STRETCHING` – für Mobilität, Faszienrolle oder lockere Regeneration; wird beim Garmin-Sync als `GENERIC` abgebildet).
-- **Kraft**: Krafttraining (wechselt automatisch zum Kraft-Builder und zur Übungsbibliothek).
+- **Erholung / Mobilität**: **Dehnen** (für Mobilität, Faszienrolle oder lockere Regeneration; wird beim Sync an Garmin als allgemeines Workout übertragen).
+- **Kraft**: **Krafttraining** (wechselt automatisch zum Kraft-Builder samt Übungsbibliothek).
 
-Die gewählte Sportart steuert zulässige Zieleinheiten und Strukturtyp. Ein Wechsel zwischen Ausdauer und Kraft setzt inkompatible Entwürfe zurück – wähle die Sportart daher zuerst.
+Die gewählte Sportart bestimmt verfügbare Zieleinheiten und Editorfelder. Da Ausdauer und Kraft inkompatible Strukturen verwenden, löscht ein Wechsel dazwischen ungespeicherte Eingaben – wähle die Sportart daher zuerst.
 
 <DocsScreenshot
   id="manual-workout-editor"
   title="Manueller Workout-Editor"
-  description="Konfiguriere Schritte, Pace- oder Rad-Doppelziele (Leistung + Trittfrequenz), Beckenlänge und Coaching-Notizen mit Live-Vorschau."
-  route="Kalender → + Workout hinzufügen → Manueller Workout-Editor"
+  description="Konfiguriere Schritte, Pace- oder Rad-Doppelziele aus Leistung + Trittfrequenz, Beckenlänge und Coaching-Notizen mit Live-Vorschau."
+  route="Kalender → + Einheit hinzufügen → Manueller Workout-Editor"
 />
 
-## 2. Titel und Coaching-Notizen ergänzen
+## 2. Namen und Coaching-Notizen hinzufügen
 
-Nutze den Titel für eine kurze Bezeichnung (bis 160 Zeichen), z. B. *„Schwellen-Cruise-Intervalle“* oder *„Becken Grundlagen 2000m“*. Menschliche Hinweise gehören in **Notizen** (empfohlen bis 800 Zeichen):
+Gib der Einheit einen kurzen, klaren Titel (bis zu 160 Zeichen), zum Beispiel *„Schwellen-Cruise-Intervalle“* oder *„Becken Grundlagen 2000 m“*. Hinweise in natürlicher Sprache gehören in **Notizen** (empfohlen bis 800 Zeichen):
 
-- Technik- und Pacing-Hinweise.
-- Ausrüstungs- oder Beckenhinweise.
-- Verpflegungs- und Trinkempfehlungen.
-- Geländehinweise oder Kriterien zum Reduzieren der Intensität.
+- Pacing- und Technikhinweise.
+- Material- oder Beckenhinweise.
+- Verpflegungs- und Trinktipps.
+- Streckenhinweise oder Vorgaben zum Drosseln an einem schweren Tag.
 
-Belasse Prosa-Hinweise immer in **Notizen** und niemals in DSL-Regelzeilen.
+Halte Coaching-Texte immer in **Notizen** und mische sie nie in DSL-Syntaxzeilen.
 
-## 3. Ausdauer-Workout erstellen (Pace-Fokus, Beckenlänge, Doppelziele, Schrittlimits)
+## 3. Ausdauereinheit aufbauen (Pace zuerst, Beckenlänge, Doppelziele und Schrittlimits)
 
-Füge im Modus **Manuell** Schritte oder Wiederholungsblöcke hinzu und prüfe dabei die grafische Vorschau:
+Füge im Modus **Manuell** Schritte oder Wiederholungsblöcke hinzu und prüfe rechts die Live-Vorschau:
 
-1. Wähle den Schritttyp (Aufwärmen, Arbeit, Erholung, Auslaufen).
+1. Wähle den Schritttyp (Aufwärmen, Belastung, Erholung, Auslaufen).
 2. Lege Dauer oder Distanz fest.
-3. Ergänze ein passendes Intensitätsziel:
-   - **Laufen & Schwimmen (Pace zuerst)**: Bevorzuge Pace-Zonen oder feste Pace-Bereiche (`min/km` oder `min/mi` beim Laufen; `min/100m` oder `min/100yd` beim Schwimmen), wenn Pace zur Einheit passt; Herzfrequenz wird ebenfalls unterstützt. Laufen und Schwimmen verwenden **ein Ziel pro Schritt**.
-   - **Beckenlänge beim Schwimmen**: Wähle oder bestätige beim Beckenschwimmen die Beckenlänge (`25m`, `50m` oder `25yd` – standardmäßig aus deinem Konto). Jede Nicht-Ruhe-Schwimmdistanz muss ein **ganzzahliges Vielfaches dieser Beckenlänge** sein (z. B. Vielfache von 50 m im 50-m-Becken, niemals 25 m oder 75 m).
-   - **Radfahren (`power + cadence`-Doppelziele)**: Rad-Schritte unterstützen sowohl ein primäres **Leistungsziel** (`W` oder `% FTP`) als auch ein optionales sekundäres **Trittfrequenzziel** (`rpm`) im selben Schritt, neben Geschwindigkeit, Herzfrequenz oder offenem Ziel.
-4. Nutze für Intervalle einen einstufigen **Wiederholungsblock (Repeat)** – verschachtle keine Wiederholungen ineinander.
-5. Halte die erweiterte Gesamtzahl bei **empfohlenen 60 Schritten** (harte Obergrenze: **100 erweiterte Schritte**), damit Uhren wie Garmin das Workout sauber ausführen.
+3. Wähle ein zur Sportart passendes Intensitätsziel:
+   - **Laufen & Schwimmen (Pace zuerst)**: Nutze bevorzugt Pace-Zonen oder konkrete Pace-Bereiche (`min/km` oder `min/mi` beim Laufen; `min/100m` oder `min/100yd` beim Schwimmen), sofern Pace zur Einheit passt; Herzfrequenz wird ebenfalls unterstützt. Laufen und Schwimmen nutzen **ein Ziel pro Schritt**.
+   - **Beckenlänge beim Schwimmen**: Prüfe die Beckenlänge (`25m`, `50m` oder `25yd` – Standard kommt aus deinem Profil). Jede Schwimmdistanz (außer Pausen) muss ein **exaktes ganzzahliges Vielfaches dieser Beckenlänge** sein (z. B. im 50-m-Becken nur Vielfache von 50 m, niemals 25 m oder 75 m).
+   - **Radfahren (Doppelziel Leistung + Trittfrequenz)**: Radschritte unterstützen ein primäres **Leistungsziel** (`W` oder `% FTP`) plus ein optionales sekundäres **Trittfrequenzziel** (`rpm`) im selben Schritt – neben Geschwindigkeit, Herzfrequenz oder offenem Ziel.
+4. Nutze für Intervalle einen einstufigen **Wiederholungsblock** – verschachtelte Wiederholungen werden nicht unterstützt.
+5. Halte die aufgeklappten Schritte bei **maximal 60 empfohlenen Schritten** (harte Obergrenze: **100 Schritte**), damit Uhren wie Garmin die Einheit zuverlässig ausführen.
 
-Bei Bereichszielen muss immer die Untergrenze vor der Obergrenze stehen; Kalorien oder Trittfrequenz sind als Schritt-Endbedingung nicht zulässig.
+Setze bei Zielbereichen immer den niedrigeren Wert vor den höheren. Kalorien und Trittfrequenz können nicht als Schritt-Endbedingung verwendet werden.
 
-## 4. Kraft-Workout erstellen
+## 4. Krafteinheit aufbauen
 
-Wähle **Krafttraining**, um in den Kraft-Builder mit vollem Zugriff auf deine [Kraft-Übungsbibliothek](/de/docs/guide/exercise-library) zu wechseln. Siehe [Krafttrainingseinheiten](/de/docs/planning/strength-workouts) für Formular- und [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl) für Texteingabe.
+Wähle **Krafttraining**, um in den Kraft-Builder mit vollem Zugriff auf deine [Kraft-Übungsbibliothek](/de/docs/guide/exercise-library) zu wechseln. Lies [Krafteinheiten](/de/docs/planning/strength-workouts) für die visuelle Bearbeitung oder [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl) für die Texteingabe.
 
-## 5. Regeln-Modus (DSL) gezielt nutzen
+## 5. Regel-Modus (DSL) für schnelles Text-Authoring nutzen
 
-Der Modus **Regeln (Rules)** akzeptiert die unterstützte Workout-DSL für schnelles, wiederholbares Erstellen:
+Wechsle in den Modus **Regeln**, wenn du eine strukturierte Einheit schnell eintippen oder einfügen möchtest:
 
-- Schreibe einen gültigen DSL-Ausdruck pro Zeile; Prosa gehört in **Notizen**.
-- Validiere die Eingabe und prüfe die Vorschau vor dem Speichern.
-- Die genaue Syntax findest du in [Ausdauer-Workout-DSL](/de/docs/planning/workout-dsl) und [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl).
-- Du kannst dieselbe DSL auch im [öffentlichen Workout-Editor](/de/workout-editor) entwerfen und hier einfügen.
+- Schreibe einen gültigen DSL-Schritt pro Zeile und belasse Begleittext in **Notizen**.
+- Validiere deinen Text und prüfe vor dem Speichern die gerenderte Vorschau.
+- Folge [Ausdauer-Workout-DSL](/de/docs/planning/workout-dsl) oder [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl) für die exakte Syntax.
+- Du kannst dieselbe DSL auch zuerst im [öffentlichen Workout-Editor](/de/workout-editor) entwerfen und hier einfügen.
 
-## 6. In deinem Hauptplan speichern
+## 6. Im Trainingsplan speichern
 
-Klicke auf **Speichern**, um das Workout an diesem Kalendertag zu veröffentlichen. Ist die automatische Uhrensynchronisation (`exportPlannedWorkouts`) aktiv und liegt das Datum in den nächsten 7 Tagen, reiht Trainingload.ai die Übertragung an verbundene Geräte nahezu in Echtzeit ein (siehe [Geplante Workouts mit Uhren und Radcomputern synchronisieren](/de/docs/guide/workout-sync-to-devices)).
+Klicke auf **Speichern**, um die Einheit an diesem Kalendertag abzulegen. Ist die automatische Uhr-Synchronisierung für deine Plattform aktiv und liegt die Einheit in den nächsten 7 Tagen, sendet Trainingload.ai sie automatisch an deine verbundene Uhr oder deinen Radcomputer (siehe [Geplante Einheiten mit Uhren und Radcomputern synchronisieren](/de/docs/guide/workout-sync-to-devices)).
 
-## Gespeichertes Workout prüfen
+## Gespeicherte Einheit überprüfen
 
-Prüfe, dass:
+Prüfe folgende Punkte:
 
-- Das Workout am richtigen Datum und in der gewünschten Reihenfolge im **Kalender** erscheint.
-- Das Sportart-Badge (`RUN`, `CYCLING`, `SWIM`, `STRETCHING` oder `STRENGTH`) stimmt.
-- Die Vorschau Schrittfolge, Ziele, Beckenlänge (Schwimmen) und Rad-Doppelziele korrekt zeigt.
-- Notizen von strukturierten Schritten getrennt bleiben.
-- Bei aktivem 7-Tage-Sync keine `UNSUPPORTED`-Fehler auftreten.
+- Die Einheit liegt am richtigen Datum und in der gewünschten Reihenfolge im **Kalender**.
+- Das Sportart-Badge (Laufen, Radfahren, Schwimmen, Dehnen oder Kraft) stimmt.
+- Die visuelle Vorschau entspricht Schrittfolge, Zielen, Beckenlänge (Schwimmen) bzw. Rad-Doppelzielen.
+- Liegt die Einheit bei aktiviertem Uhr-Sync innerhalb der nächsten 7 Tage, erscheinen keine Warnungen zu nicht unterstützten Schritten.
 
 ## Fehlerbehebung
 
-- **Mein altes Lesezeichen auf `/plans/create/manual` leitet zum Kalender weiter:** Der alte manuelle Assistent wurde unter dem Einzel-Hauptplan eingestellt; nutze **+ Workout hinzufügen** direkt an jedem Tag in `/calendar`.
-- **Sportartwechsel hat meinen Entwurf gelöscht:** Ausdauer- und Kraftstrukturen sind nicht kompatibel. Wähle die Sportart zuerst und kopiere wiederverwendbare Notizen oder DSL vor dem Wechsel.
-- **Beckenschwimm-Workout wird bei der Validierung abgelehnt:** Prüfe die Beckenlänge (`25m`, `50m` oder `25yd`) und stelle sicher, dass jede Nicht-Ruhe-Schwimmdistanz ein exaktes ganzzahliges Vielfaches ist.
-- **Zweites Ziel lässt sich bei Lauf- oder Schwimmschritt nicht hinzufügen:** `power + cadence`-Doppelziele sind nur für **Radfahren** freigeschaltet; Laufen und Schwimmen erlauben ein Ziel pro Schritt.
-- **Workout überschreitet Schrittlimit oder Uhr lehnt es ab:** Vereinfache Intervalle mit nicht verschachtelten Wiederholungen, sodass erweiterte Schritte ≤ 60 bleiben (Maximum 100).
-- **Ein Zielbereich wird abgelehnt:** Prüfe Untergrenze ≤ Obergrenze sowie mögliche Zonenwarnungen unter [Profil, Schwellen und Zonen](/de/docs/guide/profile-thresholds-zones).
-- **Das gespeicherte Workout erscheint am falschen Tag:** Prüfe deine Zeitzone unter [Profil, Schwellen und Zonen](/de/docs/guide/profile-thresholds-zones).
+- **Ein altes Lesezeichen zum manuellen Plan-Builder leitet zum Kalender um:** Alle manuelle Workout-Erstellung findet jetzt direkt im Kalender statt – klicke an jedem Datum auf **+ Einheit hinzufügen**.
+- **Sportartwechsel hat meinen Entwurf geleert:** Ausdauer- und Kraftstrukturen sind nicht kompatibel. Wähle die Sportart zuerst oder kopiere Notizen/DSL vor dem Wechsel.
+- **Beckenschwimm-Einheit wird abgelehnt:** Prüfe die gewählte Beckenlänge (`25m`, `50m` oder `25yd`) und stelle sicher, dass jede Schwimmdistanz (außer Pausen) ein exaktes ganzzahliges Vielfaches dieser Länge ist.
+- **Zweites Ziel lässt sich beim Laufen oder Schwimmen nicht hinzufügen:** Doppelziele aus Leistung + Trittfrequenz stehen ausschließlich beim **Radfahren** zur Verfügung; Laufen und Schwimmen nutzen ein Ziel pro Schritt.
+- **Einheit überschreitet Schrittlimit oder wird von der Uhr abgelehnt:** Vereinfache Intervalle mit einstufigen Wiederholungen, sodass die aufgeklappten Schritte ≤ 60 (Obergrenze 100) bleiben.
+- **Ein Zielbereich lässt sich nicht speichern:** Achte darauf, dass die Untergrenze zuerst steht, und prüfe [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones) auf Warnungen zu ungültigen Pace-Zonen.
+- **Gespeicherte Einheit landete am falschen Tag:** Prüfe deine Konto-Zeitzone unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones).
 
 ## Häufige Fragen
 
-### Wo öffne ich jetzt den manuellen Workout-Editor?
+### Wo öffne ich den manuellen Workout-Editor?
 
-Direkt im **Kalender** (`/calendar`): Klicke auf **+ Workout hinzufügen** in einer Tageszelle oder auf ein bestehendes geplantes Workout.
+Direkt im **Kalender**: Klicke an einem beliebigen Tag auf **+ Einheit hinzufügen** oder klicke auf eine bereits geplante Einheit zum Bearbeiten.
 
-### Kann ich beim Radfahren Leistung und Trittfrequenz im selben Schritt festlegen?
+### Kann ich bei einem Radschritt sowohl Leistung als auch Trittfrequenz festlegen?
 
-Ja. Rad-Schritte unterstützen ein primäres Leistungsziel plus ein sekundäres Trittfrequenzziel (`power + cadence`). Lauf- und Schwimmschritte verwenden ein einzelnes Ziel.
+Ja. Radschritte unterstützen ein primäres Leistungsziel plus ein sekundäres Trittfrequenzziel. Lauf- und Schwimmschritte nutzen ein einzelnes Ziel.
 
-### Wie plane ich Stretching- oder Mobilitätseinheiten?
+### Wie plane ich Dehn- oder Mobilitätseinheiten?
 
-Wähle **Stretching** (`STRETCHING`) als Sportart und füge zeitbasierte Schritte mit Hinweisen in den Notizen hinzu. Beim Garmin-Sync wird Stretching als `GENERIC` mit erhaltenen Dauern und Schrittnotizen übertragen.
+Wähle **Dehnen** als Sportart und füge zeitbasierte Schritte mit Hinweisen in den Notizen hinzu. Beim Sync an Garmin werden Dehneinheiten als allgemeines Workout mit erhaltenen Zeiten und Schrittnotizen übertragen.
 
 ## Nächste Schritte
 
-- Erstelle Krafteinheiten mit der Übungsbibliothek in [Krafttrainingseinheiten](/de/docs/planning/strength-workouts).
-- Lerne die Textsyntax in [Ausdauer-Workout-DSL](/de/docs/planning/workout-dsl).
-- Konfiguriere die automatische Übertragung in [Geplante Workouts mit Uhren und Radcomputern synchronisieren](/de/docs/guide/workout-sync-to-devices).
-- Verstehe veröffentlichte Workouts vs. KI-Coach-Entwürfe in [Lebenszyklus des Hauptplans](/de/docs/planning/plan-lifecycle).
+- Erstelle Krafteinheiten mit Übungsbibliothek unter [Krafteinheiten](/de/docs/planning/strength-workouts).
+- Lerne die Texteingabe unter [Ausdauer-Workout-DSL](/de/docs/planning/workout-dsl).
+- Übertrage kommende Einheiten automatisch auf deine Uhr mit [Geplante Einheiten mit Uhren und Radcomputern synchronisieren](/de/docs/guide/workout-sync-to-devices).
+- Verstehe Entwürfe und Importe unter [Lebenszyklus des Hauptplans und Importe](/de/docs/planning/plan-lifecycle).

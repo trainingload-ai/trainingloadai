@@ -3677,7 +3677,7 @@
             "Heutiges Workout",
             "Aktuelles Feedback"
           ],
-          "preview": "Vorschau für Home und Plan"
+          "preview": "Vorschau für Überblick und Plan"
         },
         "context": {
           "title": "Kalender, Belastung und AI-Review",
@@ -3812,8 +3812,8 @@
           "icon": "Bot",
           "summary": "AI liest Plan, echte Workouts, Belastung und Bereitschaftssignale, bevor sie erklärt, was sich ändern sollte.",
           "bullets": [
-            "Täglicher Review",
-            "Wöchentlicher Review",
+            "Einzelaktivitäts-Auswertung",
+            "Wöchentlicher Belastungs-Check",
             "Evidenz erklärt"
           ],
           "cta": "AI zur Anpassung der Belastung nutzen"
@@ -4065,7 +4065,7 @@
             "Von Trainingload.ai nicht angehängte Daten: Ihr Name, Ihre E-Mail-Adresse, Ihre Konto-ID, vollständige GPS-Tracks und rohe HealthKit-Messwerte. Ihre eigene Eingabe kann dennoch identifizierende oder sensible Angaben enthalten; geben Sie daher keine Informationen an, die für die Anfrage nicht erforderlich sind.",
             "Zweck und Nutzung durch den Anbieter: Daten werden übermittelt, um die von Ihnen angeforderte Coach-Antwort, den Plan, die Anpassung oder das Review zu erzeugen. Die aktuellen öffentlichen Bedingungen von DeepSeek besagen, dass Eingaben und Ausgaben nach sicherer Verschlüsselung und strenger, unumkehrbarer De-Identifizierung in minimalem Umfang zur Bereitstellung, Wartung, zum Betrieb, zur Entwicklung oder Verbesserung seiner Dienste genutzt werden können. Wir behaupten nicht, dass DeepSeek eine Null-Speicherung oder ein vollständiges Trainingsverbot bietet.",
             "Speicherung: Trainingload.ai speichert abgesendete Eingaben, Transkripte, erzeugte Antworten, Pläne und Reviews in Ihrem Konto, um die Funktion und den Verlauf bereitzustellen. Coach-Gespräche bleiben gespeichert, bis Sie das Gespräch oder das Konto löschen; Reviews und Pläne verbleiben beim zugehörigen Datensatz, bis dieser oder das Konto gelöscht wird, vorbehaltlich gesetzlicher Aufbewahrungspflichten.",
-            "Kontrolle: Sie können KI ablehnen und alle Nicht-KI-Funktionen weiter nutzen. Sie können Ihre Einwilligung in der mobilen App unter „Ich > Datenschutz & KI“ oder im Web unter „Kontoeinstellungen > Datenschutz & KI“ widerrufen; dadurch werden neue KI-Anfragen und automatische Reviews blockiert, bestehende Ergebnisse jedoch nicht gelöscht. Bei einem Anbieterwechsel oder einer wesentlichen Änderung der Hinweise ist eine erneute Einwilligung erforderlich.",
+            "Kontrolle: Sie können KI ablehnen und alle Nicht-KI-Funktionen weiter nutzen. Sie können Ihre Einwilligung in der mobilen App unter „Profil > Datenschutz & KI“ oder im Web unter „Kontoeinstellungen > Datenschutz & KI“ widerrufen; dadurch werden neue KI-Anfragen blockiert, bestehende Ergebnisse jedoch nicht gelöscht. Bei einem Anbieterwechsel oder einer wesentlichen Änderung der Hinweise ist eine erneute Einwilligung erforderlich.",
             "Schutzmaßnahmen und Grenzen: Anfragen werden verschlüsselt übertragen, direkte Kontokennungen aus dem erzeugten Trainingskontext entfernt und KI-Inhalte nicht an einen separaten KI-Observability-Anbieter kopiert. KI-Ausgaben können ungenau sein und dienen ausschließlich zu Informations- und Trainingszwecken – nicht als Diagnose oder medizinische Beratung."
           ],
           "note": "Für eine anbieterseitige Löschanfrage zu einer KI-Anfrage wenden Sie sich an support@trainingload.ai. Wir prüfen und leiten entsprechende Anfragen gemäß dem Verfahren des Anbieters und dem geltenden Recht weiter."
@@ -6289,7 +6289,7 @@
     "pricingPreview": {
       "eyebrow": "Tarife & Preise",
       "title": "Kostenlos starten – für den KI-Coach upgraden",
-      "subtitle": "Offizielle Pläne, Kalender und Basisanalysen sind kostenlos. Nach der Einrichtung erhalten Sie {days} Tage PLUS und {credits} Credits. PLUS und PRO bieten genau dieselben Funktionen; nur das Monatskontingent unterscheidet sich mit 4.000 bzw. 10.000 Credits."
+      "subtitle": "Offizielle Pläne, Kalender und Basisanalysen sind kostenlos. Nach der Einrichtung erhalten Sie {days} Tage PLUS und {credits} Credits. PLUS und PRO bieten genau dieselben Funktionen; nur die monatlichen Credits unterscheiden sich mit 4.000 bzw. 10.000 Credits."
     },
     "sections": {
       "coreFeatures": "Kernfunktionen",
@@ -8199,7 +8199,7 @@
     }
   },
   "commonLinks": {
-    "demoOverviewBack": "Zurück zur Startseite",
+    "demoOverviewBack": "Zurück zum Überblick",
     "tools": "Werkzeuge",
     "home": "Startseite",
     "allTools": "Alle Werkzeuge",
@@ -8429,7 +8429,7 @@
     "ui": {
       "eyebrow": "AI-Coach",
       "title": "Ein AI-Coach sollte Ihren Plan verstehen, nicht nur Fragen beantworten.",
-      "subtitle": "Trainingload.ai ist um den Trainingsplan herum aufgebaut. AI bewertet echte Workouts, Trainingsbelastung und Bereitschaftssignale, damit tägliche und wöchentliche Auswertungen sowie bestätigte Workout-Anpassungen möglich werden.",
+      "subtitle": "Trainingload.ai ist um den Trainingsplan herum aufgebaut. Der KI-Coach prüft echte Workouts, Trainingsbelastung und Bereitschaftssignale für gezieltes Workout-Feedback, wöchentliche Check-ins und bestätigungspflichtige Plananpassungen.",
       "primary": "Mit AI-Coach starten",
       "secondary": "Trainingsbelastung verstehen",
       "workflowTitle": "Ein Planungsprozess, in dem Mensch und AI zusammenarbeiten",
@@ -8805,9 +8805,9 @@
         "items": [
           "Alle Funktionen des kostenlosen Tarifs",
           "{credits} Abo-Credits pro Monat",
-          "KI-Coach-Gespräche mit schreibgeschütztem Zugriff auf frühere Rückblicke",
+          "KI-Coach-Gespräche zu Workouts und Trainingstrends",
           "Begleitung durch den KI-Coach mit dynamischen Anpassungsvorschlägen",
-          "KI-Aktivitätsanalyse auf Abruf",
+          "Einzelaktivitäts-Analyse im KI-Coach-Chat",
           "Detailliertere Auswertungen zu Fitness und Zonen"
         ]
       },
@@ -8947,13 +8947,13 @@
           "pro": "y"
         },
         {
-          "label": "Schreibgeschützter Zugriff auf frühere Rückblicke",
+          "label": "KI-Coach Athleten-Gedächtnis & Gesprächsverlauf",
           "free": "n",
           "plus": "y",
           "pro": "y"
         },
         {
-          "label": "AI-Auswertung einzelner Aktivitäten",
+          "label": "Einzelaktivitäts-Analyse im KI-Coach-Chat",
           "free": "n",
           "plus": "y",
           "pro": "y"
@@ -8984,7 +8984,7 @@
         }
       ]
     },
-    "creditNote": "Credits richten sich nach tatsächlicher Eingabe, Cache und Ausgabe. Standardmodus ist 1×, Tiefenmodus 3×. Aktivitätsanalysen auf Abruf und KI-Coach-Gespräche verbrauchen Credits nach tatsächlicher Nutzung; frühere Rückblicke bleiben schreibgeschützt einsehbar.",
+    "creditNote": "Credits richten sich nach tatsächlicher Eingabe, Cache-Eingabe und Ausgabe. Standardmodus ist 1×, Tiefenmodus 3×. KI-Coach-Gespräche verbrauchen Credits nach tatsächlicher Nutzung und buchen niemals automatisch im Hintergrund ab.",
     "creditPacks": {
       "title": "Credit-Pakete",
       "subtitle": "Credits bei Bedarf ergänzen, ohne die Mitgliedschaft zu ändern.",

@@ -1,73 +1,71 @@
 ---
 title: Wenn sich das Training ändert
-description: Erfasse Krankheit, Verletzung, Reisen, Ruhetage und gestörte Einheiten mit Kalender-Tagesmarkierungen, ehrlichem Soll-Ist-Verlauf und bestätigten Anpassungen im einzelnen Hauptplan.
-seoTitle: "Trainingsänderung: Tagesmarkierungen & Plan anpassen"
-seoDescription: "Löse ausgefallene, verkürzte, ersetzte oder gestörte Einheiten mit Tagesmarkierungen, KI-Coach-Seitenleiste, Konfliktwarnungen und minimaler Hauptplan-Anpassung."
+description: Meistere Krankheit, Verletzung, Reisen, Ruhetage und Planänderungen mit Tagesmarkierungen im Kalender, ehrlicher Trainingshistorie und sauberen Anpassungen für kommende Tage.
+seoTitle: "Wenn sich Training ändert: Markierungen & Plananpassung"
+seoDescription: Reagiere auf ausgefallene, verkürzte oder getauschte Einheiten mit Kalendermarkierungen, dem KI-Coach-Seitenpanel, Konfliktwarnungen und minimalen Planänderungen.
 keywords:
   [
-    "Einheit ausgefallen",
+    "ausgefallene Trainingseinheit",
     "Kalender Tagesmarkierungen",
     "Trainingsplan umplanen",
-    "Krankheit Trainingsanpassung",
+    "Training bei Krankheit anpassen",
     "KI-Coach Konfliktbestätigung",
   ]
 ---
 
 # Wenn sich das Training ändert
 
-## Ergebnis
+Krankheit, Reisen, kleine Beschwerden und stressige Arbeitswochen gehören zum Sportleralltag. Der sauberste Umgang damit: Halte ehrlich fest, was wirklich passiert ist, markiere eingeschränkte Tage im **Kalender** mit **Tagesmarkierungen** und passe kommende Einheiten nur so wenig wie nötig an.
 
-Halte ehrlich fest, was wirklich passiert ist, markiere reale Einschränkungen direkt im Kalender per **Tagesmarkierung** und nimm nur die kleinste sinnvolle Anpassung an kommenden Einheiten deines einzelnen Hauptplans vor.
+## Realität festhalten statt Vergangenheit umschreiben
 
-## Festhalten, was passiert ist – ohne die Historie zu verzerren
-
-| Reale Situation | Richtige Erfassung | Was du vermeiden solltest |
+| Reale Situation | Sinnvolles Vorgehen | Was du vermeiden solltest |
 | --- | --- | --- |
-| Krankheit, Verletzung, Reise oder Ruhetag | **Tagesmarkierung** (`SICK`, `INJURED`, `VACATION`, `REST` oder `NOTE`) an den betroffenen Tagen setzen | Gesamten Plan pausieren oder neu erstellen |
-| Ausgefallene Einheit | Vergangene geplante Einheit unerledigt lassen und ggf. Tagesmarkierung oder Notiz ergänzen | Eine leere 0-Minuten-Aktivität hochladen |
-| Verkürzte Einheit | Tatsächliche kürzere Aktivität mit der geplanten Einheit verknüpfen, sodass Soll- und Ist-Belastung sichtbar bleiben | Aufgezeichnete Werte ans Ziel anpassen |
-| Ersetzte Einheit | Geplante Einheit und tatsächlich absolvierte Sportart wie aufgezeichnet sichtbar lassen | Unverwandte Aktivität umbenennen, um den Tausch zu verdecken |
-| Ungeplante Einheit | Aktivität unverknüpft lassen, sofern sie nicht bewusst eine geplante Einheit ersetzt hat | Zusätzliche Einheit auf den nächstbesten Kalendertag zwingen |
-| Verschobene künftige Einheit | Künftige Einheit im Kalender oder über einen KI-Coach-Arbeitsentwurf verschieben/bearbeiten | Zeitstempel einer bereits absolvierten Aktivität ändern |
+| Krankheit, Verletzung, Reise oder geplanter Ruhetag | Setze eine **Tagesmarkierung** (**Krank**, **Verletzt**, **Urlaub**, **Ruhe** oder **Notiz**) an den betroffenen Tagen | Den gesamten Plan verwerfen und neu aufbauen |
+| Ausgefallene Einheit | Belasse die vergangene Einheit unerledigt und ergänze bei Bedarf eine Tagesmarkierung oder Notiz | Eine künstliche 0-Minuten-Aktivität hochladen |
+| Verkürzte Einheit | Verknüpfe die tatsächlich kürzere Aktivität mit der geplanten Einheit, damit Soll- und Ist-Belastung sichtbar bleiben | Aufgezeichnete Werte ans Soll anpassen |
+| Sportart getauscht | Belasse geplante Einheit und tatsächlich aufgezeichnete Sportart so, wie sie sind | Eine andere Einheit umbenennen, um den Tausch zu verdecken |
+| Zusätzliche ungeplante Einheit | Unverknüpft lassen, sofern sie keine konkrete geplante Einheit ersetzt hat | Eine Bonus-Einheit in den nächstbesten freien Planslot zwingen |
+| Kommende Einheit verschoben | Künftige Einheit im Kalender oder über einen KI-Coach-Entwurf verschieben bzw. bearbeiten | Zeitstempel bereits absolvierter Aktivitäten ändern |
 
-## 1. Einschränkung zuerst im Kalender markieren
+## 1. Zuerst eingeschränkte Tage im Kalender markieren
 
-Öffne den [Kalender](/de/docs/guide/calendar) und füge an jedem betroffenen Datum eine **Tagesmarkierung** hinzu:
+Öffne den [Kalender](/de/docs/guide/calendar) und füge an jedem betroffenen Tag eine **Tagesmarkierung** hinzu:
 
-- **`REST`**: Geplanter Ruhe- oder trainingsfreier Tag.
-- **`SICK`**: Krankheitstag (stoppt zudem harte Trainingsempfehlungen in Heute).
-- **`INJURED`**: Verletzungseinschränkung (erscheint im KI-Coach-Kontext und verhindert stilles Einplanen harter Einheiten).
-- **`VACATION`**: Reise- oder Urlaubszeitraum.
-- **`NOTE`**: Freitextkontext wie Dienstreise oder hoher Alltagsstress.
+- **Ruhe**: geplanter Erholungstag oder ein Tag ohne Trainingszeit.
+- **Krank**: Krankheitstag – der Tagesvorschlag im Überblick drosselt harte Empfehlungen automatisch.
+- **Verletzt**: aktive Verletzungseinschränkung, die der KI-Coach respektiert und niemals stillschweigend entfernt.
+- **Urlaub**: Reise oder Zeit außerhalb deiner gewohnten Routine.
+- **Notiz**: zusätzlicher Kontext wie Geschäftsreise oder schlechter Schlaf.
 
-Da Tagesmarkierungen im selben Kalender wie dein einzelner Hauptplan liegen, lesen sowohl **Startseite** (Heute-Empfehlung) als auch der **KI-Coach** sie automatisch aus. Du kannst den KI-Coach auch bitten, Tagesmarkierungen und Planänderungen gemeinsam in einem Zug vorzuschlagen – beide erscheinen vor dem Speichern gruppiert in der Bestätigungsleiste.
+Da Tagesmarkierungen im selben Kalender wie dein Trainingsplan liegen, berücksichtigen sowohl der **Überblick** als auch der **KI-Coach** sie automatisch. Du kannst den KI-Coach auch in einer Nachricht bitten, gleichzeitig eine Markierung zu setzen und umliegende Einheiten anzupassen – beides erscheint gemeinsam in derselben Leiste **Ausstehende Änderungen**, bevor irgendetwas gespeichert wird.
 
-## 2. Echte Daten prüfen, bevor du die nächste Woche änderst
+## 2. Aktuelle Daten prüfen, bevor du die nächste Woche änderst
 
-1. Prüfe unter [Aktivitäten-Feed und Suche](/de/docs/guide/activity-feed-search), ob aktuelle Aktivitäten fertig verarbeitet sind.
-2. Kontrolliere Dauer, Intensität, Sensorabdeckung und Belastung in den [Aktivitätsdetails](/de/docs/guide/activity-detail).
-3. Vergleiche Belastungs- und Erholungstrends auf der Startseite (inkl. 24×7-Gesundheitskarten oder mobil unter `account/health-records`) mit der nächsten Schlüsseleinheit oder dem Zielwettkampf.
-4. Ändere zuerst genau eine Stellschraube: Datum verschieben, Dauer kürzen oder Intensität senken, bevor du die ganze Woche neu aufbaust.
+1. Vergewissere dich unter [Aktivitäten](/de/docs/guide/activity-feed-search), dass aktuelle Einheiten fertig verarbeitet sind.
+2. Öffne [Aktivitätsdetails](/de/docs/guide/activity-detail), um tatsächliche Dauer, Intensität, Sensorkurven und Trainingsbelastung zu prüfen.
+3. Prüfe aktuelle Belastung und 24/7-Erholungstrends im **Überblick** (oder mobil unter **Profil → Gesundheitsdaten**) zusammen mit der nächsten Schlüsseleinheit oder dem Zielwettkampf.
+4. Ändere jeweils nur eine Stellschraube: erst Datum verschieben, Dauer kürzen oder Intensität senken, bevor du die ganze Woche umbaust.
 
-## 3. Direkt im Kalender oder über die KI-Coach-Seitenleiste umplanen
+## 3. Direkt im Kalender oder neben dem KI-Coach-Seitenpanel umplanen
 
-Zwei saubere Wege, kommende Einheiten anzupassen, ohne abgeschlossene oder verknüpfte Historie anzutasten:
+Änderungen an zukünftigen Einheiten verändern niemals bereits abgeschlossene oder mit Aktivitäten verknüpfte Vergangenheit. Wähle den Weg, der schneller geht:
 
-- **Direkte Kalenderbearbeitung**: Ziehe im [Kalender](/de/docs/guide/calendar#adjust-upcoming-workouts) eine künftige Einheit auf ein neues Datum, nutze das Datums- oder Einheitsmenü zum Bearbeiten/Verschieben/Entfernen oder bündle mehrere Änderungen in einem Arbeitsentwurf.
-- **Begleitende KI-Coach-Seitenleiste**: Lass den **Kalender** links geöffnet und öffne rechts **Trainingload AI**. Beschreibe Einschränkung und Fixpunkte:
-  > „Mein Knie meldet sich heute und ich habe Donnerstag und Freitag als verletzt markiert. Entferne den Schwellenlauf am Donnerstag, schiebe den langen Lauf vom Samstag bei Bedarf auf nächste Woche und behalte Sonntag als Ruhetag.“
+- **Direkt im Kalender bearbeiten**: Folge [kommende Einheiten anpassen](/de/docs/guide/calendar#adjust-upcoming-workouts), um eine künftige Einheit per Drag-and-drop zu verschieben, oder öffne das Datums- bzw. Einheitsmenü, um mehrere Änderungen in einem Entwurf zu bündeln und zu bestätigen.
+- **Mit dem rechten KI-Coach-Panel arbeiten**: Lass links den **Kalender** geöffnet und öffne rechts **Trainingload AI**. Schildere die Einschränkung und was fest bleiben soll:
+  > „Mein linkes Knie zwickt, deshalb habe ich Donnerstag und Freitag als Verletzt markiert. Streich bitte den Schwellenlauf am Donnerstag, prüf ob der lange Lauf am Samstag in die nächste Woche sollte, und lass Sonntag als Ruhetag.“
 
-Der KI-Coach stellt Tagesmarkierungen (falls gewünscht) und Kalenderänderungen in der einheitlichen Leiste **Ausstehende Änderungen** über dem Eingabefeld bereit. Ein Klick auf eine Entwurfszeile scrollt den Kalender links direkt zum Zieldatum und hebt es kurz hervor.
+Der KI-Coach legt Tagesmarkierungen und Planänderungen gemeinsam in der Leiste **Ausstehende Änderungen** über dem Eingabefeld ab. Ein Klick auf eine vorgemerkte Zeile scrollt den Kalender direkt zu diesem Datum und hebt es hervor, sodass du die gesamte Woche direkt nebeneinander prüfen kannst.
 
-## 4. Konfliktwarnungen prüfen und ausdrücklich bestätigen
+## 4. Konfliktwarnungen prüfen und bestätigen
 
-Der KI-Coach löscht niemals stillschweigend deine Tagesmarkierungen und überschreibt keine absolvierten oder verknüpften Einheiten. Landet eine vorgeschlagene Verschiebung auf `REST`, `SICK`, `INJURED`, `VACATION` oder einem Zielwettkampf, zeigt die Zeile eine gelbe Konfliktwarnung. Beim Klick auf **Änderungen bestätigen** listet ein zweiter Konfliktdialog alle betroffenen Tage und Gründe auf, sodass du anpassen oder bewusst freigeben kannst.
+Der KI-Coach löscht niemals stillschweigend deine Tagesmarkierungen und überschreibt keine erledigten oder verknüpften Einheiten. Landet eine vorgeschlagene Einheit auf einem Tag mit **Ruhe**, **Krank**, **Verletzt**, **Urlaub** oder einem Zielwettkampf, zeigt diese Zeile ein gelbes Konfliktsymbol. Ein Klick auf **Änderungen bestätigen** öffnet dann einen zweiten Bestätigungsdialog mit allen Konfliktdaten und Gründen, sodass du den Entwurf anpassen oder bewusst freigeben kannst.
 
-Einzelne Zeilen entfernst du mit `×`, und den gesamten Arbeitsentwurf kannst du jederzeit ohne Auswirkung auf deinen veröffentlichten Plan verwerfen.
+Bis zur Bestätigung kannst du jederzeit einzelne Zeilen per `×` entfernen oder den gesamten Entwurf verwerfen, ohne deinen aktiven Kalender anzutasten.
 
 ## Ergebnis überprüfen
 
-- Betroffene Ruhe-, Krankheits-, Verletzungs- oder Reisetage tragen die richtige Tagesmarkierung.
-- Vergangene absolvierte und verknüpfte Einheiten bleiben unverändert.
-- Nur die beabsichtigten künftigen Einheiten wurden im einzelnen Hauptplan verschoben oder geändert.
-- Die Heute-Empfehlung auf der Startseite spiegelt nach Aktualisierung den geänderten Kalender und die Markierungen wider.
+- Betroffene Ruhe-, Krankheits-, Verletzungs- oder Reisetage tragen die passenden Tagesmarkierungen.
+- Vergangene absolvierte und verknüpfte Einheiten sind unverändert geblieben.
+- Im Trainingsplan wurden nur die beabsichtigten künftigen Einheiten verschoben oder geändert.
+- Nach dem Aktualisieren des Überblicks spiegelt der Tagesvorschlag deinen angepassten Kalender und deine Tagesmarkierungen wider.

@@ -1,82 +1,82 @@
 ---
-title: Normalized Graded Pace (NGP)
-description: Die Normalized Graded Pace wandelt wechselnde Laufpace und hügeliges Gelände in eine gleichmäßige Flachland-Äquivalenzintensität um – als Basis für rTSS und Laufanalysen.
+title: "Normalized Graded Pace (NGP)"
+description: "Normalized Graded Pace rechnet wechselhafte Laufpace und Höhenprofil in eine gleichmäßige flache Äquivalenzintensität für rTSS und Laufanalyse um."
 keywords: ["NGP", "Normalized Graded Pace", "GAP", "Grade Adjusted Pace", "rTSS", "Lauf TSS", "normalisierte Pace"]
 ---
 
 # Normalized Graded Pace (NGP)
 
-Die **Normalized Graded Pace (NGP)** ist eine Intensitätsmetrik fürs Laufen. Sie baut auf **[GAP (Grade Adjusted Pace)](/de/docs/metrics/pace/grade-adjusted-pace)** auf und folgt einer ähnlichen Logik wie **[NP (Normalized Power)](/de/docs/metrics/power/normalized-power)** im Radsport.
+**Normalized Graded Pace (NGP)** ist eine Intensitätskennzahl fürs Laufen. Sie baut auf **[GAP (Grade Adjusted Pace)](/de/docs/metrics/pace/grade-adjusted-pace)** auf und folgt derselben Logik wie **[NP (Normalized Power)](/de/docs/metrics/power/normalized-power)** beim Radfahren.
 
-Einfach ausgedrückt:
--   **GAP** beantwortet: „Welche Flachland-Pace entspricht dieser Bergauf- oder Bergab-Pace?“ (Momentan- bzw. Abschnitts-Äquivalenz).
--   **NGP** beantwortet: „Welche gleichmäßige Flachland-Pace hätte für diesen gesamten variablen Lauf (mit Höhen- und Tempowechseln) eine vergleichbare physiologische Belastung?“ (Gesamtlauf-Äquivalenz).
+Einfach erklärt:
+- **GAP** beantwortet: „Welche flache Pace entspricht dieser Bergauf-/Bergab-Pace?“ (Momentan- oder Abschnittsäquivalent).
+- **NGP** beantwortet: „Welche gleichmäßige flache Pace hätte für diesen wechselhaften Lauf (mit Steigungen und Tempowechseln) eine ähnliche physiologische Belastung?“ (Gesamtlauf-Äquivalent).
 
-## Grundidee
+## Kernidee
 
-Die physiologische Belastung (Glykogenverbrauch, Laktatanstieg, metabolischer Gesamtstress) wächst **nicht-linear** mit der Intensität.
+Physiologische Kosten (Glykogenverbrauch, Laktatbildung, metabolischer Stress) steigen **nichtlinear** mit der Intensität.
 
 > **Beispiel**:
-> Ein gleichmäßiger Lauf in 5:00/km ist in der Regel weniger belastend als „die halbe Zeit in 4:00/km + die halbe Zeit in 6:00/km“.
-> Obwohl beide im Schnitt 5:00/km ergeben, liegt die **NGP** des zweiten Laufs spürbar schneller und spiegelt die höhere physiologische Belastung durch die Tempospitzen wider.
+> Ein gleichmäßiger Lauf in 5:00/km ist meist weniger anstrengend als „halbe Zeit in 4:00/km + halbe Zeit in 6:00/km“.
+> Obwohl beide im Schnitt 5:00/km ergeben, fällt die **NGP** des zweiten Laufs deutlich schneller aus und spiegelt die höheren Kosten der schnellen Abschnitte wider.
 
 ## Berechnung
 
-NGP wird aus einem steigungsangepassten Intensitätsverlauf berechnet und anschließend wieder als Pace dargestellt.
+NGP wird aus einer steigungskorrigierten Intensitätsreihe berechnet und anschließend wieder als Pace angezeigt.
 
 ### Normalisierung
 
-Da Pace ein Zeitwert ist (kleiner bedeutet schneller), wandelt Trainingload.ai GAP vor der Gewichtung in eine äquivalente Geschwindigkeit bzw. Intensität um. Danach folgt eine NP-ähnliche Normalisierung:
+Da Pace ein Zeitwert ist (kleiner = schneller), wandelt Trainingload.ai GAP vor der Gewichtung in eine Geschwindigkeits-/Intensitätsgröße um und wendet dann eine NP-ähnliche Normalisierung an:
 
-1.  **Umwandeln**: GAP-Pace in Geschwindigkeit bzw. Intensität umrechnen.
-2.  **Glätten**: gleitenden 30-Sekunden-Durchschnitt bilden.
-3.  **Gewichten**: mit der 4. Potenz gewichten, um härtere Abschnitte stärker hervorzuheben.
-4.  **Mitteln + Wurzel ziehen**: Durchschnitt bilden und die 4. Wurzel ziehen.
-5.  **Anzeigen**: das Ergebnis für bessere Lesbarkeit zurück in Pace umrechnen.
+1. **Umwandeln:** GAP-Pace in Geschwindigkeit bzw. Intensität umrechnen.
+2. **Glätten:** Gleitenden 30-Sekunden-Durchschnitt bilden.
+3. **Gewichten:** 4.-Potenz-Gewichtung anwenden, um härtere Abschnitte stärker zu betonen.
+4. **Mitteln + Wurzel:** Durchschnitt bilden und die 4. Wurzel ziehen.
+5. **Anzeigen:** Ergebnis für gute Lesbarkeit zurück in Pace umrechnen.
 
-```text
-NGP_intensity = 4th_root( (1/N) * sum_{i=1..N} (GAP_intensity_rolling(i))^4 )
-```
+$$
+NGP_{intensity} = \sqrt[4]{\frac{1}{N} \sum_{i=1}^{N} (GAP_{intensity, rolling})^4}
+$$
 
-## Typische Anwendungsfälle
+## Typische Anwendungen
 
-### 1. Belastung bei Trail- und Bergläufen realistischer einordnen
-In hügeligem Gelände wirkt die Durchschnittspace oft trügerisch langsam. NGP zeigt, dass dein tatsächlicher Einsatz möglicherweise keineswegs geringer war.
--   **Beispiel**: Ein Berg-Traillauf hat eine Durchschnittspace von 10:00/km.
--   **NGP**: kann deutlich schneller liegen und den metabolischen Stress für deinen Körper realistischer abbilden.
+### 1. Kontext für Trail- und Bergläufe
+Auf hügeligen Strecken wirkt die Durchschnittspace oft sehr langsam. NGP macht sichtbar, dass deine echte Anstrengung gar nicht abgefallen ist.
+- **Beispiel:** Ein Berglauf hat im Schnitt 10:00/km.
+- **NGP:** Kann deutlich schneller sein und den tatsächlichen metabolischen Aufwand realistischer abbilden.
 
-### 2. Schätzung der Laufbelastung aus der Pace
+### 2. Pace-basierte Laufbelastung
 
-Trainingload.ai verwendet GOVSS, wenn das Körpergewicht vorliegt. Fehlt es, schätzt die App die Belastung ähnlich wie bei rTSS aus der aufgezeichneten Pace und der zu Beginn gültigen Laufschwelle. Schwellenpace (TP) hat Vorrang vor der kritischen Geschwindigkeit (CS). Gemessene Leistung und Herzfrequenz sind dafür nicht erforderlich.
+Trainingload.ai nutzt GOVSS für die Lauf-Pace-Belastung, wenn ein Körpergewicht hinterlegt ist. Ohne Gewicht wird eine rTSS-ähnliche Schätzung aus beobachteter Pace und der zum Aktivitätsstart gültigen Laufschwelle berechnet. Schwellenpace (TP) hat Vorrang, gefolgt von Critical Speed (CS). Dafür sind weder gemessene Leistung noch Herzfrequenz erforderlich.
 
 ```text
 100 × observed hours × (normalized speed / threshold speed)²
 ```
 
-Die Steigung wird berücksichtigt, wenn sie mindestens 80 % der gültigen Pace-Zeit abdeckt. Abschnitte ohne Steigungsdaten gelten als flach. Ohne vollständiges 30-Sekunden-Fenster nutzt die App die mittlere beobachtete Geschwindigkeit. Zeit ohne Pace-Daten zählt nicht.
+Eine Steigungskorrektur greift, wenn Steigungsdaten mindestens 80 % der beobachteten Pace-Zeit abdecken; Abschnitte ohne Steigung gelten als flach. Fehlt ein vollständiges 30-Sekunden-Fenster, wird die Durchschnittsgeschwindigkeit über die beobachtete Zeit verwendet. Zeit ohne Pace-Beobachtung fließt nicht ein.
 
-## Metriken im Vergleich
+## Kennzahlenvergleich
 
-| Metrik | Ausgeschrieben | Bedeutung | Wann du sie nutzt |
+| Kennzahl | Vollständiger Name | Bedeutung | Wann sinnvoll |
 | :--- | :--- | :--- | :--- |
-| **Ø-Pace** | Durchschnittspace | Tatsächliche durchschnittliche Pace | Flache, gleichmäßige Läufe, Zielzeit-Prognosen |
-| **Ø-GAP** | Durchschnittliche GAP | Durchschnittliche steigungsangepasste Pace | Hügelige Strecken ohne starke Tempowechsel |
-| **NGP** | Normalized Graded Pace | Normalisierte steigungsangepasste Pace | Trails, Intervalle, anspruchsvolles Profil und rTSS |
+| **Durchschnittspace** | Average Pace | Tatsächliche Durchschnittspace | Flache gleichmäßige Läufe, Zielzeit-Schätzung |
+| **Durchschnitts-GAP** | Average GAP | Durchschnittliche steigungskorrigierte Pace | Wellige Strecken ohne starke Tempowechsel |
+| **NGP** | Normalized Graded Pace | Normalisierte steigungskorrigierte Pace | Trails, Intervalle, anspruchsvolles Profil und rTSS |
 
-## Wie Trainingload.ai NGP nutzt
+## So nutzt Trainingload.ai NGP
 
--   **Geländeangepasste Intensitätsreferenz**: Bei hügeligen oder wechselhaften Läufen ist NGP oft aussagekräftiger als die Durchschnittspace.
--   **Zusammen mit dem VI auswerten**: Berechne **VI (Variability Index) = NGP / Ø-GAP**.
-    -   Liegt der VI nahe 1,0, war die Belastung gleichmäßig.
-    -   Liegt der VI > 1,05, deutet das meist auf Intervalle oder sehr anspruchsvolles Gelände hin.
+- **Geländebewusste Intensitätsreferenz:** Auf hügeligen oder wechselhaften Läufen ist NGP oft aussagekräftiger als die reine Durchschnittspace.
+- **Mit VI kombinieren:** Berechne **VI (Variability Index) = NGP / Avg GAP**.
+  - Liegt VI nahe 1,0, war die Belastung gleichmäßig.
+  - Liegt VI > 1,05, deutet das auf Intervalle oder sehr anspruchsvolles Gelände hin.
 
-## Verwandte Seiten
+## Verwandte Dokumente
 
 - [Grade Adjusted Pace](/de/docs/metrics/pace/grade-adjusted-pace)
 - [Pace-Zonen](/de/docs/metrics/pace/zones)
 - [Training Stress Score](/de/docs/metrics/training-load/training-stress-score)
 
-## Quellen
+## Referenzen
 
--   [TrainingPeaks: What is Normalized Graded Pace?](https://help.trainingpeaks.com/hc/en-us/articles/204071804-Normalized-Graded-Pace-NGP-)
--   *Normalized Graded Pace (NGP) ist eine eingetragene Marke der Peaksware, LLC.*
+- [TrainingPeaks: What is Normalized Graded Pace?](https://help.trainingpeaks.com/hc/en-us/articles/204071804-Normalized-Graded-Pace-NGP-)
+- *Normalized Graded Pace (NGP) is a registered trademark of Peaksware, LLC.*

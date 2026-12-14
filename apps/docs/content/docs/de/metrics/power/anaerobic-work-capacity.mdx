@@ -1,45 +1,45 @@
 ---
 title: "Anaerobe Arbeitskapazität (W')"
-description: "W' (W Prime) beschreibt die begrenzte Arbeitskapazität oberhalb der Critical Power und hilft dir, wiederholte hochintensive Belastungen einzuordnen."
-keywords: ["W'", "W Prime", "W Prime Rechner", "Anaerobe Arbeitskapazität", "FRC", "Functional Reserve Capacity", "AWC", "Critical Power", "CP"]
+description: "W' (W Prime) beschreibt die begrenzte Arbeitsreserve oberhalb der Critical Power und hilft, wiederholte hochintensive Belastungen einzuordnen."
+keywords: ["W'", "W Prime", "W Prime Rechner", "anaerobe Arbeitskapazität", "FRC", "Functional Reserve Capacity", "AWC", "Critical Power", "CP"]
 ---
 
 # W' (Anaerobe Arbeitskapazität)
 
-**W'** (gesprochen „W Prime“) steht für deine **Anaerobe Arbeitskapazität**. Es handelt sich um eine Energiemenge – meist in Joule oder Kilojoule angegeben –, die beschreibt, wie viel begrenzte Arbeit dir oberhalb deiner **[Critical Power (CP)](/de/docs/metrics/power/critical-power)** zur Verfügung steht.
+**W'** (gesprochen „W Prime“) steht für deine **anaerobe Arbeitskapazität**. Sie wird als Energiemenge meist in Joule oder Kilojoule angegeben und beschreibt die begrenzte Arbeit, die dir oberhalb der **[Critical Power (CP)](/de/docs/metrics/power/critical-power)** zur Verfügung steht.
 
-## Grundprinzip
+## Grundidee
 
-Du kannst dir deine Leistungsfähigkeit als Kombination aus zwei Bestandteilen vorstellen:
-1.  **Critical Power (CP)**: die modellierte obere Schwelle deiner nachhaltig durchhaltbaren Leistung.
-2.  **W'**: die begrenzte Arbeitsreserve, die verbraucht wird, sobald deine Leistung über der CP liegt.
+Stell dir deine Leistungsfähigkeit in zwei Teilen vor:
+1. **Critical Power (CP):** Die hohe dauerhaft haltbare Modellschwelle.
+2. **W':** Die begrenzte Arbeitsreserve, die bei Leistung über CP verbraucht wird.
 
-## Verbrauch und Erholung von W'
+## Abbau und Erholung von W'
 
--   **Verbrauch**: Sobald deine Leistung > CP liegt, gilt `depletion rate = current power - CP`. Je weiter du über der CP fährst oder läufst, desto schneller leert sich W'.
--   **Erholung**: Fällt deine Leistung < CP, beginnt sich W' wieder aufzufüllen. Die Erholungsrate hängt davon ab, wie weit du unter der CP liegst und wie gut deine aerobe Erholungsfähigkeit ausgeprägt ist.
+- **Abbau:** Bei Leistung > CP gilt `Abbaurate = aktuelle Leistung − CP`. Je weiter über CP, desto schneller leert sich W'.
+- **Erholung:** Bei Leistung < CP lädt sich W' wieder auf. Das Tempo hängt davon ab, wie weit du unter CP bleibst und wie stark deine aerobe Erholung ist.
 
 ## Was bedeutet „leer“?
 
-Wenn **W' den Wert 0 erreicht**, heißt das nicht, dass du sofort stehen bleibst. Es bedeutet, dass du **keine Leistung mehr oberhalb der CP halten kannst** – du musst auf CP oder darunter abfallen.
+Erreicht **W' null**, heißt das nicht, dass du stehen bleibst. Es bedeutet, dass du **keine Leistung mehr über CP halten kannst** und auf oder unter CP zurückfallen musst.
 
-## Praktische Anwendungen
+## Praktische Einsatzfälle
 
--   **Wettkampf-Pacing**: Bei kurzen Zeitfahren oder Anstiegen kannst du W' so einteilen, dass dein „Tank“ erst genau an der Ziellinie leer ist.
--   **Intervalltraining**: Über die W'-Balance (`W' bal`) erkennst du, ob deine Intervalle deine anaeroben Reserven wirklich gezielt ausschöpfen.
+- **Wettkampfpacing:** Bei kurzen Zeitfahren oder Anstiegen W' so einteilen, dass der Speicher genau an der Ziellinie leer ist.
+- **Intervalltraining:** Über W'-Balance (W' bal) prüfen, ob deine Intervalle die anaerobe Reserve wirklich wie geplant fordern.
 
-## Wie Trainingload.ai W' nutzt
+## So nutzt Trainingload.ai W'
 
-Trainingload.ai nutzt W', um Arbeit oberhalb der CP präziser einzuordnen. Zwei Einheiten können einen ähnlichen Gesamt-TSS aufweisen, sich aber in ihrer überschwelligen Beanspruchung stark unterscheiden – je nachdem, wie viel W' sie verbrauchen.
+Trainingload.ai nutzt W', um Arbeit oberhalb von CP einzuordnen. Zwei Einheiten können denselben Gesamt-TSS haben, aber je nach W'-Verbrauch völlig unterschiedlich fordernd über der Schwelle sein.
 
-W' hilft dir bei der Auswertung von Fragen wie:
+W' hilft im Review zu prüfen:
 
--   Waren kurze Attacken, Bergsprints oder VO₂max-Intervalle intensiv genug?
--   Waren die Trab- oder Rollpausen locker genug, um die Wiederholbarkeit wiederherzustellen?
--   Hast du eher eine große Kurzzeit-Reserve oder ein starkes Profil für lange, gleichmäßige Belastungen?
+- ob kurze Antritte, Bergwiederholungen oder VO2-Intervalle fordernd genug waren;
+- ob die Pausen locker genug waren, um Wiederholbarkeit wiederherzustellen;
+- ob dein Profil eher eine große Kurzzeit-Reserve oder hohe Dauerleistung zeigt.
 
-Für eine modellbasierte Schätzung nutze den Rechner zum [Bestimmen von Critical Power und W' für deine Trainingsbelastungsplanung](/de/critical-power-calculator), der CP und W' gemeinsam anpasst.
+Für eine modellbasierte Schätzung nutze den [Critical-Power-Rechner](/de/critical-power-calculator), der CP und W' gemeinsam fittet.
 
 ## Grenzen
 
-W' ist modellabhängig und nur so zuverlässig wie die Maximalbelastungen, aus denen deine Power Duration Curve gefittet wird. Fehlen in deinen jüngsten Daten harte Ausbelastungen im Bereich von 1–5 Minuten und 10–20 Minuten, kann die Schätzung instabil sein.
+W' ist modellabhängig und nur so zuverlässig wie die Maximalleistungen hinter deiner Power Duration Curve. Fehlen in letzter Zeit harte Belastungen im Bereich 1–5 Minuten und 10–20 Minuten, kann die Schätzung schwanken.

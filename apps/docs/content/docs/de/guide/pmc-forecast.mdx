@@ -1,142 +1,137 @@
 ---
 title: PMC-Verlauf und Prognosen lesen
-description: Nutze die Seite Fitness-Management in Trainingload.ai, um CTL, ATL und TSB zu vergleichen, einzelne Tage zu prüfen, aufgezeichnete Belastung von Prognosen zu trennen und den KI-Coach im passenden Kontext zu fragen.
-seoTitle: "PMC-Verlauf und Prognosen richtig lesen | Trainingload.ai"
-seoDescription: "Folge dem PMC-Workflow: Sportart wählen, CTL, ATL und TSB prüfen, Tagesbelastung und Prognoseannahmen verstehen sowie fehlende Vorhersagen richtig einordnen."
+description: Nutze die PMC-Ansicht in Trainingload.ai, um CTL, ATL und TSB zu vergleichen, tägliche Belastung und 28-Tage-Prognoseannahmen zu prüfen und den KI-Coach direkt mit Diagrammkontext zu fragen.
+seoTitle: "PMC-Verlauf und 28-Tage-Prognose Guide | Trainingload.ai"
+seoDescription: "Wähle eine Sportart im PMC, lies CTL, ATL, TSB und Tagesbelastung, trenne Historie von 28-Tage-Prognosen, verstehe leere Prognosen und frage den KI-Coach."
 keywords: ["PMC Prognose", "CTL ATL TSB", "Fitness Ermüdung Form", "Trainingsbelastung Prognose", "Trainingload.ai Anleitung"]
 ---
 
 # PMC-Verlauf und Prognosen lesen
 
-Das PMC (Performance Management Chart) bringt aufgezeichnete Trainingsbelastung und einen bedingten Ausblick an einem Ort zusammen. Nutze es, um zu verstehen, wie sich deine Trainingsbelastung entwickelt hat und was verfügbare zukünftige Eingaben erwarten lassen. Eine Prognose ist eine Schätzung auf Basis dieser Eingaben – sie bestätigt weder, dass eine Einheit bereits stattgefunden hat, noch garantiert sie, dass eine bestimmte Trainingsentscheidung richtig ist.
+Das PMC legt deine aufgezeichnete Trainingsbelastung und eine 28-Tage-Prognose auf eine gemeinsame Zeitachse, damit du siehst, ob der nächste Monat zu steil ansteigt oder ob dein Taper vor dem Wettkampf wirklich entlastet. Die Prognose ist eine Simulation auf Basis geplanter Einheiten oder jüngerer Gewohnheiten – das Öffnen des Diagramms verändert deinen Kalender niemals.
 
-[PMC auf der Startseite in der Demo öffnen](https://demo.trainingload.ai/en/?section=pmc). Die öffentliche Demo ist schreibgeschützt. Wähle nach dem Öffnen die gewünschte Sportart aus. Die Screenshots mit Prognosekurven verwenden Beispieldaten aus der App; die aktuellen Werte und die Verfügbarkeit einer Prognose in der Demo hängen vom jeweils aktuellen Datenstand ab.
+Möchtest du das Layout erst ausprobieren? [PMC im Überblick der Demo öffnen](https://demo.trainingload.ai/de/?section=pmc). Die öffentliche Demo ist schreibgeschützt; wähle oben rechts eine Sportart aus. Die Screenshots unten nutzen von der App gerenderte Lauf-Beispieldaten.
 
-## Bevor du beginnst
+## Bevor du startest
 
-- Importiere absolvierte Aktivitäten und warte, bis deren Trainingsbelastung vollständig berechnet ist.
-- Prüfe Sportartzuordnung, Schwellenwerte, Einstellungen der Belastungsquellen und Konto-Zeitzone.
-- Für planbasierte Prognosen brauchst du terminierte Einheiten mit nutzbarer erwarteter Belastung. Ein Entwurf oder eine nicht terminierte Einheit liefert nicht automatisch eine zukünftige Tagesbelastung.
-- Halte aufgezeichnetes Training, geplantes Training und geschätzte Trainingsgewohnheiten sauber auseinander, wenn du das Diagramm auswertest.
+- Synchronisiere aktuelle Einheiten und warte, bis ihre Trainingsbelastung berechnet ist.
+- Prüfe Sportartzuordnung, Schwellenwerte, Priorität der Belastungsquellen und Konto-Zeitzone im Profil.
+- Für planbasierte Prognosen müssen kommende Einheiten mit erwarteter Belastung im Kalender stehen; unbestätigte Entwürfe zählen nicht zur künftigen Tagesbelastung.
 
-## 1. Fitness-Management öffnen und Sportart wählen
+## 1. PMC öffnen und Sportart wählen
 
-Öffne **Startseite → PMC** (`/?section=pmc` – das alte `/pmc` leitet hierher weiter). Oben rechts wählst du unter **Sportart** zwischen Alle Sportarten, Laufen, Radfahren oder Schwimmen. Die drei Karten für die aktuellen Werte und das Diagramm beziehen sich genau auf diesen Bereich.
+Öffne im Web **Überblick → PMC** und wähle oben rechts unter **Sportart** Alle Sportarten, Laufen, Radfahren oder Schwimmen. Sowohl die drei Übersichtskarten oben als auch das Diagramm aktualisieren sich gemeinsam.
 
-Beginne bei der Analyse eines konkreten Trainingsblocks am besten mit einer einzelnen Sportart. Prüfe den Filter erneut, wenn du zwischen den Startseiten-Übersichtskarten, PMC und den zugehörigen Aktivitäten wechselst.
-
-Die Hauptansicht des PMC zeigt normalerweise 60 Tage Verlauf sowie einen Ausblick über bis zu 28 Tage in die Zukunft. Sie stellt jeweils eine ausgewählte Kennzahl mit der Tagesbelastung darunter dar.
+Prüfst du einen einsportigen Block (z. B. Marathonvorbereitung), filtere zuerst auf diese Sportart, damit Rad- und Laufbelastung nicht verschwimmen. Die Hauptansicht zeigt **60 Tage Historie und bis zu 28 Tage Vorschau**, mit einer ausgewählten Kurve oben und täglichen Belastungsbalken darunter.
 
 <DocsScreenshot
   id="pmc-forecast-overview"
   title="Aktuelle Werte, gewählte Kennzahl und Tagesbelastung im Blick"
-  description="Synthetisches Laufbeispiel. Aktuelle CTL-, ATL- und TSB-Werte stehen über dem Diagramm. Durchgezogene aufgezeichnete Werte und gestrichelte Prognosewerte teilen dieselbe Zeitachse mit der Tagesbelastung darunter."
+  description="Lauf-Beispiel. Aktuelle CTL, ATL und TSB stehen über dem Diagramm. Durchgezogene Verlaufs- und gestrichelte Prognoselinien teilen eine Zeitachse mit Tagesbalken darunter."
   imageSrc="/docs/analysis/en/pmc-forecast-overview.webp"
-  imageAlt="Lauf-PMC-Beispiel mit drei Karten für aktuelle Werte, aufgezeichnetem und prognostiziertem TSB sowie täglicher Trainingsbelastung"
-  route="Startseite → PMC → Laufen"
+  imageAlt="Lauf-PMC-Beispiel mit drei Karten aktueller Werte, aufgezeichneter und prognostizierter TSB sowie Tagesbelastung"
+  route="Überblick → PMC → Laufen"
 />
 
-## 2. Zuerst die aktuellen Werte lesen, dann den Ausblick
+## 2. Zuerst die aktuellen Karten lesen, dann die Prognose
 
-Betrachte immer alle drei Karten gemeinsam.
+Betrachte alle drei oberen Karten gemeinsam:
 
-| Wert | Was er beschreibt | Was er nicht beweist |
+| Karte | Was sie zeigt | Wie du sie nutzt |
 | --- | --- | --- |
-| Fitness / CTL | Langfristig aufgebaute Trainingsbelastung | Eine tatsächlich gemessene Leistungssteigerung. |
-| Ermüdung / ATL | Das schneller reagierende Signal der jüngsten Belastung | Eine Diagnose, wie müde du dich fühlst. |
-| Form / TSB | Das Verhältnis zwischen langfristiger und kurzfristiger Belastung | Garantierte Einsatzbereitschaft für Einheit oder Wettkampf. |
+| Fitness / CTL | Langfristig angesammelte Belastung | Erkennen, ob der mehrwöchige Umfang steigt, stabil bleibt oder sinkt. |
+| Ermüdung / ATL | Kurzfristiger Belastungsdruck | Gestapelte harte Tage erkennen oder prüfen, ob eine Erholungswoche entlastet. |
+| Form / TSB | Differenz aus langfristiger und aktueller Belastung | Mit eigenen früheren Blöcken vergleichen, um Aufbau und Taper zu steuern. |
 
-Die Karten beschreiben den aktuell aufgezeichneten Stand. Wenn du mit dem Mauszeiger über ein zukünftiges Datum fährst, werden sie nicht durch Prognosewerte ersetzt. Details zur Berechnung findest du unter [CTL](/de/docs/metrics/pmc/chronic-training-load), [ATL](/de/docs/metrics/pmc/acute-training-load) und [TSB](/de/docs/metrics/pmc/training-stress-balance).
+Diese Karten zeigen immer deinen **aufgezeichneten Stand per heute** – das Fahren über künftige Daten überschreibt sie nicht. Formeldetails findest du unter [Fitness (CTL)](/de/docs/metrics/pmc/chronic-training-load), [Ermüdung (ATL)](/de/docs/metrics/pmc/acute-training-load) und [Form (TSB)](/de/docs/metrics/pmc/training-stress-balance).
 
-## 3. Kennzahlen wechseln und ein einzelnes Datum prüfen
+## 3. Kurven wechseln und einzelne Tage prüfen
 
-1. Wähle oberhalb des Diagramms **Form**, **Fitness** oder **Ermüdung**.
-2. Bewege den Mauszeiger über das gewünschte Datum. Der Tooltip zeigt Datum, Status (aufgezeichnet oder prognostiziert), CTL, ATL, TSB und die Tagesbelastung.
-3. Lies bei einem zukünftigen Datum neben dem Zahlenwert unbedingt auch die angezeigte Berechnungsgrundlage.
-4. Vergleiche die Kurvenkennzahl mit dem Tagesbelastungs-Panel am selben Datum – Kurvenverlauf und Tagesbelastung sind unterschiedliche Größen.
+1. Wähle über dem Diagramm **Form**, **Fitness** oder **Ermüdung**.
+2. Fahre über ein beliebiges Datum, um Status (aufgezeichnet oder prognostiziert) samt CTL, ATL, TSB und Tagesbelastung zu sehen.
+3. Prüfe bei künftigen Tagen die **Belastungsbasis (load basis)** im Tooltip.
+4. Vergleiche Kurve und Tagesbalken darunter: Ein hoher Balken ist ein einzelner großer Tag, während die Linie die mehrtägige Ansammlung zeigt.
 
-Das Diagramm lässt sich auch per Tastatur bedienen: Fokussiere es und navigiere mit der linken und rechten Pfeiltaste von Tag zu Tag. Mit **Escape** blendest du den Tooltip wieder aus. Auf Touchscreens tippst du ein Datum direkt im Diagramm an.
+Du kannst das Diagramm auch anklicken und mit Pfeil links/rechts Tag für Tag wandern (**Escape** schließt den Tooltip). Auf Touchscreens tippst du direkt auf ein Datum.
 
 <DocsScreenshot
   id="pmc-forecast-date"
-  title="Zukünftiges Datum und seine Belastungsbasis prüfen"
-  description="Synthetisches Laufbeispiel. Das ausgewählte Zukunftsdatum ist als Prognostiziert markiert und zeigt seine Belastungsgrundlage. Die oberen Karten bleiben beim aktuellen aufgezeichneten Stand."
+  title="Ein künftiges Datum und seine Belastungsbasis prüfen"
+  description="Lauf-Beispiel. Ein künftiges Datum markiert den Tooltip als Prognostiziert und zeigt die Tagesbelastungsbasis, während die oberen Karten auf heutigen Ist-Werten bleiben."
   imageSrc="/docs/analysis/en/pmc-forecast-date.webp"
-  imageAlt="PMC-Fitness-Diagramm mit Tooltip für ein zukünftiges Datum inkl. prognostizierter CTL-, ATL-, TSB-Werte, Tagesbelastung und Grundlage"
+  imageAlt="PMC-Fitnessdiagramm mit Zukunfts-Tooltip für prognostizierte CTL, ATL, TSB, Belastung und Basis"
   route="PMC → Fitness → Datum prüfen"
 />
 
-## 4. Aufgezeichneten Verlauf von bedingten Prognosen trennen
+## 4. Aufgezeichnete Historie von der Prognose unterscheiden
 
-Nutze die Legende und die Markierung **Heute** zur Orientierung. Aufgezeichnete Werte erscheinen als durchgezogene Linie, verfügbare Zukunftsprognosen als gestrichelte Linie. Im Tagesbelastungs-Panel werden aufgezeichnete Tage als gefüllte Balken und zukünftige Tage heller dargestellt.
+Orientiere dich an der **Heute**-Linie. Alles links davon ist aufgezeichnete Historie (**durchgezogene Linie** und volle Balken); alles rechts davon ist eine bedingte Prognose (**gestrichelte Linie** und hellere Balken).
 
-Die reguläre Prognose priorisiert nutzbares geplantes Training. Wo kein anwendbarer Planeintrag vorliegt, kann sie auf ein ausreichend aktuelles, nutzbares Trainingsmuster zurückgreifen. Prüfe im Tooltip, welche Grundlage für ein Datum gilt.
+Standardmäßig nutzt die Prognose geplante Einheiten mit erwarteter Belastung. An Tagen ohne geplante Einheiten kann sie auf deine jüngeren Trainingsgewohnheiten zurückgreifen, sofern dein Verlauf aktuell und konstant ist. Der Tooltip zeigt je Zukunftstag genau die genutzte Grundlage:
 
-| Angezeigte Grundlage | So ordnest du sie ein |
+| Angezeigte Basis | Bedeutung |
 | --- | --- |
-| Geplantes Training | Die zukünftige Belastung stammt aus den anwendbaren geplanten Einheiten. |
-| Jüngste Trainingsgewohnheiten | Die Prognose nutzt eine Schätzung deines jüngsten Trainingsmusters – es handelt sich um keine neue Einheit im Kalender. |
-| Trainingspause | Das angezeigte Szenario geht für diese Tage von keinem zusätzlichen Training aus. |
-| Keine Prognose | Die verfügbaren Eingaben erlauben für dieses Datum keinen belastbaren Wert. |
+| Geplantes Training | Verwendet die für dieses Datum im Kalender geplanten Einheiten. |
+| Aktuelle Trainingsgewohnheiten | Schätzt Belastung aus deinem jüngeren Muster, ohne Workouts in den Kalender einzutragen. |
+| Trainingspause | Modelliert keine zusätzlichen Einheiten, um den Belastungsabbau sichtbar zu machen. |
+| Keine Prognose | Verfügbare Daten reichen für eine Schätzung an diesem Tag nicht aus. |
 
-Das Öffnen des Diagramms plant weder Training noch speichert es eine Planänderung. Ein Tag ohne geplante Einheit ist nicht automatisch ein bestätigter Ruhetag, und fehlende Belastung darf niemals als Nullbelastung gelesen werden.
+Hat ein Tag weder ein geplantes Workout noch nutzbare Gewohnheitsdaten, bleibt er leer statt automatisch als Ruhetag gezählt zu werden. Da jeder Tag auf dem Vortag aufbaut, lässt eine Lücke unterwegs auch spätere Tage leer. Neue Aktivitäten oder Planänderungen aktualisieren die Prognose automatisch.
 
-Bricht eine Prognose mitten im Ausblick ab, bleiben nachfolgende Tage leer, weil sie auf dem fehlenden früheren Eingabewert aufbauen. Der Import neuer Aktivitäten oder Änderungen am Zeitplan können den Ausblick verändern.
+## 5. Wenn der Zukunftsbereich leer bleibt
 
-## 5. Einen leeren Zukunftsbereich verstehen
-
-Historische Werte bleiben auch dann wertvoll, wenn keine Prognosekurve verfügbar ist. Häufige Ursachen sind eine kurze oder veraltete Trainingshistorie, fehlende aufgezeichnete Belastungen oder geplante Einheiten ohne nutzbare erwartete Belastung.
+Auch ohne gestrichelte Prognoselinie bleibt deine aufgezeichnete Historie links voll auswertbar. Ein leerer Zukunftsbereich bedeutet meist, dass deine Historie zu kurz oder veraltet ist, aktuelle Aktivitäten keine Belastungswerte tragen oder kommende geplante Einheiten keine erwartete Belastung haben.
 
 <DocsScreenshot
   id="pmc-forecast-unavailable"
-  title="Aufgezeichneter Verlauf bleibt auch ohne Prognose sichtbar"
-  description="Die öffentliche Demo zum Aufnahmezeitpunkt. Der aufgezeichnete Verlauf ist sichtbar, während der Zukunftsbereich keine nutzbare Kurve enthält. Ein leerer Prognosebereich sagt kein Training von null voraus."
+  title="Aufgezeichnete Historie bleibt auch ohne Prognose sichtbar"
+  description="Öffentliche Demo zum Aufnahmezeitpunkt. Die Historie bleibt sichtbar, während der Zukunftsbereich leer bleibt – eine leere Prognose sagt kein Null-Training voraus."
   imageSrc="/docs/analysis/en/pmc-forecast-unavailable.webp"
-  imageAlt="PMC der öffentlichen Demo mit aufgezeichnetem Verlauf und leerem Zukunftsbereich nach Heute"
+  imageAlt="Öffentliche Demo-PMC mit aufgezeichneter Historie und leerem Zukunftsbereich nach Heute"
   route="Demo → PMC"
 />
 
-Prüfe Datum und Sportartfilter und kontrolliere anschließend jüngste Aktivitäten und den zugehörigen Zeitplan. Zeigt ein Tooltip **Keine Prognose verfügbar**, nimm diese Unsicherheit ernst. Meldet die Seite **Aktualisierung fehlgeschlagen; zeige vorheriges Ergebnis**, siehst du den letzten erfolgreichen Stand statt einer frischen Aktualisierung. Bei einem fehlgeschlagenen ersten Ladevorgang steht **Erneut versuchen** bereit.
+Prüfe zuerst deinen Sportartfilter, dann aktuelle Workouts und kommende geplante Einheiten. Meldet die Seite **Aktualisierung fehlgeschlagen; zeige vorheriges Ergebnis**, siehst du das zuletzt geladene Diagramm bis zum nächsten erfolgreichen Laden. Bei einem ersten Ladefehler steht **Erneut versuchen** bereit.
 
-## 6. Den Coach mit diesem Kontext fragen
+## 6. Den KI-Coach mit Diagrammkontext fragen
 
-Klicke oben auf der Seite auf **Coach fragen**. Der Link übergibt die gewählte Sportart und den Ausblickskontext direkt an den KI-Coach. Prüfe die vorbereitete Frage vor dem Absenden – das bloße Öffnen ändert noch nichts an deinem Training.
+Klicke oben rechts auf **Coach fragen**, um den KI-Coach mit deiner gewählten Sportart und dem PMC-Ausblick vorab geladen zu öffnen. Ergänze vor dem Absenden deine konkrete Frage – etwa ob der lange Lauf nächsten Samstag zu viel Belastung stapelt oder warum ATL diese Woche gesprungen ist.
 
-Ergänze dein konkretes Anliegen, zum Beispiel einen plötzlichen Belastungsanstieg oder die Platzierung einer geplanten Schlüsseleinheit. Prüfe Aktivitäten und Zukunftsannahmen in der Antwort und folge bei jedem Plan- oder Einheitenvorschlag dem regulären Bestätigungsablauf.
+Ein Klick auf **Coach fragen** ändert niemals eigenständig deinen Plan; jede vorgeschlagene Workout-Änderung läuft wie gewohnt über die Bestätigungsleiste. Eine Marathon-spezifische Anleitung bietet [PMC für Marathon-Anpassungen nutzen](/de/docs/guide/pmc-marathon-adjustment).
 
-Für eine marathonspezifische Auswertung lies weiter unter [PMC für Marathon-Anpassungen nutzen](/de/docs/guide/pmc-marathon-adjustment).
+## Kürzere Fenster über Überblick-Karten prüfen
 
-## Das Dashboard für ein engeres Zeitfenster nutzen
+Ein Klick auf die Fitness-, Ermüdungs- oder Form-Karte im **Überblick** öffnet eine kompakte Ansicht mit **7-**, **14-**, **30-** und **60-Tage**-Tabs. Hier skaliert die sichtbare Vorschau mit dem gewählten Tab (bis 30 Tage) – praktisch für den Schnellcheck, während die Haupt-PMC-Ansicht volle 60 Tage Historie plus 28 Tage Vorschau behält.
 
-Die Dashboard-Karten für Fitness, Ermüdung und Form öffnen jeweils eine Einzelansicht dieser Kennzahl mit Verlaufstabs für **7**, **14**, **30** und **60** Tage. Das sichtbare Zukunftsfenster richtet sich nach dem gewählten Tab (maximal 30 Tage) und unterscheidet sich damit vom breiteren Ausblick der PMC-Hauptseite.
+## Kurzcheck vor dem Handeln
 
-Wähle das passende Zeitfenster, bevor du das Diagramm bewertest, und trenne stets sauber zwischen aktuellem Wert und ausgewähltem Zukunftsdatum.
+Prüfe drei Punkte, bevor du aus dem Diagramm eine Trainingsentscheidung ableitest:
 
-## Ergebnis überprüfen
-
-Du solltest Sportart, Datum, Kennzahl, Status (aufgezeichnet oder prognostiziert) und Belastungsgrundlage des untersuchten Punkts klar benennen können. Eine fundierte Erklärung verknüpft die Kurve mit echten Aktivitäten oder geplanten Eingaben und macht sichtbar, wo Daten fehlen.
+- Der Sportartfilter passt exakt zum betrachteten Block.
+- Dir ist klar, ob ein Datum aufgezeichnet oder prognostiziert ist und welche Prognosebasis gilt.
+- Jeden starken Knick hast du auf reale Workouts oder geplante Einheiten zurückgeführt.
 
 ## Häufige Fragen
 
-### Warum ändern sich die oberen Karten nicht, wenn ich die Zukunft ansehe?
+### Warum ändern sich die oberen Karten nicht, wenn ich über künftige Daten fahre?
 
-Sie zeigen immer die aktuellen aufgezeichneten Werte. Nutze für ausgewählte Zukunftsdaten den Tooltip im Diagramm.
+Die drei oberen Karten zeigen immer deine aufgezeichneten Ist-Werte per heute. Künftige CTL, ATL und TSB liest du im Diagramm-Tooltip.
 
-### Warum hat sich die Prognose geändert, nachdem ich eine Einheit absolviert habe?
+### Warum hat sich die Prognose direkt nach meinem Workout verschoben?
 
-Tatsächliche Belastung und Planverknüpfung aktualisieren die Eingaben. Prüfe, ob die Aktivität fertig verarbeitet und mit der richtigen geplanten Einheit verknüpft ist, bevor du Ergebnisse vergleichst.
+Deine frisch synchronisierte Ist-Belastung aktualisiert den heutigen Startpunkt, und die Verknüpfung mit einer geplanten Einheit aktualisiert die Plan-Eingaben – daraufhin rechnet die gestrichelte Kurve neu.
 
-### Warum zeigt eine Dashboard-Karte ein anderes Zeitfenster?
+### Warum zeigt eine Überblick-Karte einen anderen Bereich als die Haupt-PMC-Ansicht?
 
-Ihr Verlaufs-Tab steuert zugleich ein kürzeres sichtbares Prognosefenster, während die PMC-Hauptseite einen eigenen breiteren Bereich nutzt. Vergleiche immer dieselbe Sportart und dasselbe Datum statt nur die optische Position im Diagramm.
+Das Popup der Überblick-Karte passt seine Vorschau an den gewählten 7-, 14-, 30- oder 60-Tage-Tab an, während die Haupt-PMC-Ansicht ein festes Fenster aus 60 Tagen Historie und 28 Tagen Vorschau nutzt. Vergleiche zwischen Ansichten stets dieselbe Sportart und dasselbe Datum.
 
-### Kann ich im Diagramm verschiedene Prognoseszenarien auswählen?
+### Kann ich Prognose-Szenarien direkt im Hauptdiagramm umschalten?
 
-Die Hauptseite bietet die Auswahl von Sportart und Kennzahl und wählt im normalen Aufruf automatisch die anwendbaren Plan- und Gewohnheitseingaben. Einzelne Coach- oder geteilte Links können ein anderes Szenario übergeben. Lies daher immer die angezeigte Grundlage am Datum, statt in jeder Ansicht dieselben Annahmen vorauszusetzen.
+Die Hauptansicht wechselt Sportarten und Kennzahlen und kombiniert geplante Einheiten sowie jüngere Gewohnheiten automatisch. Einzelne Coach- oder geteilte Links können ein anderes Szenario öffnen (z. B. Trainingspause); prüfe zur Sicherheit die Basis im Tooltip.
 
-### Beweisen die farbigen TSB-Bereiche, dass ich einsatzbereit bin?
+### Beweisen farbige TSB-Bereiche meine Wettkampfreife?
 
-Sie sind Orientierungsbänder zur Einordnung des Belastungskontexts. Sie erfassen nicht alle Faktoren, die deine tatsächliche Tagesform oder Leistungsfähigkeit bestimmen.
+Sie bieten eine schnelle visuelle Einordnung, wie hoch oder leicht die jüngste Belastung im Vergleich zu deiner Basis liegt. Kombiniere sie immer mit Pace-/Leistungsfeedback, Schlaf und deinem echten Körpergefühl.
 
 ## Weiterlesen
 

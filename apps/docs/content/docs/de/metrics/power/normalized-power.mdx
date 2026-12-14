@@ -1,30 +1,30 @@
 ---
 title: "Normalized Power (NP)"
-description: "Normalized Power schätzt die gleichmäßige Äquivalenzleistung einer wechselhaften Ausfahrt und dient als Basis für TSS, IF und die Pacing-Analyse."
+description: "Normalized Power schätzt die gleichmäßige Leistungsäquivalenz einer wechselhaften Ausfahrt und bildet die Grundlage für TSS, IF und Pacing-Variabilität."
 keywords: ["Normalized Power", "NP", "Normalized Power Radfahren", "TSS", "IF", "Training Stress Score", "Variability Index", "VI"]
 ---
 
 # Normalized Power (NP)
 
-Normalized Power (NP) überführt ein schwankendes Leistungsprofil in eine einzige gleichmäßige Äquivalenzintensität. Anschaulich beantwortet sie die Frage:
+Normalized Power (NP) rechnet ein schwankendes Leistungsprofil in eine einzige gleichmäßige Äquivalenzleistung um. Anschaulich beantwortet sie die Frage:
 
-- Welche konstante Leistung hätte ich treten müssen, um dieselbe physiologische Belastung zu erzeugen?
+- Welche konstante Wattzahl hätte denselben physiologischen Aufwand verursacht?
 
-Im Vergleich zur Durchschnittsleistung reagiert NP deutlich empfindlicher auf hochintensive Leistungsspitzen und eignet sich daher besser zur Schätzung der Trainingsbelastung (z. B. beim leistungsbasierten TSS).
+Im Vergleich zur Durchschnittsleistung reagiert NP stärker auf harte Leistungsspitzen und eignet sich daher deutlich besser für Belastungsschätzungen wie Leistungs-TSS.
 
 ## Warum es NP gibt
 
-Die Physiologie zeigt, dass der Zusammenhang zwischen Intensität und körperlicher Beanspruchung (Glykogenverbrauch, Laktatanstieg, hormoneller Stress) nicht linear ist – bei höheren Intensitäten steigt die Belastung überproportional an.
+Physiologisch wachsen Intensität und körperlicher Aufwand (Glykogenverbrauch, Laktatbildung, hormoneller Stress) nicht linear – bei höheren Intensitäten steigen die Kosten überproportional an.
 
-### Linear vs. exponentiell
-- **Lineare Sicht (Durchschnittsleistung)**: 1 Stunde konstant bei 200 W ergibt denselben Durchschnitt wie „30 Min. bei 100 W + 30 Min. bei 300 W“ (beides sind im Schnitt 200 W).
-- **Physiologische Sicht (NP)**: 300 W erzeugen weit mehr Stress, als 100 W „zurückgeben“. Die zweite Einheit fühlt sich oft eher wie gleichmäßige ~260–270 W an.
+### Linear vs. exponentiell [#linear-vs-exponential]
+- **Lineare Sicht (Durchschnittsleistung):** 1 Stunde konstant bei 200 W hat denselben Schnitt wie „30 Min. bei 100 W + 30 Min. bei 300 W“ (beides ergibt 200 W).
+- **Physiologische Sicht (NP):** 300 W kosten deutlich mehr, als 100 W „zurückgeben“. Die zweite Fahrt fühlt sich eher wie konstante ~260–270 W an.
 
-NP gewichtet Abschnitte mit hoher Leistung über eine **Potenzierung zur vierten Potenz** stärker, um die metabolische Beanspruchung realistischer abzubilden als ein einfacher Mittelwert.
+NP hebt Abschnitte mit hoher Leistung über eine **4.-Potenz-Gewichtung** hervor und bildet die metabolischen Kosten damit realistischer ab als ein einfacher Durchschnitt.
 
-## Wie Trainingload.ai NP berechnet
+## So berechnet Trainingload.ai NP
 
-Trainingload.ai folgt der üblichen NP-Definition: gleitender 30-Sekunden-Durchschnitt, Potenzierung hoch 4, Mittelwertbildung und anschließend die vierte Wurzel.
+Trainingload.ai folgt der üblichen NP-Definition: gleitender 30-Sekunden-Durchschnitt, in die 4. Potenz heben, mitteln und die 4. Wurzel ziehen.
 
 ```text
 P_smooth(t) = (1/30) * sum_{i=0..29} P(t-i)
@@ -34,38 +34,38 @@ NP = 4th_root( (1/N) * sum_{j=1..N} (P_smooth(j))^4 )
 Dabei gilt:
 - $P(t)$ ist die momentane Leistung zum Zeitpunkt $t$
 - $P_{smooth}(t)$ ist der gleitende 30-Sekunden-Durchschnitt zum Zeitpunkt $t$
-- $N$ ist die Anzahl der Messpunkte
+- $N$ ist die Anzahl der Datenpunkte
 
 ## Typische Anwendungsfälle
 
-### 1. Wettkampfanalyse
-- **Kriterium**: Häufige Antritte sorgen dafür, dass NP deutlich über der Durchschnittsleistung liegt. NP spiegelt besser wider, wie hart das Rennen tatsächlich war.
-- **Zeitfahren / Triathlon**: Durch gleichmäßiges Pacing sollte NP sehr nahe an der Durchschnittsleistung liegen. Liegt NP deutlich darüber, war das Pacing wahrscheinlich zu unruhig.
+### 1. Rennanalyse
+- **Kriterium:** Häufige Antritte lassen NP deutlich über der Durchschnittsleistung liegen – NP zeigt realistischer, wie hart das Rennen war.
+- **Zeitfahren / Triathlon:** Durch gleichmäßiges Pacing sollte NP nahe an der Durchschnittsleistung liegen. Ist NP viel höher, war das Pacing wahrscheinlich zu unruhig.
 
 ### 2. Trainingsbelastung (TSS)
-NP ist eine zentrale Eingangsgröße für den [TSS (Training Stress Score)](/de/docs/metrics/training-load/training-stress-score).
+NP ist eine zentrale Eingangsgröße für [TSS (Training Stress Score)](/de/docs/metrics/training-load/training-stress-score).
 
 ```text
 IF = NP / FTP
 TSS ∝ Duration_sec * NP * IF
 ```
 
-Durch NP bildet TSS die Belastung wechselhafter Einheiten (z. B. Intervalle) deutlich realistischer ab als die reine Durchschnittsleistung.
+Mit NP erfasst TSS die Belastung wechselhafter Workouts (Intervalle) deutlich realistischer als mit reiner Durchschnittsleistung.
 
-> **Trainingload.ai-Empfehlung**:
+> **Tipp von Trainingload.ai**:
 >
-> 1. **Bei kurzen Dauern wenig aussagekräftig**: Unter rund 20 Minuten kann NP stark schwanken, weil der Körper noch kein Fließgleichgewicht erreicht. Nutze bei Sprint-Einheiten stattdessen Maximalleistung, Durchschnittsleistung und intervallbezogene Werte.
-> 2. **NP nicht künstlich hochtreiben**: Baue bei Regenerationseinheiten keine Sprints ein, nur um die NP zu erhöhen. Ziel ist niedrige Intensität – NP sollte immer zum Zweck der Einheit passen.
-> 3. **VI im Blick behalten**: Betrachte NP gemeinsam mit dem [VI (Variability Index)](/de/docs/metrics/power/variability-index): `VI = NP / Avg Power`. Ein höherer VI bedeutet eine unruhigere Belastung.
+> 1. **Bei kurzen Einheiten weniger aussagekräftig:** Unter ~20 Minuten kann NP stark schwanken, weil sich kein physiologisches Gleichgewicht einstellt. Nutze bei Sprints lieber Maximalleistung, Durchschnittsleistung und Intervallwerte.
+> 2. **NP nicht künstlich hochtreiben:** Baue bei Regenerationsfahrten keine Sprints ein, nur um NP zu erhöhen – Ziel ist niedrige Intensität.
+> 3. **VI mitprüfen:** Betrachte NP zusammen mit dem [VI (Variability Index)](/de/docs/metrics/power/variability-index): `VI = NP / Durchschnittsleistung`. Ein höherer VI zeigt eine wechselhaftere Fahrt.
 
 ## Grenzen
 
-- Hängt von verlässlichen Leistungsdaten ab: Aussetzer und Sensorfehler verfälschen das Ergebnis.
-- Empfindlich gegenüber Glättungsfenster und Abtastrate: Unterschiedliche Aufzeichnungsraten oder Interpolationen können NP leicht verändern.
-- Misst die „Intensitätskosten“, nicht direkt die Ermüdung: NP entspricht nicht automatisch dem Erholungsbedarf oder dem Grad muskulärer Beanspruchung.
+- Abhängig von sauberen Leistungsdaten: Aussetzer und Sensorfehler verfälschen das Ergebnis.
+- Empfindlich gegenüber Abtastrate und Interpolation: leichte Abweichungen zwischen Geräten sind möglich.
+- Misst metabolische „Kostenintensität“, nicht direkt Ermüdung, Erholungsbedarf oder Muskelschäden.
 
-## Verwandte Seiten
+## Verwandte Dokumente
 
 - [Variability Index](/de/docs/metrics/power/variability-index)
 - [Training Stress Score](/de/docs/metrics/training-load/training-stress-score)
-- [Intensity Factor](/de/docs/metrics/training-load/intensity-factor)
+- [Intensitätsfaktor](/de/docs/metrics/training-load/intensity-factor)

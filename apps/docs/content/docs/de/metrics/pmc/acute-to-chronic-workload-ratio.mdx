@@ -1,35 +1,33 @@
 ---
-title: Acute:Chronic Workload Ratio (ACWR)
-description: Erfahre, wie Trainingload.ai das ACWR aus Ermüdung und Fitness desselben Tages berechnet – und warum das Verhältnis eine Prüfhilfe für die Belastung ist, aber keine Verletzungsprognose.
-keywords: ["ACWR", "Acute Chronic Workload Ratio", "A:C-Verhältnis", "ATL geteilt durch CTL", "gekoppeltes ACWR", "Veränderung der Trainingsbelastung"]
+title: "Acute:Chronic Workload Ratio (ACWR)"
+description: "ACWR teilt den taggleichen ATL durch CTL und zeigt, wie stark die aktuelle Belastung gegenüber deiner langfristigen Basis angezogen hat. Formel, Bereiche und Prüfschritte bei Sprüngen."
+keywords: ["ACWR", "Acute Chronic Workload Ratio", "A:C Verhältnis", "ATL durch CTL", "gekoppelter ACWR", "Belastungssprung"]
 ---
 
 import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
-# Was ist das Acute:Chronic Workload Ratio (ACWR)?
+# Acute:Chronic Workload Ratio (ACWR)
 
-Das **ACWR** vergleicht die modellierte kurzfristige Trainingsbelastung mit der modellierten langfristigen Trainingsbelastung. In Trainingload.ai ist A:C die [Ermüdung (ATL)](/de/docs/metrics/pmc/acute-training-load) desselben Tages geteilt durch die [Fitness (CTL)](/de/docs/metrics/pmc/chronic-training-load) desselben Tages.
-
-Das Verhältnis kann Veränderungen im Belastungskontext sichtbar machen, ist aber keine Prognose für Verletzungen oder Trainingsbereitschaft. Es misst weder Anpassung, Ermüdung und Erholung noch medizinisches Risiko direkt.
+**ACWR** zeigt, wie stark deine aktuelle Trainingsbelastung gegenüber deiner langfristigen Basis angezogen oder nachgelassen hat. In Trainingload.ai entspricht der angezeigte **A:C**-Wert dem taggleichen [Ermüdungs-Wert (ATL)](/de/docs/metrics/pmc/acute-training-load) geteilt durch die taggleiche [Fitness (CTL)](/de/docs/metrics/pmc/chronic-training-load). Damit erkennst du plötzliche Belastungssprünge frühzeitig – ACWR ist jedoch keine Verletzungs- oder Bereitschaftsprognose.
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <AcRatioStatPreviewCard
     value="1.12"
     metricLabel="A:C"
     valuePopoverTitle="A:C-Wert"
-    valuePopoverBody="Trainingload.ai teilt die Ermüdung (ATL) desselben Tages durch die Fitness (CTL) desselben Tages."
+    valuePopoverBody="Taggleiche Ermüdung (ATL) geteilt durch taggleiche Fitness (CTL) zur Einordnung des aktuellen Steigerungstempos."
     rangePopoverTitle="Anzeigebereiche"
-    rangePopoverBody="Die Oberfläche nutzt <0,8, 0,8–1,3, 1,3–1,5 und ≥1,5 als Prüfhilfen – nicht als Sicherheitsgrenzen oder Verletzungswahrscheinlichkeiten."
+    rangePopoverBody="Die Oberfläche markiert <0,8, 0,8–1,3, 1,3–1,5 und ≥1,5, damit deutliche Verschiebungen der aktuellen Belastung sofort auffallen."
     helpTitle="Relative Belastung"
-    details="Prüfe ATL, CTL und die zugrunde liegenden Aktivitäten, bevor du das Verhältnis bewertest."
+    details="Prüfe zuerst die absoluten Werte von ATL und CTL und anschließend die Einheiten und Erholung dahinter."
   />
 </div>
 
-_Die Beispielwerte dienen nur der Vorschau der Oberfläche._
+_Beispielwerte dienen nur zur Vorschau der Oberfläche._
 
-## Formel und Datenquelle
+## Formel und Berechnungsmethode
 
-ATL und CTL verwenden dieselbe Reihe täglicher Trainingsbelastungen:
+Trainingload.ai berechnet taggleichen ATL (7-Tage-Konstante) und CTL (42-Tage-Konstante) aus derselben Tagesbelastungs-Reihe und bildet deren Verhältnis:
 
 ```text
 decay_ATL = exp(-1 / 7)
@@ -40,42 +38,48 @@ CTL_today = CTL_yesterday × decay_CTL + daily_load × (1 − decay_CTL)
 ACWR_today = ATL_today / CTL_today
 ```
 
-Liegt deine heutige ATL bei 60 und deine CTL bei 50, beträgt das ACWR `1.20`. Ist die CTL null, gibt das Produkt `0` zurück, um eine Division durch null zu vermeiden.
+Liegt dein heutiger ATL zum Beispiel bei 60 und dein CTL bei 50, beträgt der ACWR `1.20`. Ist CTL gleich null, gibt das Produkt `0` zurück, um eine Division durch null zu vermeiden.
 
-Aktivitäten, Schwellenwerte und Einstellungen zu Belastungsquellen können sowohl Zähler als auch Nenner verändern. Das ACWR ist einheitenlos und blendet das absolute Belastungsniveau aus.
+**Algorithmen bewusst vergleichen:** Es gibt keine einheitliche ACWR-Formel. Trainingload.ai verwendet ein **gekoppeltes exponentielles PMC-Verhältnis**: Die heutige Belastung fließt sowohl in ATL als auch in CTL ein, und beide nutzen exponentiellen Zerfall. Das unterscheidet sich von rollierenden „letzte 7 Tage ÷ 28-Tage-Wochenschnitt“-Formeln sowie von ungekoppelten Varianten – übernimm Schwellenwerte daher nicht blind aus anderen Tools oder Studien.
 
-## Welche ACWR-Variante wird hier genutzt?
+## Verhältnis und Anzeigebereiche lesen
 
-Es gibt nicht den einen ACWR-Algorithmus. Trainingload.ai nutzt ein **gekoppeltes exponentielles PMC-Verhältnis**: Die heutige Belastung fließt sowohl in ATL als auch in CTL ein, und beide Kurven arbeiten mit exponentiellen Zeitkonstanten.
+- **Über 1:** Aktuelle Belastung liegt über deiner langfristigen Basis – typisch in Aufbauwochen oder nach großen Einheiten.
+- **Nahe 1:** Aktuelles Training entspricht grob deiner langfristigen Basis.
+- **Unter 1:** Aktuelle Belastung liegt unter deiner langfristigen Basis – typisch in Erholungswochen, im Tapering oder bei Pausen.
 
-Es handelt sich weder um ein einfaches „letzte 7 Tage ÷ 28-Tage-Wochendurchschnitt“ noch um eine entkoppelte Variante, die das kurzfristige Fenster aus dem chronischen Fenster herausrechnet. Grenzwerte aus einem anderen Algorithmus, einer anderen Sportart, Population oder Belastungsquelle lassen sich daher nicht direkt übertragen.
+**Prüfe immer zuerst die absoluten Werte hinter dem Verhältnis.** `ATL 12 / CTL 10` und `ATL 120 / CTL 100` ergeben beide `1.20`, stehen aber für völlig unterschiedliche Umfänge. Bei einem neuen Konto oder direkt nach einer Pause mit niedrigem CTL kann schon ein ganz normaler Lauf ein hohes Verhältnis erzeugen.
 
-## Das Verhältnis richtig lesen
+Die Oberfläche teilt A:C in vier visuelle Bereiche ein, damit Steigerungssprünge leicht ins Auge fallen:
 
-- **Über 1:** ATL liegt über CTL.
-- **Nahe 1:** ATL und CTL liegen eng beieinander; das bedeutet nicht automatisch, dass dein Training optimal ist.
-- **Unter 1:** ATL liegt unter CTL.
+| Bereich | Spanne | Bedeutung des Belastungsverhältnisses |
+| --- | ---: | --- |
+| Niedriger | `< 0.8` | Aktuelle Belastung liegt deutlich unter deiner langfristigen Basis (typisch im Tapering oder in Ruhewochen). |
+| Nahe Basis | `0.8–<1.3` | Aktuelle Belastung verläuft eng an deiner langfristigen Basis. |
+| Erhöht | `1.3–<1.5` | Aktuelle Belastung hat spürbar angezogen – lohnt einen Blick auf dein Wochengefühl. |
+| Deutlicher Sprung | `≥ 1.5` | Aktuelle Belastung liegt klar über der Basis – prüfe die zugrunde liegenden Workouts und Erholungssignale. |
 
-Schau dir immer Zähler und Nenner an. `ATL 12 / CTL 10` und `ATL 120 / CTL 100` ergeben beide 1,20 – bei völlig unterschiedlichem absolutem Belastungsniveau. Auch ein neues Konto oder eine sehr niedrige CTL kann schon nach einer einzelnen Einheit ein hohes Verhältnis erzeugen.
+Nutze diese Bereiche als Hinweis, genauer in deinen Plan zu schauen – nicht als medizinische oder Sicherheitsgrenzen.
 
-Die Oberfläche zeigt aktuell vier Bereiche an: `<0.8`, `0.8–<1.3`, `1.3–<1.5` und `≥1.5`. Das sind reine Anzeigeregeln zur Prüfung relativer Belastungsveränderungen – kein Nachweis für „optimale“, „sichere“, „gefährliche“, „unterforderte“ oder „übertrainierte“ Zustände.
+## Was du prüfst, wenn A:C anspringt
 
-## Praxisnahe Prüfung
-
-Vergewissere dich, dass ACWR, ATL und CTL sich auf dasselbe Datum beziehen. Prüfe die absoluten Werte, führe Veränderungen auf konkrete Aktivitäten zurück und kontrolliere deine Schwellenwerte sowie die Priorität der Belastungsquellen. Ziehe anschließend Einheitenqualität, Schlaf, Schmerzen, Krankheitssignale, subjektive Ermüdung und Verletzungshistorie hinzu, bevor du deinen Trainingsplan änderst.
+1. **Zuerst absolute ATL- und CTL-Werte lesen:** Stelle sicher, dass der Sprung nicht nur ein Effekt eines sehr kleinen CTL-Nenners ist.
+2. **Wendepunkt im PMC zurückverfolgen:** Öffne die Einheiten rund um den Anstieg und prüfe, ob ein Wettkampf, aufeinanderfolgende lange Läufe, Duplikate oder ein Sensorausreißer dahinterstecken.
+3. **Kürzliche Einstellungsänderungen prüfen:** Änderungen an FTP, Herzfrequenz-/Pace-Schwellen oder Belastungsquellen-Priorität berechnen beide Kurven neu.
+4. **Körpergefühl abwägen:** Prüfe Qualität der Schlüsseleinheiten, Schlaf, Muskelkater und Ermüdung, bevor du entscheidest, ob die nächste Woche wie geplant bleibt oder eine harte Einheit gegen lockeres Grundlagentraining getauscht wird.
 
 <DocsToolCtaCard
-  title="Eine A:C-Veränderung in Trainingload.ai nachvollziehen"
-  description="Geh vom Verhältnis direkt zurück zu Ermüdung, Fitness und den auslösenden Aktivitäten."
+  title="Eine A:C-Änderung in Trainingload.ai nachverfolgen"
+  description="Wechsle vom Verhältnis direkt zu Ermüdung, Fitness und den Aktivitäten, die dahinterstehen."
   primary={{ href: "/de/features", label: "Trainingsbelastungs-Analyse entdecken →" }}
-  secondary={{ href: "/de/docs/metrics/pmc/chronic-training-load", label: "Mehr über Fitness (CTL) erfahren" }}
+  secondary={{ href: "/de/docs/metrics/pmc/chronic-training-load", label: "Mehr über Fitness (CTL)" }}
 />
 
-## Quellen
+## Referenzen
 
-- [Intervals.icu: Entwicklererklärung der Fitness- und Ermüdungsformeln](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
+- [Intervals.icu developer explanation of the Fitness and Fatigue formulas](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
 - [Gabbett (2016): The training—injury prevention paradox](https://doi.org/10.1136/bjsports-2015-095788)
-- [Windt und Gabbett (2019): Mathematical coupling in ACWR](https://doi.org/10.1136/bjsports-2017-098925)
+- [Windt and Gabbett (2019): Mathematical coupling in ACWR](https://doi.org/10.1136/bjsports-2017-098925)
 - [Maupin et al. (2020): Systematic review of ACWR and injury risk](https://doi.org/10.2147/OAJSM.S231405)
 - [Impellizzeri et al. (2020): Conceptual issues and fundamental pitfalls](https://doi.org/10.1123/ijspp.2019-0864)
 - [Wang et al. (2020): Lessons learned from ACWR](https://doi.org/10.1007/s40279-020-01280-1)

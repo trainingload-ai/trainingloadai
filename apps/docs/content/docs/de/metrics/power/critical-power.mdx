@@ -1,126 +1,124 @@
 ---
 title: "Critical Power (CP)"
-description: "Critical Power (CP) ist eine modellbasierte Schwelle, die zusammen mit W' die Leistungs-Dauer-Beziehung und Ermüdung bei hoher Intensität beschreibt."
-keywords: ["Critical Power", "CP", "Critical Power Rechner", "W'", "W Prime", "Anaerobe Arbeitskapazität", "MMP", "Monod-Scherrer", "FTP vs CP"]
+description: "Critical Power (CP) ist eine modellbasierte Schwelle, die zusammen mit W' das Leistungs-Dauer-Profil und hochintensive Ermüdung beschreibt."
+keywords: ["Critical Power", "CP", "Critical Power Rechner", "W'", "W Prime", "anaerobe Arbeitskapazität", "MMP", "Monod-Scherrer", "FTP vs CP"]
 ---
 
 # Critical Power (CP)
 
-**Critical Power (CP)** ist eine modellbasierte Schwelle aus der Ausdauerphysiologie, die die Grenze zwischen dem schweren (*Heavy*) und dem sehr schweren (*Severe*) Intensitätsbereich beschreibt.
+**Critical Power (CP)** ist eine modellbasierte Schwelle aus der Ausdauerphysiologie, die die Grenze zwischen dem schweren (Heavy) und dem sehr schweren (Severe) Intensitätsbereich beschreibt.
 
-Einfach ausgedrückt schätzt CP die höchste Leistung, bei der noch ein physiologisches Fließgleichgewicht (*Steady State*) möglich ist. Oberhalb von CP baut sich Ermüdung rasch auf, und die begrenzte Arbeitskapazität oberhalb von CP – genannt W' – wird zum entscheidenden Faktor.
+Einfach ausgedrückt schätzt CP die höchste Leistung, bei der noch ein physiologisches Gleichgewicht möglich ist. Oberhalb von CP baut sich Ermüdung rasch auf, und die begrenzte Arbeitsreserve über CP – genannt W' – beginnt sich zu leeren.
 
-1965 stellten Monod und Scherrer das Critical-Power-Modell vor. Sie beschrieben CP als maximale Arbeitsrate ohne fortschreitende Ermüdung und führten eine begrenzte „Energiereserve“ oberhalb von CP ein, die später als W' bezeichnet wurde.
+1965 schlugen Monod und Scherrer das Critical-Power-Modell vor. Sie beschrieben CP als maximale Arbeitsrate ohne fortschreitende Ermüdung und führten eine endliche „Energiereserve“ oberhalb von CP ein (später W' genannt).
 
-## Kernmodell: Das Zwei-Parameter-Modell
+## Kernmodell: das Zwei-Parameter-Modell
 
-Die theoretische Grundlage von CP ist das sogenannte **Zwei-Parameter-Modell**, das deine Leistung aus zwei Komponenten zusammensetzt:
+Die Grundlage von CP heißt **Zwei-Parameter-Modell** und beschreibt deine Leistungsfähigkeit durch zwei Größen:
 
-1.  **Critical Power (CP)**:
-    *   **Charakter**: eine Modellschwelle für hohe, nachhaltig durchhaltbare Leistung.
-    *   **Bedeutung**: Unterhalb von CP kannst du deutlich länger arbeiten als darüber – auch wenn die Dauer in der Praxis weiterhin durch Glykogenspeicher, Hitze, Motivation, Verpflegung und weitere Faktoren begrenzt wird.
-    *   **Einheit**: Watt (W).
+1. **Critical Power (CP):**
+   * **Bedeutung:** Modellschwelle für hohe dauerhaft haltbare Leistung.
+   * **Einordnung:** Unterhalb von CP kannst du deutlich länger arbeiten als darüber – auch wenn Glykogen, Hitze, Motivation und Verpflegung natürlich Grenzen setzen.
+   * **Einheit:** Watt (W).
 
-2.  **[W' (W Prime)](/de/docs/metrics/power/anaerobic-work-capacity)**:
-    *   **Charakter**: Anaerobe Arbeitskapazität.
-    *   **Bedeutung**: eine begrenzte Arbeitsmenge oberhalb von CP. Sobald deine Leistung über CP steigt, wird diese Reserve abgebaut.
-    *   **Einheit**: Joule (J) oder Kilojoule (kJ).
+2. **[W' (W Prime)](/de/docs/metrics/power/anaerobic-work-capacity):**
+   * **Bedeutung:** Anaerobe Arbeitskapazität.
+   * **Einordnung:** Endliche Arbeitsmenge oberhalb von CP. Überschreitet deine Leistung CP, wird diese Reserve verbraucht.
+   * **Einheit:** Joule (J) oder Kilojoule (kJ).
 
 ### Leistungs-Dauer-Beziehung
 
-Diese beiden Parameter bilden die bekannte hyperbolische Beziehung:
+Beide Parameter bilden die bekannte hyperbolische Kurve:
 
 ```text
 P = CP + W' / t
 ```
 
-Umgestellt zur Abschätzung der Zeit bis zur Erschöpfung ergibt sich:
+Umgestellt auf die Zeit bis zur Erschöpfung:
 
 ```text
 t = W' / (P - CP)
 ```
 
 Das bedeutet:
-*   **Bei P > CP**: Wie lange du die Leistung halten kannst, hängt davon ab, wie groß dein W' ist und wie weit du über CP liegst. Je höher über CP, desto schneller leert sich W'.
-*   **Bei P ≤ CP**: Das einfache Modell sagt keine endliche Erschöpfungszeit mehr voraus; in der Realität begrenzen jedoch andere Ermüdungsmechanismen die Dauer.
+* **Bei P > CP:** Wie lange du durchhältst, hängt davon ab, wie groß dein W' ist und wie weit du über CP liegst. Je weiter über CP, desto schneller leert sich W'.
+* **Bei P ≤ CP:** Das einfache Modell sagt keine endliche Erschöpfungszeit mehr voraus; die reale Leistung wird dann von anderen Ermüdungsmechanismen begrenzt.
 
 ## Physiologische Bedeutung: Grenze zwischen Intensitätsbereichen
 
-In der Leistungsphysiologie gilt CP häufig als Grenze zwischen dem **schweren (Heavy)** und dem **sehr schweren (Severe)** Intensitätsbereich:
+In der Leistungsphysiologie trennt CP den **Heavy**- vom **Severe**-Bereich:
 
-*   **Unterhalb von CP**:
-    *   Du kannst ein physiologisches Fließgleichgewicht erreichen.
-    *   Das Blutlaktat steigt zwar an, kann sich aber stabilisieren.
-    *   Die Sauerstoffaufnahme (VO₂) stabilisiert sich auf einem submaximalen Niveau.
+* **Unterhalb von CP:**
+  * Ein physiologisches Gleichgewicht ist erreichbar.
+  * Blutlaktat steigt eventuell an, kann sich aber stabilisieren.
+  * Die Sauerstoffaufnahme (VO2) stabilisiert sich unterhalb des Maximums.
 
-*   **Oberhalb von CP**:
-    *   **Kein Fließgleichgewicht**.
-    *   Das Blutlaktat steigt kontinuierlich bis zum Abbruch.
-    *   VO₂ zeigt häufig eine langsame Komponente und steigt weiter Richtung VO₂max.
-    *   Sobald W' erschöpft ist, musst du die Leistung in der Regel auf CP oder darunter senken.
+* **Oberhalb von CP:**
+  * **Kein Gleichgewicht mehr.**
+  * Blutlaktat steigt weiter bis zum Abbruch.
+  * VO2 zeigt eine langsame Komponente und steigt in Richtung VO2max.
+  * Ist W' aufgebraucht, musst du die Leistung in der Regel auf oder unter CP senken.
 
 ## CP vs. FTP
 
-Obwohl CP und [Functional Threshold Power (FTP)](/de/docs/metrics/power/functional-threshold-power) oft synonym verwendet werden, unterscheiden sie sich leicht in Definition und typischem Wert:
+Obwohl CP und [Functional Threshold Power (FTP)](/de/docs/metrics/power/functional-threshold-power) oft synonym gebraucht werden, unterscheiden sie sich leicht in Definition und typischem Wert:
 
-1.  **Unterschiedliche Definitionen**:
-    *   **FTP**: üblicherweise definiert als die maximale Durchschnittsleistung, die du etwa 60 Minuten lang halten kannst – ein praxisnahes, leistungsbasiertes Konzept.
-    *   **CP**: ein Modellparameter, der die Ermüdungsschwelle im CP-Modell abbildet.
+1. **Unterschiedliche Definitionen:**
+   * **FTP:** Meist definiert als höchste Durchschnittsleistung über rund 60 Minuten – ein praxisorientiertes Leistungskonzept.
+   * **CP:** Modellparameter für die Ermüdungsschwelle im CP-Modell.
 
-2.  **Typische Werte**:
-    *   CP liegt oft **etwas höher** als FTP.
-    *   Viele Athletinnen und Athleten können ihre CP nicht eine volle Stunde lang halten, sondern eher rund 30–40 Minuten – je nach Modellanpassung und Testdaten.
-    *   In Trainingload.ai rechnen wir häufig mit `FTP ≈ 95%–96% of CP`.
+2. **Typische Werte:**
+   * CP liegt oft **etwas höher** als FTP.
+   * Viele Athleten können CP weniger als eine Stunde halten – oft eher ~30–40 Minuten, je nach Modellanpassung und Testdaten.
+   * In Trainingload.ai gilt häufig `FTP ≈ 95 %–96 % von CP`.
 
-3.  **Anwendungsfälle**:
-    *   **FTP** dient meistens als Basis für Trainingszonen (Zone 1–Zone 7).
-    *   Das **CP + W'**-Modell eignet sich besonders gut, um die Zeit bis zur Erschöpfung bei kurzen, hochintensiven Belastungen (Intervalle, Attacken, Sprints) einzuschätzen.
+3. **Einsatzbereiche:**
+   * **FTP** dient meist als Basis für Trainingszonen (Zone 1–Zone 7).
+   * Das **CP + W'**-Modell hilft besonders bei der Abschätzung der Belastungsdauer kurzer, hochintensiver Abschnitte (Intervalle, Attacken, Sprints).
 
-## Verbrauch und Erholung von W'
+## Abbau und Erholung von W'
 
-W' wird meist als begrenzte Reserve modelliert, die oberhalb von CP abgebaut wird und sich unterhalb von CP wieder auffüllt:
+W' wird als begrenzte Reserve modelliert, die oberhalb von CP abnimmt und darunter wieder auffüllt:
 
-*   **Verbrauch**: Bei P > CP nimmt W' proportional zu (P − CP) ab.
-*   **Erholung**: Bei P < CP beginnt sich W' zu erholen. Die Erholungsgeschwindigkeit hängt davon ab, wie weit du unter CP bleibst.
-    *   Vollständige Pause (0 W) füllt die Reserve am schnellsten auf.
-    *   Fahren knapp unterhalb von CP (z. B. 90 % CP) lässt W' nur sehr langsam regenerieren.
+* **Abbau:** Bei P > CP sinkt W' proportional zu `(P - CP)`.
+* **Erholung:** Bei P < CP lädt sich W' wieder auf – umso schneller, je weiter du unter CP fährst.
+  * Vollständige Pause (0 W) erholt am schnellsten.
+  * Knapp unter CP (z. B. 90 % CP) erholt sich W' nur sehr langsam.
 
-Genau deshalb spielt die Intensität in den Intervallpausen eine so große Rolle.
+Deshalb spielt die Intensität der Pausen im Intervalltraining eine so große Rolle.
 
 ## Wie Trainingload.ai CP schätzt
 
-Trainingload.ai kann CP aus historischen **MMP-Daten (Max Mean Power)** schätzen, ohne dass du zwingend ein einziges starres Testprotokoll absolvieren musst.
+Trainingload.ai kann CP aus historischen **MMP-Daten (Max Mean Power)** schätzen, ohne ein einzelnes festes Testprotokoll vorzuschreiben:
 
-1.  **Datenauswahl**: Beste Durchschnittsleistung für zentrale Zeitdauern der letzten ~90 Tage (z. B. 1 Min., 3 Min., 5 Min., 10 Min., 20 Min. …).
-2.  **Modellanpassung**: Berechnung von CP und W' aus diesen Zeit-Leistungs-Punkten.
-3.  **FTP-Schätzung**: Ableitung der FTP aus CP (Standard: 0,95 × CP).
+1. **Datenauswahl:** Beste Durchschnittsleistungen für zentrale Dauern der letzten ~90 Tage (z. B. 1 Min., 3 Min., 5 Min., 10 Min., 20 Min. …).
+2. **Modellanpassung:** Fitten von CP und W' aus diesen Zeit-Leistungs-Punkten.
+3. **FTP-Schätzung:** Ableitung von FTP aus CP (Standard `0,95 × CP`).
 
-Wenn du eine Testdatei vorliegen hast, nutze den [FTP-Rechner](/de/ftp-calculator) für eine einmalige FTP-Schätzung.
+Für eine einmalige FTP-Schätzung aus einer Testdatei nutze den [FTP-Rechner](/de/ftp-calculator). Für eigenes Modell-Fitting nutze den [Critical-Power-Rechner](/de/critical-power-calculator).
 
-Für eine manuelle Modellanpassung nutze den Rechner zum [Bestimmen von Critical Power für deine Trainingsbelastungsplanung](/de/critical-power-calculator).
+### Tipps für bessere Schätzungen
 
-### Tipps für eine bessere Schätzqualität
+Damit der geschätzte **CP** aussagekräftig bleibt, braucht deine Leistungs-Dauer-Kurve genügend echte Maximalbelastungen:
 
-Damit deine geschätzte **CP** möglichst aussagekräftig ist, sollte deine Power Duration Curve genügend harte, repräsentative Belastungen enthalten:
+* **Kurze Dauern:** 3- bis 5-Minuten-Maximalbelastungen (wichtig für W').
+* **Mittlere/lange Dauern:** 10- bis 20-Minuten- oder längere Maximalbelastungen (wichtig für CP).
 
-*   **Kurze Dauern**: Maximalbelastungen über 3–5 Minuten einbauen (wichtig für W').
-*   **Mittlere/lange Dauern**: Maximalbelastungen über 10–20 Minuten oder länger einbauen (wichtig für CP).
+Fährst du über lange Zeit nur sehr locker, unterschätzt das System möglicherweise sowohl CP als auch W'.
 
-Wenn du über längere Zeit nur locker fährst oder läufst, unterschätzt das System deine CP und dein W' unter Umständen.
+## So nutzt Trainingload.ai CP
 
-## Wie Trainingload.ai CP nutzt
+Trainingload.ai nutzt CP, um dein Leistungs-Dauer-Profil an und über der Schwelle einzuordnen. CP hilft bei der FTP-Schätzung und zeigt im Review, ob Intervalle, Anstiege oder rennnahe Antritte die beabsichtigte Intensität getroffen haben.
 
-Trainingload.ai verwendet CP, um das Leistungs-Dauer-Profil hinter Schwellen- und überschwelligen Einheiten besser zu verstehen. CP unterstützt die FTP-Schätzung und hilft dir gleichzeitig zu prüfen, ob Intervalle, Anstiege oder wettkampfnahe Tempoverschärfungen die geplante Intensität treffen.
+Am wertvollsten ist CP im Zusammenspiel mit W':
 
-Am aussagekräftigsten ist CP im Zusammenspiel mit W':
+- CP beschreibt die nachhaltige Seite des Modells.
+- W' beschreibt die endliche Arbeitsreserve oberhalb von CP.
+- Die Power Duration Curve zeigt, ob genügend Maximaldaten für eine stabile Schätzung vorliegen.
 
--   CP beschreibt die nachhaltig durchhaltbare Seite des Modells.
--   W' beschreibt die begrenzte Arbeitsreserve oberhalb von CP.
--   Die Power Duration Curve zeigt, ob deine Daten genug Maximalbelastungen für eine verlässliche Schätzung enthalten.
+## Verwandte Tools und Dokumente
 
-## Verwandte Tools und Seiten
-
--   [Critical Power für deine Trainingsbelastungsplanung bestimmen](/de/critical-power-calculator)
--   [FTP-Trainingsbelastung aus einer Aktivitätsdatei schätzen](/de/ftp-calculator)
--   [W' (Anaerobe Arbeitskapazität)](/de/docs/metrics/power/anaerobic-work-capacity)
--   [Power Duration Curve](/de/docs/metrics/power/power-duration-curve)
+- [Critical-Power-Rechner](/de/critical-power-calculator)
+- [FTP-Rechner](/de/ftp-calculator)
+- [W' (Anaerobe Arbeitskapazität)](/de/docs/metrics/power/anaerobic-work-capacity)
+- [Power Duration Curve](/de/docs/metrics/power/power-duration-curve)

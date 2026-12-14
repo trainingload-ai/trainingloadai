@@ -1,70 +1,70 @@
 ---
 title: "Power Duration Curve (PDC)"
-description: "Eine Power Duration Curve stellt deine maximale Durchschnittsleistung über alle Zeitdauern dar und bildet die Basis für CP, W', FTP und dein Fahrerprofil."
-keywords: ["Power Duration Curve", "PDC", "MMP", "Max Mean Power", "CP-Modell", "Critical Power", "W Prime", "Fahrerprofil"]
+description: "Die Power Duration Curve zeigt deine maximale Durchschnittsleistung über alle Dauern hinweg und bildet die Grundlage für CP, W', FTP und Fahrerprofil-Analyse."
+keywords: ["Power Duration Curve", "PDC", "MMP", "Max Mean Power", "CP Modell", "Critical Power", "W Prime", "Fahrerprofil"]
 ---
 
 # Power Duration Curve (PDC)
 
-Die Power Duration Curve (PDC) zeigt deine beste Durchschnittsleistung – die sogenannte Maximal Mean Power (MMP) – über verschiedene Zeitdauern hinweg. Sie hilft dir, deine Kurzzeitleistung, deine nachhaltige Schwellenleistung sowie die Datengrundlage hinter CP- und W'-Schätzungen zu verstehen.
+Die Power Duration Curve (PDC) stellt deine beste Durchschnittsleistung – die Maximal Mean Power (MMP) – über verschiedene Zeitdauern dar. Sie hilft dir, Kurzzeitleistung, nachhaltige Schwellenleistung und die Datengrundlage hinter CP- und W'-Schätzungen zu verstehen.
 
 ## Was ist eine Power Duration Curve?
 
-Einfach gesagt trägt sie deine besten Leistungen in einer einzigen Kurve auf:
-- **X-Achse**: Dauer (von 1 Sekunde bis zu mehreren Stunden).
-- **Y-Achse**: Durchschnittsleistung (Watt).
+Einfach ausgedrückt trägt sie deine Bestleistungen auf einer gemeinsamen Kurve auf:
+- **X-Achse:** Dauer (von 1 Sekunde bis zu mehreren Stunden).
+- **Y-Achse:** Durchschnittsleistung (Watt).
 
 Typischerweise verläuft die Kurve hyperbolisch:
-- **Linke Seite (kurze Dauer)**: sehr hohe Leistung – Ausdruck neuromuskulärer Explosivität und anaerober Kapazität.
-- **Rechte Seite (lange Dauer)**: die Leistung fällt ab und flacht ab – Ausdruck der aeroben Stoffwechselleistung (häufig zusammengefasst durch CP).
+- **Links (kurze Dauer):** Sehr hohe Leistung – Ausdruck neuromuskulärer Explosivität und anaerober Kapazität.
+- **Rechts (lange Dauer):** Die Kurve fällt ab und flacht aus – Ausdruck aerober Leistungsfähigkeit (häufig durch CP zusammengefasst).
 
 <PDCChart />
 
-## Zentrale Kennwerte der Kurve
+## Zentrale Bestandteile der Kurve
 
-In Trainingload.ai und gängigen sportwissenschaftlichen Modellen wird die PDC häufig über diese Kernparameter beschrieben:
+In Trainingload.ai und gängigen Modellen der Sportwissenschaft wird die PDC meist über drei Größen beschrieben:
 
-### 1. Maximale Spitzenleistung (Pmax)
-Das linke Ende (meist ~1 Sekunde oder kürzer) zeigt die absolute Höchstleistung, die dein neuromuskuläres System erzeugen kann. Sie hängt vor allem von Maximalkraft und neuronaler Rekrutierung ab.
+### 1. Maximale Momentanleistung (Pmax)
+Das linke Ende (oft ~1 Sekunde oder kürzer) steht für die höchste Leistung deines neuromuskulären Systems und hängt stark von Kraft und neuronaler Ansteuerung ab.
 
-### 2. Anaerobe Arbeitskapazität / Functional Reserve Capacity (W')
-W′ („W Prime“) beschreibt die gesamte „Zusatzarbeit“, die du oberhalb deiner Critical Power (CP) leisten kannst.
-- Übersteigt deine Leistung die CP, beginnt sich W' zu leeren.
-- Ist W' erschöpft, musst du die Leistung in der Regel auf CP oder darunter reduzieren.
+### 2. Anaerobe Arbeitskapazität / Funktionale Reservekapazität (W')
+W′ („W Prime“) beschreibt die gesamte „Zusatzarbeit“, die du oberhalb deiner Critical Power (CP) leisten kannst:
+- Übersteigt deine Leistung CP, nimmt W' ab.
+- Ist W' erschöpft, musst du die Leistung in der Regel auf oder unter CP senken.
 - Siehe: [W′](/de/docs/metrics/power/anaerobic-work-capacity)
 
 ### 3. Critical Power (CP)
-CP ist die Modellschwelle für die nachhaltig durchhaltbare Seite der Kurve. In der Praxis wird sie durch Ermüdungsmechanismen begrenzt und entspricht oft harten, gleichmäßigen Belastungen von knapp unter bis rund einer Stunde – je nach Athletin oder Athlet und Modellanpassung.
+CP ist die Modellschwelle für die dauerhaft haltbare Seite der Kurve. In der Praxis wird sie von Ermüdungsprozessen begrenzt und liegt je nach Athlet und Datenlage oft bei harten gleichmäßigen Belastungen von bis zu knapp einer Stunde.
 - Sie bildet die Asymptote auf der rechten Seite der PDC.
 - Siehe: [CP](/de/docs/metrics/power/critical-power)
 
-## So liest du die Form deiner PDC
+## Die Form deiner PDC richtig lesen
 
-Unterschiedliche Kurvenformen zeigen deinen „Leistungstyp“:
+Unterschiedliche Kurvenformen spiegeln deinen Fahrertyp wider:
 
 ### 1. Sprinter-Typ
-- **Merkmale**: sehr hohes linkes Ende (enorme Pmax), danach fällt die Kurve steil ab.
-- **Taktik**: Lange Ausreißversuche meiden, im Feld Kraft sparen und auf den letzten 200 Metern antreten.
+- **Merkmale:** Sehr hohes linkes Ende (starke Pmax), danach schneller Abfall.
+- **Strategie:** Lange Ausreißversuche meiden, im Feld Kräfte sparen und auf den letzten 200 Metern zuschlagen.
 
 ### 2. Zeitfahrer-Typ
-- **Merkmale**: unauffälliges Sprintende, dafür eine flachere Kurve mit langsamem Abfall nach rechts.
-- **Taktik**: Starke Dauerleistung. Lange Ausreißergruppen oder gleichmäßig hohes Tempo nutzen, um die anaeroben Reserven der Konkurrenz aufzubrauchen.
+- **Merkmale:** Unauffälliger Sprint, aber flache Kurve und langsamer Abfall nach rechts.
+- **Strategie:** Starke Dauerleistung. Lange Attacken fahren oder mit hohem Grundtempo die anaeroben Reserven der Konkurrenz leeren.
 
 ### 3. Allrounder-Typ
-- **Merkmale**: ausgewogene Kurve ohne extreme Ausschläge nach oben oder unten.
-- **Taktik**: Taktisch vielseitig, im Extrembereich (reiner Flachsprint oder sehr steile Rampen) gegenüber Spezialistinnen und Spezialisten aber oft im Nachteil.
+- **Merkmale:** Gleichmäßige Kurve ohne extreme Ausreißer nach oben oder unten.
+- **Strategie:** Taktisch flexibel, in Extremen (reiner Flachsprint oder extrem steile Rampen) jedoch oft im Nachteil gegenüber Spezialisten.
 
-## Wie Trainingload.ai die PDC nutzt
+## So nutzt Trainingload.ai die PDC
 
-Trainingload.ai verwendet die PDC als Datengrundlage für CP, W', FTP-Schätzungen und die Einordnung deines Athletenprofils. Die Kurve trennt unterschiedliche Leistungsfragen sauber voneinander:
+Trainingload.ai verwendet die PDC als Datengrundlage für CP-, W'- und FTP-Schätzungen sowie für die Einordnung deines Profils. Die Kurve trennt verschiedene Leistungsbereiche klar voneinander:
 
-1. **Kurze Dauer**: 5 Sekunden bis 1 Minute spiegeln Sprint- und anaerobe Fähigkeiten wider.
-2. **Mittlere Dauer**: 3–8 Minuten stehen häufig für VO₂max-orientierte Leistung.
-3. **Lange Dauer**: 20 Minuten und mehr sind entscheidend für Schwelle und aerobe Haltbarkeit.
+1. **Kurze Dauer:** 5 Sekunden bis 1 Minute zeigt Sprint- und anaerobe Fähigkeit.
+2. **Mittlere Dauer:** 3–8 Minuten spiegelt häufig VO2max-nahe Leistung wider.
+3. **Lange Dauer:** 20 Minuten und mehr stehen für Schwelle und aerobe Haltbarkeit.
 
-Die Aussagekraft der PDC hängt direkt von deinen Daten ab. Wenn du nur lockere Ausfahrten oder einen einzelnen 20-Minuten-Test hochgeladen hast, sind andere Bereiche der Kurve schlicht untergetestet – nicht zwingend schwach.
+Die Qualität der PDC hängt von deinen Daten ab. Hast du überwiegend lockere Fahrten oder nur einen 20-Minuten-Test, sind Teile der Kurve möglicherweise nur unzureichend getestet – nicht tatsächlich schwach.
 
-Für eine direkte Modellanpassung nutze den Rechner zum [Bestimmen von Critical Power für dein Trainingsbelastungsmodell](/de/critical-power-calculator). Für eine dateibasierte FTP-Schätzung nutze [FTP-Trainingsbelastung aus einer Aktivitätsdatei schätzen](/de/ftp-calculator).
+Für direktes Modell-Fitting nutze den [Critical-Power-Rechner](/de/critical-power-calculator). Für eine 20-Minuten-, Stufentest- oder dateibasierte FTP-Schätzung nutze den [FTP-Rechner](/de/ftp-calculator).
 
 ---
 *Verwandte Seiten*:

@@ -1,123 +1,128 @@
 ---
 title: Effektive VO2max im Ausdauertraining verstehen
-description: Öffne die VO2Max-Detailansicht, prüfe Aktivitätsschätzungen und Verlauf, unterscheide den aktuellen Wert von der Vier-Wochen-Prognose und ordne die angezeigte Unsicherheit richtig ein.
-seoTitle: "VO2Max-Verlauf und Prognose verstehen | Trainingload.ai"
-seoDescription: "Erfahre, wie du VO2Max-Verlaufstabs, Aktivitätsschätzungen, die Vier-Wochen-Prognose samt Referenzbereich nutzt – auch bei fehlenden oder veralteten Daten."
-keywords: ["effektive VO2max", "VO2max Prognose", "VO2max Verlauf", "Laufleistung Trend", "Trainingload.ai Anleitung"]
+description: Öffne die VO2max-Karte und den Verlaufsdialog im Überblick, um Schätzungen je Lauf zu prüfen, zwischen 7–60 Tagen zu wechseln, den Vier-Wochen-Ausblick zu lesen und den KI-Coach mit Kontext zu fragen.
+seoTitle: "VO2max-Verlauf und Prognose Anleitung | Trainingload.ai"
+seoDescription: "Öffne VO2max-Karte und Verlaufsdialog im Überblick für Lauf-Schätzungen, 7–60-Tage-Fenster, Vier-Wochen-Ausblick und gezielte Fragen an den KI-Coach."
+keywords: ["effektive VO2max", "VO2max Prognose", "VO2max Verlauf", "Laufleistungstrend", "Trainingload.ai Anleitung"]
 ---
 
 # Effektive VO2max im Ausdauertraining verstehen
 
-Trainingload.ai nutzt verfügbare Aktivitätsdaten, um eine effektive VO2max / VDOT zu schätzen. Die Detailansicht hilft dir, den zeitlichen Verlauf und – bei ausreichend vergleichbarer Laufhistorie – einen bedingten Ausblick zu prüfen. Dabei handelt es sich um Modellschätzungen, nicht um Labormessungen oder garantierte Zukunftsergebnisse.
+Trainingload.ai schätzt deine **effektive VO2max / VDOT** aus deinen Pace- und Herzfrequenzdaten beim Laufen, damit du erkennst, ob deine aerobe Laufform steigt oder stabil bleibt – und zeigt bei genügend vergleichbaren Läufen zusätzlich einen Vier-Wochen-Ausblick. Da es sich um eine Modellschätzung aus Alltagsläufen handelt, eignet sie sich am besten zum Verfolgen deines eigenen Trends über die Zeit statt als Ersatz für eine Labor-Spiroergometrie.
 
-[Startseite in der Demo öffnen](https://demo.trainingload.ai/en) und anschließend die Karte **VO2Max** auswählen. Ob eine Prognose verfügbar ist, hängt von den aktuellen Einträgen der Demo ab. Der Screenshot unten zeigt Beispieldaten, die direkt von der App gerendert wurden.
+Möchtest du die Ansicht vorab sehen? [Überblick in der Demo öffnen](https://demo.trainingload.ai/de) und in der Spalte **Aktueller Stand** auf die Karte **VO2max** klicken, um den Verlaufsdialog zu öffnen. Der Screenshot unten zeigt von der App gerenderte Lauf-Beispieldaten.
 
-## Bevor du beginnst
+## Bevor du startest
 
-- Importiere aktuelle Laufaktivitäten und warte, bis die Verarbeitung abgeschlossen ist.
-- Prüfe maximale Herzfrequenz, gewählte Schätzquelle und eventuelle Korrekturfaktoren in deinem Profil.
-- Vergleiche Aktivitäten mit verlässlichen Eingabedaten und ähnlicher Zielsetzung. Halte Wechsel bei Sensoren, Gelände oder Schätzeinstellungen fest.
-- Trenne in deiner Auswertung sauber zwischen einzelnen Aktivitätsschätzungen, dem aktuellen Wert und der Prognose.
+- Importiere aktuelle Laufaktivitäten und warte, bis sie fertig verarbeitet sind. Der Vier-Wochen-Ausblick nutzt qualifizierende Laufdaten – das Umstellen des Überblick-Sportartfilters erzeugt keine Rad- oder Schwimmprognosen.
+- Prüfe maximale Herzfrequenz, gewählte Schätzquelle und eventuellen VO2max-Korrekturfaktor unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones).
+- Achte beim Trendlesen auf vergleichbare Läufe und behalte Hitze, Höhenmeter oder Wechsel des Herzfrequenzsensors im Hinterkopf.
 
-Die Prognose basiert auf geeigneten Laufbeobachtungen. Ein Wechsel des Sportartfilters im Dashboard erzeugt keine Rad- oder Schwimmprognose.
+## 1. VO2max-Karte und Verlaufsdialog im Überblick prüfen
 
-## 1. VO2Max-Detailansicht öffnen
+In der Spalte **Aktueller Stand** im **Überblick** zeigt die Karte **VO2max** deinen aktuellen Wert, dein Niveau-Badge und – sobald eine Prognose vorliegt – eine kompakte Vorschau **Erwartet in vier Wochen**. (Wenn du im Überblick dauerhaft ein Diagramm sehen möchtest, klicke auf **Dashboard bearbeiten** und platziere **VO2max** mit 7-/14-/30-Tage-Inline-Diagramm in der linken Spalte.)
 
-Suche auf der **Startseite** die Karte **VO2Max** und öffne die Verlaufsansicht direkt im Dialog (die frühere Einzelroute `/dashboard/fitness-metric` wurde eingestellt und leitet auf `/` weiter). Die Detailansicht zeigt den aktuellen Wert, einen eventuell verfügbaren Vier-Wochen-Ausblick, das Diagramm, Verlaufs-Tabs, Erläuterungen sowie **Coach fragen**.
+Ein Klick auf die **VO2max**-Karte öffnet den **VO2max-Verlaufsdialog** (mobil als Bottom Sheet) mit allen Informationen an einem Ort:
 
-Der aktuelle Wert kann auch dann sichtbar sein, wenn keine Prognose verfügbar ist. Prüfe die Statusmeldung zur Verfügbarkeit und achte darauf, ob das Diagramm tatsächlich zukünftige Schätzwerte enthält.
+- **Aktuelle VO2max** und **Erwartet in vier Wochen** samt Trendrichtung, Unsicherheitsbereich und Stichtag;
+- Verlaufstabs für **7**, **14**, **30** und **60 Tage**;
+- historische Trendlinie, Einzelpunkt-Schätzungen pro Lauf und – sofern verfügbar – die projizierte Vier-Wochen-Kurve;
+- Erläuterungen und eine Schaltfläche **Coach fragen**.
 
-## 2. Verlaufszeitraum wählen
+Dein aktueller Wert erscheint auch dann, wenn noch nicht genügend Daten für eine Zukunftskurve vorliegen; den Status siehst du oben im Dialog. Die Einzelschätzung eines bestimmten Laufs findest du in den [Aktivitätsdetails](/de/docs/guide/activity-detail) im Tab **Pace**.
 
-Wähle über die Tabs **7**, **14**, **30** oder **60** Tage den aufgezeichneten Zeitraum, den du untersuchen möchtest. Beginne mit einem Fenster, das mehrere vergleichbare Aktivitäten umfasst.
+## 2. Verlaufszeiträume wechseln
 
-Ist eine Prognose verfügbar, zeigt das Diagramm zusätzlich ein zum Tab passendes Zukunftszeitfenster – begrenzt auf maximal 30 Tage. Der 7-Tage-Tab zeigt also einen kürzeren Zukunftsabschnitt als der 30-Tage-Tab. Der Wert **In vier Wochen** in der Zusammenfassung bezieht sich dennoch immer auf den Endpunkt nach vier Wochen.
+Klicke im Verlaufsdialog über dem Diagramm auf **7**, **14**, **30** oder **60 Tage**. Mit **30** oder **60 Tagen** zu starten liefert meist genug vergleichbare Läufe für einen echten Trend, ohne auf einen einzelnen schwachen Tag überzureagieren.
+
+Liegt eine Prognose vor, skaliert der Zukunftsbereich im Diagramm mit dem gewählten Tab (maximal 30 Tage): Der 7-Tage-Tab zeigt einen kürzeren Zukunftsausschnitt als der 30-Tage-Tab, während **Erwartet in vier Wochen** oben immer den Vier-Wochen-Endpunkt angibt.
 
 <DocsScreenshot
   id="effective-vo2max-trend"
-  title="Aktuellen Wert, Verlauf und Zukunftsschätzungen getrennt lesen"
-  description="Synthetisches Laufbeispiel. Die Detailansicht zeigt den aktuellen Wert, eine Vier-Wochen-Schätzung samt Referenzbereich sowie darunter ein 60-Tage-Verlaufsfenster und die verfügbare Prognosekurve."
+  title="Aktuellen Wert, Historie und Zukunftsschätzung getrennt lesen"
+  description="Lauf-Beispiel. Ein Klick auf die VO2max-Karte im Überblick öffnet den Verlaufsdialog mit aktuellem Wert, Vier-Wochen-Ausblick, Bereich und 7–60-Tage-Tabs."
   imageSrc="/docs/analysis/en/effective-vo2max-trend.webp"
-  imageAlt="Beispiel der VO2Max-Detailansicht mit aktuellem Wert, Vier-Wochen-Schätzung, Referenzbereich, historischen Aktivitätspunkten und Prognosekurve"
-  route="Startseite → VO2Max → 60 Tage"
+  imageAlt="Beispiel des VO2max-Verlaufsdialogs mit aktuellem Wert, Vier-Wochen-Schätzung, Referenzbereich, Aktivitätspunkten und Zukunftskurve"
+  route="Überblick"
 />
 
-## 3. Erkennen, welchen Wert du gerade liest
+## 3. Verstehen, was jede Zahl bedeutet
 
-| Anzeige | Was sie darstellt |
+| Bezeichnung | Was sie zeigt |
 | --- | --- |
-| Aktuelle VO2Max | Der aktuelle vom Produkt angezeigte Wert. |
-| Historische Werte und Aktivitätspunkte | Die verfügbaren Schätzungen oder Einträge für Daten im gewählten Verlaufszeitraum. |
-| Aktuell geschätztes Niveau | Das vom Modell geschätzte Niveau am historischen Stichtag, sofern das Diagramm diesen Wert anbietet. |
-| In vier Wochen | Der Endpunkt der verfügbaren Vier-Wochen-Prognose. |
-| Referenzbereich oder 80%-Prognoseintervall | Die mit der Prognose verbundene Spanne – jeweils so beschriftet, wie es dem eingesetzten Modell entspricht. |
+| Aktuelle VO2max | Der neueste vom Produkt angezeigte effektive Wert. |
+| Historische Werte & Aktivitätspunkte | Schätzungen einzelner Läufe im gewählten Zeitfenster. |
+| Aktuelle Schätzung (Current estimate) | Die angepasste Modell-Basislinie am Ende der Historie (sofern verfügbar). |
+| Erwartet in vier Wochen | Der projizierte Endwert in vier Wochen. |
+| Referenzbereich oder 80%-Prognoseintervall | Das Unsicherheitsband rund um den Ausblick – mit exakt dem vom Modell genutzten Label. |
 
-Der aktuelle Produktwert und das modellgeschätzte Niveau können voneinander abweichen. Lies Beschriftung und Datum genau, bevor du sie vergleichst. Ein zukünftiger Punkt stellt keine absolvierte Trainingseinheit dar.
+Einzelne Laufpunkte schwanken leicht durch Hitze, Steigungen, Wind oder optische Pulsdrift; kleine Abweichungen zwischen deinem angezeigten Produktwert und der Modelllinie sind daher normal. Fahre über ungewöhnliche Punkte, um das Datum zu sehen, und prüfe Pace sowie Herzfrequenz dieses Laufs unter **Aktivitäten**, bevor du auf eine echte Formveränderung schließt.
 
-Fahre über einen historischen oder zukünftigen Punkt, um die verfügbaren Messwerte im Diagramm einzusehen. Bei einem auffälligen historischen Punkt suche über das Datum die ursprüngliche Aktivität unter **Aktivitäten** und prüfe Aufzeichnung und Schätzquelle, bevor du auf eine echte Fitnessveränderung schließt.
+## 4. Vier-Wochen-Ausblick und Bereich lesen
 
-## 4. Prognose und Spanne richtig lesen
+Ist der Ausblick verfügbar, lies **Erwartet in vier Wochen**, Trendrichtung, Bereichsband und Datenstichtag gemeinsam:
 
-Ist der Ausblick verfügbar, zeigt die Zusammenfassung **In vier Wochen**, die Richtung im Vergleich zum aktuellen Wert, die zugehörige Spanne und den Stichtag der Historie. Lies diese Angaben immer gemeinsam.
+- **Unsicherheitsband:** Je nach Datendichte bezeichnet der Dialog dies als **Referenzbereich** oder **80%-Prognoseintervall**. Beide Bezeichnungen stehen für die natürliche Streuung um die Prognose – je breiter das Band, desto größer die Unsicherheit –, übernimm beim Notieren also genau die angezeigte Bezeichnung.
+- **Unterschied zu PMC-Prognosen:** [PMC-Prognosen](/de/docs/guide/pmc-forecast) projizieren Trainingsbelastung anhand deiner geplanten Kalender-Workouts, während der VO2max-Ausblick ausschließlich aus deiner absolvierten Laufhistorie extrapoliert. Neue künftige Workouts im Kalender bewegen diese Kurve nicht direkt.
 
-Ein **Referenzbereich** ist kein kalibriertes 80%-Prognoseintervall. Wenn die Seite ausdrücklich ein **80%-Prognoseintervall** ausweist, behalte diese Bezeichnung bei. Keine der beiden Angaben garantiert, dass dein tatsächlicher zukünftiger Wert innerhalb dieses Bandes liegt.
+Betrachte effektive VO2max zusammen mit der PMC-Belastung im Überblick und deiner Ausführungsqualität: Stetiger Belastungsaufbau bei leicht steigender effektiver VO2max ist ein starkes Zeichen dafür, dass du den Block gut verarbeitest.
 
-Die Prognose folgt historischen Beobachtungen und den Annahmen des Modells. Sie ist unabhängig vom zeitplanbasierten Belastungsausblick des PMC. Das bloße Hinzufügen einer zukünftigen Trainingseinheit beweist allein noch nicht, dass sich die VO2Max um den angezeigten Betrag verbessert.
+## 5. Wenn keine Prognose verfügbar ist
 
-Nutze die Schätzung als Kontext für deinen Rückblick und vergleiche sie mit der tatsächlichen Einheitenumsetzung und der Trainingsbelastung. Für den Belastungs-Workflow siehe [PMC-Verlauf und Prognosen](/de/docs/guide/pmc-forecast).
+Prüfe die Meldung oben im Verlaufsdialog, bevor du Profileinstellungen anfasst:
 
-## 5. Mit einer nicht verfügbaren Prognose umgehen
-
-Lies zuerst den angezeigten Hinweis, bevor du Einstellungen änderst.
-
-| Meldung | Nächster Schritt |
+| Meldung | Was du tun solltest |
 | --- | --- |
-| Mehr Laufhistorie erforderlich | Sammle weiter geeignete, verarbeitete Laufaufzeichnungen. Ein aktueller Einzelwert allein liefert noch keine ausreichende Prognosegrundlage. |
-| Neue Laufaufzeichnungen erforderlich | Prüfe, ob die letzten geeigneten Beobachtungen veraltet sind, und importiere aktuelle Aktivitäten. |
-| Die Berechnungsmethode hat sich geändert | Prüfe Quell- und Korrektureinstellungen. Eventuell sind neue vergleichbare Beobachtungen nötig. |
-| Prognose nicht verfügbar | Nutze weiter den vorhandenen Verlauf und prüfe den Anfrage- oder Datenstatus. |
+| Für eine Vier-Wochen-Prognose werden mehr Laufaufzeichnungen benötigt. | Synchronisiere weiter absolvierte Läufe; ein aktueller Wert allein heißt nicht automatisch, dass genug Läufe für einen Trend vorliegen. |
+| Neue Laufaufzeichnungen aktualisieren diese Prognose. | Die letzten qualifizierenden Läufe liegen zu weit zurück – importiere neuere Läufe zur Aktualisierung. |
+| Es werden mehr Aufzeichnungen mit der aktuellen VO2max-Methode benötigt. | Quelle oder Korrekturfaktor wurden kürzlich geändert; sammle einige vergleichbare Läufe unter der neuen Basis. |
+| Prognose derzeit nicht verfügbar. | Nutze weiter deine aufgezeichnete Historie und prüfe später Aktivitätsverarbeitung oder Neuladen. |
 
-Ein leeres Verlaufsdiagramm kann auch einfach bedeuten, dass das gewählte 7-Tage-Fenster keine Beobachtungen enthält. Probiere ein längeres Zeitfenster, bevor du davon ausgehst, dass alle Daten fehlen. Fehlende Schätzungen sind keine Nullwerte.
+Wirkt das Verlaufsdiagramm im **7-Tage**-Tab leer, wechsle zuerst auf **30** oder **60 Tage** – möglicherweise gab es letzte Woche einfach keinen qualifizierenden Lauf (fehlende Schätzungen bleiben leer statt null). Vermeide es, Maximalpuls oder Korrekturfaktoren zu verstellen, nur um die Prognose anzuheben, da das die Vergleichbarkeit zerstört.
 
-Ändere maximale Herzfrequenz oder Korrekturfaktoren niemals nur, um eine gefälligere Prognose zu erhalten. Jede Einstellungsänderung kann die Vergleichbarkeit ebenso verändern wie die angezeigten Werte.
+## 6. Den KI-Coach zu deinem Trend fragen
 
-## 6. Den Coach zur Datengrundlage fragen
+Klicke im VO2max-Verlaufsdialog auf **Coach fragen**, um den **KI-Coach** mit einem vorbereiteten Prompt zu deinem aktuellen Niveau, jüngstem Verlauf und Vier-Wochen-Ausblick zu öffnen. Du kannst auch jederzeit das rechte **KI-Coach**-Panel (oder die Vollbildansicht) öffnen und den Coach bitten, deinen VO2max-Trend samt Inline-Karten zu bewerten.
 
-Klicke in der Detailansicht auf **Coach fragen**. Die vorbereitete Frage bezieht sich auf das aktuelle Niveau, historische Veränderungen und einen eventuell verfügbaren Vier-Wochen-Ausblick. Prüfe sie und sende sie ab, wenn sie zu deiner Fragestellung passt.
+Ergänze vor dem Absenden konkrete Daten oder Schlüsselläufe, damit der Coach harte Daten sauber von Wetter, Gelände oder Sensorrauschen trennt. Ein Klick auf **Coach fragen** sendet niemals automatisch eine Nachricht und ändert weder Kalender noch Schwellenwerte; jeder Vorschlag läuft über den normalen [Bestätigungsablauf im KI-Coach](/de/docs/guide/ai-coach).
 
-Ergänze die konkreten Daten und Aktivitäten, die du erklärt haben möchtest. Bitte den Coach, aufgezeichnete Daten klar von Schätzungen zu trennen und fehlenden Kontext zu benennen. Das Öffnen dieses Links sendet weder automatisch eine Frage noch ändert es deinen Plan.
+## Deine Auswertung überprüfen
 
-Prüfe vor der Bestätigung einer vorgeschlagenen Änderung immer Aktivitätsdaten, Plankontext und den regulären [Bestätigungsablauf im KI-Coach](/de/docs/guide/ai-coach).
+Prüfe vor Trainingsentscheidungen drei Punkte:
 
-## Auswertung prüfen
-
-Notiere Verlaufsfenster, Eingabequelle, relevante Daten, aktuellen Wert, Prognoseverfügbarkeit und die Bezeichnung der Spanne. Du solltest klar erklären können, welche Beobachtungen einen Trend stützen und welcher Teil eine Prognose bleibt.
+- Du hast ein ausreichend langes Fenster (typisch 30–60 Tage) betrachtet, statt auf einen einzelnen Lauf zu reagieren.
+- Du hast aufgezeichnete Aktivitätspunkte sauber von der projizierten Kurve getrennt und das angezeigte Bereichsband berücksichtigt.
+- Du hast Ausreißer auf Hitze, Gelände, Pulsspitzen oder Profiländerungen geprüft, bevor du von einem Formwandel sprichst.
 
 ## Fehlerbehebung
 
-### Warum bleibt die Vier-Wochen-Zusammenfassung gleich, wenn ich 7 Tage wähle?
+### Warum leitet ein altes Lesezeichen zur eigenständigen VO2max-Seite zum Überblick weiter?
 
-Der Tab ändert lediglich das sichtbare Diagrammfenster. Die Zusammenfassung beschreibt weiterhin den Vier-Wochen-Endpunkt, während das Diagramm einen kürzeren Teil des verfügbaren Ausblicks anzeigt.
+Die frühere separate Kennzahlenseite wurde in den **Überblick** integriert, sodass alte Lesezeichen automatisch zum **Überblick** weiterleiten. Klicke dort direkt auf die **VO2max**-Karte für Verlauf und Vier-Wochen-Ausblick oder frage den **KI-Coach** im Chat.
+
+### Warum bleibt „Erwartet in vier Wochen“ gleich, wenn ich 7 Tage wähle?
+
+Die Zusammenfassung oben zeigt immer den Endwert in vier Wochen; die Tabs für 7, 14, 30 und 60 Tage ändern nur den sichtbaren Verlaufs- und Zukunftsausschnitt im Diagramm darunter.
 
 ### Warum gibt es einen aktuellen Wert, aber keine Prognose?
 
-Aktuelle Anzeige und Prognose stellen unterschiedliche Anforderungen an die Datengrundlage. Eine Prognose kann fehlen, weil zu wenige, veraltete, nicht vergleichbare oder für das Modell nicht nutzbare Laufbeobachtungen vorliegen.
+Für einen aktuellen Wert braucht das Modell weniger Daten als für eine Vier-Wochen-Projektion. Zu wenige Läufe, ältere Daten oder eine kürzliche Änderung der Schätzmethode können den Ausblick vorübergehend ausblenden.
 
-### Warum weicht eine einzelne Aktivität vom Trend ab?
+### Warum liegt ein einzelner Lauf weit abseits der Trendlinie?
 
-Eine einzelne Aktivitätsschätzung und das modellierte aktuelle Niveau fassen unterschiedliche Daten zusammen. Prüfe Quelle, Sensorqualität, Gelände und Trainingsziel dieser Aktivität. Vergleiche mehrere geeignete Einträge, statt einen Einzelpunkt als Ergebnis eines ganzen Trainingsblocks zu werten.
+Einzellauf-Schätzungen spiegeln das Pace-zu-Puls-Verhältnis genau dieses Tages wider und schwanken bei Hitze, Wind, Hügeln oder lockerem Pulsgurt stark. Prüfe die Sensorqualität im Quell-Lauf und beurteile lieber mehrere Läufe zusammen.
 
-### Verändert eine geplante Einheit diese Prognose?
+### Ändert das Planen künftiger Workouts diese Prognose?
 
-Das PMC schätzt zukünftige Belastung aus anwendbaren geplanten Einheiten und Gewohnheiten. Der VO2Max-Ausblick beruht hingegen auf seinem historischen Beobachtungsmodell. Behandle beide Prognosen nicht als dieselbe Berechnung.
+Nein. Das PMC projiziert künftige Belastung aus geplanten Einheiten, während der VO2max-Ausblick ausschließlich absolvierte Läufe modelliert.
 
 ### Warum weicht der Wert von meiner Uhr oder einem Labortest ab?
 
-Unterschiedliche Verfahren nutzen verschiedene Methoden, Eingaben und Messzeitpunkte. Bleibe beim Vergleichen jeweils innerhalb derselben Messreihe. Mehr zu Mess- und Schätzkonzepten findest du unter [VO2 Max](/de/docs/metrics/maximal-oxygen-uptake).
+Uhren, Plattformen und Labore nutzen unterschiedliche Formeln, Pulsmessungen und Testzeitpunkte. Bleibe für die Fortschrittskontrolle über die Zeit bei einer einheitlichen Reihe. Hintergründe zu Definition und Schätzung stehen unter [VO2 Max](/de/docs/metrics/maximal-oxygen-uptake).
 
 ## Nächste Schritte
 
-- [PMC-Verlauf und Prognosen](/de/docs/guide/pmc-forecast)
+- [PMC-Verlauf und Prognosen lesen](/de/docs/guide/pmc-forecast)
 - [Aktivitätsdetails](/de/docs/guide/activity-detail)
 - [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones)
 - [Wöchentlicher Trainingsrückblick](/de/docs/workflow/weekly-review)

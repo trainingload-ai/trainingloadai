@@ -1,36 +1,37 @@
 ---
-title: Probleme mit Aktivitäts-, Belastungs- und Erholungsdaten beheben
-description: Gehe vom sichtbaren Symptom zu fehlenden Eingangsdaten oder zum Verarbeitungsstatus, bevor du Schwellenwerte, Belastungsquellen oder Trainingsentscheidungen änderst.
-seoTitle: "Aktivität oder Trainingsbelastung fehlt? Fehlerbehebung"
-seoDescription: Finde die Ursache für fehlende Aktivitäten, Trainingsbelastung, Erholungsdaten und Verarbeitungsfehler anhand von Quelldaten und Importstatus.
-keywords: ["fehlende Aktivitätsdaten", "Trainingsbelastung fehlt", "Synchronisierung Fehlerbehebung", "Erholungsdaten"]
+title: Probleme mit Aktivitäts-, Belastungs- und Erholungsdaten lösen
+description: Verfolge fehlende Workouts, leere Trainingsbelastung, fehlende Schlaf- oder HRV-Werte und Uhr-Sync-Probleme vom sichtbaren Symptom bis zur Ursache, bevor du Einstellungen änderst.
+seoTitle: "Aktivität oder Belastung fehlt? Daten-Fehlerbehebung"
+seoDescription: Diagnostiziere fehlende Aktivitäten, leere Trainingsbelastung, fehlende Erholungsdaten und Probleme beim Uhr-Sync Schritt für Schritt, bevor du Schwellenwerte änderst.
+keywords: ["fehlende Aktivitätsdaten", "Trainingsbelastung fehlt", "Aktivitäts-Sync Fehlerbehebung", "Erholungsdaten fehlen"]
 ---
 
-# Probleme mit Aktivitäts-, Belastungs- und Erholungsdaten beheben
+# Probleme mit Aktivitäts-, Belastungs- und Erholungsdaten lösen
 
-## Beim Symptom ansetzen
+Wenn eine Einheit nicht auftaucht, die Trainingsbelastung leer bleibt, Schlaf oder HRV fehlen oder eine geplante Einheit deine Uhr nicht erreicht, ändere noch keine Schwellenwerte und trenne nicht sofort alle Verbindungen. Starte beim passenden Symptom unten, um die Ursache in wenigen Minuten einzugrenzen.
 
-| Symptom | Zuerst prüfen | Passende Folgeanleitung |
+## Beim sichtbaren Symptom ansetzen
+
+| Was du siehst | Was du zuerst prüfst | Ausführliche Anleitung |
 | --- | --- | --- |
-| Aktivität fehlt | Plattformverbindung, Importzeitraum und Dateistatus | [Daten verbinden](/de/docs/guide/connect-data) |
-| Aktivität ist doppelt vorhanden | Mehrere Importwege und Quell-IDs | [Integrationen](/de/docs/guide/integrations) |
-| Aktivität vorhanden, aber ohne Belastung | Verarbeitungsstatus, Dauer, Herzfrequenz, Leistung, Pace und Profil-Schwellenwerte | [Aktivitätsdetails](/de/docs/guide/activity-detail) |
-| Diagramme oder Runden fehlen | Ob die Quelldatei Messpunkte und Runden enthalten hat | [Aktivitätsdateien hochladen](/de/docs/guide/upload-activity-files) |
-| Schlaf, HRV oder Ruhepuls bleiben leer | Gesundheitsberechtigung, Anbieterabdeckung in den Startseiten-Gesundheitskarten (oder mobil unter `account/health-records`), Datum und Zeitzone | [Konto, Berechtigungen und Nutzung](/de/docs/guide/account-permissions-and-usage) |
-| Geplante Einheit wurde nicht auf Uhr/Radcomputer übertragen (`DEGRADED` / `UNSUPPORTED`) | Schalter `exportPlannedWorkouts`, 7-Tage-Sync-Fenster, Beckenlängen-Vielfaches oder Schrittlimit | [Fehlerbehebung](/de/docs/guide/troubleshooting) |
-| PMC wirkt unerwartet hoch oder niedrig | Duplikate, fehlende Tage, gewählte Sportart, Belastungsquelle und Schwellenwertänderungen | [Trainingsanalyse-Workflow](/de/docs/guide/training-analysis-workflow) |
+| Einheit fehlt | Ob die Plattform noch verbunden ist, den Sync-Zeitraum und ob die Datei noch verarbeitet wird | [Daten verbinden](/de/docs/guide/connect-data) |
+| Dieselbe Einheit erscheint doppelt | Ob mehrere Plattformen dieselbe Einheit synchronisiert haben oder du zusätzlich manuell hochgeladen hast | [Integrationen](/de/docs/guide/integrations) |
+| Einheit ist da, aber Trainingsbelastung bleibt leer | Ob die Verarbeitung fertig ist und ob die Aufzeichnung Dauer plus Herzfrequenz, Leistung oder Pace sowie passende Schwellenwerte enthält | [Aktivitätsdetails](/de/docs/guide/activity-detail) |
+| Diagramme oder Runden fehlen | Ob die Originaldatei tatsächlich Datenreihen und Rundenmarkierungen aufgezeichnet hat | [Aktivitätsdateien hochladen](/de/docs/guide/upload-activity-files) |
+| Schlaf, HRV oder Ruhepuls sind leer | Gesundheitsberechtigungen dieser Plattform, ob die Plattform diesen Wert liefert, und deine Konto-Zeitzone (prüfe Gesundheitskarten im Überblick oder mobil unter **Profil → Gesundheitsdaten**) | [Konto, Berechtigungen und Nutzung](/de/docs/guide/account-permissions-and-usage) |
+| Geplante Einheit erreicht Uhr/Radcomputer nicht oder zeigt vereinfacht / übersprungen | Ob **Geplante Einheiten synchronisieren** in den **Einstellungen** aktiv ist, die Einheit in den nächsten 7 Tagen liegt, Schwimmdistanzen zur Beckenlänge passen oder Schrittlimits des Geräts greifen | [Fehlerbehebung](/de/docs/guide/troubleshooting) |
+| PMC-Kurve springt unerwartet hoch oder tief | Doppelte Einheiten, fehlende Tage, aktiver Sportartfilter, Priorität der Belastungsquellen oder kürzliche Schwellenwertänderung | [Trainingsanalyse-Workflow](/de/docs/guide/training-analysis-workflow) |
 
-## Systematisch eingrenzen
+## In fünf Schritten eingrenzen
 
-1. Erwartete Datenquelle und Zeitraum bestätigen.
-2. Prüfen, ob die Quelle den benötigten Sensordatenstrom überhaupt geliefert hat.
-3. Import- und Verarbeitungsstatus kontrollieren.
-4. Profil-Schwellenwerte und Priorität der Belastungsquellen prüfen.
-5. Eine betroffene Aktivität mit einer nachweislich korrekten Aktivität vergleichen.
-6. Erst danach Einstellungen ändern oder den Support kontaktieren.
+1. **Zuerst Quelle und Zeitzone prüfen**: Stelle fest, welche Plattform oder Uhr die Einheit aufgezeichnet hat, und prüfe deine Konto-Zeitzone, damit eine späte Abend- oder frühe Morgeneinheit nicht auf dem Nachbartag landet.
+2. **Prüfen, ob die Verarbeitung abgeschlossen ist**: Kontrolliere unter Aktivitäten, ob der Status auf **Bereit** steht. Läuft die Verarbeitung noch, warte kurz und lade neu; bei einem Fehler lies zuerst die angezeigte Meldung.
+3. **Sensorabdeckung in den Aktivitätsdetails prüfen**: Kontrolliere, ob Herzfrequenz-, Leistungs-, Pace- oder GPS-Reihen tatsächlich aufgezeichnet wurden. Kennzahlen, die auf einen fehlenden Sensor angewiesen sind, bleiben leer.
+4. **Schwellenwerte und Belastungsquellen-Priorität prüfen**: Öffne [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones), um sicherzustellen, dass realistische Schwellenwerte für diese Sportart (z. B. Schwellenpace, LTHR oder FTP) hinterlegt sind und deine bevorzugte Belastungsquelle zu deinen getragenen Sensoren passt.
+5. **Mit einer bekannten intakten Einheit vergleichen**: Öffne eine ähnliche aktuelle Einheit, die normal angezeigt wird, und vergleiche Quellplattform, getragene Sensoren und Aufzeichnungsweg. Ändere Einstellungen oder kontaktiere den Support erst, wenn klar ist, was sich unterscheidet.
 
-## Hilfreiche Angaben für den Support sammeln
+## Was bei einer Support-Anfrage hilft
 
-Gib Datum der Aktivität, Sportart, Quelle, sichtbaren Status, erwartetes vs. tatsächliches Ergebnis und die Reproduzierbarkeit an. Entferne vorab E-Mail-Adressen, OAuth-Tokens, API-Schlüssel, genaue Wohnorte und private Anbieterkennungen.
+Nenne Datum der Aktivität, Sportart, Datenquelle, angezeigten Status, erwartetes gegenüber tatsächlichem Ergebnis und ob das Problem wiederholt auftritt. Entferne vor dem Versand von Screenshots oder Dateien unbedingt E-Mail-Adressen, Zugangsdaten, Zugriffstoken, API-Schlüssel, GPS-Positionen rund um dein Zuhause und private Drittanbieter-Konto-IDs.
 
-Ändere Schwellenwerte niemals nur deshalb, um einen bestimmten Belastungswert zu erzwingen. Eine Konfigurationsänderung beeinflusst spätere Auswertungen und kann berechnete Verlaufsdaten verändern.
+> Tipp: Halte deine Schwellenwerte an deiner realen aktuellen Leistungsfähigkeit ausgerichtet, statt sie für einen schöneren Belastungswert zu verbiegen – Schwellenwertänderungen beeinflussen deine Zonen und die Vergleichbarkeit künftiger Trends mit deiner Historie.

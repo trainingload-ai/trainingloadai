@@ -1,141 +1,139 @@
 ---
 title: KI-Coach
-description: Nutze den KI-Coach in der Begleit-Seitenleiste, im Vollbild-Workspace /ai-coach mit Dual-Container-Ansicht oder im mobilen BottomSheet – mit athlete.md-Memory, 2-Wochen-Append-Planung, Metrik-Karten und einheitlicher 6-Gruppen-Bestätigungsleiste.
+description: Nutze den KI-Coach, um Training auszuwerten, kommende Einheiten zu entwerfen und deinen Plan sicher anzupassen – direkt neben dem Kalender oder im Vollbild, mit klarer Bestätigung vor jeder Änderung.
+seoTitle: "KI-Coach Anleitung: Trainings-Reviews & Plananpassungen"
+seoDescription: "Erfahre, wie du Workouts auswertest, Diagramme prüfst, deine nächsten zwei Trainingswochen entwirfst und jeden Vorschlag vor der Übernahme in den Kalender prüfst."
 keywords:
   [
     "KI-Coach",
-    "KI-Coach Seitenleiste",
-    "einheitliche Bestätigungsleiste",
-    "athlete.md Memory",
-    "KI-Trainingsplan Entwurf",
+    "KI Trainingsauswertung",
+    "KI Workout-Planung",
+    "Plananpassungen",
+    "Athleten-Gedächtnis",
   ]
 ---
 
 # KI-Coach
 
-Der KI-Coach verbindet deinen einzelnen Haupttrainingsplan, Tagesmarkierungen im Kalender, abgeschlossene Aktivitäten, 24/7-Gesundheitssignale, Schwellen und dein langfristiges `athlete.md`-Memory in einer überprüfbaren Konversation. Jede wesentliche Änderung wird zuerst in einer einheitlichen Leiste **Ausstehende Änderungen** über dem Eingabefeld gesammelt – an deinem Plan oder Profil ändert sich nichts, bis du auf **Änderungen bestätigen** klickst.
+Der KI-Coach führt deinen Trainingsplan, absolvierte Aktivitäten, tägliche Gesundheitsdaten und persönliche Vorlieben in einem Gespräch zusammen, damit du in ganz normaler Sprache Einheiten auswerten, neue Workouts entwerfen und deinen Plan anpassen kannst. Jeder Vorschlag, der deinen Kalender oder Einstellungen verändert, wartet in der Leiste **Ausstehende Änderungen** über dem Eingabefeld – nichts ändert sich, bevor du auf **Änderungen bestätigen** klickst.
 
 ## Bevor du startest
 
-- Aktiviere die KI-Datenfreigabe unter **Einstellungen → KI & Datenschutz** (`/account/privacy-ai`) und prüfe deine Konto- oder Self-Host-KI-Konfiguration.
-- Lass aktuelle Aktivitäten die Verarbeitung abschließen (**Ready**) und verknüpfe absolvierte Sessions im [Kalender](/de/docs/guide/calendar) mit ihren geplanten Workouts.
-- Prüfe deine festen Gewohnheiten unter **Einstellungen → Athleten-Memory** (`/account/athlete-memory`), damit der KI-Coach auf Basis deiner echten Rahmenbedingungen startet.
+- Öffne **Einstellungen → Datenschutz & KI**, um sicherzustellen, dass die KI-Datenfreigabe aktiv ist (oder prüfe beim Self-Hosting deine Modelleinstellungen).
+- Warte ab, bis aktuelle Workouts fertig synchronisiert und verarbeitet sind, und verknüpfe absolvierte Aktivitäten im [Kalender](/de/docs/guide/calendar) mit ihren geplanten Einheiten.
+- Trage deine üblichen Trainingstage und Zeitfenster unter **Einstellungen → Athleten-Gedächtnis** ein, damit der KI-Coach von Anfang an deinen echten Alltag kennt.
 
-## Dual-Container-Desktop-Workspace und Mobile-Erlebnis
+## Wo du den KI-Coach öffnest
 
-Der KI-Coach läuft auf einer gemeinsamen Sitzungs-Runtime über alle Geräte hinweg, sodass Thread, Verlauf und ausstehende Änderungen überall synchron bleiben.
+Deine Gespräche, der Verlauf und ausstehende Änderungen bleiben über Desktop-Web, iPhone und iPad synchron, sodass du die Ansicht wechseln kannst, ohne deinen Faden zu verlieren.
 
-| Oberfläche | Ideal für | Layout & Klickverhalten |
+| Wo du ihn nutzt | Ideal für | So funktioniert es |
 | --- | --- | --- |
-| **Desktop-Begleit-Seitenleiste** | Tägliche Anpassungen direkt neben **Startseite**, **Kalender**, **Aktivitäten** oder **Gesundheit** | Rechts angedockt (Standard `420px`, flexibel `320px–680px`). Ein Klick auf ein vorbereitetes Workout oder eine Kalenderkarte scrollt und **hebt das Datum pulsierend im Kalender hervor** (oder wechselt zu `/calendar?date=...`). Nicht-Kalender-Karten öffnen die Zielseite, während die Seitenleiste am Desktop offen bleibt (klappt auf schmalen Bildschirmen automatisch ein). Mit einem Klick erweiterst du dieselbe Sitzung (`?sid=...`) nach `/ai-coach`. |
-| **Vollbild-Workspace `/ai-coach`** | Tiefe Wochen-/Saisonrückblicke, Mehrfach-Diagrammvergleiche und Mehrwochenplanung | Links Konversationsverlauf + rechts größenverstellbares Multi-Tab-**Vorschaupanel** (`CoachPreviewPanel`) in 3 Stufen: (1) umfangreiche Ansichten – Aktivitätsdetail, bearbeitbarer Kalender, große Diagramme & Tabellen – öffnen sich in rechten Split-Tabs inkl. **In Vollansicht öffnen**; (2) leichte Diffs, Zonentabellen und Entitätsvorschläge erscheinen in kompakten Dialogen; (3) kleine Inline-Karten navigieren direkt per Klick. |
-| **Mobil (iPhone & iPad)** | Rückblicke und schnelle Anpassungen unterwegs | Das iPhone nutzt den Tab **Coach** mit einheitlichem **BottomSheet** und unterer Änderungsleiste; das iPad im Querformat bietet einen Dual-Sidebar-Workspace neben Kalender und Startseite. |
+| **Desktop-Seitenpanel** | Schnelle Plananpassungen direkt neben **Überblick**, **Kalender** oder **Aktivitäten** | Öffnet sich neben deiner aktuellen Seite und lässt sich am Rand breiter oder schmaler ziehen. Ein Klick auf eine vorgeschlagene Einheit scrollt den Kalender direkt zu diesem Tag und hebt ihn hervor; andere Karten öffnen die passende Seite, während dein Chat auf dem Desktop offen bleibt. Über die Vollbild-Schaltfläche setzt du dasselbe Gespräch jederzeit im Vollbild fort. |
+| **Vollbild-KI-Coach** | Wochen- oder Langzeitauswertungen, Diagrammvergleiche und Mehrwochenplanung | Zeigt links das volle Gespräch; klickst du auf eine Aktivitäts-, Diagramm- oder Kalenderkarte, öffnen sich die Details rechts in einer geteilten Ansicht, ohne dass du den Chat verlässt. |
+| **iPhone & iPad** | Schnelle Check-ins und Plananpassungen unterwegs | Öffne auf dem iPhone den Tab **Coach** – Vorschauen und ausstehende Änderungen gleiten sauber von unten ein und lassen sich bequem mit einer Hand prüfen. Auf dem iPad im Querformat stehen Navigation und Chat nebeneinander. |
 
 <DocsScreenshot
   id="ai-coach-contextual-review"
-  title="Vollbild-KI-Coach mit eingebetteten Trainingskarten"
-  description="Der /ai-coach-Workspace zeigt links gespeicherte Sitzungen und rendert PMC-, Zonenverteilungs- und Gesundheitskarten direkt im Gesprächsverlauf."
-  imageAlt="Vollbildansicht des KI-Coaches mit gespeicherten Threads sowie eingebetteten PMC- und Zonenverteilungskarten"
+  title="Vollbild-KI-Coach mit Inline-Trainingskarten"
+  description="Durchsuche links gespeicherte Gespräche, während rechts im Chat Belastungs-, Zonen- und Gesundheitskarten direkt eingeblendet werden."
+  imageAlt="Vollbild-KI-Coach mit gespeicherten Gesprächen links und Inline-Belastungs- und Zonenkarten im Chat"
   route="KI-Coach"
 />
 
 <DocsScreenshot
   id="coach-side-panel-calendar-sync"
-  title="Begleit-Seitenleiste synchron mit dem Kalender"
-  description="Behalte den Kalender links im Blick und passe Workouts im 420px breiten Seitenpanel an; ein Klick auf eine vorgeschlagene Einheit hebt das Zieldatum pulsierend hervor."
-  imageAlt="Kalenderseite mit geöffneter 420px KI-Coach-Seitenleiste rechts und pulsierend hervorgehobenem Zieldatum"
-  route="Kalender → KI-Coach-Seitenleiste"
+  title="Einheiten im Seitenpanel neben dem Kalender anpassen"
+  description="Halte links den Kalender im Blick und chatte rechts mit dem KI-Coach; ein Klick auf eine vorgeschlagene Einheit scrollt direkt zu diesem Datum und hebt es hervor."
+  imageAlt="Kalenderseite mit geöffnetem KI-Coach-Seitenpanel rechts und hervorgehobenem Zieldatum"
+  route="Kalender → KI-Coach-Seitenpanel"
 />
 
 <DocsScreenshot
   id="coach-preview-panel-split"
-  title="Geteiltes Vorschaupanel in /ai-coach"
-  description="Im Vollbild-Workspace /ai-coach öffnet ein Klick auf Diagramme, Aktivitäten oder Kalendervorschauen rechts einen skalierbaren Tab, ohne den Chat zu verlassen."
-  imageAlt="Vollbild-KI-Coach geteilt zwischen Chatverlauf links und Vorschaupanel-Tab rechts"
-  route="KI-Coach → Vorschaupanel"
+  title="Aktivitäten und Diagramme in der geteilten Ansicht prüfen"
+  description="Im Vollbild-KI-Coach öffnet ein Klick auf eine Aktivitäts-, Diagramm- oder Kalenderkarte rechts die Details, ohne das Gespräch zu unterbrechen."
+  imageAlt="Geteilte Vollbildansicht des KI-Coachs mit Gespräch links und Detail-Tab rechts"
+  route="KI-Coach → Rechte Vorschau"
 />
 
-## Einheitliche 6-Gruppen-Leiste „Ausstehende Änderungen“ & reine UI-Bestätigung
+## Wie Änderungen bestätigt werden
 
-Der KI-Coach folgt einem strikten Zwei-Stufen-Änderungsmodell, damit folgenreiche Änderungen niemals unbemerkt übernommen werden:
+Der KI-Coach trennt größere Änderungen klar von schnellen Notizen, damit nichts Wichtiges hinter deinem Rücken passiert:
 
-### Stufe 1: Explizite UI-Bestätigung (Ausstehende Änderungen)
+### Wichtige Änderungen warten in „Ausstehende Änderungen“
 
-Direkt über dem Nachrichtenfeld – identisch in Seitenleiste und `/ai-coach` – fasst die Leiste **Ausstehende Änderungen** alle relevanten Vorschläge in klaren, einspaltigen Zeilen zusammen:
+Sechs Änderungsarten halten immer in der Leiste **Ausstehende Änderungen** direkt über dem Eingabefeld an, damit du sie Zeile für Zeile prüfen kannst:
 
-1. **Planänderungen**: `ADD`-, `MOVE`-, `UPDATE`- und `DELETE`-Bearbeitungen im gemeinsamen Arbeitsentwurf (`PlanCalendarDraft`) deines Hauptplans.
-2. **Tagesmarkierungen**: Vorschlagen, Aktualisieren oder Entfernen von `REST`-, `SICK`-, `INJURED`-, `VACATION`- oder `NOTE`-Markierungen.
-3. **Fitnesswerte**: Manuelle Schwellenänderungen (z. B. FTP, LTHR, Schwellenpace, CSS) und übernommene Fitness-Schätzungen.
-4. **Wettkämpfe**: Hinzufügen, Aktualisieren, Absagen oder Löschen von Zielrennen.
-5. **Memory**: Explizite Aktualisierungen oder Löschungen in deinem `athlete.md`-Dokument.
-6. **Aktivitäten**: Verknüpfen einer Aktivität mit einem Plan-Workout, Trennen oder unwiderrufliches Löschen einer Aktivität.
+1. **Planänderungen**: geplante Einheiten hinzufügen, verschieben, bearbeiten oder löschen.
+2. **Tagesmarkierungen**: Ruhe-, Krank-, Verletzt-, Urlaubs- oder Notiz-Markierungen setzen, ändern oder entfernen.
+3. **Fitnessmetriken**: Leistungs-, Pace- oder Herzfrequenzschwellen aktualisieren oder eine neue Schätzung aus deinen Daten übernehmen.
+4. **Wettkämpfe**: Zielwettkämpfe hinzufügen, bearbeiten, absagen oder entfernen.
+5. **Athleten-Gedächtnis**: eine langfristige Vorliebe speichern oder vergessen, die du dem Coach genannt hast.
+6. **Aktivitäten**: eine Aktivität mit einer geplanten Einheit verknüpfen/trennen oder eine Aktivität löschen.
 
-Enthält nur eine Kategorie Vorschläge, zeigt die Leiste eine kompakte flache Liste; kombiniert eine Antwort mehrere Aktionen (z. B. Verletzungstag markieren **und** Schwellenlauf löschen), werden alle Zeilen in obiger Reihenfolge sauber gruppiert unter gemeinsamen Schaltflächen **Verwerfen** und **Änderungen bestätigen**. Jede Zeile besitzt rechts ein `×`, um sie einzeln zurückzuziehen.
+Betrifft eine Anfrage nur eine Kategorie, siehst du eine kompakte Liste; kombiniert eine Bitte mehrere Aktionen (etwa einen Reisetag markieren **und** einen Schwellenlauf streichen), werden sie ordentlich geordnet gruppiert. Klicke am Zeilenende auf `×`, um einen einzelnen Eintrag auszuschließen, dann auf **Änderungen bestätigen** für den Rest – oder auf **Verwerfen**, um alles abzubrechen.
 
-- **Reine UI-Bestätigungsregel**: „Ja, bestätige das“ in den Chat zu schreiben übernimmt **niemals** Änderungen. Der KI-Coach hat kein Text-Bestätigungswerkzeug und verweist freundlich auf die Schaltfläche **Änderungen bestätigen**.
-- **Einheitliche Statuszeile**: Die Leiste zeigt stets den Entwurfsstatus (`Pending changes (N)`, `Pending changes (N) · K conflicts` mit bernsteinfarbener Markierung, `Checking changes` oder `Needs attention` inkl. Grund).
-- **Zweiter Konflikt-Bestätigungsdialog**: Landet ein vorgeschlagenes Workout auf einem Tag mit `REST`, `SICK`, `INJURED`, `VACATION` oder einem Zielwettkampf, zeigt die Zeile eine bernsteinfarbene Warnung. Ein Klick auf **Änderungen bestätigen** öffnet dann einen Konfliktdialog mit allen betroffenen Tagen und Gründen.
+- **„Bestätigen“ im Chat übernimmt niemals Änderungen**: Eine Antwort wie *„Sieht gut aus, mach es so“* ändert deinen Kalender nicht. Der KI-Coach verweist dich einfach auf die Schaltfläche **Änderungen bestätigen** unten, sodass lockerer Chat deinen Plan nie versehentlich überschreibt.
+- **Klarer Status auf einen Blick**: Die Kopfzeile zeigt, wie viele Änderungen warten, ob Datumskonflikte bestehen oder ob ein Punkt vor dem Speichern korrigiert werden muss.
+- **Zusatzprüfung bei Ruhetagen oder Wettkämpfen**: Fällt eine vorgeschlagene Einheit auf einen Ruhe-, Krank-, Verletzt-, Urlaubs- oder Wettkampftag, zeigt diese Zeile eine gelbe Warnung. Ein Klick auf **Änderungen bestätigen** öffnet dann einen zweiten Dialog mit allen Konfliktdaten, damit du nachbessern oder bewusst zustimmen kannst.
 
 <DocsScreenshot
   id="coach-pending-changes-grouped"
-  title="Einheitliche 6-Gruppen-Leiste über dem Eingabefeld"
-  description="Planänderungen, Tagesmarkierungen, Memory-Updates und Konfliktwarnungen sammeln sich direkt über dem Chatfeld mit Einzelrücknahme und UI-Bestätigung."
-  imageAlt="Eingabebereich des KI-Coaches mit geöffneter Leiste Ausstehende Änderungen, gruppierten Vorschlägen und Konflikthinweis"
+  title="Liste ausstehender Änderungen über dem Eingabefeld"
+  description="Planänderungen, Tagesmarkierungen, Gedächtnis-Updates und Konfliktwarnungen sammeln sich über dem Eingabefeld, sodass du einzelne Zeilen entfernen und per Klick bestätigen kannst."
+  imageAlt="KI-Coach-Eingabefeld mit aufgeklappter Liste ausstehender Änderungen für Workouts, Tagesmarkierungen und Gedächtnis samt Konfliktwarnung"
   route="KI-Coach → Ausstehende Änderungen"
 />
 
-### Stufe 2: Sofortige Quittungskarte + 1-Klick-Rückgängig
+### Schnelle Notizen speichern sofort mit Ein-Klick-Rückgängig
 
-Risikoarme Einträge – Körpergewicht protokollieren (erfordert explizit `kg` oder `lb` in deiner Nachricht), Aktivitätsnotiz oder gefühlte Anstrengung aktualisieren sowie asynchrone Memory-Verfeinerung – werden sofort übernommen und zeigen eine **Quittungskarte** mit **Rückgängig (Undo)**.
+Risikoarme Einträge – Körpergewicht erfassen (mit `kg` oder `lb` in deiner Nachricht), eine Aktivitätsnotiz ergänzen oder das Anstrengungsgefühl festhalten – werden sofort übernommen und zeigen eine Bestätigungskarte mit **Rückgängig**-Button direkt im Chat.
 
-## Athleten-Memory (`athlete.md`) und Standard-2-Wochen-Planung
+## Merkt sich deine Routine und plant jeweils zwei Wochen voraus
 
-- **Kein statischer Vorab-Fragebogen**: Vor dem Entwerfen liest der KI-Coach dein `athlete.md`-Dokument zusammen mit Live-Kalender, Schwellen und aktuellen Aktivitäten. Nur wenn kritischer Kontext fehlt, stellt er 1–2 kurze Rückfragen.
-- **Fakten-Rangfolge**: Deine Aussage in der aktuellen Nachricht überschreibt strukturierte Daten (Plan, Aktivitäten, Tagesmarkierungen, Profil), die wiederum ältere Notizen in `athlete.md` überschreiben.
-- **Standard-2-Wochen-Append-Fenster**: Ohne genannten Zeitraum plant der KI-Coach im **Standard-Planungsfenster** – heute bis Ende der nächsten vollen Kalenderwoche (8–14 Tage) – rein **ergänzend (Append-Only)** an freien Tagen, ohne veröffentlichte Workouts oder andere Entwürfe zu überschreiben. Verlangst du ausdrücklich einen längeren Block (z. B. 4 Wochen) oder das Umplanen bestehender Sessions, folgt der Coach deinem Umfang.
+- **Keine langen Vorab-Formulare**: Vor dem Entwerfen von Einheiten liest der KI-Coach dein [Athleten-Gedächtnis](/de/docs/guide/athlete-memory-and-ai-privacy), deinen aktuellen Kalender, Schwellenwerte und letzte Aktivitäten und stellt nur dann 1–2 kurze Rückfragen, wenn ein entscheidendes Detail fehlt.
+- **Deine neueste Nachricht hat immer Vorrang**: Widerspricht deine heutige Bitte einer älteren Notiz, folgt der KI-Coach immer zuerst dem, was du gerade geschrieben hast, dann deinem echten Kalender und Trainingsprotokoll und erst danach deinen gespeicherten langfristigen Vorlieben.
+- **Standardfenster von zwei Wochen**: Sofern du keinen längeren Zeitraum wünschst, entwirft der KI-Coach neue Einheiten von heute bis Ende nächster Woche (etwa 8–14 Tage) und füllt nur freie Tage, ohne bereits geplante Workouts zu überschreiben. Wenn du einen Vier-Wochen-Block möchtest oder bestehende Einheiten umgestellt werden sollen, sag es einfach dazu.
 
-## 9 fokussierte Fähigkeiten und 6 Metrik-Kartentypen
+## Wobei dir der KI-Coach helfen kann
 
-Im Hintergrund leitet der KI-Coach Anfragen gezielt über 9 Domänen, damit Antworten fundiert und knapp bleiben:
+Nutze den KI-Coach wie einen Trainingspartner, der dein Trainingstagebuch schon kennt:
 
-1. **Planaufbau**: Neue Sessions an freien Tagen im Hauptplan entwerfen.
-2. **Terminverwaltung**: Workouts verschieben, bearbeiten, löschen, tauschen oder gebündelt vertagen.
-3. **Wochen- & Planrückblick**: Proaktive Soll-Ist-Rückblicke aus Ausführung, Belastung, PMC und Erholung (ersetzt die eingestellten automatischen periodischen Reviews).
-4. **Fitnessbewertung**: Evidenzbasierte Schwellenschätzung als Vorschlag in der Bestätigungsleiste.
-5. **Metrik-Erklärung**: Verständliche Erklärungen zu PMC, Zonen und Methodikunterschieden.
-6. **Bereitschaftsprüfung**: Einschätzung der heutigen Trainingseignung anhand von Tagesmarkierungen, Ermüdung und Erholung.
-7. **Langzeit-Leistungsrückblick**: Saisonübergreifende Entwicklung über Langzeit-PMC und Bestleistungen.
-8. **Trainingsanalytik**: Visualisierung von Trends, Verteilungen und Aktivitätsvergleichen.
-9. **Integrationshilfe**: Diagnose von Sync-Status und Workout-Übertragung auf Geräte.
+- **Einheiten entwerfen und anpassen**: freie Tage füllen, Workouts um Reisen herum verschieben, Umfang kürzen oder Trainingstage tauschen.
+- **Jede Einheit oder Trainingsphase auswerten**: Soll gegen Ist zusammen mit Belastungstrends, Schlaf und HRV vergleichen, wann immer du fragst.
+- **Form einschätzen und Kennzahlen erklären**: aktualisierte Leistungs-, Pace- oder Herzfrequenzschwellen aus jüngsten Belastungen abschätzen oder Belastungskurven und Zonen verständlich aufschlüsseln.
+- **Heutige Bereitschaft prüfen**: aktuelle Ermüdung, Erholungssignale und Tagesmarkierungen abwägen, um zu entscheiden, ob du wie geplant trainierst oder reduzierst.
+- **Langzeittrends und Sync-Probleme verfolgen**: Fortschritt über Monate prüfen, Workouts vergleichen oder klären, warum eine Einheit noch nicht auf deiner Uhr ist.
 
-Wenn eine Grafik hilft, rendert der KI-Coach bis zu 3 kompakte Inline-**Metrik-Karten** auf denselben Chart-Bausteinen wie die Startseite: **Dual-Panel-PMC**, **Zeitreihen & 24/7-Gesundheit** (Schlafphasen, HRV, Ruhepuls, Schlafpuls, Stress, Body Battery, SpO2, Schritte), **Leistungs-/Pace-Kurven**, **Zonenverteilungen**, **Periodenvergleiche** und **KPI-Snapshots**. Karten werden als leichte Snapshots gespeichert (keine erneuten API-Abrufe beim Scrollen). Sehr lange Zeiträume (`> 365 Tage` bei PMC/Umfang oder `> 90 Tage` bei Gesundheit) fasst der KI-Coach sauber als Text zusammen, statt überladene Grafiken zu zeichnen.
+Wo eine Grafik hilfreich ist, blendet der KI-Coach bis zu drei übersichtliche Diagrammkarten direkt im Chat ein – etwa Belastungskurven, Schlaf- und HRV-Trends, Zonenverteilungen oder Zeitraumvergleiche. Diese Karten bleiben im Gesprächsverlauf gespeichert. Für sehr lange Zeiträume (wie einen Jahresrückblick) liefert der Coach eine prägnante Textzusammenfassung statt überladener Diagramme.
 
-## Gezielte Prompts formulieren
+## Tipps für bessere Prompts
 
-Verbinde jede Frage mit einer konkreten Entscheidung, einem Zeitraum und klaren Rahmenbedingungen:
+Packe **Entscheidung, Zeitraum und reale Rahmenbedingungen** in eine klare Nachricht:
 
-- *„Vergleiche diese Woche mit meinem Hauptplan sowie Schlaf und HRV. Soll ich die nächste Woche so lassen oder eine Einheit anpassen?“*
-- *„Ich bin Donnerstag und Freitag auf Reisen. Markiere beide Tage als Urlaub und verschiebe den Tempolauf auf Samstag, falls die Erholung passt.“*
-- *„Mein neuer Rad-FTP liegt bei 260 W – bereite die Schwellenaktualisierung vor und prüfe, ob die Intervalle nächste Woche skaliert werden müssen.“*
-- *„Plane meine nächsten zwei Wochen Halbmarathon-Vorbereitung rund um meine gespeicherten Vorlieben und halte den Sonntag für den langen Lauf frei.“*
+- *„Werte meine Woche im Vergleich zum Plan sowie zu Schlaf und HRV aus. Soll ich nächste Woche unverändert lassen oder eine Einheit anpassen?“*
+- *„Ich bin Donnerstag und Freitag auf Dienstreise. Markiere beide Tage als Urlaub und prüfe, ob es sinnvoll ist, den Tempolauf von Donnerstag auf Samstag zu legen.“*
+- *„Ich habe gerade eine neue Rad-FTP von 260 W getestet – bereite die Schwellenaktualisierung vor und prüfe, ob die Intervalle nächste Woche angepasst werden sollten.“*
+- *„Plane meine nächsten zwei Wochen Halbmarathon-Training rund um meine normale Routine und halte Sonntage für lange Läufe frei.“*
 
 ## Eine verlässliche Antwort prüfen
 
-- Der KI-Coach nennt die richtigen Daten, Hauptplan-Workouts, Aktivitäten und Gesundheits-/Belastungszeiträume.
-- Beobachtete Fakten sind klar von Interpretationen und Unsicherheiten getrennt.
-- Wichtige Änderungen liegen in der Leiste **Ausstehende Änderungen** – nicht still angewendet – und ein Klick markiert das passende Datum.
-- Konflikte mit Tagesmarkierungen oder Wettkämpfen werden vor der Bestätigung deutlich ausgewiesen.
+- Daten, geplante Einheiten, absolvierte Aktivitäten und der genannte Gesundheitszeitraum stimmen mit deinem echten Kalender überein.
+- Fakten aus deinem Trainingstagebuch sind klar von Schätzungen oder Ratschlägen getrennt.
+- Jede Workout-, Tagesmarkierungs-, Schwellen- oder Wettkampfänderung wartet in **Ausstehende Änderungen**, und ein Klick auf eine Kalenderzeile hebt den richtigen Tag hervor.
+- Jede Überschneidung mit Ruhe, Krankheit, Verletzung, Reise oder einem Zielwettkampf wird vor dem Bestätigen markiert.
 
 ## Fehlerbehebung
 
-- **Der KI-Coach übernimmt Änderungen nicht, wenn ich „OK, anwenden“ schreibe:** Stufe-1-Änderungen lassen sich bewusst nur über **Änderungen bestätigen** direkt über dem Eingabefeld ausführen.
-- **Die Leiste zeigt „Needs attention“:** Lies den Hinweis oben in der Leiste (z. B. Versionskonflikt oder ungültige Schrittstruktur), entferne die blockierte Zeile per `×` oder bitte den Coach um Korrektur und bestätige danach.
-- **Der KI-Coach fragt Dinge erneut, die ich schon genannt habe:** Ergänze **Einstellungen → Athleten-Memory** (`/account/athlete-memory`) oder bitte den Coach um einen Memory-Vorschlag.
-- **Keine Antwort oder KI nicht verfügbar:** Prüfe die KI-Datenfreigabe unter **Einstellungen → KI & Datenschutz** (`/account/privacy-ai`) sowie KI-Kontingent oder Self-Host-Modellkonfiguration.
-- **Ein Stufe-2-Eintrag (z. B. Gewicht oder Notiz) war fehlerhaft:** Klicke auf **Rückgängig (Undo)** in der Quittungskarte oder bearbeite den Eintrag auf der Detailseite.
+- **Ich habe „OK, übernehmen“ im Chat geschrieben, aber nichts ist passiert:** Bewusst so vorgesehen – wichtige Änderungen werden erst beim Klick auf **Änderungen bestätigen** über dem Eingabefeld gespeichert.
+- **„Ausstehende Änderungen“ meldet „Prüfung erforderlich“:** Lies den Grund ganz oben (z. B. wurde der Kalender gerade auf einem anderen Gerät geändert oder ein Workout-Schritt braucht eine Korrektur), entferne die blockierte Zeile mit `×` oder bitte den Coach um Anpassung und bestätige erneut.
+- **Der KI-Coach fragt immer wieder nach Gewohnheiten, die ich schon genannt habe:** Hinterlege deine wiederkehrende Routine unter **Einstellungen → Athleten-Gedächtnis** oder bitte den Coach, sie sich zu merken, und bestätige das Gedächtnis-Update.
+- **Keine Antwort oder KI-Funktionen nicht verfügbar:** Prüfe, ob die KI-Datenfreigabe unter **Einstellungen → Datenschutz & KI** aktiv ist, und kontrolliere deine verfügbaren Credits bzw. deine Self-Host-Modelleinstellungen.
+- **Ein Gewichtseintrag oder eine Aktivitätsnotiz wurde versehentlich gespeichert:** Klicke sofort auf **Rückgängig** auf der Bestätigungskarte oder bearbeite den Eintrag direkt auf der zugehörigen Seite.
 
 ## Nächste Schritte
 
-- Lies zu Hinweisen und proaktiven Rückblicken [Benachrichtigungen und proaktive Rückblicke](/de/docs/guide/notifications-and-reviews).
-- Sieh dir konservative Wettkampfanpassungen in [KI-Anpassungen für Marathonpläne](/de/docs/guide/ai-marathon-plan-adjustments) an.
-- Entdecke alle drei Planungswege in [Trainingsplan aufbauen](/de/docs/guide/create-training-plan).
+- Erfahre unter [Benachrichtigungen](/de/docs/guide/notifications-and-reviews), wie Import- und Sync-Hinweise funktionieren.
+- Sieh dir ruhige, kontrollierte Anpassungen in der Rennwoche unter [KI-Marathonplan-Anpassungen](/de/docs/guide/ai-marathon-plan-adjustments) an.
+- Entdecke alle drei Wege, Einheiten in deinen Kalender zu bringen, unter [Trainingsplan aufbauen](/de/docs/guide/create-training-plan).

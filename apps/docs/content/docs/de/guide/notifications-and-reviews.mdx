@@ -1,90 +1,78 @@
 ---
-title: Benachrichtigungen und On-Demand-Auswertungen
-description: Verwalte deinen Benachrichtigungseingang im Web und mobil und starte On-Demand-Aktivitätserklärungen oder wöchentliche bzw. monatliche Rückblicke direkt im KI-Coach.
+title: Benachrichtigungen
+description: Prüfe Ergebnisse von Aktivitätsimporten, Sync-Hinweise und Kontomeldungen im Web und mobil – mit geräteübergreifend synchronisiertem Gelesen-Status.
 keywords:
   [
     "Trainingload.ai Benachrichtigungen",
-    "On-Demand Trainingsauswertung",
-    "KI Aktivitätserklärung",
-    "wöchentlicher Trainingsrückblick",
+    "Benachrichtigungseingang",
+    "Aktivitätsimport Meldungen",
+    "Workout-Sync Benachrichtigungen",
   ]
 ---
 
-# Benachrichtigungen und On-Demand-Auswertungen
+# Benachrichtigungen
 
-Nutze **Benachrichtigungen**, um Hintergrundimporte, Hinweise zur Geräte-Workout-Synchronisierung und Systemmeldungen im Web und mobil zu verfolgen. Trainingsauswertungen laufen jetzt **auf Abruf (On-Demand)**: Fordere bei jeder abgeschlossenen Aktivität gezielt eine KI-Erklärung an oder starte tägliche, wöchentliche oder monatliche Rückblicke direkt im **KI-Coach**, wann immer du möchtest.
+**Benachrichtigungen** sammelt Zusammenfassungen von Hintergrund-Dateiimporten, Drittanbieter-Sync- oder Export-Hinweise sowie Kontomeldungen an einem Ort, sodass du keinen Fortschrittsdialog offen halten musst. Hinweise gehören zu deinem Konto, und der Gelesen-/Ungelesen-Status synchronisiert sich automatisch zwischen Web und Mobil.
 
-> **Migrationshinweis:** Regelmäßig geplante automatische Review-Jobs und die alte Seite `/review/schedules` wurden abgeschafft. Bestehende historische Rückblicke bleiben lesbar, während alle neuen Auswertungen auf Abruf gestartet werden – so behältst du volle Kontrolle über Zeitpunkt und KI-Credit-Verbrauch.
+## Bevor du startest
 
-## Bevor du beginnst
+- Melde dich im Web und mobil mit demselben Trainingload.ai-Konto an.
+- Wenn du gerade einen Sammel-Upload oder Plattform-Import gestartet hast, gib der Hintergrundverarbeitung einen Moment Zeit und prüfe das Ergebnis in den Benachrichtigungen.
 
-- Prüfe deine Konto-Zeitzone unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones), da Tages-, Wochen- und Monatsfenster deinen lokalen Kalendergrenzen folgen.
-- Importiere absolvierte Aktivitäten regelmäßig und verknüpfe Schlüsseleinheiten mit deinem einzelnen Hauptplan im [Kalender](/de/docs/guide/calendar).
-- Prüfe vor KI-Auswertungen, ob die KI-Dateneinwilligung unter [Athleten-Gedächtnis und KI-Datenschutz](/de/docs/guide/athlete-memory-and-ai-privacy) aktiviert ist und ausreichend KI-Credits unter [Konto, Berechtigungen, Exporte und KI-Nutzung](/de/docs/guide/account-permissions-and-usage) verfügbar sind.
+## 1. Benachrichtigungen öffnen und verwalten
 
-## 1. Benachrichtigungseingang öffnen und verwalten
-
-- **Web**: Öffne **Startseite → Benachrichtigungen** (`/notifications`) über die obere Navigation oder das Glockensymbol.
-- **Mobil**: Öffne **Profil → Benachrichtigungen** (`notifications`).
+- **Web**: Klicke in der oberen Leiste auf das Glockensymbol für das Popover (in mobilen Browsern als Bottom Sheet) und wähle **Alle anzeigen**, um den vollständigen Eingang **Überblick → Benachrichtigungen** zu öffnen.
+- **Mobil**: Öffne **Profil → Benachrichtigungen**.
 
 In **Benachrichtigungen** kannst du:
 
-- zwischen den Tabs **Ungelesen** und **Alle** wechseln;
-- jede Meldung für Details öffnen oder direkt zur zugehörigen Aktivität, zum Importergebnis oder zum Plan springen;
-- einzelne Meldungen als gelesen markieren oder **Alle als gelesen markieren** wählen.
+- zwischen **Ungelesen** und **Alle** wechseln – die Anzahl ungelesener Einträge steht direkt am Tab;
+- jeden Hinweis anklicken, um alle Details zu sehen (Hinweise mit Schnellaktion wie Import-Zusammenfassungen springen direkt zu **Aktivitäten** oder zur passenden Seite);
+- einzelne Meldungen öffnen, um sie als gelesen zu markieren, oder **Alle als gelesen markieren** wählen, um alle Badges auf einmal zu entfernen.
 
-Das Markieren als gelesen löscht niemals die zugrunde liegende Aktivität, Hauptplan-Einheit oder Coach-Unterhaltung.
+Das Markieren als gelesen entfernt lediglich den Ungelesen-Zähler – deine Aktivitäten, dein Trainingsplan und deine KI-Coach-Gespräche bleiben vollständig erhalten.
 
 <DocsScreenshot
   id="notifications-inbox-web"
   title="Benachrichtigungseingang im Web"
-  description="Wechsle zwischen Ungelesen und Alle, prüfe Hintergrundimport- oder Sync-Meldungen und markiere Einträge als gelesen."
-  route="Startseite → Benachrichtigungen"
+  description="Wechsle zwischen Ungelesen und Alle, prüfe Hintergrund-Import- oder Sync-Meldungen und markiere Einträge als gelesen."
+  imageAlt="Web-Benachrichtigungseingang mit Tabs Ungelesen und Alle, Importmeldungen und Alle als gelesen markieren"
+  route="Überblick → Benachrichtigungen"
 />
 
-## 2. Was Benachrichtigungen auslöst
+## 2. Was eine Benachrichtigung auslöst
 
-Benachrichtigungen halten dich über Hintergrundaufgaben auf dem Laufenden, ohne dass Dialoge offen bleiben müssen:
+Benachrichtigungen halten dich über Hintergrundaufgaben und wichtige Statusänderungen auf dem Laufenden, ohne offene Dialoge zu verlangen:
 
-- **Aktivitätsimporte und Verlaufs-Backfills**: Abschluss- oder Teilfehler-Zusammenfassungen für FIT-/TCX-/GPX-Uploads und Garmin-Verlaufsarchive.
-- **Workout-Sync & Kontoereignisse**: wichtige Systemhinweise und Konto-Updates.
-- **Historische oder abgeschlossene Rückblicke**: direkte Links zu vorhandenen Review-Einträgen.
+- **Sammel-Uploads und Historienimporte**: Abschluss-, Übersprungen- oder Teilfehler-Zusammenfassungen für FIT-/TCX-/GPX-Uploads und Garmin-Historienarchive mit direktem Link zu **Aktivitäten**.
+- **Drittanbieter-Sync- und Export-Hinweise**: Warnungen, wenn ein Export oder Sync einer Aktivität zu einem externen Anbieter fehlschlägt, damit du die Ursache schnell beheben kannst.
+- **Konto- und Systemhinweise**: wichtige Meldungen zum Kontostatus sowie frühere Benachrichtigungen, die unter **Alle** nachlesbar bleiben.
 
-## 3. On-Demand-KI-Erklärung für eine Aktivität anfordern
+## 3. Möchtest du aktuelle Einheiten oder Belastung auswerten?
 
-Das Importieren oder Neuberechnen einer Aktivität verbraucht nicht automatisch KI-Credits. Wenn du Coaching-Feedback zu einer bestimmten Einheit möchtest:
+Benachrichtigungen kümmern sich um Import- und Sync-Hinweise und verbrauchen niemals automatisch Credits im Hintergrund. Wann immer du Coaching-Feedback zu einer absolvierten Einheit oder einen Check-in zu Belastung und Erholung möchtest, klicke oben rechts auf **KI-Coach**, um das rechte Seitenpanel (oder den Vollbild-**KI-Coach**, bzw. mobil den Tab **Coach**) zu öffnen und direkt im Chat zu fragen.
 
-1. Öffne die absolvierte Einheit unter [Aktivitätsdetails](/de/docs/guide/activity-detail).
-2. Prüfe, ob die Verarbeitung abgeschlossen ist und die erwarteten Sensordaten (Herzfrequenz, Pace, Leistung oder Kraftsätze) vorliegen.
-3. Klicke auf der Aktivitätsseite auf **KI-Erklärung (AI Explanation)**, um eine strukturierte Auswertung auf Basis von Splits, Zonen und Planverknüpfung zu erstellen.
+Beispiele:
 
-Haben sich die zugrunde liegenden Daten nicht geändert, verwendet Trainingload.ai die bereits erstellte Erklärung erneut, statt unnötig neu zu generieren.
+- **Feedback zu einer einzelnen Einheit**: *„Wie haben sich mein Pacing und meine Herzfrequenz beim gestrigen 10-km-Tempolauf im Vergleich zu meiner Planvorgabe gehalten?“*
+- **Aktueller Trend-Check-in**: *„Werte meinen Trainingsumfang, PMC-Belastungstrend, Schlaf und HRV dieser Woche aus – sollte ich nächste Woche etwas anpassen?“*
 
-## 4. Tägliche, wöchentliche oder monatliche Rückblicke im KI-Coach starten
-
-Statt auf einen starren Zeitplan zu warten, öffne die **KI-Coach-Seitenleiste** im Web, den Vollbild-Arbeitsbereich `/ai-coach` oder den mobilen Tab **Coach**, sobald ein Trainingsblock endet:
-
-- **Wöchentlicher Rückblick**: Frage *„Bewerte meine Woche“* oder *„Wie lief meine Trainingswoche im Vergleich zum Plan?“*. Der KI-Coach vergleicht Soll und Ist, Wochenumfang, Trainingsbelastung (CTL/ATL/TSB) sowie 24/7-Erholungstrends und empfiehlt **KEEP** (Kurs halten) oder stellt bei Bedarf einen kleinen **ADJUST**-Entwurf in der Bestätigungsleiste bereit.
-- **Täglicher Check-in**: Besprich die gestrige Einheit oder heutige Einsatzbereitschaft zusammen mit deinen Tagesmarkierungen (`REST`, `SICK`, `INJURED`, `VACATION`, `NOTE`).
-- **Längerer Zeitraum**: Fordere eine Monats- oder Mehrmonatsauswertung aus PMC-Trends, Bestleistungen und Erholungskonstanz an.
-
-Alle während eines Rückblicks vorgeschlagenen Planänderungen bleiben in der Bestätigungsleiste, bis du ausdrücklich **Änderungen bestätigen** klickst.
+Alle Workout-, Tagesmarkierungs- oder Schwellenwert-Vorschläge des KI-Coachs warten in der Leiste **Ausstehende Änderungen** über dem Eingabefeld, bis du auf **Änderungen bestätigen** klickst.
 
 ## Ablauf überprüfen
 
-- **Startseite → Benachrichtigungen** im Web und **Profil → Benachrichtigungen** mobil zeigen nach Aktualisierung denselben Gelesen-/Ungelesen-Status.
-- Das Markieren als gelesen entfernt das Badge, ohne Aktivitäten oder Einheiten zu löschen.
-- On-Demand-Erklärungen und Wochenrückblicke beziehen sich auf die richtigen lokalen Daten, Aktivitäten und Hauptplan-Einheiten.
+- Das Abhaken von Meldungen unter **Überblick → Benachrichtigungen** im Web aktualisiert nach dem Neuladen auch **Profil → Benachrichtigungen** mobil.
+- Das Leeren ungelesener Hinweise löscht niemals Aktivitäten, geplante Workouts oder Chats.
+- Ein abgeschlossener Sammel-Upload erzeugt eine Zusammenfassungs-Benachrichtigung mit importierten, übersprungenen oder fehlgeschlagenen Einträgen samt Link zu **Aktivitäten**.
 
 ## Fehlerbehebung
 
-- **Benachrichtigungseingang wirkt leer:** Wechsle vom Tab **Ungelesen** zu **Alle**, um bereits gelesene Meldungen anzuzeigen.
-- **Nach dem Import erscheint keine automatische KI-Auswertung:** Das ist beabsichtigt – KI-Aktivitätserklärungen werden auf Abruf auf der Detailseite gestartet, damit Hintergrundimporte keine KI-Credits unerwartet verbrauchen.
-- **KI-Auswertung meldet fehlende Einwilligung oder Credits:** Aktiviere die Einwilligung unter [Athleten-Gedächtnis und KI-Datenschutz](/de/docs/guide/athlete-memory-and-ai-privacy) und prüfe dein Guthaben unter [Konto, Berechtigungen, Exporte und KI-Nutzung](/de/docs/guide/account-permissions-and-usage).
-- **Ein Wochenrückblick übersieht aktuelle Einheiten:** Prüfe, ob die Aktivitäten fertig importiert wurden, und kontrolliere deine Konto-Zeitzone vor einer neuen Anfrage.
+- **Benachrichtigungen wirken leer:** Prüfe, ob du im Tab **Ungelesen** bist, und wechsle zu **Alle**, um frühere Meldungen anzuzeigen.
+- **Nach dem Import einer Einheit erschien kein automatischer KI-Bericht:** Das ist beabsichtigt – Importe senden nur relevante Statusmeldungen und buchen niemals automatisch Credits ab. Öffne jederzeit den **KI-Coach**, um zu einer Einheit oder einem Trainingsblock nachzufragen.
+- **Ungelesen-Zahlen weichen zwischen Web und Mobil ab:** Ziehe mobil zum Aktualisieren nach unten oder lade im Web neu und prüfe, ob beide Geräte im selben Konto angemeldet sind.
 
 ## Nächste Schritte
 
-- Seitenleiste, `/ai-coach` und 6-Gruppen-Bestätigungsleiste kennenlernen im [KI-Coach](/de/docs/guide/ai-coach).
-- Strukturierte wöchentliche Routine etablieren im [Wöchentlichen Rückblick](/de/docs/workflow/weekly-review).
-- Splits und On-Demand-Erklärungen prüfen unter [Aktivitätsdetails](/de/docs/guide/activity-detail).
+- Entdecke unter [KI-Coach](/de/docs/guide/ai-coach), wie du einzelne Einheiten, Belastungstrends und Plananpassungen besprichst.
+- Baue dir mit dem [Wöchentlichen Trainingsrückblick](/de/docs/workflow/weekly-review) eine einfache 15-Minuten-Routine auf.
+- Prüfe Splits, Sensorkurven und Planvergleiche in den [Aktivitätsdetails](/de/docs/guide/activity-detail).

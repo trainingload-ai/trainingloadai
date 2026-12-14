@@ -1,47 +1,47 @@
 ---
-title: Self-Hosting Schnellstart
-description: Signiertes Trainingload.ai-Release prüfen, lokale Instanz installieren, Owner-Konto einrichten und das erste verifizierte Backup erstellen.
-seoTitle: "Trainingload.ai Self-Hosting mit signiertem Release installieren"
-seoDescription: "Schnellstart für Trainingload.ai Self-Hosting unter Linux, macOS oder Windows: Release prüfen, sicher installieren, Owner einrichten und erstes Backup sichern."
+title: Self-Host Schnellstart
+description: Verifiziere ein signiertes Trainingload.ai-Release, installiere die lokale Instanz, richte das Owner-Konto ein und erstelle dein erstes geprüftes Backup.
+seoTitle: "Trainingload.ai Self-Hosted mit signiertem Release installieren"
+seoDescription: "Der offizielle Self-Host-Schnellstart für Linux, macOS und Windows: Release prüfen, sicher installieren, Owner-Konto anlegen und erstes Backup erstellen."
 keywords:
   [
     "Trainingload.ai installieren",
-    "Self-Hosting Schnellstart",
+    "Self-Host Schnellstart",
     "signiertes Release-Paket",
-    "Docker Compose Self-Hosting",
+    "Docker Compose Self-Host",
   ]
 ---
 
-# Self-Hosting Schnellstart
+# Self-Host Schnellstart
 
-## Ziel
+## Ergebnis
 
-Am Ende hast du eine laufende lokale Trainingload.ai-Instanz, ein eingerichtetes Owner-Konto, einen bestandenen Systemcheck und dein erstes verifiziertes Backup.
+Am Ende läuft deine lokale Trainingload.ai-Instanz, dein persönliches Owner-Konto ist eingerichtet, der Gesundheitscheck ist grün und dein erstes verifiziertes Backup ist erstellt.
 
 ## Bevor du startest
 
-Stelle einen der folgenden unterstützten Hosts bereit:
+Bereite eine der unterstützten Host-Umgebungen vor:
 
 - Ubuntu 24.04 auf `amd64` oder `arm64`;
 - macOS auf Apple Silicon mit Docker Desktop;
-- Windows 11 auf `amd64` mit Docker Desktop unter WSL2 und Linux-Containern.
+- Windows 11 auf `amd64` mit Docker Desktop im WSL2- und Linux-Container-Modus.
 
-Zusätzlich benötigt der Host:
+Zusätzlich braucht der Host:
 
 - Node.js 22 oder neuer;
 - Docker Engine und Docker Compose v2;
 - Cosign mit Unterstützung für `verify-blob --bundle`;
-- mindestens 2 CPU-Kerne, 2 GiB Arbeitsspeicher und 5 GiB freien Speicherplatz für Core Local.
+- mindestens 2 CPU-Kerne, 2 GiB RAM und 5 GiB freien Speicherplatz für Core Local.
 
-Lade das exakt versionierte Release-Archiv, die zugehörige Prüfsummendatei und das Signatur-Bundle von der offiziellen Seite [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases) herunter. Verwende keinen Quellcode-Checkout und kein unversioniertes Archiv für den produktiven Betrieb.
+Lade das exakt versionierte Release-Archiv, die zugehörige `.sha256`-Prüfsummendatei und das Signatur-Bundle `.sha256.bundle.json` von der offiziellen Seite [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases) herunter. Nutze für produktive Installationen keinen Quellcode-Checkout und kein unversioniertes Archiv.
 
-Das Standard-Datenverzeichnis ist `./data` innerhalb des entpackten Releases. Wenn du ein separates Laufwerk oder einen anderen Pfad verwenden möchtest, lies vor dem Ausführen des Installers zuerst [Lokalen Datenpfad festlegen](/de/docs/self-host/configuration#choose-the-local-data-path).
+Das Standard-Datenverzeichnis ist `./data` im entpackten Release-Ordner. Wenn du Daten auf einem eigenen Laufwerk oder Pfad ablegen möchtest, lies vor dem Ausführen des Installers [Lokalen Datenpfad wählen](/de/docs/self-host/configuration#choose-the-local-data-path).
 
 ## Installation unter Linux, macOS oder WSL2
 
-### 1. Heruntergeladenes Archiv verifizieren
+### 1. Heruntergeladenes Archiv prüfen
 
-Führe diese Befehle in dem Verzeichnis aus, in dem die drei heruntergeladenen Dateien liegen:
+Führe diese Befehle im Ordner aus, der alle drei heruntergeladenen Dateien enthält:
 
 ```bash
 version='<exact-version>'
@@ -55,19 +55,19 @@ cosign verify-blob \
   "$archive.sha256"
 ```
 
-Prüfe anschließend die Archiv-Prüfsumme mit dem passenden Befehl für dein System:
+Prüfe danach die Archiv-Prüfsumme mit dem Befehl für dein Betriebssystem:
 
 ```bash
-# Linux or WSL2
+# Linux oder WSL2
 sha256sum -c "$archive.sha256"
 
 # macOS
 shasum -a 256 -c "$archive.sha256"
 ```
 
-Fahre erst fort, wenn sowohl die Signatur- als auch die Prüfsummenprüfung erfolgreich waren.
+Fahre nur fort, wenn sowohl Signatur- als auch Prüfsummenprüfung erfolgreich sind.
 
-### 2. Entpacken und Installationsplan prüfen
+### 2. Entpacken und Installationsplan vorab prüfen
 
 ```bash
 tar -xzf "$archive"
@@ -75,7 +75,7 @@ cd "trainingload-selfhost-$version"
 ./install.sh --dry-run --json
 ```
 
-Der Dry-Run prüft die innere Bundle-Signatur, die Host-Voraussetzungen, die exakte Release-Version, die Konfiguration, den Datenpfad und den Ablaufplan. Fahre erst fort, wenn das JSON-Ergebnis `"ok": true` enthält.
+Der Probelauf prüft die innere Paket-Signatur, Host-Voraussetzungen, exakte Release-Version, Konfiguration, Rechte des Datenverzeichnisses und den Startplan. Fahre nur fort, wenn die JSON-Ausgabe `"ok": true` enthält.
 
 ### 3. Instanz installieren
 
@@ -83,11 +83,11 @@ Der Dry-Run prüft die innere Bundle-Signatur, die Host-Voraussetzungen, die exa
 ./install.sh --json
 ```
 
-Der Installer erzeugt geschützte lokale Secrets, bereitet das festgelegte Datenverzeichnis vor, startet Digest-gepinnte Container-Images, führt Datenbankmigrationen aus und wartet, bis alle erforderlichen Dienste bereit sind.
+Der Installer erzeugt geschützte lokale Secrets, initialisiert das angegebene Datenverzeichnis, startet digest-gepinnte offizielle Images, führt Datenbank-Migrationen aus und wartet, bis alle erforderlichen Dienste bereit sind.
 
 ## Installation unter Windows 11
 
-Führe in PowerShell im Verzeichnis der heruntergeladenen Dateien Folgendes aus:
+Öffne PowerShell in dem Ordner, der die heruntergeladenen Dateien enthält:
 
 ```powershell
 $Version = '<exact-version>'
@@ -110,23 +110,23 @@ Set-Location "trainingload-selfhost-$Version"
 .\install.ps1 --json
 ```
 
-Fahre in PowerShell nur fort, wenn der Dry-Run `"ok": true` zurückgibt.
+Starte die eigentliche Installation erst, nachdem `.\install.ps1 --dry-run --json` `"ok": true` zurückgegeben hat.
 
-## Lokales Konto anlegen
+## Lokales Konto erstellen
 
-Die Standardinstallation lauscht ausschließlich auf `127.0.0.1`. Sobald die Dienste bereit sind, öffne `http://localhost:43210` auf demselben Computer. Die Startseite fragt lediglich nach einem Benutzernamen; weder E-Mail-Adresse noch Passwort sind nötig. Mit dem Absenden wird das einzige Owner-Konto angelegt, eine lokale Sitzung gestartet und direkt ins Onboarding weitergeleitet. Läuft die Sitzung später ab, stellt das Öffnen der Anwendung die Sitzung für denselben Owner wieder her.
+Standardmäßig lauscht die Instanz ausschließlich auf Loopback (`127.0.0.1`). Sobald die Dienste bereit sind, öffne auf demselben Rechner `http://localhost:43210`. Beim ersten Aufruf fragt die App nur nach einem Benutzernamen – E-Mail oder Passwort sind nicht nötig. Mit dem Absenden entsteht das einzige Owner-Konto, eine lokale Sitzung startet und das Onboarding öffnet sich. Läuft die Sitzung später ab, stellt das erneute Öffnen der App automatisch eine Sitzung für denselben Owner wieder her.
 
-Der passwortlose Zugriff ist ausschließlich dann aktiv, wenn Site-Origin, Client-Bindung und vertrauenswürdige Client-Adresse allesamt auf Loopback zeigen und die Anfrage aus demselben Browser-Origin stammt. Es wird kein leeres Passwort in der Datenbank gespeichert.
+Der passwortlose lokale Zugang ist nur aktiv, wenn Site-Origin, Web-Bind-Adresse und Client-Adresse allesamt Loopback sind und die Anfrage aus demselben Browser-Origin kommt. In der Datenbank wird kein leeres Passwort gespeichert.
 
-Für den Zugriff von einem anderen Computer belasse die Instanz auf Loopback und nutze eine SSH-Portweiterleitung auf `localhost:43210`. Die selbst gehostete Anwendung bietet nur die Benutzernamen-Einrichtung und lokale Sitzungswiederherstellung – keine Cloud-Seiten für E-Mail, Passwort, Registrierung oder OAuth. Veröffentliche eine passwortlose Instanz niemals direkt im Internet.
+Für den Zugriff von einem anderen Rechner belasse die Bindung auf Loopback und leite den entfernten Port per SSH-Portweiterleitung auf `localhost:43210` weiter. Die Self-Host-Web-App nutzt Benutzername und lokale Sitzungswiederherstellung statt Cloud-Login, Registrierung oder OAuth. Setze eine passwortlose Instanz niemals direkt dem öffentlichen Internet aus.
 
-## Was als Nächstes passiert
+## Wie es weitergeht
 
-Die Standardadresse lautet `http://localhost:43210`. PostgreSQL-Daten, hochgeladene Dateien, Caches, Backups und Betriebsprotokolle verbleiben im festgelegten Datenverzeichnis. Nur der Client-Dienst wird veröffentlicht; die Dokumentation wird separat bereitgestellt. Für den Start sind weder KI- noch Plattform-Schlüssel nötig. Der Owner kann später jederzeit einen eigenen KI-Anbieter (BYOK), einen persönlichen Intervals.icu-API-Schlüssel und die Garmin Personal API einrichten.
+Die Web-App läuft standardmäßig unter `http://localhost:43210`. PostgreSQL-Daten, hochgeladene Aktivitätsdateien, Caches, Backups und Betriebslogs bleiben in deinem konfigurierten Datenverzeichnis. Nur die Web-App veröffentlicht einen Port; die Dokumentationsseite wird separat betrieben. Für den Erststart brauchst du keinen KI- oder Plattform-API-Schlüssel – BYOK-KI, Intervals.icu oder Garmin Personal API lassen sich jederzeit später ergänzen.
 
-## Installation überprüfen
+## Prüfen
 
-Führe die schreibgeschützten Prüfungen aus und erstelle danach dein erstes verifiziertes Backup:
+Führe die schreibgeschützten Gesundheitschecks aus und erstelle danach dein erstes geprüftes Backup:
 
 ```bash
 ./self-host status --json
@@ -135,24 +135,24 @@ Führe die schreibgeschützten Prüfungen aus und erstelle danach dein erstes ve
 ./self-host backup --output first-verified-backup --json
 ```
 
-Die Installation ist einsatzbereit, wenn:
+Deine Installation ist einsatzbereit, wenn:
 
-- `status` und `doctor` jeweils `"ok": true` zurückgeben;
-- du die Instanz unter der konfigurierten Adresse im Browser öffnen kannst;
-- das Backup eine erfolgreiche `backup-result.json` enthält und seine interne Prüfung besteht.
+- sowohl `status` als auch `doctor` `"ok": true` liefern;
+- sich die App unter deiner konfigurierten lokalen Adresse öffnen lässt;
+- das Backup eine erfolgreiche `backup-result.json` enthält und die Prüfung besteht.
 
-Übertrage das verifizierte Backup auf einen verschlüsselten Speicher in einer getrennten Ausfalldomäne. Ein Backup, das nur auf derselben Festplatte liegt, schützt nicht zuverlässig vor Datenverlust.
+Kopiere das verifizierte Backup an einen verschlüsselten Speicherort außerhalb des Host-Rechners. Liegen Backups nur auf derselben Festplatte, bist du bei einem Laufwerksdefekt nicht geschützt.
 
 ## Fehlerbehebung
 
-- **Der Installer lehnt den Host ab:** Umgehe die Plattformprüfung nicht; nutze eine der unterstützten Host-Kombinationen.
-- **Signatur- oder Prüfsummenprüfung schlägt fehl:** Brich ab und lade alle Release-Dateien derselben exakten Version erneut herunter.
-- **Docker ist nicht verfügbar:** Prüfe, ob Docker mit Compose v2 und Linux-Containern läuft.
-- **Der Port ist bereits belegt:** Konfiguriere eine andere unterstützte Bind-Adresse bzw. einen freien Port, bevor du die Instanz startest.
-- **Readiness schlägt fehl:** Führe `./self-host doctor --json` aus; ersetze die Lifecycle-Befehle nicht durch manuelle `docker compose`-Aufrufe.
+- **Der Installer lehnt den Host ab:** Umgehe keine Plattformprüfungen; nutze eine der oben genannten unterstützten Host-Umgebungen.
+- **Signatur- oder Prüfsummenprüfung schlägt fehl:** Stoppe sofort und lade alle drei Release-Dateien derselben exakten Version erneut herunter.
+- **Docker ist nicht verfügbar:** Prüfe, ob Docker mit Compose v2 und Linux-Container-Backend läuft.
+- **Der Port ist bereits belegt:** Konfiguriere vor dem Start einen anderen freien Port samt passender Site-Adresse.
+- **Bereitschaftsprüfungen schlagen fehl:** Führe `./self-host doctor --json` aus, statt eigene `docker compose`-Befehle zusammenzubauen.
 
-Für stabile Fehlercodes und sichere Wiederherstellungsschritte lies [Self-Hosting Fehlerbehebung](/de/docs/self-host/troubleshooting).
+Fehlercodes und sichere Wiederherstellungsschritte findest du unter [Self-Host-Fehlerbehebung](/de/docs/self-host/troubleshooting).
 
 ## Nächster Schritt
 
-Fahre mit [Konfiguration](/de/docs/self-host/configuration) fort, um die Netzwerkeinstellungen festzulegen und optional einen eigenen KI-Anbieter einzurichten. Lies anschließend [Instanz verwalten](/de/docs/self-host/operations), bevor du wichtige Trainingsdaten importierst.
+Fahre mit [Konfiguration](/de/docs/self-host/configuration) fort, um Ports anzupassen, Intervals.icu zu verbinden oder einen BYOK-KI-Anbieter einzurichten. Lies [Instanz verwalten](/de/docs/self-host/operations), bevor du wichtige Trainingshistorien importierst.

@@ -1,83 +1,85 @@
 ---
 title: Lebenszyklus des Hauptplans und Importe
-description: Verstehe den gesamten Lebenszyklus deines einzelnen Haupttrainingsplans – immer aktive Zeitachse, PlanCalendarDraft-Arbeitsentwürfe, explizite Bestätigung, Tagesmarkierungen, Aktivitätsverknüpfungen sowie Vorlagen- und VDOT-Importe.
+description: Verfolge, wie Einheiten aus ausstehenden Entwürfen in deinen veröffentlichten Kalender gelangen, wie abgeschlossene Historie geschützt bleibt und wie offizielle Vorlagen oder bestehende VDOT-Links angehängt werden.
+seoTitle: "Plan-Lebenszyklus: Entwürfe, Freigabe & Importe"
+seoDescription: Erfahre, wie Trainingload.ai Einheiten aus Entwürfen in den aktiven Kalender übernimmt, abgeschlossene Historie schützt und offizielle Vorlagen oder VDOT-Links anhängt.
 keywords:
   [
-    "Lebenszyklus Haupttrainingsplan",
-    "PlanCalendarDraft Arbeitsentwurf",
+    "Trainingsplan Lebenszyklus",
+    "ausstehender Planentwurf",
     "Planänderungen bestätigen",
-    "offizielle Vorlage anhängen",
+    "offizielle Vorlage importieren",
     "VDOT Plan Import",
   ]
 ---
 
 # Lebenszyklus des Hauptplans und Importe
 
-Jedes Trainingload.ai-Konto führt einen durchgehenden, dauerhaft aktiven **einzelnen Haupttrainingsplan** im Kalender. Früheres Erstellen mehrerer Entwurfspläne, separates Aktivieren, Pausieren und Planwechseln wurden eingestellt. Stattdessen laufen alle Änderungen sauber über einen einzigen Lebenszyklus: **Arbeitsentwurf (`PlanCalendarDraft`) → Explizite UI-Bestätigung → Veröffentlichter Hauptplan → Ausführung, Aktivitätsverknüpfung und Anpassung**.
+Dein Trainingsplan in Trainingload.ai bleibt im Kalender durchgehend aktiv – du musst nie separate Plan-Dateien anlegen, aktivieren oder pausieren. Jede Änderung folgt einem einfachen Weg: **Entwurf vormerken → prüfen und bestätigen → im Kalender veröffentlichen → trainieren und Aktivität verknüpfen**.
 
 ## Bevor du startest
 
-- Öffne den [Kalender](/de/docs/guide/calendar) (Web) oder den Tab **Plan** (mobil), um kommende veröffentlichte Sessions zu prüfen.
-- Prüfe, ob auf einem anderen Gerät im KI-Coach oder Kalender noch ein unbestätigter Arbeitsentwurf offen ist, damit du nicht auf veraltetem Stand arbeitest.
-- Denke daran, dass abgeschlossene und mit Aktivitäten verknüpfte Workouts vor stillem Massenüberschreiben geschützt sind.
+- Öffne den [Kalender](/de/docs/guide/calendar) im Web oder auf dem iPad (oder den Tab **Plan** auf dem iPhone), um deine kommenden Einheiten zu sehen.
+- Prüfe, ob noch ein unbestätigter Entwurf von einem anderen Gerät offen ist, damit du auf dem aktuellsten Stand arbeitest.
+- Denke daran: Abgeschlossene und mit Aktivitäten verknüpfte Einheiten sind geschützt und werden durch Sammeländerungen nicht überschrieben.
 
-## 1. Dauerhaft aktiver Hauptplan (kein Pausieren oder Wechseln)
+## 1. Ein durchgehender Plan, der sich dem Alltag anpasst
 
-Dein Hauptplan wird automatisch initialisiert und bleibt unbegrenzt aktiv:
+Dein Hauptplan steht direkt nach der Kontoerstellung bereit und wächst mit deinen Zielen mit:
 
-- **Kein separater Start-/Pause-Ablauf**: Du musst weder einen Entwurfsplan aktivieren noch einen Zyklus pausieren, wenn der Alltag voller wird.
-- **Tagesmarkierungen für Pausen nutzen**: Markiere Krankheit (`SICK`), Verletzung (`INJURED`), Urlaub/Reisen (`VACATION`) oder Ruhetage (`REST`) direkt im Kalender und verschiebe oder kürze kommende Einheiten, während abgeschlossene Aktivitäten und Verknüpfungen intakt bleiben.
+- **Kein Start- oder Pausier-Ritual**: Wenn die Arbeit überhandnimmt oder sich dein Zielwettkampf ändert, passe einfach kommende Tage im Kalender an, statt von null anzufangen.
+- **Pausen per Tagesmarkierung festhalten**: Markiere Krankheit, Verletzung, Reisen oder Ruhetage direkt im Kalender mit **Tagesmarkierungen** (Ruhe, Krank, Verletzt, Urlaub oder Notiz) und verschiebe bzw. kürze nur kommende Einheiten – vergangene Einheiten und verknüpfte Aktivitäten bleiben unangetastet.
 
-## 2. Vom Arbeitsentwurf (`PlanCalendarDraft`) zu veröffentlichten Workouts [#activate]
+## 2. Vom ausstehenden Entwurf zur veröffentlichten Einheit [#activate]
 
-Immer wenn der KI-Coach Planänderungen (`ADD`, `MOVE`, `UPDATE`, `DELETE`) vorschlägt oder du im Kalender mehrere Verschiebungen bündelst, sammeln sich diese in einem gemeinsamen **Arbeitsentwurf** (`PlanCalendarDraft`), der bis zur Bestätigung visuell neben deinem veröffentlichten Plan erscheint:
+Immer wenn der KI-Coach das Hinzufügen, Verschieben, Bearbeiten oder Entfernen von Einheiten vorschlägt – oder du im Kalender mehrere Datumsänderungen bündelst – sammeln sich diese Änderungen in einem **ausstehenden Entwurf** direkt neben deinem aktiven Plan:
 
-- **Automatische Prüfung**: Jede Entwurfsbearbeitung wird sofort serverseitig validiert und ergibt **`READY`** (bestätigbar, mit bernsteinfarbenen Hinweisen bei Überschneidung mit Tagesmarkierung oder Wettkampf) oder **`NEEDS_ATTENTION`** (blockiert, bis du das betroffene Element entfernst oder korrigierst).
-- **Reine UI-Bestätigung**: Workouts werden erst in deinen Hauptplan veröffentlicht, wenn du in der Leiste „Ausstehende Änderungen“ auf **Änderungen bestätigen** (oder im Kalender auf **Planänderungen bestätigen**) klickst. Eine Textnachricht im Chat veröffentlicht niemals einen Entwurf.
-- **Zeilenweise Kontrolle & automatischer Ablauf**: Ziehe einzelne Entwurfselemente jederzeit per `×` zurück oder verwirf den gesamten Entwurf. Da der Entwurf geräte- und sitzungsübergreifend geteilt wird, laufen unbestätigte Vorschläge für vergangene Tage nach Mitternacht automatisch ab, damit keine veralteten Vorschläge liegen bleiben.
+- **Automatische Prüfung vor der Freigabe**: Jeder Entwurf wird automatisch validiert. Gültige Änderungen sind sofort bereit zur Bestätigung (mit gelber Warnung bei Überschneidungen mit Tagesmarkierungen oder Wettkämpfen); bei Format- oder Planungsproblemen erscheint eine klare Erklärung.
+- **Nichts wird gespeichert, bevor du bestätigst**: Einheiten landen erst im Kalender, wenn du in der Leiste für ausstehende Änderungen auf **Änderungen bestätigen** (oder im Kalender auf **Planänderungen bestätigen**) klickst. Ein „Passt so“ im Chat ändert deinen Kalender niemals.
+- **Zeilenweise Kontrolle und Bereinigung über Nacht**: Entferne einzelne Einträge per `×` oder verwirf den gesamten Entwurf jederzeit. Ausstehende Entwürfe synchronisieren sich zwischen deinen Geräten, und unbestätigte Einträge, deren Datum verstrichen ist, verschwinden nach Mitternacht automatisch.
 
 <DocsScreenshot
   id="primary-plan-lifecycle-flow"
-  title="Veröffentlichte Hauptplan-Workouts neben unbestätigtem Arbeitsentwurf"
-  description="Der Kalender zeigt veröffentlichte Workouts (durchgezogen) und vorgemerkte KI-Arbeitsentwürfe (ausstehend) im selben 2-Wochen-Fenster, bis du bestätigst oder verwirfst."
-  imageAlt="2-Wochen-Kalenderansicht mit veröffentlichten Hauptplan-Workouts neben ausstehenden Arbeitsentwurf-Sessions"
-  route="Kalender → Hauptplan & Arbeitsentwurf"
-  demoLabel="Kalender in der Demo erkunden"
+  title="Veröffentlichter Plan neben einem ausstehenden Entwurf"
+  description="Der Kalender zeigt veröffentlichte Einheiten (durchgezogen) neben ausstehenden Entwurfsvorschlägen im selben Zwei-Wochen-Fenster, bis du sie bestätigst oder verwirfst."
+  imageAlt="Zwei-Wochen-Kalenderansicht mit veröffentlichten Einheiten neben ausstehenden Entwürfen zur Bestätigung"
+  route="Kalender → Hauptplan & ausstehender Entwurf"
+  demoLabel="Kalender in der Demo ansehen"
 />
 
-## 3. Veröffentlichte Ausführung, Aktivitätsverknüpfung und Geräte-Sync
+## 3. Nach der Veröffentlichung: Uhr-Sync, Ausführung und geschützte Historie
 
-Nach der Veröffentlichung im Hauptplan:
+Sobald eine Einheit im Kalender bestätigt ist:
 
-- **Geräte-Workout-Push**: Wenn du die Synchronisation geplanter Workouts (`exportPlannedWorkouts`) unter **Einstellungen** (`/account`) aktiviert hast, werden Sessions im rollierenden 7-Tage-Fenster automatisch an verbundene Plattformen übergeben.
-- **Ehrliche Ausführungsstatus**: Einzelne Workouts führen `Planned`, `In progress`, `Done` oder `Moved`, während eine **Plan-zu-Aktivität-Verknüpfung** den realen Aktivitätsnachweis separat dokumentiert.
-- **Geschützte Historie**: Vergangene abgeschlossene oder verknüpfte Sessions bleiben gegen stilles Massenumplanen gesperrt, damit historische Soll-Ist-Daten verlässlich bleiben.
+- **Automatischer 7-Tage-Uhr-Sync**: Ist die Synchronisierung geplanter Einheiten in den **Einstellungen** für deine verbundene Plattform aktiv, werden Einheiten innerhalb der nächsten 7 Tage automatisch an deine Uhr oder deinen Radcomputer übermittelt.
+- **Klare Ausführungsstatus und Aktivitätsverknüpfungen**: Jede Einheit zeigt, ob sie geplant, in Bearbeitung, erledigt oder verschoben ist, während die verknüpfte Aufzeichnung separat festhält, was du tatsächlich absolviert hast.
+- **Geschützte Vergangenheit**: Erledigte oder mit Aktivitäten verknüpfte Einheiten bleiben bei Sammelverschiebungen und KI-Anpassungen gesperrt, damit deine Trainingshistorie unverfälscht bleibt.
 
-## 4. Offizielle Vorlagen anhängen und Grenzen bestehender VDOT-Importe
+## 4. Offizielle Vorlagen und bestehende VDOT-Links
 
-- **Offizielle Laufvorlagen (`/plans/templates`)**: Reiner Leichtgewichts-Anhang – wähle Startdatum und Trainingstage, prüfe alles kostenlos in der Vorschau und füge alle Einheiten mit **0 KI-Credits** direkt in deinen Hauptplan ein. Bestehende Workouts an überlappenden Tagen bleiben erhalten, und einzelne Wochen lassen sich später mit dem KI-Coach feinjustieren.
-- **Bestehende VDOT-Importlinks**: Der öffentliche VDOT-Plangenerator wird nicht mehr angeboten. Falls du noch einen gültigen, unbenutzten Import-Token (`/plans/import/[token]`) besitzt, prüfe zuerst Daten und Pace-Ziele in der Vorschau; die Bestätigung hängt die Einheiten direkt an deinen Hauptplan an und bewahrt bestehende Workouts an denselben Tagen. Ist ein Link abgelaufen, plane stattdessen über offizielle Vorlagen, manuelle Kalendereingabe oder den KI-Coach unter [Trainingsplan aufbauen](/de/docs/guide/create-training-plan).
+- **Offizielle Laufvorlagen**: Öffne **Kalender → Offizielle Vorlagen**, wähle Startdatum und Trainingstage, prüfe den Plan kostenlos in der Vorschau und füge ihn direkt zu deinem Kalender hinzu. Bestehende Einheiten an überlappenden Tagen bleiben unberührt, und der Vorlagen-Import verbraucht **null KI-Credits**. Wenn du später einzelne Wochen anpassen willst, öffne direkt im Kalender das rechte KI-Coach-Panel.
+- **Bestehende VDOT-Importlinks**: Der öffentliche VDOT-Plangenerator wird nicht mehr angeboten. Wenn du noch einen gültigen, ungenutzten Importlink besitzt, kannst du Daten und Pace-Ziele weiterhin vorab prüfen und die Einheiten ohne Überschreiben bestehender Termine in deinen Kalender übernehmen. Ist dein Link abgelaufen, nutze offizielle Vorlagen, manuelle Eingabe oder den KI-Coach unter [Trainingsplan aufbauen](/de/docs/guide/create-training-plan).
 
-## 5. Parallele Änderungen und optimistische Versionsprüfung
+## 5. Sichere Aktualisierungen über mehrere Geräte
 
-Sowohl Kalenderbearbeitungen als auch Entwurfsbestätigungen erzwingen Versionsprüfungen (`revision`). Wenn ein anderer Browser-Tab, ein Mobilgerät oder der KI-Coach deinen Hauptplan nach dem Laden aktualisiert hat, blockiert der Server den veralteten Schreibvorgang (`409` Versionskonflikt), statt neuere Trainingsentscheidungen still zu überschreiben. Lade neu, prüfe den aktuellen Stand und wende nur die noch offenen Änderungen an.
+Wenn ein anderer Browser-Tab, dein Smartphone oder eine KI-Coach-Sitzung deinen Plan nach dem Laden der Seite geändert hat, blockiert Trainingload.ai veraltetes Speichern und bittet dich zu aktualisieren, statt neuere Entscheidungen stillschweigend zu überschreiben. Lade den aktuellen Kalender neu, prüfe verbleibende Änderungen und bestätige erneut.
 
-## Lebenszyklus-Zustand prüfen
+## Planzustand überprüfen
 
-- Veröffentlichte Workouts erscheinen identisch auf **Startseite**, **Kalender** und im mobilen Tab **Plan**.
-- Bestätigte Arbeitsentwürfe verschwinden sauber aus **Ausstehende Änderungen** und werden zu fest veröffentlichten Kalender-Sessions.
-- Bestehende abgeschlossene Workouts, Aktivitätsverknüpfungen und Tagesmarkierungen bleiben nach Vorlagenimporten oder künftigen Verschiebungen erhalten.
+- Veröffentlichte Einheiten sehen im Web-**Überblick**, im Web- und iPad-**Kalender** sowie im iPhone-Tab **Plan** identisch aus.
+- Mit der Bestätigung eines Entwurfs leert sich die Leiste **Ausstehende Änderungen**, und die Einheiten werden reguläre Einträge im Kalender.
+- Vergangene abgeschlossene Einheiten, Aktivitätsverknüpfungen und Tagesmarkierungen bleiben nach dem Import einer Vorlage oder dem Verschieben künftiger Termine unverändert erhalten.
 
 ## Fehlerbehebung
 
-- **Workouts landeten nach Import oder Bestätigung auf unerwarteten Tagen:** Prüfe Startdatum, Zeitzone und lokales Kalenderdatum, bevor du sie verschiebst.
-- **Bestätigung schlägt mit Versionskonflikt (`409`) fehl:** Lade den neuesten Kalender- bzw. Entwurfsstand neu, prüfe welche Änderungen noch gelten, und bestätige erneut.
-- **Der Arbeitsentwurf zeigt `NEEDS_ATTENTION`:** Lies die Validierungsmeldung oben in der Leiste, entferne die blockierte Zeile mit `×` oder bitte den KI-Coach um Korrektur der Struktur und prüfe erneut.
-- **Ein älterer Entwurfseintrag ist über Nacht verschwunden:** Unbestätigte Entwurfseinträge für vergangene Tage werden nach Mitternacht automatisch bereinigt, damit keine veralteten Vorschläge versehentlich übernommen werden.
-- **Ein alter VDOT-Importlink schlägt fehl:** Prüfe, ob die URL vollständig ist; falls sie abgelaufen oder bereits eingelöst ist, nutze stattdessen offizielle Vorlagen, manuelle Eingabe oder den KI-Coach.
+- **Einheiten landeten nach Import oder Bestätigung am falschen Tag:** Prüfe das gewählte Startdatum sowie deine Konto-Zeitzone in den Einstellungen und ziehe Einheiten im Kalender auf die richtigen Tage.
+- **Bestätigung meldet Änderungen auf einem anderen Gerät:** Lade die Seite neu, um den neuesten Kalender und Entwurf abzurufen, prüfe die noch gültigen Änderungen und bestätige erneut.
+- **Ein Entwurf meldet Handlungsbedarf und lässt sich nicht bestätigen:** Lies den Hinweis oben in der Bestätigungsleiste, entferne die blockierte Zeile mit `×` oder bitte den KI-Coach um Korrektur, und bestätige danach.
+- **Ein unbestätigter Entwurfseintrag war am nächsten Tag weg:** Unbestätigte Einträge für vergangene Tage werden nach Mitternacht automatisch entfernt, damit veraltete Vorschläge nicht versehentlich angewendet werden.
+- **Ein älterer VDOT-Importlink öffnet sich nicht:** Prüfe, ob die vollständige URL kopiert wurde; ist der Link abgelaufen oder bereits verwendet, baue deinen Plan stattdessen mit offiziellen Vorlagen, manueller Eingabe oder dem KI-Coach auf.
 
 ## Nächste Schritte
 
-- Verfolge tägliche Ausführung und Belastungsvergleich in [Deinen Hauptplan verwalten](/de/docs/guide/manage-active-plan).
-- Vertiefe Tagesmarkierungen und Sammelbearbeitung im [Kalender](/de/docs/guide/calendar).
-- Lies mehr zum einheitlichen 6-Gruppen-Bestätigungsablauf im [KI-Coach](/de/docs/guide/ai-coach).
+- Verfolge deine tägliche Umsetzung und vergleiche erwartete mit tatsächlicher Belastung unter [Hauptplan verwalten](/de/docs/guide/manage-active-plan).
+- Meistere Tagesmarkierungen und Drag-and-drop-Bearbeitung im [Kalender](/de/docs/guide/calendar).
+- Erfahre unter [KI-Coach](/de/docs/guide/ai-coach), wie du Vorschläge des Coachs prüfst und bestätigst.

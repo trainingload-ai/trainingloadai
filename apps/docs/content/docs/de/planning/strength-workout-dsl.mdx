@@ -1,24 +1,24 @@
 ---
 title: Kraft-Workout-DSL
-description: Erstelle und validiere eine komplette Krafteinheit in Trainingload.ai im Regelmodus mit Übungen, Satzgruppen, Last, RPE oder RIR und Satzpause.
+description: Erstelle und validiere eine vollständige Trainingload.ai-Krafteinheit im Regel-Modus mit Übungen, Satzgruppen, Last, RPE oder RIR und Pausen.
 keywords:
   [
-    "Trainingload.ai Kraft-DSL",
-    "Krafteinheit Regeln",
-    "Übungen Sätze Syntax",
+    "Trainingload.ai Kraft DSL",
+    "Krafttraining Regeln",
+    "Übung Satz Syntax",
   ]
 ---
 
 # Kraft-Workout-DSL
 
-Die Kraft-DSL ist die Textform des Krafteinheiten-Builders. Nutze sie, wenn du eine Einheit von einem Coach übernimmst, mehrere Satzgruppen schnell anpassen möchtest oder die genaue Struktur prüfen willst, die Trainingload.ai speichert. Sie beschreibt genau eine statische Einheit; jede Übung enthält eine oder mehrere Aufwärm- oder Arbeitssatzgruppen.
+Die Kraft-DSL ist die Klartextform des Kraft-Workout-Builders. Nutze sie, wenn du eine Studio-Einheit von deinem Coach einfügst, mehrere Satzgruppen schnell bearbeitest oder die exakte gespeicherte Struktur in Trainingload.ai prüfen möchtest. Ein DSL-Dokument beschreibt eine statische Einzeleinheit mit einer oder mehreren Aufwärm- oder Arbeitssatz-Gruppen pro Übung.
 
 ## Bevor du startest
 
-- Öffne den **Kalender** (`/calendar`), wähle am gewünschten Tag **+ Einheit hinzufügen** (oder bearbeite eine bestehende Einheit deines Hauptplans) und wähle **Krafttraining** als Sportart.
-- Wechsle auf den Tab **Regeln**. Der Tab **Manuell** bearbeitet dieselbe Struktur visuell und erlaubt die Auswahl direkt aus deiner Übungsbibliothek.
-- Kläre vorab, welche Lasten bekannt sind. Nutze `open`, statt Gewichte oder Prozentwerte zu erfinden.
-- Hinterlege Coaching-Erklärungen in den Einheiten-Notizen. Die DSL enthält ausschließlich die Trainingsvorgabe, keinen Fließtext.
+- Öffne den **Kalender**, klicke am Zieldatum auf **+ Einheit hinzufügen** (oder öffne eine bestehende Krafteinheit) und wähle **Krafttraining** als Sportart.
+- Wechsle auf den Tab **Regeln**. Im Tab **Manuell** bearbeitest du dieselbe Einheit visuell und kannst Übungen aus deiner Übungsbibliothek auswählen.
+- Nutze nur belastbare Gewichte. Verwende `open`, wann immer du kein verlässliches Gewicht oder 1RM kennst, statt zu raten.
+- Coaching-Hinweise gehören in die Workout-**Notizen** – die DSL enthält Sätze und Wiederholungen, keinen Fließtext.
 
 ## Mit der kleinsten gültigen Einheit starten
 
@@ -30,27 +30,27 @@ exercise "Goblet Squat" equipment dumbbell {
 }
 ```
 
-Wähle danach **Eingabe validieren**. Dieses Beispiel bedeutet:
+Klicke anschließend auf **Eingabe prüfen (Validate Input)**. Dieses Beispiel bedeutet:
 
 - eine Übung namens „Goblet Squat“;
-- Ausrüstung: Kurzhantel (`dumbbell`);
+- Equipment Kurzhantel (`dumbbell`);
 - drei Arbeitssätze mit je acht Wiederholungen;
-- keine feste Gewichtsvorgabe;
-- drei Wiederholungen in Reserve (RIR 3);
+- keine feste Last (`open`);
+- drei Wiederholungen in Reserve (`rir 3`);
 - 90 Sekunden Pause nach jedem Satz.
 
-Jede gültige Einheit benötigt mindestens eine Übung. Jede Übung braucht einen nicht leeren Namen in Anführungszeichen und mindestens eine `work`-Zeile.
+Jede gültige Einheit braucht mindestens eine Übung, und jede Übung braucht einen nicht leeren Namen in Anführungszeichen plus mindestens eine `work`-Zeile.
 
 <DocsScreenshot
   id="strength-dsl-rules-input"
-  title="Kraft-DSL im Regelmodus"
-  description="Eine gültige Einheit mit zwei Übungen aus dem Kalender nach der Validierung samt gespeicherter Struktur in der Kraftvorschau."
+  title="Kraft-DSL im Regel-Modus"
+  description="Eine gültige Einheit mit zwei Übungen nach der Prüfung, inklusive der gespeicherten Struktur in der Kraft-Vorschau."
   route="Kalender → + Einheit hinzufügen → Krafttraining → Regeln"
 />
 
-## Dokumentaufbau verstehen
+## Aufbau des Dokuments verstehen
 
-Eine vollständige Einheit hat drei Ebenen:
+Eine vollständige Einheit besteht aus drei Ebenen:
 
 ```text
 duration 50m
@@ -62,26 +62,26 @@ exercise "Back Squat" equipment barbell {
 }
 ```
 
-1. `duration` und `session rpe` beschreiben die gesamte Einheit. Beide sind optional und dürfen jeweils höchstens einmal vorkommen.
-2. `exercise "…" {` eröffnet einen Übungsblock. Die schließende Klammer `}` beendet ihn.
-3. `warmup`- und `work`-Zeilen beschreiben Satzgruppen innerhalb dieser Übung.
+1. `duration` und `session rpe` beschreiben die gesamte Einheit. Beide sind optional und dürfen höchstens einmal vorkommen.
+2. `exercise "…" {` öffnet einen Übungsblock und `}` schließt ihn.
+3. `warmup`- und `work`-Zeilen im Block beschreiben deine Satzgruppen.
 
-Leerzeilen sind erlaubt. Kommentare und gewöhnlicher Fließtext sind nicht Teil der Grammatik.
+Leerzeilen sind erlaubt; Kommentare und normaler Fließtext gehören nicht zur Grammatik.
 
-## Einheitsweite Angaben hinzufügen
+## Rahmenwerte der Einheit hinzufügen
 
-Setze diese Zeilen vor die erste Übung:
+Stelle optionale Angaben für die gesamte Einheit vor die erste Übung:
 
 ```text
 duration 50m
 session rpe 6
 ```
 
-`duration` akzeptiert Sekunden, Minuten oder Stunden, z. B. `45s`, `50m` oder `1.5h`. Gemeint ist die geplante Dauer der gesamten Einheit, nicht eines einzelnen Satzes.
+`duration` akzeptiert Sekunden, Minuten oder Stunden, etwa `45s`, `50m` oder `1.5h`. Sie gilt für das gesamte Workout, nicht für einen einzelnen Satz.
 
-`session rpe` akzeptiert eine Zahl von 1 bis 10 und beschreibt die geplante Gesamtbeanspruchung der Einheit. Das unterscheidet sich von `rpe` in einer Satzgruppen-Zeile, das die Zielanstrengung dieser konkreten Sätze angibt.
+`session rpe` nimmt eine Zahl von 1 bis 10 für die Gesamtbelastung der Einheit – getrennt vom `rpe` einzelner Satzgruppen.
 
-## Eine Übung anlegen
+## Übung hinzufügen
 
 Die Grundform lautet:
 
@@ -91,35 +91,35 @@ exercise "Romanian Deadlift" {
 }
 ```
 
-Der Übungsname muss in doppelten Anführungszeichen stehen und darf nicht leer sein. Namen können in deiner gewünschten Sprache stehen. Ein doppeltes Anführungszeichen im Namen wird als `\"` und ein Backslash als `\\` maskiert.
+Der Übungsname muss in doppelten Anführungszeichen stehen und darf nicht leer sein. Du kannst Namen in deiner eigenen Sprache schreiben. Maskiere ein doppeltes Anführungszeichen im Namen mit `\"` und einen Backslash mit `\\`.
 
-Die Ausrüstung ist optional:
+Equipment ist optional:
 
 ```text
 exercise "Romanian Deadlift" equipment barbell {
 ```
 
-Ein Ausrüstungscode darf Klein- und Großbuchstaben, Ziffern, Bindestriche und Unterstriche enthalten. Beim Speichern wird der Code auf Kleinbuchstaben normalisiert. Verwende nach Möglichkeit konsistente Codes wie `barbell`, `dumbbell`, `bodyweight`, `cable` oder `machine`.
+Ein Equipment-Code erlaubt Buchstaben, Ziffern, Bindestriche und Unterstriche und wird beim Speichern kleingeschrieben. Bevorzuge klare, einheitliche Codes wie `barbell`, `dumbbell`, `bodyweight`, `cable` oder `machine`.
 
-## Eine Satzgruppe schreiben
+## Satzgruppe schreiben
 
-Für gut lesbare, kanonische DSL empfiehlt sich diese Reihenfolge:
+Schreibe Satzgruppen-Zeilen in dieser Reihenfolge, damit sie gut lesbar bleiben:
 
 ```text
 work PRESCRIPTION LOAD EFFORT rest DURATION
 ```
 
-Pflicht sind nur `warmup` oder `work` sowie die Vorgabe (`PRESCRIPTION`). Fehlt die Lastangabe, wird standardmäßig `open` angenommen – das explizite Schreiben von `open` macht die Absicht jedoch klarer. Anstrengung und Pause sind optional.
+Pflicht sind nur `warmup` oder `work` plus die Vorgabe. Lässt du die Last weg, gilt standardmäßig `open`, doch explizites `open` macht deine Absicht sofort klar. Anstrengung und Pause sind optional.
 
-| Bestandteil | Akzeptierte Form                         | Beispiel                                              |
-| ----------- | ---------------------------------------- | ----------------------------------------------------- |
-| Satztyp     | `warmup` oder `work`                     | `work`                                                |
-| Vorgabe     | feste Wdh., Bereich, AMRAP oder Zeit     | `3x5`, `3x8-12`, `1x5+`, `3x45s`                      |
-| Last        | offen, Gewicht, Prozent 1RM, Körpergew.  | `open`, `weight 80kg`, `weight 75%1rm`, `bodyweight`  |
-| Anstrengung | RPE oder RIR                             | `rpe 7`, `rir 2`                                      |
-| Pause       | Zeit nach `rest`                         | `rest 90s`, `rest 3m`                                 |
+| Teil | Erlaubte Form | Beispiel |
+| --- | --- | --- |
+| Satztyp | `warmup` oder `work` | `work` |
+| Vorgabe | feste Wdh., Bereich, AMRAP oder Zeit | `3x5`, `3x8-12`, `1x5+`, `3x45s` |
+| Last | offen, Gewicht, Prozent 1RM oder Körpergewicht | `open`, `weight 80kg`, `weight 75%1rm`, `bodyweight` |
+| Anstrengung | RPE oder RIR | `rpe 7`, `rir 2` |
+| Pause | Zeit nach `rest` | `rest 90s`, `rest 3m` |
 
-Eine Übung darf mehrere Satzgruppen enthalten:
+Eine Übung kann mehrere Satzgruppen enthalten:
 
 ```text
 exercise "Back Squat" equipment barbell {
@@ -129,19 +129,19 @@ exercise "Back Squat" equipment barbell {
 }
 ```
 
-Aufwärmgruppen sind optional. Mindestens eine Arbeitssatzgruppe ist jedoch Pflicht – eine Übung, die nur `warmup`-Zeilen enthält, ist ungültig.
+Aufwärmgruppen sind optional, mindestens eine `work`-Gruppe ist Pflicht – eine Übung mit ausschließlich `warmup`-Zeilen wird nicht akzeptiert.
 
 ## Wiederholungs- oder Zeitvorgabe wählen
 
-| Ziel                   | Syntax   | Bedeutung                                              |
-| ---------------------- | -------- | ------------------------------------------------------ |
-| Feste Wiederholungen   | `3x5`    | 3 Sätze mit je 5 Wiederholungen                        |
-| Wiederholungsbereich   | `3x8-12` | 3 Sätze mit je 8 bis 12 Wiederholungen                 |
-| AMRAP                  | `1x5+`   | 1 Satz mit AMRAP-Markierung und Basis von 5 Wdh.       |
-| Zeitsatz in Sekunden   | `3x45s`  | 3 Sätze à 45 Sekunden                                  |
-| Zeitsatz in Minuten    | `2x1.5m` | 2 Sätze à 90 Sekunden                                  |
+| Ziel | Syntax | Bedeutung |
+| --- | --- | --- |
+| Feste Wiederholungen | `3x5` | 3 Sätze mit 5 Wiederholungen |
+| Wiederholungsbereich | `3x8-12` | 3 Sätze mit je 8 bis 12 Wiederholungen |
+| AMRAP | `1x5+` | 1 Satz mit Basis 5, so viele Wiederholungen wie sauber möglich |
+| Zeitsatz | `3x45s` | 3 Sätze à 45 Sekunden |
+| Zeitsatz in Minuten | `2x1.5m` | 2 Sätze à 90 Sekunden |
 
-Satzanzahl und Wiederholungswerte müssen positiv sein. Bei einem Bereich steht immer der kleinere Wert zuerst.
+Satz- und Wiederholungszahlen müssen positive ganze Zahlen sein, und bei Bereichen muss die kleinere Zahl zuerst stehen.
 
 ## Last wählen
 
@@ -151,7 +151,7 @@ Satzanzahl und Wiederholungswerte müssen positiv sein. Bei einem Bereich steht 
 work 3x10 open rir 3 rest 90s
 ```
 
-Nutze `open`, wenn du das Gewicht am Trainingstag selbst wählen möchtest oder keine belastbare Trainingshistorie vorliegt.
+Nutze `open`, wenn du das Gewicht nach Tagesform wählst oder noch keine verlässlichen Gewichtswerte hast.
 
 ### Festes Gewicht
 
@@ -162,13 +162,13 @@ work 3x5 weight 175lb rpe 7 rest 3m
 
 Schreibe Zahl und `kg` bzw. `lb` ohne Leerzeichen dazwischen.
 
-### Prozent des 1RM
+### Prozent vom 1RM
 
 ```text
 work 4x4 weight 80%1rm rest 3m
 ```
 
-Nutze diese Form nur, wenn für die Übung ein bekanntes, aktuelles 1RM vorliegt. Zulässig sind Prozentwerte größer als 0 und höchstens 100.
+Nutze `%1rm` nur bei einem aktuellen, getesteten 1RM für diese Übung. Zulässig sind Werte größer 0 bis 100.
 
 ### Körpergewicht und Körpergewicht-Offset
 
@@ -178,99 +178,95 @@ work 3x6 bodyweight +10kg rpe 8 rest 2m
 work 3x8 bodyweight -20kg rir 2 rest 2m
 ```
 
-`+10kg` steht für Zusatzgewicht. `-20kg` steht für Unterstützung (z. B. Klimmzugband oder Maschine), die die effektive Körpergewichtslast verringert.
+`+10kg` fügt Zusatzgewicht hinzu; `-20kg` steht für Entlastung/Unterstützung, die die effektive Körpergewichtslast reduziert.
 
 ## RPE oder RIR wählen
 
-Verwende pro Satzgruppen-Zeile immer nur ein Anstrengungsmodell:
+Verwende höchstens einen Anstrengungshinweis pro Satzgruppen-Zeile:
 
 ```text
 work 3x5 weight 80kg rpe 7 rest 3m
 work 3x8 open rir 2 rest 2m
 ```
 
-- `rpe` akzeptiert Werte von 1–10.
-- `rir` akzeptiert Werte von 0–10.
-- Verwende nicht beide Angaben in derselben Zeile.
+- `rpe` akzeptiert 1–10.
+- `rir` akzeptiert 0–10.
+- Schreibe nicht beides in dieselbe Zeile.
 
-RPE und RIR sind Steuerungshinweise, keine automatische Gewichtsberechnung. `rpe 7` führt nicht dazu, dass Trainingload.ai ein Gewicht erfindet oder automatisch anpasst.
+RPE und RIR sind reine Orientierungshinweise, keine automatische Lastberechnung. Durch `rpe 7` erfindet oder passt Trainingload.ai kein Gewicht automatisch an.
 
-## Eine vollständige Einheit aufbauen
+## Vollständige Einheit mit deutschen Übungsnamen schreiben
 
-Übungsnamen sind Nutzerinhalte und müssen daher nicht auf Englisch stehen. Die DSL-Schlüsselwörter bleiben dagegen Englisch, da sie die feste Grammatik bilden.
+Übungsnamen sind dein eigener Inhalt und dürfen in jeder Sprache stehen. Die DSL-Schlüsselwörter bleiben Englisch, weil sie die Syntax bilden.
 
 ```text
 duration 45m
 session rpe 6
 
-exercise "Barbell Squat" equipment barbell {
+exercise "Kniebeuge mit Langhantel" equipment barbell {
   warmup 1x8 weight 20kg rest 60s
   warmup 1x5 weight 40kg rest 90s
   work 3x5 weight 60kg rpe 7 rest 3m
 }
 
-exercise "Push-up" equipment bodyweight {
+exercise "Liegestütz" equipment bodyweight {
   work 3x8-12 bodyweight rir 2 rest 90s
 }
 
-exercise "Plank" equipment bodyweight {
+exercise "Unterarmstütz (Plank)" equipment bodyweight {
   work 3x45s bodyweight rest 60s
 }
 ```
 
-Dieses Beispiel erzeugt drei Übungen: eine Kniebeuge mit Gewicht und fester Wiederholungszahl, eine Körpergewichtsübung mit Wiederholungsbereich sowie eine zeitbasierte Halteübung.
+Dieses Beispiel verbindet eine Langhantelübung mit festem Gewicht, einen Körpergewichts-Wiederholungsbereich und eine zeitbasierte Halteübung.
 
 ## Validieren, vergleichen und speichern
 
-1. Wähle **Eingabe validieren**.
-2. Lies immer zuerst den obersten gemeldeten Zeilenfehler, bevor du weitere Zeilen änderst.
-3. Vergleiche die Kraftvorschau mit der geplanten Anzahl an Übungen und Arbeitssätzen.
-4. Wechsle bei Bedarf auf **Manuell**, um die geparsten Felder visuell zu kontrollieren.
-5. Kehre zu **Regeln** zurück und prüfe, ob die normalisierte DSL inhaltlich noch exakt deiner Absicht entspricht.
-6. Speichere die Einheit im Kalender, öffne sie erneut und prüfe sie ein weiteres Mal.
+1. Klicke auf **Eingabe prüfen (Validate Input)**.
+2. Behebe bei einem Fehler zuerst die gemeldete Zeile und prüfe erneut, bevor du den Rest umbaust.
+3. Kontrolliere in der Vorschau die Anzahl der Übungen und Arbeitssätze.
+4. Wechsle jederzeit kurz zu **Manuell**, wenn du die erkannten Felder visuell prüfen möchtest.
+5. Kehre zu **Regeln** zurück, bestätige die Übereinstimmung, speichere im Kalender und öffne die Einheit einmal zur Gegenkontrolle.
 
-Bei der Normalisierung werden Schlüsselwörter, Ausrüstungscodes und Einheiten unter Umständen kleingeschrieben oder ein explizites `open` ergänzt. Das verändert die Einheit nicht. Eine geänderte Übung, Satzanzahl, Vorgabe, Last, Anstrengung oder Pause hingegen schon.
+Beim Speichern können Schlüsselwörter, Equipment-Codes und Einheiten kleingeschrieben und eine weggelassene Last zu `open` ergänzt werden. Das ist normal und ändert den Inhalt nicht.
 
 ## Was die DSL nicht unterstützt
 
-Die Kraft-DSL ist eine statische Einheitsvorgabe. Verwende darin keines der folgenden Elemente:
+Die Kraft-DSL ist eine statische Einheitsvorgabe. Lass Folgendes aus dem Text heraus:
 
-- `if/else` oder ausführbare Logik;
+- `if/else` oder bedingte Logik;
 - wöchentliche Progressions- oder Deload-Regeln;
 - verschachtelte Übungsblöcke;
 - kommagetrennte Attribute;
 - ausführbare Progressionsskripte;
 - Notizen oder Coaching-Absätze.
 
-Lege sprachliche Hinweise in den Einheiten-Notizen ab. Belasse nicht unterstützte externe Skripte in ihrem Ursprungssystem, statt sie verfälscht umzuschreiben.
+Lege Hinweise in die Workout-**Notizen** und verwalte dynamische Progressionslogik in deinem externen Tool – trage hier nur die konkrete Einheit ein, die du heute trainieren willst.
 
 ## Einheit überprüfen
 
-- Als Sportart ist **Krafttraining** gewählt, keine Ausdauersportart.
-- Jede Übung hat einen nicht leeren Namen in Anführungszeichen.
-- Jede Übung enthält mindestens eine `work`-Gruppe.
-- Wiederholungsbereiche sind vom kleineren zum größeren Wert geordnet.
-- Jede Satzgruppe nutzt höchstens eine Lastangabe und ein Anstrengungsmodell.
-- Die Vorschau zeigt die beabsichtigten Übungen und Arbeitssätze.
-- Nach dem erneuten Öffnen bleibt die gespeicherte Einheit inhaltlich unverändert.
+- Die Sportart steht auf **Krafttraining**, nicht auf einer Ausdauersportart.
+- Jede Übung hat einen nicht leeren Namen in Anführungszeichen und mindestens eine `work`-Gruppe.
+- Wiederholungsbereiche laufen von klein nach groß, mit höchstens einer Last- und einer Anstrengungsangabe pro Zeile.
+- Die Vorschau passt zu deinen gewünschten Übungen und Arbeitssätzen, und ein erneutes Öffnen zeigt dieselbe Struktur.
 
 ## Fehlerbehebung
 
-| Fehler oder Symptom                                        | Lösung                                                                                                 |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Exercise name cannot be empty                              | Setze einen nicht leeren Namen in doppelte Anführungszeichen, z. B. `exercise "Back Squat" {`.         |
-| Strength workout requires at least one exercise            | Füge mindestens einen vollständigen `exercise`-Block hinzu.                                            |
-| Exercise requires at least one work set                    | Füge eine `work`-Zeile hinzu; reine Aufwärmgruppen ergeben keine gültige Übung.                        |
-| Invalid set prescription                                   | Nutze `3x5`, `3x8-12`, `1x5+` oder eine Zeitform wie `3x45s`.                                          |
-| Maximum reps must be greater than or equal to minimum reps | Ändere z. B. `3x12-8` in `3x8-12`.                                                                     |
-| Use either RPE or RIR, not both                            | Entferne eines der beiden Anstrengungsziele aus der Satzgruppen-Zeile.                                 |
-| Invalid weight                                             | Schreibe `weight 80kg`, `weight 175lb` oder `weight 80%1rm` ohne Leerzeichen im Wert.                  |
-| Unsupported set attribute                                  | Entferne Fließtext, Kommas, unbekannte Schlüsselwörter oder dynamische Logik aus der Satzzeile.        |
-| Exercise is missing a closing brace                        | Ergänze eine schließende Klammer `}` nach der letzten Satzgruppe der Übung.                            |
-| Sportartwechsel leert oder ersetzt den Editor              | Kopiere oder speichere die DSL vor dem Wechsel, da Ausdauer und Kraft eigene Strukturen verwenden.     |
+| Fehler oder Symptom | Lösung |
+| --- | --- |
+| Übungsname darf nicht leer sein (`Exercise name cannot be empty`) | Setze einen nicht leeren Namen in doppelte Anführungszeichen, z. B. `exercise "Back Squat" {`. |
+| Krafteinheit erfordert mindestens eine Übung | Füge mindestens einen vollständigen `exercise`-Block hinzu. |
+| Übung erfordert mindestens einen Arbeitssatz | Ergänze eine `work`-Zeile; Aufwärmgruppen allein genügen nicht. |
+| Ungültige Satzvorgabe | Nutze `3x5`, `3x8-12`, `1x5+` oder eine Zeitform wie `3x45s`. |
+| Maximale Wiederholungen müssen ≥ minimale Wiederholungen sein | Ändere `3x12-8` in `3x8-12`. |
+| Entweder RPE oder RIR verwenden, nicht beides | Behalte in dieser Satzgruppen-Zeile nur `rpe` oder `rir`. |
+| Ungültiges Gewicht | Schreibe `weight 80kg`, `weight 175lb` oder `weight 80%1rm` ohne Leerzeichen vor der Einheit. |
+| Nicht unterstütztes Satzattribut | Entferne Fließtext, Kommas, unbekannte Schlüsselwörter oder dynamische Logik aus der Zeile. |
+| Schließende Klammer der Übung fehlt | Ergänze ein `}` nach der letzten Satzgruppe dieser Übung. |
+| Sportartwechsel leert oder ersetzt den Editor | Kopiere oder speichere die DSL vor dem Wechsel, da Ausdauer und Kraft andere Strukturen nutzen. |
 
 ## Nächste Schritte
 
-- Nutze [Krafteinheiten](/de/docs/planning/strength-workouts) für den visuellen Builder und Grundlagen der Trainingsgestaltung.
-- Lies [Manueller Einheiten-Editor](/de/docs/planning/manual-workout-editor), um den Regelmodus und den manuellen Modus zu vergleichen.
-- Füge die Einheit über [Trainingsplan erstellen](/de/docs/guide/create-training-plan) zu einem Plan hinzu.
+- Nutze [Krafteinheiten](/de/docs/planning/strength-workouts) für den visuellen Builder und Tipps zur Kraftplanung.
+- Vergleiche Regel- und Manuell-Modus in [Manueller Workout-Editor](/de/docs/planning/manual-workout-editor).
+- Plane die Einheit im Kalender unter [Trainingsplan aufbauen](/de/docs/guide/create-training-plan).

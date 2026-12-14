@@ -1,87 +1,89 @@
 ---
-title: Pläne und Workouts
-description: Verstehe, wie Trainingload.ai deinen einzelnen Haupttrainingsplan im Kalender organisiert – offizielle Vorlagen, 2-Wochen-Entwürfe des KI-Coaches, manuelle Ausdauer- und Kraft-Editoren, Übungsbibliothek und Workout-DSL.
+title: Trainingspläne und Einheiten
+description: Organisiere jedes Workout in einem durchgehenden Hauptplan in Trainingload.ai – mit offiziellen Laufvorlagen, manueller Eingabe im Kalender, 2-Wochen-Entwürfen des KI-Coachs sowie visuellen Editoren und Workout-DSL.
+seoTitle: "Trainingspläne & Einheiten: Kalender, Editoren & DSL"
+seoDescription: Erfahre, wie du Ausdauer- und Krafttraining im durchgehenden Kalender von Trainingload.ai mit Vorlagen, Editoren, Übungsbibliothek, DSL und KI-Coach planst.
 keywords:
   [
-    "Trainingload.ai Pläne",
-    "einzelner Haupttrainingsplan",
-    "strukturierte Workouts",
-    "Workout-DSL",
-    "Kraft-Übungsbibliothek",
+    "Trainingload.ai Trainingspläne",
+    "Trainingskalender",
+    "strukturierte Einheiten",
+    "Workout DSL",
+    "Kraft Übungsbibliothek",
   ]
 ---
 
-# Pläne und Workouts
+# Trainingspläne und Einheiten
 
-Trainingload.ai modelliert die Trainingsplanung als einen lebendigen, durchgehenden **einzelnen Haupttrainingsplan**, der direkt im **Kalender** (`/calendar`) verankert ist. Statt separate Entwurfs-, aktive und pausierte Pläne zu jonglieren, liegt jedes geplante Workout auf einer einzigen Zeitachse – inklusive strukturierter Schritte, Coaching-Notizen, erwarteter Belastung, Gerätesynchronisation, Ausführungsstatus und Verknüpfung zu abgeschlossenen Aktivitäten.
+Dein gesamtes geplantes Training in Trainingload.ai liegt in einem durchgehenden Trainingsplan direkt im **Kalender** (oder auf dem iPhone im Tab **Plan**) – du musst also nie mehrere Plan-Dateien parallel verwalten. Fülle deinen Plan über offizielle Laufvorlagen, direkte manuelle Eingabe an jedem Datum oder Zwei-Wochen-Entwürfe vom KI-Coach.
 
-## Das Einzel-Hauptplan-Modell
+## Wie eine Einheit vom Plan ins Trainingstagebuch gelangt
 
 <Mermaid
   chart={`flowchart TD
-  Inputs["Vorlagen · Manueller Kalender · KI-Coach 2-Wochen-Entwurf"] --> Draft["Arbeitsentwurf (bei KI- oder Sammelbearbeitung)"]
-  Draft --> Confirm["Explizite UI-Bestätigung"]
-  Confirm --> Primary["Einzelner Hauptplan im Kalender"]
+  Inputs["Offizielle Vorlagen · Manuell im Kalender · KI-Coach-Entwurf"] --> Draft["Ausstehender Entwurf (bei KI- oder Sammeländerungen)"]
+  Draft --> Confirm["In der Oberfläche bestätigen"]
+  Confirm --> Primary["Veröffentlichter Kalenderplan"]
   Inputs --> Primary
-  Primary --> Structure["Ausdauer- oder Kraftstruktur + Übungsbibliothek"]
-  Structure --> Expected["Erwartete Belastung & 7-Tage-Geräte-Push"]
-  Primary --> Activity["Verknüpfte abgeschlossene Aktivität"]
+  Primary --> Structure["Ausdauer-Schritte oder Kraft-Sätze + Übungsbibliothek"]
+  Structure --> Expected["Erwartete Belastung & 7-Tage-Uhr-Sync"]
+  Primary --> Activity["Verknüpfte absolvierte Aktivität"]
   Activity --> Actual["Tatsächliche Belastung & Ausführung"]
-  Expected --> Review["Proaktiver Rückblick (Startseite / Kalender / KI-Coach)"]
+  Expected --> Review["Auswertung (Überblick / Kalender / KI-Coach)"]
   Actual --> Review
   Review --> Draft`}
 />
 
-## Einzelner Hauptplan vs. Arbeitsentwurf
+## Veröffentlichter Plan vs. ausstehende Entwürfe
 
-- **Einzelner Hauptplan (immer aktiv)**: Deine veröffentlichte Trainings-Zeitachse im Kalender, identisch sichtbar auf der Web-**Startseite**, im Web-**Kalender** und im mobilen Tab **Plan**. Ruhetage, Krankheit, Verletzung oder Reisen werden über **Tagesmarkierungen** (`REST`, `SICK`, `INJURED`, `VACATION`, `NOTE`) abgebildet, statt einen Plan zu pausieren.
-- **Arbeitsentwurf (`PlanCalendarDraft`)**: Eine gemeinsame Staging-Ebene, sobald der KI-Coach Planänderungen vorschlägt oder du im Kalender mehrere Änderungen bündelst. Entwürfe werden automatisch geprüft (`READY` oder `NEEDS_ATTENTION`), markieren Konflikte mit Tagesmarkierungen oder Wettkämpfen und werden erst nach deinem Klick auf Bestätigen übernommen.
+- **Veröffentlichter Plan**: deine aktive Trainings-Zeitachse, synchron gehalten zwischen Web-**Überblick**, Web- und iPad-**Kalender** sowie dem iPhone-Tab **Plan**. Wenn Krankheit, Verletzung, Reisen oder Ruhetage das Training unterbrechen, markiere diese Tage mit **Tagesmarkierungen** (Ruhe, Krank, Verletzt, Urlaub oder Notiz), statt deinen Plan zu stoppen.
+- **Ausstehende Entwürfe**: Immer wenn der KI-Coach Planänderungen vorschlägt oder du mehrere Einheiten im Kalender gebündelt verschiebst, landen die Änderungen zunächst in einem prüfbaren Entwurf. Trainingload.ai prüft automatisch das Format und warnt bei Überschneidungen mit Tagesmarkierungen oder Wettkämpfen – nichts ändert deinen Kalender, bevor du bestätigst.
 
-Lies [Lebenszyklus des Hauptplans](/de/docs/planning/plan-lifecycle) für Entwurfsstatus, Schutz vor parallelen Änderungen und Importgrenzen.
+Details zu Entwurfsprüfung, Konfliktwarnungen und Importen findest du unter [Lebenszyklus des Hauptplans und Importe](/de/docs/planning/plan-lifecycle).
 
-## Drei Wege, Workouts zu planen
+## Drei Wege, Einheiten hinzuzufügen
 
-1. **Offizielle Laufvorlagen (`/plans/templates`)**: 12 geprüfte Vorlagen für 5 km, 10 km, Halbmarathon und Marathon zur kostenlosen Vorschau und zum direkten Anhängen ohne KI-Credits und ohne Überschreiben.
-2. **2-Wochen-Arbeitsentwürfe mit dem KI-Coach**: Über das rechte **Trainingload AI**-Panel oder `/ai-coach`, liest `athlete.md`-Memory sowie Tagesmarkierungen und bereitet ergänzende Workouts im Standard-8–14-Tage-Fenster (oder einem explizit genannten Zeitraum) vor.
-3. **Direkte manuelle Eingabe im Kalender**: Klicke an einem beliebigen Tag auf **+ Workout hinzufügen**, um strukturierte Ausdauer- oder Krafteinheiten direkt ohne separaten Plan-Assistenten anzulegen.
+1. **Offizielle Laufvorlagen**: Durchstöbere 12 geprüfte Pläne für 5 km, 10 km, Halbmarathon und Marathon kostenlos, wähle Startdatum sowie Trainingstage und übernimm den gesamten Plan ohne KI-Credits und ohne bestehende Einheiten zu überschreiben.
+2. **Zwei-Wochen-Entwürfe vom KI-Coach**: Öffne im Kalender das rechte **Trainingload AI**-Panel (oder die Vollbild-Ansicht KI-Coach), beschreibe Ziel und Rahmenbedingungen und lass den Coach Einheiten an freien Tagen der nächsten zwei Wochen – oder auf Wunsch für einen längeren Block – entwerfen.
+3. **Direkte manuelle Planung**: Klicke im Kalender an einem beliebigen Datum auf **+ Einheit hinzufügen**, um sofort eine strukturierte Ausdauer- oder Krafteinheit zu erstellen.
 
-## Arten von Workout-Strukturen
+## Unterstützte Einheitstypen
 
-### Ausdauer und Regeneration (`RUN`, `CYCLING`, `SWIM`, `STRETCHING`)
+### Ausdauer und Erholung (Laufen, Radfahren, Schwimmen, Dehnen)
 
-Ausdauer-Workouts unterstützen Aufwärm-, Arbeits-, Erholungs-, Auslauf- und Wiederholungsschritte nach Zeit oder Distanz mit Intensitätszielen (Zonen, Pace, Geschwindigkeit, Leistung, Trittfrequenz oder Herzfrequenz):
+Erstelle Aufwärm-, Belastungs-, Erholungs-, Auslauf- und Wiederholungsblöcke nach Zeit oder Distanz mit Zonen-, Pace-, Geschwindigkeits-, Leistungs-, Trittfrequenz- oder Herzfrequenzzielen:
 
-- **Schwimmen** berücksichtigt deine gespeicherte Standard-Beckenlänge (`25m`, `50m` oder `25yd`), sodass alle Nicht-Ruhe-Distanzen exakte Vielfache der Beckenlänge bleiben.
-- **Radfahren** unterstützt kombinierte `power + cadence`-Doppelziele pro Schritt.
-- **Leichte Regeneration / Mobilität** nutzt den eigenen Typ `STRETCHING`.
-- Erweiterte Workouts bleiben innerhalb sauberer Schrittlimits (60 empfohlen, 100 harte Obergrenze) für zuverlässigen Geräte-Export.
+- **Schwimmen** nutzt deine gespeicherte Standard-Beckenlänge (`25m`, `50m` oder `25yd`) und stellt sicher, dass jede Schwimmdistanz (außer Pausen) ein exaktes Vielfaches dieser Länge ist.
+- **Radfahren** unterstützt ein primäres Leistungsziel plus ein sekundäres Trittfrequenzziel im selben Schritt.
+- **Dehnen und Mobilität** hat eine eigene Sportart **Dehnen** für Faszienrolle, Beweglichkeit und lockere Erholung.
+- **Uhr-freundliche Schrittzahlen**: Halte die aufgeklappten Schritte bei maximal 60 (Obergrenze 100), damit Uhren und Radcomputer die Einheit sauber ausführen.
 
-Nutze den [Manuellen Workout-Editor](/de/docs/planning/manual-workout-editor) für visuelle Bearbeitung im Kalender, probiere den öffentlichen [Workout-Editor & Builder](/de/workout-editor) im Browser oder nutze [Ausdauer-Workout-DSL](/de/docs/planning/workout-dsl) für kompakte Textregeln.
+Für die visuelle Bearbeitung in der App lies [Manueller Workout-Editor](/de/docs/planning/manual-workout-editor). Wenn du ohne Anmeldung eine Einheit bauen und als Garmin-FIT oder Text-DSL exportieren möchtest, öffne den öffentlichen [Workout-Editor & Builder](/de/workout-editor) oder lies [Ausdauer-Workout-DSL](/de/docs/planning/workout-dsl) für die Texteingabe.
 
-### Kraft (`STRENGTH`) und Übungsbibliothek
+### Krafttraining und Übungsbibliothek
 
-Krafttrainings gliedern Übungen in Aufwärm- und Arbeitssatzgruppen nach Wiederholungen oder Zeit und unterstützen offene Last, festes Gewicht (`kg`/`lb`), Prozent vom 1RM, Körpergewichtszusatz, RPE/RIR-Hinweise und Pausentimer.
+Krafteinheiten gliedern Übungen in Aufwärm- und Arbeitssatz-Gruppen nach Wiederholungen oder Zeit und unterstützen offene Last, festes Gewicht (`kg`/`lb`), Prozent des 1RM, Körpergewicht mit Zusatz/Entlastung, RPE-/RIR-Hinweise und Pausentimer:
 
-- Durchsuche integrierte Standardübungen und verwalte eigene Übungen unter **Kalender → Übungsbibliothek** (`/exercise-library` bzw. `account/strength-exercises` mobil).
-- Integrierte Übungen werden beim 7-Tage-Geräte-Sync sauber auf Garmins Standard-Kraftkatalog abgebildet; mobil kannst du außerdem freie Krafttrainings direkt protokollieren.
+- Durchsuche integrierte Standardübungen und verwalte eigene Übungen im Web unter **Kalender → Übungsbibliothek** (oder mobil unter **Profil → Menü → Kraftübungen**).
+- Integrierte Übungen werden beim 7-Tage-Geräte-Sync sauber auf Garmins nativen Kraftübungskatalog abgebildet, und auf dem iPhone kannst du auch ungeplante Studio-Einheiten spontan protokollieren.
 
-Nutze [Krafttrainingseinheiten](/de/docs/planning/strength-workouts) für visuelles Bearbeiten oder [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl) für regelbasierte Eingabe.
+Lies [Krafteinheiten](/de/docs/planning/strength-workouts) für den visuellen Editor oder [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl) für die Texteingabe.
 
 ## Erwartete vs. tatsächliche Belastung
 
-Die erwartete Belastung wird nur berechnet, wenn Workout-Struktur, Ziele und gespeicherte Schwellen genügend Signal liefern. Die tatsächliche Belastung stammt aus der abgeschlossenen Aktivität gemäß deiner Belastungsquellen-Priorität:
+Trainingload.ai schätzt die **erwartete Belastung**, sobald eine Einheit strukturierte Schritte, Ziele und hinterlegte Schwellenwerte für diese Sportart besitzt. Die **tatsächliche Belastung** stammt aus deiner absolvierten Aktivitätsaufzeichnung:
 
-- **Erwartete Belastung**: *„Welche Trainingsdosis war mit dem geplanten Workout beabsichtigt?“*
-- **Tatsächliche Belastung**: *„Welche Trainingsdosis hat die abgeschlossene Aktivität tatsächlich erzeugt?“*
+- Die **erwartete Belastung** zeigt dir vorab, wie fordernd eine geplante Einheit voraussichtlich wird.
+- Die **tatsächliche Belastung** zeigt, welchen Trainingsreiz deine Aufzeichnung real erzeugt hat.
 
-Erfinde niemals eine Schwelle, nur um eine Zahl für die erwartete Belastung zu erzwingen – eine ehrliche Lücke ist weitaus verlässlicher als falsche Genauigkeit.
+Wenn du einen Schwellenwert noch nicht getestet hast, lass ihn lieber leer, statt eine Zahl zu raten.
 
 ## Empfohlene Lesereihenfolge
 
 1. [Trainingsplan aufbauen](/de/docs/guide/create-training-plan)
 2. [Kalender](/de/docs/guide/calendar)
 3. [Manueller Workout-Editor](/de/docs/planning/manual-workout-editor)
-4. [Krafttrainingseinheiten](/de/docs/planning/strength-workouts) und [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl)
-5. [Lebenszyklus des Hauptplans](/de/docs/planning/plan-lifecycle)
-6. [Deinen Hauptplan verwalten](/de/docs/guide/manage-active-plan)
+4. [Krafteinheiten](/de/docs/planning/strength-workouts) und [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl)
+5. [Lebenszyklus des Hauptplans und Importe](/de/docs/planning/plan-lifecycle)
+6. [Hauptplan verwalten](/de/docs/guide/manage-active-plan)
 7. [KI-Coach](/de/docs/guide/ai-coach)

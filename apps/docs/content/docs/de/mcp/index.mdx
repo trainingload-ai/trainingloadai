@@ -1,52 +1,52 @@
 ---
-title: TrainingLoad MCP
-description: Verbinde dein TrainingLoad-Konto sicher mit ChatGPT, Codex, Claude, Cursor, VS Code und opencode.
+title: Trainingload.ai MCP
+description: Verbinde dein Trainingload.ai-Konto sicher mit ChatGPT, Codex, Claude, Cursor, VS Code und opencode.
 ---
 
-# TrainingLoad MCP
+# Trainingload.ai MCP
 
-Verbinde deine Trainingsdaten über TrainingLoad MCP mit ChatGPT, Codex, Claude oder einem anderen kompatiblen KI-Client. Stelle Fragen zu deiner aktuellen Trainingsbelastung, Planerfüllung, Leistungsentwicklung oder zu Synchronisierungsproblemen, ohne einzelne Aktivitäten manuell kopieren zu müssen. MCP liest ausschließlich Daten – es verändert deinen Trainingsplan nicht.
+Verbinde deine Trainingsdaten über Trainingload.ai MCP mit ChatGPT, Codex, Claude oder einem anderen kompatiblen KI-Client. Stelle Fragen zu aktueller Trainingsbelastung, Planerfüllung, Leistungstrends oder Sync-Problemen, ohne einzelne Einheiten von Hand zu kopieren. MCP ist strikt schreibgeschützt und verändert deinen Trainingsplan niemals.
 
 **Server-URL:** `https://api.trainingload.ai/mcp`
 
-Es ist kein API-Schlüssel erforderlich. Der Client öffnet TrainingLoad OAuth, wo du den Client-Namen und den angeforderten Berechtigungsumfang (Scope) prüfst. Den Zugriff kannst du später jederzeit in deinem Konto widerrufen.
+Es wird kein API-Schlüssel benötigt. Der Client öffnet Trainingload.ai-OAuth, damit du Client-Namen und angeforderte Berechtigungen vor der Freigabe prüfen kannst, und du kannst den Zugriff jederzeit in deinem Konto widerrufen.
 
 ## Trainingsinformationen, die du abfragen kannst
 
 | Frage | Zentrale Fähigkeiten |
 | --- | --- |
-| Wie ist mein aktueller Trainingszustand? | Trainings-Snapshot, Bereitschaftsindikatoren, Belastungsverläufe |
-| Was hat sich zwischen zwei Trainingsblöcken verändert? | Zeitraumvergleich, Sportartenaufschlüsselung, Aktivitätsstatistiken und Konstanz |
-| Verändert sich meine Lauf-, Rad- oder Schwimmfitness? | Fitnesstrends, Trainingszonen, persönliche Bestleistungen |
-| Wie genau halte ich mich an meinen Trainingsplan? | Planübersicht und -zusammenfassung, geplante Einheiten, Einheitsdetails, statusbasierte Planerfüllung |
-| Welches Training habe ich absolviert? | Aktivitätsliste, datenschutzreduzierte Details, Zeit in Zonen sowie Runden- und Split-Zusammenfassungen |
-| Welche Wettkämpfe stehen an? | Wettkampfliste und kontobezogene Veranstaltungsdetails |
-| Warum synchronisiert ein Anbieter nicht? | Verbindungs- und Synchronisierungsstatus |
-| Hat sich mein Wellness-Kontext verändert? | Separat autorisierte tägliche Gesundheitszusammenfassung |
+| Wie ist mein aktueller Trainingszustand? | Trainings-Snapshot, Bereitschaftsindikatoren, Belastungsreihen |
+| Was hat sich zwischen zwei Trainingsblöcken verändert? | Zeitraumvergleich, Belastungsverteilung nach Sportart, Aktivitätsstatistik und Konstanz |
+| Entwickelt sich meine Lauf-, Rad- oder Schwimmform weiter? | Fitnesstrends, Trainingszonen, persönliche Bestleistungen |
+| Wie genau halte ich meinen Plan ein? | Planübersicht und Zusammenfassung, geplante Einheiten, Workout-Details, statusbasierte Planerfüllung |
+| Welches Training habe ich absolviert? | Aktivitätsliste, datensparsame Zusammenfassung, Zeit in Zonen sowie Runden-/Split-Zusammenfassungen |
+| Welche Wettkämpfe stehen an? | Wettkampfliste und kontobezogene Event-Details |
+| Warum synchronisiert eine Plattform nicht? | Drittanbieter-Verbindung und Sync-Status |
+| Hat sich mein täglicher Gesundheitskontext verändert? | Separat freigegebene tägliche Gesundheitszusammenfassung |
 
-In der [Tool-Referenz](/de/docs/mcp/tools) findest du jedes Feld und jeden Berechtigungsumfang (Scope). Clients können außerdem drei integrierte [Ressourcen und Prompts](/de/docs/mcp/resources-and-prompts) für die Kennzahleninterpretation, Sicherheitsgrenzen und wiederverwendbare Analyse-Workflows abrufen.
+Alle Felder und Berechtigungen findest du in der [Tool-Referenz](/de/docs/mcp/tools). Clients können außerdem drei integrierte [Ressourcen und Prompts](/de/docs/mcp/resources-and-prompts) für Kennzahlen-Einordnung, Sicherheitsgrenzen und wiederholbare Analyse-Workflows abrufen.
 
-## Fragen zum Ausprobieren
+## Beispiel-Fragen zum Ausprobieren
 
-- „Vergleiche meinen Umfang und meine Trainingsbelastung dieser Woche mit der letzten Woche. Welche Aktivitäten erklären die wichtigsten Veränderungen?“
-- „Wie viel von meinem Trainingsplan dieser Woche habe ich absolviert, und welche Einheiten haben noch keine verknüpfte Aktivität?“
-- „Wie haben sich meine aktuellen Laufkennzahlen entwickelt? Für welche Tage fehlen vergleichbare Daten?“
+- „Vergleiche Umfang und Belastung dieser Woche mit letzter Woche. Welche Aktivitäten erklären die größten Unterschiede?“
+- „Wie viel von meinem Plan habe ich diese Woche erledigt, und welche Einheiten haben noch keine verknüpfte Aktivität?“
+- „Wie haben sich meine Laufkennzahlen zuletzt entwickelt? An welchen Tagen fehlen vergleichbare Daten?“
 
-Prüfe bei jeder Antwort den verwendeten Datumsbereich, die herangezogenen Aktivitäten und fehlende Daten. Trends unterstützen eine Trainingsbesprechung, ersetzen aber keine medizinische Beurteilung.
+Prüfe bei jeder Antwort Zeitraum, referenzierte Aktivitäten und fehlende Daten. Trends unterstützen Trainingsgespräche, ersetzen aber keine medizinische Einschätzung.
 
 ## Grenzen, die du vor dem Verbinden kennen solltest
 
-- **Schreibgeschützt:** Clients können keine Aktivitäten, Trainingspläne, Wettkämpfe, Profile, Verbindungen oder Kontodaten ändern.
-- **Nur deine eigenen Daten:** Clients können ausschließlich Datensätze abfragen, die zu deinem autorisierten Konto gehören.
-- **Trainingszusammenfassungen:** Die Tools liefern keine genauen GPS-Tracks, keine rohen Sensordatenströme, keine Zugangsdaten von Drittanbietern und keine vollständigen FIT-Dateien.
-- **Separate Gesundheitsfreigabe:** `health:read` ist standardmäßig nicht enthalten.
-- **Widerrufbarer Zugriff:** Entziehe einem Client in deinem Konto die Berechtigung, sobald du ihn nicht mehr nutzt.
+- **Schreibgeschützt:** Clients können weder Aktivitäten noch Pläne, Wettkämpfe, Profile, Verbindungen oder Kontoeinstellungen ändern.
+- **Nur deine eigenen Daten:** Clients können ausschließlich Datensätze deines autorisierten Kontos abfragen.
+- **Nur Trainingszusammenfassungen:** Tools geben niemals exakte GPS-Tracks, rohe Sensorreihen, Anbieter-Zugangsdaten oder vollständige FIT-Dateien zurück.
+- **Separate Gesundheitsberechtigung:** `health:read` ist standardmäßig ausgeschlossen und erfordert eine eigene Zustimmung.
+- **Jederzeit widerrufbar:** Entferne die Berechtigung eines Clients jederzeit in deinem Konto, sobald du ihn nicht mehr nutzt.
 
 ## Hier starten
 
-- [Sieh dir an, wie eine Anfrage abläuft](/de/docs/mcp/how-it-works)
-- [Kopiere praxisnahe Prompts](/de/docs/mcp/use-cases)
+- [Ablauf einer Anfrage verstehen](/de/docs/mcp/how-it-works)
+- [Praktische Prompts zum Kopieren](/de/docs/mcp/use-cases)
 - [Client auswählen und verbinden](/de/docs/mcp/connect)
-- [Alle Tools im Überblick](/de/docs/mcp/tools)
+- [Alle 25 schreibgeschützten Tools ansehen](/de/docs/mcp/tools)
 - [Ressourcen und Prompts entdecken](/de/docs/mcp/resources-and-prompts)
 - [Sicherheits- und Datenschutzgrenzen lesen](/de/docs/mcp/security)

@@ -1,6 +1,6 @@
 ---
-title: "Was ist der Training Stress Score (TSS) und wie wird er berechnet?"
-description: "Der Training Stress Score (TSS) fasst Dauer und Intensität zu einer Einheitenbelastung zusammen. Erfahre die TSS-Formel, rTSS, hrTSS, Richtwerte und typische FTP-Fehler."
+title: "Training Stress Score (TSS)"
+description: "Der Training Stress Score (TSS) fasst Dauer und Intensität einer Einheit zu einer Belastungszahl zusammen. Erfahre TSS-Formel, rTSS, hrTSS, typische Bereiche und FTP-Fehler."
 keywords:
   [
     "Training Stress Score",
@@ -12,130 +12,130 @@ keywords:
   ]
 ---
 
-# Was ist der Training Stress Score (TSS) und wie wird er berechnet?
+# Training Stress Score (TSS)
 
-Der **Training Stress Score (TSS)** schätzt den Trainingsstress einer einzelnen Einheit, indem er **Dauer** und **relative Intensität** kombiniert. Der übliche Maßstab beim Radfahren lautet: eine Stunde an der FTP = 100 TSS. Mit dieser einen Zahl kannst du eine lange lockere Ausfahrt direkt mit einer kurzen Intervalleinheit vergleichen.
+Der **Training Stress Score (TSS)** schätzt die Trainingsbelastung einer einzelnen Einheit aus **Dauer** und **relativer Intensität**. Die übliche Rad-Referenz lautet: eine Stunde an der FTP = 100 TSS. Mit dieser einen Zahl lassen sich eine lange lockere Ausfahrt und eine kurze Intervalleinheit direkt vergleichen.
 
-TSS beantwortet die Kernfrage: **„Wie viel Belastung hat die heutige Einheit meinem Körper zugemutet?“**
+Er beantwortet die Kernfrage: **„Wie stark hat das heutige Training meinen Körper gefordert?“**
 
 ## Grundprinzip
 
-TSS baut auf einer einzigen Referenz auf:
+TSS baut auf genau einem Ankerpunkt auf:
 
-> **Eine Stunde volle Ausbelastung an der funktionellen Schwelle (FTP) ergibt 100 TSS.**
+> **Eine Stunde am Limit an der funktionellen Schwelle (FTP) ergibt 100 TSS.**
 
 Das bedeutet:
--   **100 TSS** = 1 Stunde @ FTP (maximal)
--   **50 TSS** = 1 Stunde locker (~70 % FTP) oder 30 Minuten @ FTP
--   **150 TSS** = eine sehr harte Einheit, beim Radfahren meist über 2–3 Stunden
+- **100 TSS** = 1 Stunde @ FTP (Maximalbelastung)
+- **50 TSS** = 1 Stunde locker (~70 % FTP) oder 30 Minuten @ FTP
+- **150 TSS** = sehr harte Einheit, meist über 2–3 Stunden Radfahren
 
-Mit TSS lassen sich also „2 Stunden lockeres Laufen“ und „30 Minuten Intervalllauf“ sinnvoll gegenüberstellen.
+Mit TSS kannst du etwa „2 Stunden lockeres Laufen“ mit „30 Minuten Intervalllauf“ vergleichen.
 
 ## Berechnungsformel
 
-Die Standard-TSS-Formel (für das Radfahren) lautet:
+Die Standard-TSS-Formel (fürs Radfahren) lautet:
 
 $$
 TSS = \frac{t \times NP \times IF}{FTP \times 3600} \times 100
 $$
 
 Dabei gilt:
--   $t$ = Belastungsdauer (Sekunden)
--   $NP$ = [Normalized Power (NP)](/de/docs/metrics/power/normalized-power)
--   $IF$ = [Intensity Factor (IF)](/de/docs/metrics/training-load/intensity-factor)
--   $FTP$ = [Functional Threshold Power (FTP)](/de/docs/metrics/power/functional-threshold-power)
--   $3600$ = Sekunden pro Stunde
+- $t$ = Trainingsdauer (Sekunden)
+- $NP$ = [Normalized Power (NP)](/de/docs/metrics/power/normalized-power)
+- $IF$ = [Intensitätsfaktor (IF)](/de/docs/metrics/training-load/intensity-factor)
+- $FTP$ = [Functional Threshold Power (FTP)](/de/docs/metrics/power/functional-threshold-power)
+- $3600$ = Sekunden pro Stunde
 
-Im Kern berechnet die Formel: **Dauer (Stunden) $\times$ quadrierter Intensity Factor ($IF^2$) $\times$ 100**. Der Stress durch Intensität wächst also deutlich schneller als linear – nicht bloß proportional zur Intensität.
+Im Kern berechnet die Formel: **Dauer (Stunden) $\times$ quadrierter Intensitätsfaktor ($IF^2$) $\times$ 100**. Die Belastung wächst mit steigender Intensität also überproportional stark – nicht einfach linear.
 
 ## TSS-Varianten und Priorität
 
-Je nach Sportart kommen unterschiedliche Sensoren zum Einsatz (Leistungsmesser vs. GPS vs. Herzfrequenzgurt), weshalb es mehrere TSS-Varianten gibt. Trainingload.ai wählt die Berechnungsmethode **entsprechend der von dir in den Einstellungen festgelegten Priorität** (Standard: **Herzfrequenz › Leistung › Pace › RPE**):
+Je nach Sportart kommen unterschiedliche Sensoren (Leistungsmesser, GPS, Herzfrequenzgurt) zum Einsatz, weshalb es mehrere TSS-Varianten gibt. Trainingload.ai wählt die Methode **gemäß der Priorität in deinen Einstellungen** (Standard: **Herzfrequenz › Leistung › Pace › RPE**):
 
-| Variante | Voller Name | Sportart | Genauigkeit | Berechnungsgrundlage | Hinweise |
+| Variante | Vollständiger Name | Sportart | Genauigkeit | Berechnungskern | Hinweis |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **TSS** | **Power TSS** | Radfahren/Rudern | ⭐⭐⭐⭐⭐ | **Leistung** | Am direktesten bei verlässlichen Leistungsdaten und stimmiger FTP; basiert auf NP und FTP. |
+| **TSS** | **Power TSS** | Radfahren / Rudern | ⭐⭐⭐⭐⭐ | **Leistung** | Am direktesten bei verlässlicher Leistung und FTP; basiert auf NP und FTP. |
 | **hrTSS** | **Heart Rate TSS** | Alle Sportarten | ⭐⭐ | **Herzfrequenz (TRIMP)** | Basiert auf Zeit in HF-Zonen ([TRIMP](/de/docs/metrics/training-load/training-impulse)). **Herzfrequenz-Verzögerung** unterschätzt kurze Intervalle. |
-| **rTSS** | **Running TSS** | Laufen | ⭐⭐⭐⭐ | **Pace** | Basiert auf [NGP](/de/docs/metrics/pace/normalized-graded-pace) und Schwellenpace (rFTPa). Geländekorrigiert; stark bei verlässlicher Schwellenpace und sauberen Streckendaten. |
-| **sTSS** | **Swim TSS** | Schwimmen | ⭐⭐⭐ | **Geschwindigkeit** | Basiert auf CSS (Critical Swim Speed) sowie Distanz/Zeit. |
-| **tTSS** | **Time TSS** | Fallback | ⭐ | **Durchschnitts-HF** | Grobe Schätzung, wenn nur die durchschnittliche HF vorliegt; höhere Abweichung. |
+| **rTSS** | **Running TSS** | Laufen | ⭐⭐⭐⭐ | **Pace** | Basiert auf [NGP](/de/docs/metrics/pace/normalized-graded-pace) und Schwellenpace (rFTPa). Höhenkorrigiert; stark bei verlässlicher Schwelle und Strecke. |
+| **sTSS** | **Swim TSS** | Schwimmen | ⭐⭐⭐ | **Geschwindigkeit** | Basiert auf CSS (Critical Swim Speed) sowie Distanz und Zeit. |
+| **tTSS** | **Time TSS** | Fallback | ⭐ | **Durchschnitts-HF** | Grobe Schätzung bei reiner Durchschnitts-HF; höhere Abweichung. |
 
-## Typische Richtwerte
+## Typische Referenzbereiche
 
-Wenn du die TSS-Bereiche einordnen kannst, lassen sich Wirkung und Erholungsbedarf einer Einheit viel besser abschätzen:
+Die TSS-Bereiche helfen, Wirkung und Erholungsbedarf einer Einheit einzuschätzen:
 
-| TSS-Bereich | Ermüdungsgrad | Erholungsempfehlung | Typische Beispiele |
+| TSS-Bereich | Ermüdungsstufe | Erholungshinweis | Typische Beispiele |
 | :--- | :--- | :--- | :--- |
-| **< 150** | **Niedrig** | Am nächsten Tag meist vollständig erholt | 1–2 Std. aerobe Grundlagenausfahrt; 45 Min. lockerer Lauf. |
-| **150 – 300** | **Mittel** | Am nächsten Tag kann Restermüdung bleiben | 3–4 Std. lange Ausfahrt; hochintensive Intervalleinheit. |
-| **300 – 450** | **Hoch** | Ermüdung oft noch nach zwei Tagen spürbar | Mitteldistanz-Triathlon; lange Bergetappe; sehr lange Ausdauereinheit. |
-| **> 450** | **Extrem** | Oft mehrere Tage Erholung nötig; kann das Immunsystem belasten | Ironman; extreme Ausdauerbelastung. |
+| **< 150** | **Niedrig** | Meist am nächsten Tag wieder erholt | 1–2 Std. lockere Ausfahrt; 45 Min. lockerer Lauf. |
+| **150 - 300** | **Mittel** | Restmüdigkeit am Folgetag möglich | 3–4 Std. lange Ausfahrt; harte Intervalleinheit. |
+| **300 - 450** | **Hoch** | Ermüdung oft auch nach zwei Tagen spürbar | Mitteldistanz-Triathlon; lange Berg-Etappe; sehr lange Ausdauereinheit. |
+| **> 450** | **Extrem** | Oft mehrere Tage Erholung nötig; kann die Abwehr belasten | Ironman; extreme Ausdauerbelastung. |
 
 ## Empfehlungen
 
-### Wie Trainingload.ai TSS nutzt
+### So nutzt Trainingload.ai TSS
 
-Trainingload.ai behandelt TSS als eine Eingangsgröße, nicht als alleiniges Urteil. Ein hoher TSS-Wert kann lockerere Folgeeinheiten nahelegen, doch die Entscheidung sollte immer auch Sportart, aktuelle Ermüdung (ATL), Fitness (CTL), dein subjektives Feedback und den Abgleich mit dem Trainingsplan einbeziehen.
+Trainingload.ai sieht TSS als eine Eingangsgröße, nicht als alleiniges Urteil. Ein hoher TSS kann leichtere Folgetage nahelegen, doch Sportart, aktueller ATL, CTL, subjektives Feedback und Planbezug gehören immer dazu.
 
-In der Praxis bringt TSS am meisten, wenn er direkt mit deinem Trainingsplan verknüpft ist:
+Am hilfreichsten ist TSS direkt im Plan-Kontext:
 
--   Vergleiche nach jeder Einheit **geplanten TSS vs. absolvierten TSS**.
--   Prüfe die wöchentliche Belastungsentwicklung, bevor du Umfang oder Intensität steigerst.
--   Nutze TSS zusammen mit [ATL](/de/docs/metrics/pmc/acute-training-load), [CTL](/de/docs/metrics/pmc/chronic-training-load) und [TSB](/de/docs/metrics/pmc/training-stress-balance), statt einen einzelnen Einheitenwert isoliert zu bewerten.
+- Vergleiche nach jeder Einheit **geplanten TSS vs. absolvierten TSS**.
+- Prüfe die wöchentliche Belastungsentwicklung, bevor du Umfang oder Intensität erhöhst.
+- Lies TSS gemeinsam mit [ATL](/de/docs/metrics/pmc/acute-training-load), [CTL](/de/docs/metrics/pmc/chronic-training-load) und [TSB](/de/docs/metrics/pmc/training-stress-balance) statt isoliert.
 
 ### 1. Vorsicht vor „aufgeblähtem“ TSS
-Siehst du in einzelnen Einheiten häufig Werte über 200 oder sogar 300 TSS, prüfe zuerst, ob deine **FTP bzw. Schwelle zu niedrig eingestellt ist**.
--   Für die meisten Hobbysportlerinnen und -sportler sind 300 TSS in einer einzelnen Einheit eine seltene physiologische Grenzerfahrung.
--   Ist die FTP zu niedrig angesetzt, wird der IF zu hoch – und der TSS schießt überproportional in die Höhe.
+Siehst du in Einzeleinheiten häufig über 200 oder sogar 300 TSS, prüfe zuerst, ob dein **FTP bzw. deine Schwelle zu niedrig eingestellt ist**.
+- Für die meisten Freizeitsportler sind 300 TSS in einer Einheit eine seltene Belastung.
+- Ist der FTP zu niedrig, steigt der IF zu stark – und durch $IF^2$ schießt der TSS überproportional in die Höhe.
 
-### 2. Keine Messdaten? Manuelle Schätzung
-Wenn der Akku leer war oder du im Krafttraining warst, kannst du die Belastung über **RPE (subjektives Belastungsempfinden)** schätzen, damit dein [PMC-Diagramm](/de/docs/metrics/pmc/chronic-training-load) lückenlos bleibt:
+### 2. Keine Sensordaten? Manuelle Schätzung
+Wenn der Akku leer war oder du Krafttraining gemacht hast, kannst du die Belastung per **RPE (subjektive Anstrengung)** schätzen, damit dein [PMC-Diagramm](/de/docs/metrics/pmc/chronic-training-load) lückenlos bleibt:
 
 $$
-TSS \approx \frac{\text{duration (min)} \times \text{RPE}(1-10)}{60} \times 10
+TSS \approx \frac{\text{Dauer (Min.)} \times \text{RPE}(1\text{–}10)}{60} \times 10
 $$
 
-*Hinweis: Das ist eine grobe Faustformel. RPE 10 entspricht rund 100 TSS pro Stunde.*
+*Hinweis: Grobe Faustformel. RPE 10 entspricht etwa 100 TSS pro Stunde.*
 
 ## Grenzen
 
-1.  **Sportart-Falle**: Auch wenn TSS vereinheitlichen soll, verursachen **100 TSS beim Laufen** meist deutlich mehr mechanische Beanspruchung (muskuloskelettaler Impact) als **100 TSS beim Radfahren**. Behandle beide Werte nicht als völlig gleichwertig.
-2.  **Nicht-trainingsbedingter Stress**: TSS berücksichtigt weder Umweltstress (Hitze, Höhe) noch Alltagsstress (schlechter Schlaf, Arbeitsdruck) – beides erhöht deinen tatsächlichen Erholungsbedarf.
+1. **Sportarten-Falle:** Auch wenn TSS vereinheitlichen will, erzeugt **100 TSS beim Laufen** deutlich mehr mechanische Belastung für Muskeln und Gelenke als **100 TSS beim Radfahren**. Behandle beide nicht als 1:1 austauschbar.
+2. **Nicht-physiologischer Stress:** Umweltfaktoren (Hitze, Höhe) und Alltagsstress (schlechter Schlaf, Arbeitsdruck) tauchen im TSS nicht auf, erhöhen aber den echten Erholungsbedarf.
 
-## FAQ
+## Häufige Fragen
 
 ### Ist ein höherer TSS immer besser?
 
-Nein. Ein höherer TSS bedeutet eine höhere modellierte Belastung, aber nicht automatisch besseres Training. Wirksames Training hängt vom Ziel der Einheit, der Trainingsphase und davon ab, ob du bis zur nächsten Schlüsseleinheit wieder erholt bist.
+Nein. Ein höherer TSS bedeutet höhere modellierte Belastung, nicht automatisch besseres Training. Wirksames Training hängt vom Ziel der Einheit, der Planphase und deiner Erholungsfähigkeit vor der nächsten Schlüsseleinheit ab.
 
-### Kann TSS Laufen und Radfahren direkt vergleichen?
+### Kann man Lauf- und Rad-TSS direkt vergleichen?
 
-Nur mit Vorsicht. TSS standardisiert zwar die Belastung, aber Laufen erzeugt bei gleichem Punktwert in der Regel deutlich mehr muskuloskelettalen Stress als Radfahren.
+Nur mit Vorsicht. TSS vereinheitlicht zwar das Pensum, aber Laufen belastet den Bewegungsapparat bei gleichem Wert deutlich stärker als Radfahren.
 
-### Warum verzerrt eine falsche FTP den TSS?
+### Warum verzerrt ein falscher FTP den TSS?
 
-TSS basiert auf der Intensität relativ zur Schwelle. Ist deine FTP zu niedrig eingestellt, fällt der IF zu hoch aus und der TSS wird aufgebläht; ist die FTP zu hoch angesetzt, wird der Trainingsstress unterschätzt.
+TSS hängt von der Intensität relativ zur Schwelle ab. Ein zu niedriger FTP bläht IF und TSS künstlich auf; ein zu hoher FTP lässt die Belastung zu niedrig wirken.
 
 ### Wie berechne ich TSS?
 
-Beim Radfahren gilt `TSS = (Sekunden × NP × IF) / (FTP × 3600) × 100`, also Dauer in Stunden × IF² × 100. Beim Laufen wird rTSS aus NGP und Schwellenpace berechnet; herzfrequenzbasierte Einheiten können hrTSS auf Basis von [TRIMP](/de/docs/metrics/training-load/training-impulse) verwenden.
+Beim Radfahren gilt `(Sekunden × NP × IF) / (FTP × 3600) × 100`, also `Stunden × IF² × 100`. Beim Laufen nutzt man rTSS aus NGP und Schwellenpace; herzfrequenzbasierte Einheiten können hrTSS über [TRIMP](/de/docs/metrics/training-load/training-impulse) verwenden.
 
 ### Was ist ein typischer TSS für eine Einheit?
 
-Unter 150 steht meist für einen Tag mit geringer Ermüdung. 150–300 hinterlässt oft spürbare Restermüdung. Über 300 ist für die meisten Freizeitsportlerinnen und -sportler ein sehr harter Ausdauertag – prüfe deine FTP, bevor du extrem hohen Werten blind vertraust.
+Unter 150 bedeutet meist geringe Ermüdung. 150–300 hinterlässt oft Restmüdigkeit. 300+ ist für die meisten Amateure ein harter Ausdauertag – prüfe deinen FTP, bevor du extrem hohen Werten traust.
 
 ## Nächste Schritte
 
 - [TSS aus Dauer, NP und FTP berechnen](/de/tss-calculator)
 - [CTL, ATL und TSB aus täglichem TSS vorausberechnen](/de/training-load-calculator)
-- [Trainingsbelastung mit CTL, ATL und TSB im Trainingsplan steuern](/de/training-load)
-- Lies [Intensity Factor](/de/docs/metrics/training-load/intensity-factor), um zu sehen, wie IF quadratisch in den TSS eingeht
+- [Trainingsbelastung mit CTL, ATL und TSB im Plan steuern](/de/training-load)
+- Lies [Intensitätsfaktor](/de/docs/metrics/training-load/intensity-factor), um zu sehen, wie IF im Quadrat in den TSS eingeht
 - [FTP aus einer Aktivitätsdatei schätzen](/de/ftp-calculator)
-- [Mit dem KI-Coach die Trainingsbelastung sicher anpassen](/de/ai-training-plan)
+- [Trainingsbelastung sicher per KI-Coach-Review anpassen](/de/ai-training-plan)
 
-## Quellen
+## Referenzen
 
--   [TrainingPeaks: Training Stress Scores (TSS) Explained](https://help.trainingpeaks.com/hc/en-us/articles/204071944-Training-Stress-Scores-TSS-Explained)
--   [Joe Friel: The Triathlete's Training Bible](https://joefrieltraining.com/)
+- [TrainingPeaks: Training Stress Scores (TSS) Explained](https://help.trainingpeaks.com/hc/en-us/articles/204071944-Training-Stress-Scores-TSS-Explained)
+- [Joe Friel: The Triathlete's Training Bible](https://joefrieltraining.com/)
 
-> Normalized Power (NP), Intensity Factor (IF) und Training Stress Score (TSS) sind eingetragene Marken von [Peaksware, LLC](https://trainingpeaks.com/).
+> Normalized Power (NP), Intensity Factor (IF), and Training Stress Score (TSS) are registered trademarks of [Peaksware, LLC](https://trainingpeaks.com/).

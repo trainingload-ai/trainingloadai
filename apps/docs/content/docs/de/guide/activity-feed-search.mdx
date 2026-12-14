@@ -1,170 +1,97 @@
 ---
-title: Aktivitäten-Feed und Suche
-description: Nutze den Aktivitäten-Feed und die Suche in Trainingload.ai, um importierte Einheiten zu prüfen, Aktivitäten zu filtern, Details zu öffnen, Dateien zu exportieren, Fehler zu löschen und Aktivitäten mit Trainingsplan-Einheiten zu verknüpfen.
+title: Aktivitätsliste und Suche
+description: Durchsuche synchronisierte und hochgeladene Workouts in der Aktivitätsliste von Trainingload.ai, filtere nach Datum oder Sportart, verknüpfe Einheiten mit deinem Plan und exportiere oder lösche Einträge.
 keywords:
   [
-    "Aktivitäten-Feed",
-    "Aktivitätensuche",
-    "Trainingsverwaltung",
-    "Aktivitätenliste",
+    "Aktivitätsliste",
+    "Aktivitätssuche",
+    "Workout-Verwaltung",
+    "Trainingsaktivitäten Übersicht",
     "Trainingload.ai Aktivitäten",
   ]
 ---
 
-# Aktivitäten-Feed und Suche
+# Aktivitätsliste und Suche
 
-Der Aktivitäten-Feed ist deine zentrale Übersicht aller absolvierten Einheiten in Trainingload.ai. Er bündelt synchronisierte Aktivitäten, hochgeladene Dateien, manuelle Importe, Kartenvorschauen, Belastungswerte und Planverknüpfungen.
+Die Liste **Aktivitäten** zeigt jede absolvierte Einheit in zeitlicher Reihenfolge – egal ob per Plattform-Sync, Datei-Upload oder mobiler Aufzeichnung – inklusive Streckenvorschau, Trainingsbelastung und Planverknüpfung. Hier prüfst du, ob neue Einheiten angekommen sind, was noch geprüft werden sollte und ob Einheiten mit dem richtigen geplanten Workout verknüpft sind.
 
-Nutze ihn, wenn du schnell klären möchtest:
+## Bevor du startest
 
-- Was habe ich zuletzt trainiert?
-- Ist ein neuer Import angekommen?
-- Welche Einheiten müssen noch ausgewertet werden?
-- Ist diese Aktivität mit der richtigen Trainingsplan-Einheit verknüpft?
-- Wo öffne ich die Aktivitätsdetails für eine tiefere Analyse?
+- Verbinde eine Trainingsplattform oder [lade eine Aktivitätsdatei hoch](/de/docs/guide/upload-activity-files).
+- Halte ungefähres Datum, Sportart und Quellplattform parat, wenn du nach einem bestimmten Import suchst.
+- Wenn du ein Workout mit deinem Plan verknüpfen möchtest, prüfe im **Kalender**, ob rund um dieses Datum eine passende geplante Einheit existiert.
 
-## Bevor du beginnst
+## Schneller Ablauf
 
-- Verbinde einen Anbieter oder [lade eine Aktivitätsdatei hoch](/de/docs/guide/upload-activity-files).
-- Halte ungefähres Datum, Sportart und Quelle bereit, wenn du nach einem bestimmten Import suchst.
-- Wenn du eine Aktivität verknüpfen möchtest, prüfe, ob dein Hauptplan im **Kalender** das Datum der Aktivität abdeckt.
-
-## Ablauf für den Rückblick
-
-1. Öffne **Aktivitäten** und aktualisiere den Feed.
-2. Prüfe die neuesten Einträge und ihren Verarbeitungsstatus.
-3. Grenze die Liste nach Zeitraum, Sportart oder einem anderen sichtbaren Filter ein.
-4. Öffne immer die Aktivitätsdetails, bevor du fehlende Kennzahlen oder Belastungswerte beurteilst.
-5. Verknüpfe eine Aktivität erst dann mit einer geplanten Einheit, wenn Datum, Sportart und Ziel der Einheit eindeutig passen.
+1. Öffne **Aktivitäten** und aktualisiere die Liste (mobil nach unten ziehen).
+2. Prüfe auf den neuesten Karten Status und Quellensymbol, um sicherzugehen, dass dein letztes Workout eingetroffen ist.
+3. Nutze Suche oder Schnellfilter, um lange Listen einzugrenzen.
+4. Klicke auf eine Karte, um die **Aktivitätsdetails** zu öffnen, bevor du fehlende Diagramme oder Belastungswerte beurteilst.
+5. Verknüpfe die Aktivität mit einer geplanten Einheit, sobald Datum, Sportart und Ziel passen.
 
 <DocsScreenshot
   id="activities-feed-review"
-  title="Aktivitäten-Feed prüfen"
-  description="Nutze Status, Quelle, Sportart, Trainingsbelastung und Planverknüpfung, um schnell die Einheit zu finden, die Aufmerksamkeit braucht."
+  title="Aktivitätsliste prüfen"
+  description="Nutze Status, Quelle, Sportart, Belastung und Planverknüpfung, um schnell die Einheit zu finden, die Aufmerksamkeit braucht."
   route="Aktivitäten"
 />
 
-## Aktivitäten-Feed
+## Aktivitätskarten und Status lesen
 
-Öffne **Aktivitäten**, um deine jüngsten Einheiten zu sehen. Jede Aktivitätskarte kann Folgendes anzeigen:
+Jede Karte zeigt Titel, Sportart, Startzeit, Distanz, Dauer, Trainingsbelastung (sofern verfügbar), Symbol der Quellplattform (Garmin, Strava, Intervals.icu, COROS, Suunto, Wahoo, Polar oder manueller Upload), Strecken-Miniatur und Planverknüpfung. Beim Scrollen werden ältere Einheiten automatisch nachgeladen.
 
-- Titel der Aktivität,
-- Sportart,
-- Startzeit,
-- Distanz und Dauer,
-- Trainingsbelastung (sofern verfügbar),
-- Quellplattform-Badge (abgerundetes offizielles Plattformsymbol für Garmin, Strava, Intervals.icu, COROS, Suunto, Wahoo, Polar oder manueller Upload),
-- Aktivitätsstatus,
-- Kartenvorschau bei vorhandenen GPS-Daten,
-- Verknüpfung zur Planeinheit, wenn in deinem Hauptplan rund um dieses Datum eine geplante Einheit liegt.
+Status-Badges helfen dir beim schnellen Überblick:
 
-Beim Scrollen lädt der Feed automatisch weitere Einträge nach. In der mobilen App ziehst du am oberen Rand der Liste nach unten, um zu aktualisieren.
+- **Synchronisiert**: in Trainingload.ai importiert oder synchronisiert.
+- **Prüfung ausstehend**: verfügbar und noch nicht geprüft.
+- **Geprüft**: bereits geprüft oder verarbeitet.
+- **Unbekannt**: kein Status gemeldet.
 
-## Aktivitätsstatus
-
-Aktivitätskarten können unter anderem diese Status tragen:
-
-- **Synchronisiert**: In Trainingload.ai importiert bzw. synchronisiert.
-- **Auswertung ausstehend**: Verfügbar, aber noch nicht ausgewertet.
-- **Ausgewertet**: Bereits geprüft oder über den Review-Workflow verarbeitet.
-- **Unbekannt**: Status war nicht verfügbar.
-
-Status-Labels helfen bei der schnellen Orientierung in der Liste, ersetzen aber nicht die Detailseite. Öffne die Aktivität immer, wenn Diagramme, Kennzahlen oder Verarbeitungsergebnisse wichtig sind.
+Statusangaben dienen der schnellen Einordnung; öffne [Aktivitätsdetails](/de/docs/guide/activity-detail) für vollständige Diagramme und Zonen oder klicke oben rechts auf **KI-Coach**, um gezielt zu dieser Einheit zu fragen.
 
 ## Suche und Filter
 
-Nutze die Aktivitätensuche, wenn der Feed zu umfangreich wird.
+Nutze die Suchleiste oder Schnellfilter (**Letzte 7 Tage**, **Letzte 30 Tage**, **Laufen**, **Radfahren**, **Schwimmen**), um längere Verläufe einzugrenzen. Scheint eine Einheit zu fehlen, setze alle aktiven Filter zurück, erweitere den Zeitraum und prüfe Sportart sowie Quelle.
 
-Schnellfilter sind unter anderem:
+## Aktivitäten mit geplanten Einheiten verknüpfen
 
-- Letzte 7 Tage,
-- Letzte 30 Tage,
-- Laufen,
-- Radfahren,
-- Schwimmen.
+Steht an oder nahe dem Aktivitätsdatum eine geplante Einheit im Kalender, zeigt die Karte eine Verknüpfungsoption (du kannst auch direkt im **Kalender** verknüpfen/trennen oder einen Vorschlag des KI-Coachs in der Bestätigungsleiste annehmen).
 
-Nutze die auf der Suchseite angebotenen Filter, um die Auswahl einzugrenzen. Fehlt eine Aktivität, setze alle Filter zurück, erweitere den Zeitraum und prüfe Sportart sowie Quelle.
-
-## Eine Aktivität öffnen
-
-Öffne eine Aktivität immer dann, wenn du mehr als die kompakte Übersichtskarte brauchst.
-
-Auf der Detailseite prüfst du:
-
-- vollständige Zusammenfassungskennzahlen,
-- Diagramme und Zeitreihen,
-- Route und Geländekontext,
-- Trainingsbelastung und Intensität,
-- Herzfrequenz-, Leistungs-, Pace- und Höhensignale,
-- On-Demand-KI-Auswertung und KI-Coach-Rückfragen direkt zu dieser Einheit.
-
-Siehe [Aktivitätsdetails](/de/docs/guide/activity-detail).
-
-## Aktivitäten mit Planeinheiten verknüpfen
-
-Wenn dein Hauptplan an oder nahe dem Aktivitätsdatum eine geplante Einheit enthält, bietet die Aktivitätskarte eine Verknüpfungsoption (du kannst auch direkt im **Kalender** oder über einen KI-Coach-Vorschlag in der Bestätigungsleiste verknüpfen bzw. lösen).
-
-Verknüpfe damit deine absolvierte Einheit mit der passenden geplanten Trainingseinheit.
-
-Das ist entscheidend, damit Trainingload.ai sauber vergleichen kann:
-
-- geplante Einheit vs. absolvierte Aktivität,
-- erwartete vs. tatsächliche Trainingsbelastung,
-- Abschlussstatus,
-- Planeinhaltung,
-- Folgeempfehlungen des KI-Coachs zum Plan.
-
-Wurde versehentlich die falsche Einheit verknüpft, löse die Verknüpfung und wähle manuell die richtige Einheit aus.
+Die Verknüpfung verbindet deine echte Aufzeichnung mit der geplanten Einheit, sodass Trainingload.ai Soll- und Ist-Umfang sowie erwartete und tatsächliche Belastung vergleicht und dem KI-Coach verlässlichen Kontext liefert. Wurde die falsche Einheit verknüpft, trenne sie einfach und wähle manuell die richtige aus.
 
 ## Aktivität exportieren oder löschen
 
-Das Menü einer Aktivitätskarte kann folgende Aktionen enthalten:
+Öffne das Kartenmenü für:
 
-- **Ansehen**: Öffnet die Seite mit den Aktivitätsdetails.
-- **Exportieren**: Lädt die Aktivität als GPX-, FIT- oder TCX-Datei herunter, sofern der Export unterstützt wird.
-- **Löschen**: Entfernt die Aktivität nach Bestätigung.
+- **Ansehen**: vollständige Detailseite der Aktivität öffnen.
+- **Exportieren**: Workout als GPX, FIT oder TCX herunterladen, sofern unterstützt.
+- **Löschen**: Aktivität nach Bestätigung endgültig entfernen.
 
-Gehe mit dem Löschen vorsichtig um. Ist eine Aktivität mit einer geplanten Einheit verknüpft, kann das Entfernen deine Planzusammenfassung und Belastungsvergleiche verändern.
+Prüfe vor dem Löschen doppelt – ist die Aktivität mit einer geplanten Einheit verknüpft, aktualisiert das Löschen auch deren Erledigungsstatus und Belastungsvergleich.
 
-## Karteneinstieg
+## Workouts auf der Karte durchsuchen
 
-Auf der Aktivitäten-Seite findest du einen **Karte**-Einstieg (`/map`; das alte `/routes` leitet hierher weiter). Nutze die Karte, wenn der räumliche Kontext wichtig ist:
-
-- Routen vergleichen,
-- nachsehen, wo Einheiten stattgefunden haben,
-- GPS-Aktivitäten visuell wiederfinden,
-- prüfen, ob eine Aufzeichnung unvollständig oder ungewöhnlich aussieht.
-
-Die Karte eignet sich hervorragend für den Streckenüberblick; für Kennzahlen bleibt die Aktivitätsdetailseite die bessere Wahl.
-
-## Fehlerbehebung
-
-Wenn eine Aktivität fehlt:
-
-- Prüfe, ob der Import-Batch bereits abgeschlossen ist.
-- Aktualisiere den Feed.
-- Suche mit einem größeren Datumsbereich.
-- Vergewissere dich, dass die Einheit beim Quellanbieter tatsächlich existiert.
-- Prüfe, ob die Aktivität gelöscht oder durch einen Filter ausgeblendet wurde.
-
-Wenn Trainingsbelastung oder Diagramme fehlen:
-
-- Öffne die Aktivitätsdetails und prüfe den Verarbeitungsstatus.
-- Stelle sicher, dass die Quelldatei die benötigten Sensordaten enthält.
-- Prüfe Profil-Schwellenwerte und Zonen.
-- Warte das Ende der Analyse ab, wenn die Aktivität gerade erst hochgeladen wurde.
+Öffne **Karte** von der Aktivitätsseite, um GPS-Workouts nach Ort anzuzeigen. So vergleichst du Stammstrecken, erkennst unvollständige GPS-Spuren oder findest Outdoor-Einheiten visuell und springst direkt zu den Aktivitätsdetails für Pace-, Herzfrequenz- und Leistungsdaten.
 
 ## Ergebnis überprüfen
 
-- Die gesuchte Aktivität erscheint genau einmal mit korrekter Startzeit, Sportart und Quelle.
-- Ein Klick auf die Karte öffnet die erwarteten Aktivitätsdetails.
-- Eine verknüpfte Aktivität verweist auf die richtige geplante Einheit – nicht nur auf einen nahegelegenen Tag.
-- Filter lassen sich zurücksetzen, ohne dass die Aktivität unerwartet verschwindet.
-- Export oder Löschung werden nur bei der eindeutig bestätigten Aktivität ausgeführt.
+- Deine neueste Einheit erscheint einmalig mit korrekter Startzeit, Sportart und Quellensymbol.
+- Verknüpfte Aktivitäten verweisen auf die gemeinte geplante Einheit statt auf irgendeinen nahen Termin.
+- Export oder Löschung betrifft exakt die bestätigte Aktivität.
+
+## Fehlerbehebung
+
+### Eine synchronisierte Einheit fehlt
+
+Prüfe, ob Sync oder Upload-Batch abgeschlossen ist, lade die Liste neu und leere aktive Datums- oder Sportartfilter. Fehlt sie weiter, prüfe auf der Quellplattform, ob sie dort existiert und im Sync-Fenster liegt.
+
+### Belastung oder Streckenvorschau fehlt auf einer Karte
+
+Öffne die **Aktivitätsdetails**, um zu sehen, ob die Verarbeitung noch läuft. Steht der Status bereits auf **Bereit**, prüfe, ob die Originaldatei Herzfrequenz-, Leistungs- oder GPS-Reihen enthält und deine Schwellenwerte eingerichtet sind.
 
 ## Nächste Schritte
 
 - [Aktivitätsdateien hochladen](/de/docs/guide/upload-activity-files)
 - [Trainingsdaten verbinden](/de/docs/guide/connect-data)
 - [Aktivitätsdetails](/de/docs/guide/activity-detail)
-- [Aktiven Plan verwalten](/de/docs/guide/manage-active-plan)
+- [Hauptplan verwalten](/de/docs/guide/manage-active-plan)

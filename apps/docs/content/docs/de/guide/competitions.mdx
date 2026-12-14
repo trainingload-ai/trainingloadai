@@ -1,92 +1,82 @@
 ---
 title: Wettkämpfe
-description: Lege Rennen und Wettkämpfe an, bestimme Wichtigkeit und Ziel, prüfe die Auswirkungen auf deinen Plan und verwalte Absage oder Wiederherstellung, ohne das Event in eine normale Trainingseinheit umzuwandeln.
-keywords: ["Wettkampfkalender", "Wettkampfplanung", "Trainingsplan Wettkampfauswirkung"]
+description: Trage Zielwettkämpfe in Trainingload.ai ein, lege Priorität und Ziele fest, sieh wie ein Wettkampf mit umliegenden Einheiten zusammenspielt und löse Konflikte, Absagen oder Wiederherstellungen sauber.
+keywords: ["Wettkampfkalender", "Wettkampfplanung", "Trainingsplan Wettkampf Auswirkung"]
 ---
 
 # Wettkämpfe
 
-Wettkämpfe bleiben in Trainingload.ai unabhängig von einzelnen Trainingsplänen. So kann ein Rennen Planentscheidungen steuern, ohne so behandelt zu werden, als wäre der Wettkampf selbst nur eine gewöhnliche geplante Trainingseinheit.
+Speichere deine kommenden Rennen unter **Kalender → Wettkämpfe**, damit Countdowns direkt auf deiner Zeitachse stehen und dir sowie dem KI-Coach helfen, Taper zu planen und Überschneidungen am Wettkampftag zu vermeiden. Wettkämpfe bleiben getrennt von regulären Workouts – du musst ein Rennen niemals als normale Trainingseinheit tarnen.
 
-## Bevor du beginnst
+## Bevor du startest
 
-- Prüfe offizielles Veranstaltungsdatum, lokale Startzeit und Zeitzone.
-- Lege fest, ob es sich um einen Testwettkampf mit niedriger Priorität oder ein geschütztes Hauptrennen handelt.
-- Halte den Wettkampf getrennt von jeder geplanten Trainingseinheit, die am selben Tag liegt.
-- Trage eine Zielzeit nur dann ein, wenn sie ein reales Ziel darstellt und keine unbelegte Wunschprognose.
+- Prüfe offizielles Wettkampfdatum, lokale Startzeit und Zeitzone.
+- Entscheide, ob es ein lockerer Vorbereitungswettkampf oder ein zentrales A-Rennen mit eigenem Taper ist.
+- Trage eine Zielzeit nur ein, wenn du ein echtes Ziel hast; lass das Feld leer, wenn du noch abwägst.
 
-## Wettkampf hinzufügen
+## 1. Wettkampf manuell hinzufügen
 
-Öffne **Kalender → Wettkämpfe** (`/competitions`) und wähle **Wettkampf hinzufügen**. Trage Folgendes ein:
+Öffne **Kalender → Wettkämpfe**, klicke auf **Wettkampf hinzufügen** und fülle aus:
 
-- Name des Wettkampfs.
-- Datum oder Zeitraum.
-- Startzeit zusammen mit der Zeitzone, wenn eine genaue Startzeit relevant ist.
-- Sportart und optional eine genauere Sportartdefinition.
-- Distanz, sofern relevant.
-- Wichtigkeit: niedrig, mittel, hoch oder kritisch.
-- Zieltyp – einschließlich Zielzeit, wenn diese Option gewählt wird.
-- Ort und Notizen.
+- Wettkampfname und Datum (oder Datumsbereich).
+- Startzeit und Zeitzone gemeinsam, wenn die genaue Startzeit wichtig ist.
+- Sportart und optionaler Untertyp.
+- Distanz, Priorität (niedrig, mittel, hoch oder kritisch), Zieltyp und optionale Zielzeit.
+- Ort und persönliche Notizen.
 
-Über die Wichtigkeit drückst du aus, wie stark der Trainingsplan das Event schützen soll. Markiere nicht jedes Rennen als kritisch – mehrere kritische Wettkämpfe dicht hintereinander erzeugen echte Planungskonflikte statt zusätzlicher Priorität.
+Die Priorität zeigt an, wie viel Erholung und Taper-Schutz ein Wettkampf verdient. Markiere nicht jedes Event als kritisch – zwei kritische Rennen dicht hintereinander erzeugen einen echten Zielkonflikt, den du vorab klären solltest.
 
 <DocsScreenshot
   id="competition-event-details"
   title="Wettkampfdetails und Planauswirkung"
-  description="Der Wettkampf bleibt eigenständig, während Termin, Wichtigkeit und Ziel in die Auswertung deines Hauptplans einfließen."
+  description="Der Wettkampf bleibt von regulären Einheiten getrennt und zeigt Countdown, Priorität und Ziel als Orientierung für die Vorbereitung."
   route="Kalender → Wettkämpfe → Wettkampfdetails"
 />
 
-## Wettkämpfe mit dem KI-Coach erstellen oder aktualisieren
+## 2. Wettkämpfe mit dem KI-Coach anlegen oder aktualisieren
 
-Du kannst dem **KI-Coach** (in der rechten Seitenleiste oder unter `/ai-coach`) auch einfach von einem bevorstehenden Wettkampf erzählen – etwa Datum, Distanz, Wichtigkeit oder Zielzeit – oder ein bestehendes Event aktualisieren bzw. absagen lassen.
+Du kannst dem **KI-Coach** (im rechten Seitenpanel oder auf der Vollbildseite) auch direkt einen neuen Wettkampf nennen – Datum, Distanz, Priorität und Ziel – oder ihn bitten, einen bestehenden anzupassen oder abzusagen:
 
-- Der KI-Coach stellt die Änderung unter der Gruppe **Wettkämpfe** in der einheitlichen Bestätigungsleiste über dem Eingabefeld bereit.
-- Prüfe Datum, Priorität und Ziel (klicke die Zeile für Details an oder entferne einzelne Einträge mit `×`) und klicke zum Speichern auf **Änderungen bestätigen**.
-- Fällt eine vorgeschlagene Einheit auf ein Wettkampfdatum, zeigt die Bestätigungsleiste ein **Wettkampf**-Konflikt-Badge und vor dem Anwenden einen zweiten Bestätigungsdialog mit allen Konflikttagen.
+- Der KI-Coach legt die Änderung in der Gruppe **Wettkämpfe** der Leiste **Ausstehende Änderungen** über dem Eingabefeld ab.
+- Prüfe Datum, Priorität und Ziel (klicke auf `×`, um Unerwünschtes auszuschließen) und klicke zum Speichern auf **Änderungen bestätigen**.
+- Fällt eine entworfene Einheit auf den Wettkampftag, markiert die Leiste den Konflikt und zeigt einen zweiten Bestätigungsdialog mit den überlappenden Daten, damit du niemals versehentlich über ein Rennen hinwegplanst.
 
-## Wettkampf überprüfen
+## 3. Countdown und Planauswirkung prüfen
 
-Prüfe nach dem Speichern Countdown, Datum, Sportart, Ziel und Wichtigkeit. Der Wettkampf erscheint außerdem in den relevanten Kalender- und Tagesansichten.
+Nach dem Speichern zeigt der Wettkampf Countdown, Datum, Sportart, Ziel und Priorität direkt im Kalender und in den Tagesdetails. Trainingload.ai hebt außerdem hervor, wie der Wettkampf zu umliegenden geplanten Einheiten liegt – als Entscheidungshilfe, ohne jemals ungefragt bestehende Einheiten zu löschen.
 
-Trainingload.ai kann die Auswirkungen auf deinen aktuellen Plan anhand des Wettkampffensters und der umliegenden geplanten Einheiten bewerten. Diese Einschätzung dient als Entscheidungshilfe und bedeutet nicht automatisch, dass jede kollidierende Einheit entfernt werden muss.
+## 4. Konflikt am Wettkampftag lösen
 
-## Einen Konflikt am Wettkampftag lösen
+Wenn ein Wettkampf und eine geplante Einheit auf denselben Tag fallen:
 
-Wenn eine geplante Einheit und ein Wettkampf auf denselben Tag fallen:
+1. Prüfe Wettkampfdatum und Zeitzone doppelt.
+2. Entscheide, ob der Wettkampf die Einheit ersetzt oder neben einem kurzen Aktivierungslauf steht.
+3. Verschiebe, bearbeite oder lösche die kollidierende Einheit ausdrücklich im Kalender.
+4. Prüfe die Tage unmittelbar vor und nach dem Wettkampf, ob Taper und Erholung stimmig sind.
+5. Sobald die Priorität steht, bitte den KI-Coach um einen Entwurf für Rennwoche oder Taper zur Prüfung.
 
-1. Prüfe, ob Datum und Zeitzone des Wettkampfs stimmen.
-2. Entscheide, ob der Wettkampf die Einheit ersetzt, einen ähnlichen Trainingsreiz erfüllt oder neben einer separaten lockeren Einheit stattfindet.
-3. Bearbeite, überspringe oder verschiebe die geplante Einheit ausdrücklich.
-4. Prüfe Intensität und Erholungstage im Umfeld des Wettkampfs.
-5. Bitte den KI-Coach in der Bestätigungsleiste um einen Taper- oder Wettkampfwochen-Entwurf, sobald die Wettkampfpriorität klar feststeht.
+## 5. Wettkampf absagen, wiederherstellen oder löschen
 
-## Sicher aktualisieren
+- **Absagen**: behält den Eintrag als Referenz, entfernt ihn aber aus den aktiven kommenden Wettkämpfen.
+- **Wiederherstellen**: holt einen abgesagten Wettkampf zurück in deinen Plan.
+- **Löschen**: entfernt den Eintrag dauerhaft – am besten nur für Tippfehler oder Duplikate.
 
-Wettkampfeinträge nutzen versionsgeprüfte Aktualisierungen. Hat eine andere Anfrage das Event inzwischen verändert, lade neu und prüfe die neueste Version, bevor du erneut speicherst.
+Hat ein anderes Gerät denselben Wettkampf geändert, während du ihn geöffnet hattest, bittet dich Trainingload.ai vor dem Speichern um ein Neuladen, damit neuere Änderungen nicht überschrieben werden.
 
-## Absagen, wiederherstellen oder löschen
+## Wettkampfeinrichtung überprüfen
 
-- **Absagen** bewahrt den Eintrag, nimmt das Event aber aus dem Status geplanter Wettkämpfe heraus.
-- **Wiederherstellen** holt ein abgesagtes Event zurück, falls es wieder relevant wird.
-- **Löschen** entfernt den Datensatz vollständig und sollte versehentlichen oder entbehrlichen Einträgen vorbehalten bleiben.
-
-## Erfolg überprüfen
-
-- Der Wettkampf erscheint im richtigen Jahr und am passenden Kalendertag.
-- Countdown und Ortszeit stimmen.
-- Zieldistanz, Datum und Zielzeit sind korrekt.
-- Die Auswirkung auf den aktuellen Plan lässt sich laden, sofern ein Plan im Zeitraum aktiv ist.
-- Konflikte mit Einheiten am Wettkampftag sind klar sichtbar und werden nicht stillschweigend aufgelöst.
+- Der Wettkampf steht im richtigen Jahr und am richtigen Kalendertag mit korrektem Countdown und lokaler Startzeit.
+- Distanz, Priorität und Zielzeit entsprechen deiner Planung.
+- Jede Überschneidung mit einer geplanten Einheit ist im Kalender klar erkennbar, sodass du sie gezielt anpassen kannst.
 
 ## Fehlerbehebung
 
-- **Der Countdown stimmt nicht:** Prüfe Veranstaltungsdatum, Startzeit, Event-Zeitzone und Konto-Zeitzone gemeinsam.
-- **Der Wettkampf fehlt im Kalender:** Stelle sicher, dass er nicht abgesagt ist und innerhalb des sichtbaren Zeitraums liegt.
-- **Die Planauswirkung lässt sich nicht laden:** Prüfe, ob sich ein aktueller Plan mit dem Event-Zeitraum überschneidet, und aktualisiere veraltete Plan- oder Event-Versionen.
-- **Ein Konflikt bleibt scheinbar ungelöst:** Verschiebe, überspringe oder bearbeite die geplante Einheit ausdrücklich – der Wettkampf ändert den Plan nicht stillschweigend selbst.
-- **Beim Aktualisieren tritt ein Konflikt auf:** Lade den Wettkampf neu und wende deine Änderung auf die neueste Version an.
+- **Der Countdown weicht um Stunden oder einen Tag ab:** Prüfe Wettkampfdatum, Startzeit, Wettkampf-Zeitzone und deine Konto-Zeitzone gemeinsam.
+- **Der Wettkampf erscheint nicht im Kalender:** Prüfe, ob er nicht abgesagt wurde und ob du im richtigen Datumsbereich scrollst.
+- **Planauswirkung wird nicht angezeigt:** Prüfe, ob rund um das Wettkampfdatum Einheiten geplant sind, und lade neu, falls du den Kalender gerade auf einem anderen Gerät bearbeitet hast.
+- **Eine Einheit am Wettkampftag steht noch im Kalender:** Das Hinzufügen eines Wettkampfs löscht bestehende Einheiten niemals automatisch – verschiebe, bearbeite oder lösche sie direkt im Kalender.
+- **Beim Speichern wird eine Änderung anderswo gemeldet:** Lade neu, um die neuesten Angaben zu sehen, und trage deine Änderung erneut ein.
 
-## Nächster Schritt
+## Nächste Schritte
 
-Lies [Trainingsplan erstellen](/de/docs/guide/create-training-plan) oder bitte den [KI-Coach](/de/docs/guide/ai-coach), einen wettkampfbezogenen Planentwurf zur Bestätigung vorzubereiten.
+- Baue deinen Trainingsblock unter [Trainingsplan aufbauen](/de/docs/guide/create-training-plan) auf oder bitte den [KI-Coach](/de/docs/guide/ai-coach) um einen auf deinen Wettkampf abgestimmten Taper-Entwurf zur Freigabe.

@@ -1,12 +1,12 @@
 ---
 title: 셀프 호스팅 빠른 시작
-description: 서명된 Trainingload.ai 릴리스를 검증하고 로컬 인스턴스를 설치한 뒤 Owner 계정을 생성하고 첫 검증된 백업을 만드는 방법을 안내합니다.
-seoTitle: "서명된 릴리스로 Trainingload.ai 셀프 호스팅 설치하기"
-seoDescription: "Linux, macOS, Windows용 공식 Trainingload.ai 셀프 호스팅 빠른 시작 가이드입니다. 릴리스 검증, 안전한 설치, Owner 계정 생성, 첫 백업까지 안내합니다."
+description: 서명된 Trainingload.ai 릴리스를 검증하고 로컬 인스턴스를 설치한 뒤 소유자(Owner) 계정을 만들고 첫 검증된 백업을 생성합니다.
+seoTitle: "서명된 릴리스로 Trainingload.ai 셀프 호스팅 설치"
+seoDescription: Linux, macOS, Windows에서 공식 서명된 Trainingload.ai 셀프 호스팅 릴리스를 검증·설치하고 Owner 계정을 만든 뒤 첫 백업을 생성하는 가이드입니다.
 keywords:
   [
     "Trainingload.ai 설치",
-    "셀프 호스팅 빠른 시작",
+    "셀프 호스트 빠른 시작",
     "서명된 릴리스 번들",
     "Docker Compose 셀프 호스팅",
   ]
@@ -14,9 +14,9 @@ keywords:
 
 # 셀프 호스팅 빠른 시작
 
-## 목표 결과
+## 완료 결과
 
-실행 중인 로컬 Trainingload.ai 인스턴스 1개, 생성된 Owner 계정 1개, 정상 통과한 헬스 체크, 그리고 검증을 마친 첫 번째 백업을 확보합니다.
+이 가이드를 마치면 로컬 Trainingload.ai 인스턴스가 실행되고, 개인 Owner 계정이 준비되며, 상태 점검 통과와 첫 검증된 백업 생성까지 완료됩니다.
 
 ## 시작하기 전에
 
@@ -24,24 +24,24 @@ keywords:
 
 - `amd64` 또는 `arm64` 아키텍처의 Ubuntu 24.04
 - Docker Desktop이 설치된 Apple Silicon macOS
-- WSL2 및 Linux 컨테이너 기반 Docker Desktop이 설치된 `amd64` Windows 11
+- WSL2 및 Linux 컨테이너 모드의 Docker Desktop이 설치된 `amd64` Windows 11
 
 호스트에는 다음 구성 요소도 필요합니다.
 
 - Node.js 22 이상
 - Docker Engine 및 Docker Compose v2
 - `verify-blob --bundle`을 지원하는 Cosign
-- Core Local 기준 최소 2 CPU, 2 GiB 메모리, 5 GiB 여유 디스크 공간
+- Core Local 기준 최소 CPU 2코어, RAM 2 GiB, 디스크 여유 공간 5 GiB
 
-공식 [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases) 페이지에서 정확한 버전의 릴리스 아카이브, 체크섬 파일, 체크섬 서명 번들을 모두 다운로드합니다. 소스 코드 체크아웃이나 버전이 지정되지 않은 아카이브를 운영 릴리스로 사용하지 마세요.
+공식 [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases) 페이지에서 정확한 버전의 릴리스 아카이브, `.sha256` 체크섬 파일, `.sha256.bundle.json` 서명 번들을 모두 내려받으세요. 실제 운영 배포에 소스 체크아웃이나 버전이 없는 아카이브를 사용하지 마세요.
 
-기본 데이터 디렉터리는 압축을 푼 릴리스 폴더 내부의 `./data`입니다. 전용 디스크나 다른 경로를 사용해야 한다면 설치 스크립트를 실행하기 전에 [로컬 데이터 경로 선택하기](/ko/docs/self-host/configuration#choose-the-local-data-path)를 먼저 읽어 보세요.
+기본 데이터 디렉터리는 압축을 푼 릴리스 폴더 안의 `./data`입니다. 전용 드라이브나 사용자 지정 경로에 데이터를 저장하려면 설치 스크립트를 실행하기 전에 [로컬 데이터 경로 선택](/ko/docs/self-host/configuration#choose-the-local-data-path)을 먼저 읽으세요.
 
-## Linux, macOS 또는 WSL2에서 설치하기
+## Linux, macOS 또는 WSL2에 설치하기
 
-### 1. 다운로드한 아카이브 검증하기
+### 1. 내려받은 아카이브 검증
 
-다운로드한 3개의 파일이 있는 디렉터리에서 다음 명령을 실행합니다.
+내려받은 세 파일이 모두 있는 폴더에서 다음 명령을 실행하세요.
 
 ```bash
 version='<exact-version>'
@@ -55,19 +55,19 @@ cosign verify-blob \
   "$archive.sha256"
 ```
 
-이어서 호스트 환경에 맞는 명령으로 아카이브 체크섬을 검증합니다.
+이어서 운영체제에 맞는 명령으로 아카이브 체크섬을 검증합니다.
 
 ```bash
-# Linux or WSL2
+# Linux 또는 WSL2
 sha256sum -c "$archive.sha256"
 
 # macOS
 shasum -a 256 -c "$archive.sha256"
 ```
 
-서명 검증과 체크섬 검증이 모두 성공한 경우에만 다음 단계로 진행하세요.
+서명 검증과 체크섬 검증이 모두 통과한 경우에만 다음 단계로 진행하세요.
 
-### 2. 압축 해제 및 설치 계획 점검하기
+### 2. 압축 해제 및 설치 계획 사전 점검
 
 ```bash
 tar -xzf "$archive"
@@ -75,19 +75,19 @@ cd "trainingload-selfhost-$version"
 ./install.sh --dry-run --json
 ```
 
-드라이 런(`--dry-run`)은 내부 번들 서명, 호스트 사전 요구 사항, 정확한 릴리스 버전, 설정, 데이터 경로, 수명 주기 계획을 검증합니다. JSON 결과에 `"ok": true`가 반환된 경우에만 계속 진행합니다.
+드라이런은 내부 번들 서명, 호스트 사전 조건, 정확한 릴리스 버전, 설정, 데이터 디렉터리 권한, 시작 계획을 검증합니다. JSON 출력에 `"ok": true`가 포함될 때만 진행하세요.
 
-### 3. 인스턴스 설치하기
+### 3. 인스턴스 설치
 
 ```bash
 ./install.sh --json
 ```
 
-설치 프로그램은 보호된 로컬 시크릿을 생성하고, 지정된 데이터 디렉터리를 준비하며, 다이제스트가 고정된(digest-pinned) 컨테이너 이미지를 시작하고, 데이터베이스 마이그레이션을 실행한 뒤 필수 서비스가 준비될 때까지 대기합니다.
+설치 스크립트는 보호된 로컬 시크릿을 생성하고, 지정한 데이터 디렉터리를 초기화하며, 다이제스트가 고정된 공식 이미지를 기동하고, 데이터베이스 마이그레이션을 실행한 뒤 필수 서비스가 모두 준비될 때까지 기다립니다.
 
-## Windows 11에서 설치하기
+## Windows 11에 설치하기
 
-다운로드한 파일이 있는 디렉터리에서 PowerShell을 열고 다음 명령을 실행합니다.
+내려받은 파일이 있는 폴더에서 PowerShell을 열고 다음을 실행하세요.
 
 ```powershell
 $Version = '<exact-version>'
@@ -110,23 +110,23 @@ Set-Location "trainingload-selfhost-$Version"
 .\install.ps1 --json
 ```
 
-PowerShell에서도 드라이 런 결과에 `"ok": true`가 포함된 경우에만 설치를 진행합니다.
+`.\install.ps1 --dry-run --json`이 `"ok": true`를 반환한 뒤에만 실제 설치를 실행하세요.
 
-## 로컬 계정 생성하기
+## 로컬 계정 만들기
 
-기본 설치는 `127.0.0.1`에서만 수신 대기합니다. 서비스가 준비되면 같은 컴퓨터에서 `http://localhost:43210`을 여세요. 첫 실행 페이지에서는 사용자 이름만 입력하면 되며 이메일 주소나 비밀번호는 필요하지 않습니다. 제출하면 단일 Owner 계정이 생성되고 로컬 세션이 열리며 곧바로 온보딩 단계로 이어집니다. 나중에 해당 세션이 만료되더라도 앱을 다시 열면 동일한 Owner 세션이 자동으로 복원됩니다.
+기본적으로 인스턴스는 루프백(`127.0.0.1`)에서만 대기합니다. 서비스가 준비되면 같은 컴퓨터에서 `http://localhost:43210`을 여세요. 첫 실행 화면에서는 사용자 이름만 입력하면 되며 이메일이나 비밀번호는 필요하지 않습니다. 제출하면 단일 Owner 계정이 생성되고 로컬 세션이 시작되며 온보딩으로 이동합니다. 나중에 세션이 만료되더라도 앱을 다시 열면 같은 Owner 세션이 복원됩니다.
 
-비밀번호 없는 접근(Passwordless access)은 사이트 오리진, Client 바인드 주소, 신뢰할 수 있는 클라이언트 주소가 모두 루프백(loopback)이고 동일 오리진 브라우저에서 요청이 들어온 경우에만 활성화됩니다. 데이터베이스에 빈 비밀번호가 저장되지는 않습니다.
+비밀번호 없는 로컬 접근은 사이트 주소, 웹 바인드 주소, 클라이언트 주소가 모두 루프백이고 동일 출처 브라우저에서 요청할 때만 활성화됩니다. 데이터베이스에 빈 비밀번호가 저장되지는 않습니다.
 
-다른 컴퓨터에서 접속하려면 인스턴스를 루프백에 바인드된 상태로 유지하고 SSH 포트 포워딩으로 `localhost:43210`에 연결하세요. 공개 셀프 호스팅 애플리케이션은 사용자 이름 설정과 로컬 세션 복원만 제공하며, 클라우드의 이메일·비밀번호·회원가입·OAuth 페이지는 제공하지 않습니다. 비밀번호 없는 인스턴스를 인터넷에 직접 공개하지 마세요.
+다른 컴퓨터에서 인스턴스에 접속하려면 루프백 바인딩을 유지한 채 SSH 포트 포워딩으로 원격 포트를 `localhost:43210`에 연결하세요. 셀프 호스팅 웹 앱은 클라우드의 이메일, 비밀번호, 회원가입, OAuth 화면 대신 사용자 이름 설정과 로컬 세션 복원을 제공합니다. 비밀번호 없는 인스턴스를 공용 인터넷에 직접 노출하지 마세요.
 
-## 설치 후 구성
+## 다음으로 준비되는 항목
 
-기본 사이트는 `http://localhost:43210`에서 열립니다. PostgreSQL 데이터, 업로드 파일, 캐시, 백업, 작업 기록은 모두 지정된 데이터 루트 아래에 저장됩니다. 외부에 노출되는 서비스는 Client뿐이며 문서는 별도로 배포됩니다. 초기 사용에는 AI 키나 훈련 플랫폼 키가 필요하지 않습니다. 단일 Owner는 나중에 BYOK AI, Intervals.icu 개인 API 키, Garmin Personal API를 설정할 수 있습니다.
+웹 앱은 기본적으로 `http://localhost:43210`에서 열립니다. PostgreSQL 데이터, 업로드한 활동 파일, 캐시, 백업, 운영 로그는 모두 설정한 데이터 디렉터리 아래에 저장됩니다. 웹 앱만 포트를 열고 문서 사이트는 별도로 배포됩니다. 초기 시작에는 AI나 훈련 플랫폼 API 키가 필요하지 않으며, BYOK AI, Intervals.icu 개인 API 키, Garmin Personal API는 나중에 언제든 추가할 수 있습니다.
 
-## 검증하기
+## 설치 검증하기
 
-읽기 전용 점검 명령을 실행한 뒤 첫 번째 검증된 백업을 생성합니다.
+읽기 전용 상태 점검을 실행한 뒤 첫 검증된 백업을 생성하세요.
 
 ```bash
 ./self-host status --json
@@ -135,24 +135,24 @@ PowerShell에서도 드라이 런 결과에 `"ok": true`가 포함된 경우에�
 ./self-host backup --output first-verified-backup --json
 ```
 
-다음 조건을 모두 만족하면 설치 준비가 완료된 것입니다.
+다음 조건을 모두 만족하면 설치가 완료된 것입니다.
 
-- `status`와 `doctor`가 모두 `"ok": true`를 반환합니다.
-- 설정된 사이트 주소로 인스턴스에 접속할 수 있습니다.
-- 백업에 성공 상태의 `backup-result.json`이 포함되고 검증 단계를 통과합니다.
+- `status`와 `doctor`가 모두 `"ok": true`를 반환함
+- 설정한 로컬 주소에서 앱이 정상적으로 열림
+- 백업 폴더에 성공한 `backup-result.json`이 생성되고 검증을 통과함
 
-검증된 백업은 별도의 장애 도메인에 있는 암호화된 저장소로 옮겨 보관하세요. 같은 디스크에만 남겨 둔 백업은 충분한 복구 대책이 아닙니다.
+검증된 백업은 호스트 장비 외부의 암호화된 저장소로 복사해 두세요. 백업을 같은 드라이브에만 두면 디스크 장애 시 데이터를 잃을 수 있습니다.
 
 ## 문제 해결
 
-- **설치 프로그램이 호스트를 거부함:** 플랫폼 검사를 우회하지 말고 지원되는 호스트 조합 중 하나를 사용하세요.
-- **서명 또는 체크섬 검증 실패:** 즉시 중단하고 동일한 정확한 버전의 모든 릴리스 파일을 다시 다운로드하세요.
-- **Docker를 사용할 수 없음:** Docker가 Compose v2 및 Linux 컨테이너 백엔드와 함께 실행 중인지 확인하세요.
-- **포트가 이미 사용 중임:** 인스턴스를 시작하기 전에 사용 가능한 다른 지원 바인드 주소와 포트를 설정하세요.
-- **준비 상태(Readiness) 확인 실패:** `./self-host doctor --json`을 실행해 진단하세요. 공식 수명 주기 명령 대신 수동으로 `docker compose` 명령을 실행하지 마세요.
+- **설치 스크립트가 호스트를 거부함**: 플랫폼 검사를 우회하지 말고 위에 안내된 지원 호스트 환경을 사용하세요.
+- **서명 또는 체크섬 검증 실패**: 즉시 중단하고 같은 정확한 버전의 릴리스 파일 세 개를 모두 다시 내려받으세요.
+- **Docker를 사용할 수 없음**: Docker가 Compose v2 및 Linux 컨테이너 백엔드로 실행 중인지 확인하세요.
+- **포트가 이미 사용 중임**: 시작하기 전에 비어 있는 다른 포트와 일치하는 사이트 주소를 설정하세요.
+- **준비 상태 점검 실패**: 임의로 작성한 `docker compose` 명령 대신 `./self-host doctor --json`을 실행해 원인을 확인하세요.
 
-안정적인 오류 코드와 안전한 복구 절차는 [셀프 호스팅 문제 해결](/ko/docs/self-host/troubleshooting)을 참고하세요.
+오류 코드와 안전한 복구 절차는 [셀프 호스팅 문제 해결](/ko/docs/self-host/troubleshooting)을 참고하세요.
 
 ## 다음 단계
 
-[인스턴스 설정](/ko/docs/self-host/configuration)으로 이동해 네트워크 노출 범위를 확인하고 필요 시 BYOK AI 공급자를 활성화하세요. 중요한 데이터를 가져오기 전에 [인스턴스 운영 관리](/ko/docs/self-host/operations)도 함께 검토하는 것을 권장합니다.
+[설정](/ko/docs/self-host/configuration)으로 이동해 포트 변경, Intervals.icu 연결, BYOK AI 설정을 진행하세요. 중요한 훈련 기록을 가져오기 전에 [인스턴스 운영 관리](/ko/docs/self-host/operations)도 함께 읽어 두면 좋습니다.
