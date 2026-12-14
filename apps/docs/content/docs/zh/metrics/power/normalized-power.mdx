@@ -1,6 +1,6 @@
 ---
 title: 标准化功率（Normalized Power，NP）
-description: 标准化功率用于估算变动功率骑行的稳态等效强度，是计算 TSS、IF 和功率变异性的关键输入。
+description: 标准化功率用于估算变动功率骑行的稳态等效强度，是计算 TSS、IF 和变异指数（VI）的关键输入。
 keywords: ["Normalized Power", "NP", "标准化功率", "骑行功率", "TSS", "IF", "Training Stress Score", "Variability Index", "VI", "生理代价"]
 ---
 
@@ -46,7 +46,7 @@ $$
 - **计时赛/铁三 (TT/Tri)**：由于追求稳态输出，NP 应该非常接近平均功率。如果 NP 远高于平均功率，说明配速策略失败（忽快忽慢）。
 
 ### 2. 训练负荷计算 (TSS)
-NP 是计算 [TSS (训练压力积分)](/zh/docs/metrics/training-load/training-stress-score) 的基础输入。
+NP 是计算[训练压力分数（TSS）](/zh/docs/metrics/training-load/training-stress-score)的基础输入。
 $$
 IF = \frac{NP}{FTP}
 $$
@@ -57,9 +57,9 @@ $$
 
 > **Trainingload.ai 建议**：
 >
-> 1. **短时间参考价值有限**：对于少于 20 分钟的运动，NP 可能比较噪声，因为身体未必进入稳定反应。短时间冲刺训练更适合看最大功率、平均功率和分段指标。
+> 1. **短时间参考价值有限**：对于少于 20 分钟的运动，NP 波动较大、参考性会下降，因为身体未必进入稳定代谢状态。短时间冲刺训练更适合看最大功率、平均功率和分段指标。
 > 2. **不要刻意刷 NP**：在恢复骑（Recovery Ride）中，不要为了让数据好看而刻意加入几脚冲刺来拉高 NP。恢复骑的目标是低强度，NP 应该服务于训练目的。
-> 3. **检查 VI**：结合 [变异性 (VI)](./variability-index) 一起看，`VI = NP / Avg Power`。VI 越大，说明过程越“波折”。
+> 3. **检查 VI**：结合[变异指数（VI）](./variability-index)一起看，`VI = NP / Avg Power`。VI 越大，说明过程越“波折”。
 
 ## 局限性
 
@@ -69,6 +69,6 @@ $$
 
 ## 相关文档
 
-- [变异性 VI](/zh/docs/metrics/power/variability-index)
-- [训练压力积分 TSS](/zh/docs/metrics/training-load/training-stress-score)
-- [强度因子 IF](/zh/docs/metrics/training-load/intensity-factor)
+- [变异指数（VI）](/zh/docs/metrics/power/variability-index)
+- [训练压力分数（TSS）](/zh/docs/metrics/training-load/training-stress-score)
+- [强度系数（IF）](/zh/docs/metrics/training-load/intensity-factor)

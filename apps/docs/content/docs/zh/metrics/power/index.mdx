@@ -41,7 +41,7 @@ $$
 
 ## 虚拟功率 / 估算功率 (Estimated Power)
 
-并不是所有人都拥有昂贵的功率计。Trainingload.ai 支持基于物理模型对功率进行估算。估算值保存在独立的 `calculatedPower` 序列中，绝不会伪装成设备实测 `power`。
+并不是所有人都拥有昂贵的功率计。Trainingload.ai 支持基于物理模型对功率进行估算。估算值会与功率计实测数据分开记录，绝不会冒充或覆盖设备实测功率。
 
 目前使用平路模型：只使用速度、体重和固定模型参数，明确忽略坡度。活动有至少 50% 的有效实测功率时，系统始终优先实测值。
 
@@ -55,7 +55,7 @@ $$
 P_{calculated} = (P_{rolling} + P_{air}) / (1 - drivetrainLoss)
 $$
 
-估算采用 Gribble 平路稳态模型，计算滚动阻力、空气阻力和传动损耗。车重、Crr、CdA、空气密度和传动损耗使用版本化固定参数；暂不使用重力坡度项、加速度和实时风况。
+估算采用 Gribble 平路稳态模型，计算滚动阻力、空气阻力和传动损耗。车重、滚阻系数（Crr）、风阻面积（CdA）、空气密度和传动损耗均采用统一预设参数，暂不计入重力坡度项、加速度和实时风况。
 
 ### 估算值有参考意义的前提
 
@@ -98,6 +98,6 @@ $$
 - [FTP 计算器](/zh/ftp-calculator)
 - [临界功率计算器](/zh/critical-power-calculator)
 - [功率区间计算器](/zh/power-zones-calculator)
-- [功能阈值功率 FTP](/zh/docs/metrics/power/functional-threshold-power)
-- [临界功率 CP](/zh/docs/metrics/power/critical-power)
-- [标准化功率 NP](/zh/docs/metrics/power/normalized-power)
+- [功能性阈值功率（FTP）](/zh/docs/metrics/power/functional-threshold-power)
+- [临界功率（CP）](/zh/docs/metrics/power/critical-power)
+- [标准化功率（NP）](/zh/docs/metrics/power/normalized-power)

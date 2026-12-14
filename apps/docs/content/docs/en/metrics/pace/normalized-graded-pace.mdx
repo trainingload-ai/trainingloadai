@@ -34,9 +34,9 @@ Because pace is a time value (smaller means faster), Trainingload.ai converts GA
 4.  **Average + root**: take the mean and then the 4th root.
 5.  **Display**: convert the result back to pace for readability.
 
-```text
-NGP_intensity = 4th_root( (1/N) * sum_{i=1..N} (GAP_intensity_rolling(i))^4 )
-```
+$$
+NGP_{intensity} = \sqrt[4]{\frac{1}{N} \sum_{i=1}^{N} (GAP_{intensity, rolling})^4}
+$$
 
 ## Typical applications
 

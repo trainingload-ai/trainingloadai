@@ -25,7 +25,7 @@ import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
 # VO2 Max (Maximal Oxygen Uptake)
 
-> Note on terminology: this doc uses **VO2 Max** (instead of VO2 max / eVO2 Max / estimated VO2 Max) as a single umbrella term for readability and search intent. When precision matters, we’ll explicitly say **lab-measured VO2 Max** vs **estimated VO2 Max**.
+> Note: Watch and platform VO2 Max readings are model estimates rather than lab gas-analysis measurements. This guide uses **VO2 Max** throughout and specifies **lab-measured** vs. **estimated** when the distinction matters.
 
 **VO2 Max** is the maximum rate your body can **take in, transport, and use oxygen** during intense exercise. It’s usually expressed as `ml · kg⁻¹ · min⁻¹`.
 
@@ -71,7 +71,7 @@ For each valid run, Trainingload.ai tries to retain three activity-level estimat
 - **Corrected (FACTOR)**: `heart-rate estimate × personal correction factor`. When you change the factor, displays apply the current factor to the HR estimate, so historical runs do not remain tied to an old factor.
 - **Race result (STANDARD / Race VDOT)**: uses the best valid performance window between 4 minutes and 4 hours; if no suitable window exists, it falls back to effective distance and elapsed time.
 
-The raw heart-rate estimate is an intermediate diagnostic value, not a final VO2 Max value. Product features always apply the athlete's current correction factor first. The selectable effective-value order is:
+The raw heart-rate estimate is an intermediate diagnostic value, not a final VO2 Max value. Trainingload.ai always applies your current correction factor first. The selectable effective-value order is:
 
 > **Corrected → race result**
 
@@ -214,6 +214,15 @@ That’s why in running you’ll often see “performance VO2” concepts (VDOT 
 - **Read it alongside load and athlete context**: VO2 Max is a background marker—pair it with [ATL](/docs/metrics/pmc/acute-training-load), [CTL](/docs/metrics/pmc/chronic-training-load), [TSB](/docs/metrics/pmc/training-stress-balance), workout quality, subjective fatigue, sleep, and pain signals.
 - **Use it to guide training, not chase a number**: rising estimated VO2 Max often reflects “faster at the same HR” or “same pace feels easier.”
 
+## How to improve VO2 Max
+
+Improving VO2 Max typically comes from pairing **high-intensity intervals** with a solid **aerobic base**:
+
+- **VO2 Max intervals**: repeated 3–8 minute efforts near maximal aerobic output, with partial recovery that still preserves quality.
+- **Zone 2 base**: steady easy volume that lets you absorb harder sessions and recover between them.
+
+The goal is steady, repeatable progression—gradually adding interval volume, tightening recovery, or nudging target pace/power—rather than burying yourself in one hero session.
+
 ## For runners: what does VO2 Max mean in practice?
 
 VO2 Max intervals are often used to improve high-aerobic output and can also contribute to economy/technique. Its “importance weight” varies by event: shorter races depend more on VO2-intensity ability, while in marathon training VO2 work isn’t the main course—but periodic blocks can help maintain speed and running mechanics.
@@ -222,10 +231,12 @@ VO2 Max intervals are often used to improve high-aerobic output and can also con
 
 - **Treating an estimate like a medical report**: platform VO2 Max is a model output—use it as a trend.
 - **Ignoring threshold and durability**: many athletes plateau due to threshold, durability, fueling, or strategy rather than VO2 Max.
+- **Too much intensity, not enough base**: without steady easy volume and recovery, interval quality drops and progress stalls.
+- **Mixing different methods**: comparing a watch estimate today with a race-based estimate tomorrow creates noise. Pick one method for long-term tracking.
 
 ## VO2 Max levels
 
-To make VO2 Max easier to read, we map it into 5 levels and color-code them. Two approaches are supported:
+To make VO2 Max easier to read, we map it into 5 levels (Excellent / Very Good / Good / Fair / Poor) and color-code them. Two approaches are supported:
 
 - **Without age/sex**: a general threshold set.
 - **With age/sex**: thresholds by sex and age group.
@@ -234,21 +245,21 @@ See **[VO2 Max levels](/docs/metrics/maximal-oxygen-uptake/levels)**.
 
 ## FAQ (VO2 Max)
 
-### What is a good VO2 Max?
+### Are watch and platform VO2 Max numbers accurate?
 
-It depends on age and sex, and the most useful baseline is your **own trend** over time. If you want a categorical view, use our **[VO2 Max levels](/docs/metrics/maximal-oxygen-uptake/levels)**.
+They work well for tracking trends, though they depend on algorithm design and input quality (heart rate, pace or power, GPS, and workout type). For tighter comparisons, use a repeatable all-out race/time trial or consistent route and sensor conditions.
 
-### Why did my watch VO2 Max drop suddenly?
+### Why is my running VO2 Max different from my cycling VO2 Max?
 
-Common reasons include heat, hills/wind, fatigue, wrong HRmax, poor HR signal, or unusual pacing. Look at weekly averages and cross-check with perceived effort and training load.
+Running and cycling recruit muscles differently and have different mechanical economy, so it is normal for the two values to differ. Sensor calibration (power meter and heart-rate strap) also affects stability.
 
-### Can VO2 Max predict race time?
+### How often should I test?
 
-Not by itself. Race performance also depends on threshold ability, economy, durability, and pacing/fueling. VO2 Max is a useful “ceiling,” not the whole story.
+For race-based estimates (such as a 5K), retesting every 4–8 weeks is usually enough. For daily training estimates, look at weekly or monthly trends instead of single-day changes.
 
-### How can I improve VO2 Max?
+### Can I set training zones directly from VO2 Max?
 
-Most athletes benefit from consistent aerobic volume, plus periodic blocks of VO2-intensity intervals (with adequate recovery). Improvements are easiest to see when your inputs are stable and you track trends.
+It can be a useful reference, especially for high-intensity intervals, but endurance and threshold zones are usually better anchored on threshold markers (LTHR, FTP, CP, or threshold pace) paired with training feedback.
 
 ## References
 
@@ -262,8 +273,8 @@ Most athletes benefit from consistent aerobic volume, plus periodic blocks of VO
     <>
       If you haven’t estimated your VO2 Max yet, start with the tool page. The
       results will also show your <b>VO2 Max level</b> and a short explanation,
-      so you can interpret your number as a practical range (Fair / Good / Very
-      Good / Excellent).
+      so you can interpret your number as a practical range (Poor / Fair / Good
+      / Very Good / Excellent).
     </>
   }
   primary={{
@@ -271,7 +282,7 @@ Most athletes benefit from consistent aerobic volume, plus periodic blocks of VO
     label: "Open the VO2 Max Calculator →",
   }}
   secondary={{
-    href: "/docs/metrics/maximal-oxygen-uptake",
-    label: "Read the VO2 Max guide first",
+    href: "/docs/metrics/maximal-oxygen-uptake/levels",
+    label: "View the VO2 Max levels chart",
   }}
 />

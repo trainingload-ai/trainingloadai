@@ -41,9 +41,9 @@ Power is still not the whole story. Sensor quality, calibration, drivetrain loss
 
 ## Estimated Power
 
-Not everyone owns a power meter. Trainingload.ai can estimate power with a physical model. Estimates are stored in a separate `calculatedPower` series and are never presented as measured device `power`.
+Not everyone owns a power meter. Trainingload.ai can estimate power with a physical model. Estimates are kept separate from power-meter recordings and are never presented as measured device power.
 
-Version 1 is explicitly a flat model: it uses speed, body mass, and versioned fixed parameters, while ignoring grade. When at least 50% of samples contain valid measured power, measured power always wins.
+The current model assumes flat ground: it uses speed, body mass, and standard fixed parameters, while ignoring grade. When at least 50% of samples contain valid measured power, measured power always wins.
 
 ### Estimation Principles
 
@@ -55,7 +55,7 @@ $$
 P_{calculated} = (P_{rolling} + P_{air}) / (1 - drivetrainLoss)
 $$
 
-Version 1 uses a flat steady-state Gribble structure with rolling resistance, aerodynamic drag, and drivetrain loss. Bike mass, Crr, CdA, air density, and loss use versioned defaults. Grade, acceleration, and live wind are intentionally excluded.
+The current model uses a flat steady-state Gribble formulation with rolling resistance, aerodynamic drag, and drivetrain loss, using standard default values for bike mass, Crr, CdA, air density, and drivetrain loss. Grade, acceleration, and live wind are intentionally excluded.
 
 ### Prerequisites for useful estimates
 
@@ -70,7 +70,7 @@ Estimated power is best used for trends within the same model, not as a power-me
 
 Running power estimation differs from cycling. There is no drivetrain-measured mechanical output; it is a modeled estimate of the metabolic output needed to sustain a given speed.
 
-When a run lacks reliable measured power, Trainingload.ai creates a separate estimate from **speed, body mass, and height**. Version 1 uses the flat cost and does not read grade.
+When a run lacks reliable measured power, Trainingload.ai creates a separate estimate from **speed, body mass, and height**. The current model uses flat-ground energy cost and does not read grade.
 
 A common approach is to estimate an “energy cost per distance” at a given grade (`J/kg/m`), then multiply by speed and weight to get watts:
 
@@ -78,7 +78,7 @@ $$
 Power(W) = Cost(J/kg/m) * Speed(m/s) * Weight(kg)
 $$
 
-Version 1 uses a flat cost of `3.6 J/kg/m`, plus speed-dependent efficiency and aerodynamic cost.
+It uses a flat energy cost of `3.6 J/kg/m`, combined with speed-dependent efficiency and aerodynamic drag.
 
 **Prerequisites for useful estimates** (running also applies):
 

@@ -1,13 +1,13 @@
 ---
-title: 训练负荷是什么？TSS、TRIMP 与强度系数怎么看
-description: 训练负荷用 TSS、TRIMP 和强度系数量化一次课或一周的训练剂量。看这些指标如何比较不同时长与类型的训练，并为计划复盘、恢复安排和后续调整提供证据。
+title: 训练负荷（Training Load）
+description: 训练负荷用训练压力分数（TSS）、训练冲量（TRIMP）和强度系数（IF）量化单次课与周期训练剂量，支持计划复盘、恢复安排和后续调整。
 keywords:
   ["训练负荷是什么", "训练负荷怎么看", "TSS 和 TRIMP", "训练负荷指标", "训练负荷怎么算"]
 ---
 
-# 训练负荷是什么？TSS、TRIMP 与强度系数怎么看
+# 训练负荷（Training Load）
 
-**训练负荷**是一次课、一周或一个周期的模型化剂量。本页说明 TSS、TRIMP 和强度系数如何比较“两小时轻松”和“三十分钟间歇”，并判断计划该继续加量、维持、恢复还是调整。产品决策见[训练负荷管理](/zh/training-load)；下面各页负责定义。
+**训练负荷**用来量化一次训练、一周或一个周期的模型化压力剂量。本页串联训练压力分数（TSS）、训练冲量（TRIMP）和强度系数（IF），帮助你把“两小时轻松有氧”和“三十分钟高强度间歇”放到同一把尺子上比较，进而判断计划该继续加量、维持还是安排恢复。产品中的负荷决策见[训练负荷管理](/zh/training-load)，各指标的详细定义见下方子页。
 
 如果缺少负荷量化，你很难把“2 小时轻松骑/跑”和“30 分钟间歇”放到同一把尺子上比较，也更难判断近期负荷是否上升过快、恢复是否跟得上。
 
@@ -15,11 +15,17 @@ keywords:
 
 <Cards>
   <Card
-    title="TSS"
+    title="TSS（训练压力分数）"
     href="/zh/docs/metrics/training-load/training-stress-score"
   />
-  <Card title="IF" href="/zh/docs/metrics/training-load/intensity-factor" />
-  <Card title="TRIMP" href="/zh/docs/metrics/training-load/training-impulse" />
+  <Card
+    title="IF（强度系数）"
+    href="/zh/docs/metrics/training-load/intensity-factor"
+  />
+  <Card
+    title="TRIMP（训练冲量）"
+    href="/zh/docs/metrics/training-load/training-impulse"
+  />
 </Cards>
 
 ## 为什么要量化训练负荷？
@@ -58,12 +64,12 @@ Trainingload.ai 的核心循环正是：计划 → 完成训练 → 负荷趋势
 
 ## 相关概念
 
-- [训练压力分数 (TSS)](/zh/docs/metrics/training-load/training-stress-score)：单次训练压力。
-- [强度系数 (IF)](/zh/docs/metrics/training-load/intensity-factor)：相对阈值的训练强度。
-- [训练冲量 (TRIMP)](/zh/docs/metrics/training-load/training-impulse)：基于心率的内部负荷。
+- [训练压力分数（TSS）](/zh/docs/metrics/training-load/training-stress-score)：单次训练压力。
+- [强度系数（IF）](/zh/docs/metrics/training-load/intensity-factor)：相对阈值的训练强度。
+- [训练冲量（TRIMP）](/zh/docs/metrics/training-load/training-impulse)：基于心率的内部负荷。
 - [用时长、NP 和 FTP 计算 TSS](/zh/tss-calculator)
 - [用每日 TSS 推演 CTL、ATL、TSB](/zh/training-load-calculator)
-- [慢性训练负荷 (CTL)](/zh/docs/metrics/pmc/chronic-training-load)：长期负荷趋势。
-- [短期训练负荷 (ATL)](/zh/docs/metrics/pmc/acute-training-load)：变化较快的近期负荷趋势。
-- [训练压力平衡 (TSB)](/zh/docs/metrics/pmc/training-stress-balance)：当前 CTL 减去当前 ATL。
-- [用 智能教练在负荷变化时调整训练计划](/zh/ai-training-plan)
+- [慢性训练负荷（CTL）](/zh/docs/metrics/pmc/chronic-training-load)：长期负荷趋势。
+- [短期训练负荷（ATL）](/zh/docs/metrics/pmc/acute-training-load)：变化较快的近期负荷趋势。
+- [训练压力平衡（TSB）](/zh/docs/metrics/pmc/training-stress-balance)：当前 CTL 减去当前 ATL。
+- [用智能教练在负荷变化时调整训练计划](/zh/ai-training-plan)

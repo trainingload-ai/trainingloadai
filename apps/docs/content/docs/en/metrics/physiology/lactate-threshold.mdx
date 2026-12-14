@@ -13,11 +13,15 @@ keywords:
   - "threshold pace"
 ---
 
+import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
+
 # Lactate Threshold (LT)
 
 In day-to-day training, many athletes treat **Lactate Threshold (LT)** as a close cousin of **[Anaerobic Threshold (AnT)](./anaerobic-threshold)**. More precisely: they often point to a similar intensity range, but the **definition and measurement method differ**, so the numbers won’t always match.
 
 ## Definition and testing
+
+Have measured blood lactate for each exercise stage? Use the [Lactate Curve Calculator](/lactate-curve-calculator) to compare methods and export a report. For race and field-test estimates, use the separate [Lactate Threshold Calculator](/lactate-threshold-calculator).
 
 - **LT**: often determined via **blood lactate measurement** during a graded test.
   - Small samples are taken every few minutes.
@@ -32,6 +36,51 @@ Even though terminology varies (LT, AnT, OBLA, etc.), the most useful training t
 - It’s a strong anchor for **threshold workouts** (steady intervals, tempo/threshold blocks, etc.).
 - It can help set **heart-rate, pace, and power zones**, as long as you keep the testing method consistent over time.
 
+If you already train with FTP, threshold heart rate, or threshold pace, think of lactate threshold as the physiological lens behind those same anchors.
+
+<DocsToolCtaCard
+  title="Anchor your training zones to your current threshold"
+  description={
+    <>
+      Direct blood-lactate testing usually requires a lab or staged protocol,
+      but you can estimate FTP, CP, threshold pace, and training zones from
+      recent performances and refine them with workout feedback.
+    </>
+  }
+  primary={{
+    href: "/lactate-threshold-calculator",
+    label: "Estimate Lactate Threshold →",
+  }}
+  secondary={{
+    href: "/heart-rate-zones-calculator",
+    label: "Calculate Heart Rate Zones →",
+  }}
+/>
+
+## Lactate threshold vs. anaerobic threshold vs. FTP
+
+These terms are frequently mixed because they all describe the upper edge of sustainable intensity, even though they come from different inputs:
+
+| Concept | Primary lens | Typical input | Main training use |
+| :--- | :--- | :--- | :--- |
+| Lactate Threshold (LT) | Blood lactate response | Graded test + blood sampling | Find where lactate starts accumulating steadily |
+| Anaerobic Threshold (AnT) | Ventilatory / metabolic breakpoint | Gas exchange or lactate test | Identify the boundary between steady and non-steady work |
+| FTP / CP | Performance model | Power test or activity files | Set power zones and evaluate sustainable output |
+| Threshold Pace / VDOT | Running performance | Race results or field tests | Set running training paces and race references |
+
+In everyday training, you don’t need to obsess over which label is purest. Pick a **repeatable, trackable threshold anchor** that guides your workouts and update it with the same method over time.
+
+## How to estimate lactate threshold
+
+From most direct to most practical, common approaches include:
+
+- **Lab blood-lactate test**: direct measurement, but requires lab equipment and blood sampling.
+- **Gas-exchange test**: identifies ventilatory breakpoints, often combined with a VO2 Max test.
+- **Field tests**: 30-minute time trials, recent race results, or threshold pace estimates for running; 20- or 30-minute power tests or CP modeling for cycling.
+- **Ongoing training calibration**: combine heart rate, pace/power, RPE, and fatigue feedback to confirm whether a target intensity is truly sustainable.
+
+When reviewing training blocks in Trainingload.ai, read threshold changes alongside [CTL](/docs/metrics/pmc/chronic-training-load), [ATL](/docs/metrics/pmc/acute-training-load), [TSB](/docs/metrics/pmc/training-stress-balance), subjective fatigue, and workout execution: a higher threshold paired with rising fatigue does not automatically mean better readiness, while a steady threshold with faster pace at the same heart rate can point to better economy and aerobic durability.
+
 ## How Trainingload.ai uses lactate threshold
 
 Trainingload.ai treats lactate threshold as a practical anchor, not a single magic number:
@@ -41,17 +90,23 @@ Trainingload.ai treats lactate threshold as a practical anchor, not a single mag
 - **Trend tracking**: changes in threshold are more useful when compared with CTL, ATL, TSB, and similar recent efforts.
 - **Consistency first**: a repeatable field test is often more actionable than a perfect one-off estimate.
 
+## How to use it in training
+
+- **Threshold workouts**: hold steady efforts around LT, FTP, or threshold pace to raise the fraction of aerobic capacity you can sustain.
+- **Zone setup**: build power, heart-rate, and pace zones around a current threshold rather than letting outdated anchors linger.
+- **Race pacing**: 10K, half-marathon, and triathlon pacing strategies rely heavily on threshold sustainability.
+- **Avoid over-reading one test**: sleep, heat, wind, fueling, and pre-test fatigue all shift a single day’s result—trust trends across repeats.
+
 ## Why lactate matters
 
 Lactate itself isn’t a “toxin”—it’s a glycolysis byproduct and also a fuel. When intensity rises, the processes that accompany lactate accumulation are also associated with the burning sensation and loss of force. LT is useful because it helps connect **intensity** with **sustainability**, not just suffering.
 
 ## Related tools and docs
 
-Have measured blood lactate for each exercise stage? Use the [Lactate Curve Calculator](/lactate-curve-calculator) to compare methods and export a report. Race and field-test estimates remain available in the separate [lactate threshold calculator](/lactate-threshold-calculator).
-
-- [Estimate lactate threshold for training load decisions](/lactate-threshold-calculator)
-- [Calculate heart-rate training load zones](/heart-rate-zones-calculator)
-- [Calculate power training load zones](/power-zones-calculator)
+- [Lactate Curve Calculator](/lactate-curve-calculator)
+- [Lactate Threshold Calculator](/lactate-threshold-calculator)
+- [Heart Rate Zones Calculator](/heart-rate-zones-calculator)
+- [Power Zones Calculator](/power-zones-calculator)
 - [Pace Zones](/docs/metrics/pace/zones)
 
 ## References

@@ -1,11 +1,11 @@
 ---
-title: TRIMP（训练冲量）：用心率计算内部训练负荷公式详解
-description: TRIMP（训练冲量）用心率和时长估算内部训练负荷。看 Banister 指数公式、Edwards 心率分区，以及没有功率或可靠配速时，怎样用 TRIMP 代替 TSS 作为负荷输入。
+title: 训练冲量（TRIMP）
+description: TRIMP（训练冲量）用心率和时长估算内部训练负荷。了解 Banister 指数公式、Edwards 心率区间，以及没有功率或可靠配速时如何用 TRIMP 替代 TSS 作为负荷输入。
 keywords:
   ["TRIMP", "训练冲量", "Banister TRIMP", "心率训练负荷", "Edwards TRIMP", "内部训练负荷"]
 ---
 
-# TRIMP（训练冲量）：用心率计算内部训练负荷公式详解
+# 训练冲量（TRIMP）
 
 **TRIMP（训练冲量）**用心率和时长估算**内部训练负荷**：时长乘以非线性强度权重，高强度分钟比轻松分钟贡献更大。Banister 于 1975 年提出、1991 年完善这一方法，用来在缺少功率或可靠配速时量化内部负荷。
 
@@ -60,7 +60,7 @@ $$
 | **TRIMP**      | **Banister's TRIMP** | **指数加权心率** | ⭐⭐⭐⭐ 适合心率数据可靠的稳态有氧训练；但对短间歇反应迟钝。                                 |
 | **TRIMP_zone** | **Edwards' TRIMP**   | **心率区间累积** | ⭐⭐⭐ 简单直观。将心率划为 5 个区，每个区赋予权重（如 Z1=1, Z5=5）。缺点是区间边界效应明显。 |
 | **TRIMP_avg**  | **Average HR**       | **平均心率**     | ⭐⭐ 过于简单。直接用 $Time \times HR_{avg}$，完全忽略了高强度的代价，极易低估高强度训练。    |
-| **sRPE**       | **整节训练 RPE**     | **主观打分**     | ⭐ 兜底方案。$Time \times RPE(1-10)$。在没有心率带时非常有效，但依赖主观记录的准确性。        |
+| **sRPE**       | **整节训练 RPE**     | **主观打分**     | ⭐ 基础备选。$Time \times RPE(1-10)$。在没有心率带时非常有效，但依赖主观记录的准确性。        |
 
 ## 典型应用场景
 
@@ -105,7 +105,7 @@ TRIMP 是训练冲量：时长 × 心率强度，高强度分钟权重更大。�
 
 ### Banister TRIMP 怎么算？
 
-分钟数 × 心率储备比 × 0.64 × exp(k × 心率储备比)。心率储备比 =（平均心率 − 安静心率）/（最大心率 − 安静心率）。系数 `k` 男性 1.92，女性 1.67。
+分钟数 × 心率储备比 × 0.64 × exp(k × 心率储备比)。心率储备比 =（平均心率 − 静息心率）/（最大心率 − 静息心率）。系数 `k` 男性 1.92，女性 1.67。
 
 ### TRIMP 和 TSS 用哪个？
 
@@ -118,9 +118,9 @@ TRIMP 是训练冲量：时长 × 心率强度，高强度分钟权重更大。�
 ## 下一步
 
 - [在计划里管理 CTL、ATL、TSB 训练负荷](/zh/training-load)
-- 对照[训练压力分数 TSS](/zh/docs/metrics/training-load/training-stress-score)
-- [计算心率训练负荷区间](/zh/heart-rate-zones-calculator)
-- [用 智能教练在负荷变化时调整训练计划](/zh/ai-training-plan)
+- 对照[训练压力分数（TSS）](/zh/docs/metrics/training-load/training-stress-score)
+- [心率区间计算器](/zh/heart-rate-zones-calculator)
+- [用智能教练在负荷变化时调整训练计划](/zh/ai-training-plan)
 
 ## 参考资料
 
