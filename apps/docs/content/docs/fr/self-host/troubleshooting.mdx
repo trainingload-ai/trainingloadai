@@ -1,13 +1,13 @@
 ---
-title: Dépannage de l’auto-hébergement
-description: Diagnostiquez les erreurs d’installation, de disponibilité, de stockage, d’IA, de restauration et de mise à niveau sans contourner les garde-fous de cycle de vie ni de sécurité des données.
+title: Dépannage auto-hébergement
+description: Diagnostiquez les soucis d’installation, démarrage, stockage, IA, restauration et mise à jour sans contourner les protections de cycle de vie ni de sécurité des données.
 ---
 
-# Dépannage de l’auto-hébergement
+# Dépannage auto-hébergement
 
-Commencez par les vérifications officielles en lecture seule. Conservez le premier code d’erreur stable : il est bien plus utile que de multiplier les modifications sur l’hôte jusqu’à masquer le symptôme.
+Commencez par les contrôles en lecture seule et conservez le premier `error.code` affiché. Garder le code d’erreur d’origine accélère grandement l’analyse par rapport à des modifications successives qui masquent la cause.
 
-## Premiers réflexes
+## Commencer par ces trois contrôles
 
 ```bash
 ./self-host status --json
@@ -15,54 +15,54 @@ Commencez par les vérifications officielles en lecture seule. Conservez le prem
 ./self-host logs --tail 200 --service server --service client --json
 ```
 
-Si Docker est indisponible, `doctor` remonte malgré tout les contrôles qu’il peut exécuter. Si une restauration ou une mise à niveau a échoué, conservez son rapport et son marqueur d’état incomplet. Ne supprimez jamais ce marqueur pour forcer un démarrage normal.
+Même si Docker est indisponible, `doctor` exécute tout ce qu’il peut et signale ce qui a échoué. Si une restauration ou mise à jour s’interrompt en cours de route, laissez intacts son rapport et son marqueur d’opération incomplète : ne supprimez jamais ce marqueur pour forcer un démarrage normal.
 
-## Problèmes fréquents
+## Problèmes courants
 
-| Symptôme | À vérifier | Action sûre à suivre |
+| Symptôme | Quoi vérifier | Prochaine étape sûre |
 | --- | --- | --- |
-| L’installateur refuse la version | Somme de contrôle externe, identité Cosign, version exacte et complétude des fichiers téléchargés | Retéléchargez tous les artefacts depuis la même version officielle |
-| Le site ne s’ouvre pas | `status`, journaux du Client, adresse d’écoute, conflit de port et origine HTTPS | Corrigez le paramètre déclaré, puis lancez `start --dry-run` avant `start` |
-| La base de données est indisponible | État du service PostgreSQL, disque, permissions et résultat de migration dans `doctor` | Rétablissez la capacité ou les permissions de l’hôte ; n’exposez ni ne modifiez PostgreSQL directement |
-| Le téléversement échoue | Espace libre sur la racine de données, capacité d’inodes, propriétaire et dossier d’envois | Agrandissez le volume de données dédié puis relancez `doctor` |
-| Les paramètres IA sont masqués | Mode de déploiement, disponibilité de l’instance, identité de l’Owner connecté | Connectez-vous avec le compte Owner ; aucun autre utilisateur ne peut lire ou modifier ces réglages |
-| Une requête IA échoue | État du fournisseur, URL de base exacte, identifiants de modèles, accès de la clé et DNS/TLS sortant | Corrigez la configuration gérée par l’Owner ou désactivez l’IA tant que le fournisseur est indisponible |
-| L’IA échoue après restauration | Vérifier si la cible utilise un secret d’authentification différent | Saisissez une nouvelle clé fournisseur ; n’essayez pas d’extraire l’ancienne clé en clair |
-| La restauration est bloquée | Version cible, état d’autorité cible, manifeste de sauvegarde, somme de contrôle et rapport | Utilisez une cible vierge de version exacte et conservez la cible en échec pour le diagnostic |
-| La mise à niveau est bloquée | Versions sources prises en charge, inventaire des migrations, sauvegarde, disque et déclaration de retour arrière | Suivez le rapport de mise à niveau ; ne modifiez manuellement ni les tags d’images ni l’historique des migrations |
+| L’installateur rejette la version | Empreinte SHA-256, identité Cosign, version exacte et complétude des fichiers | Retéléchargez tous les fichiers officiels de la même version |
+| L’app ne s’ouvre pas dans le navigateur | `status`, journaux web, adresse d’écoute, conflit de port et URL/protocole | Corrigez `.env.selfhost`, puis lancez `start --dry-run` avant `start` |
+| La base de données est indisponible | État de la base, espace disque, permissions et statut des migrations dans `doctor` | Libérez l’espace ou corrigez les droits ; n’exposez ni n’éditez jamais PostgreSQL directement |
+| Les imports d’activités échouent | Espace libre du répertoire de données, inodes, propriétaire et dossier `uploads` | Agrandissez le volume de données ou corrigez les permissions, puis relancez `doctor` |
+| Les réglages IA sont invisibles | Mode de déploiement, disponibilité des services et identité du propriétaire connecté | Connectez-vous avec le compte propriétaire ; les non-propriétaires ne voient ni ne modifient les réglages fournisseur |
+| Les requêtes IA échouent | État du fournisseur, URL de base exacte, identifiants de modèles, droits de la clé et DNS/TLS sortant | Corrigez vos réglages fournisseur ou passez l’IA sur **Aucun** pendant une panne externe |
+| L’IA ne marche plus après restauration | Si l’instance restaurée utilise un autre secret d’authentification | Saisissez une nouvelle clé API au lieu de tenter de récupérer l’ancienne en clair |
+| La restauration est bloquée | Version cible, état existant base/uploads, manifeste de sauvegarde, empreinte et rapport | Utilisez une instance cible propre de version exacte et conservez l’instance en échec pour examen |
+| La mise à jour est bloquée | Versions sources prises en charge, inventaire des migrations, état de sauvegarde, espace libre et notes de retour arrière | Suivez le rapport de mise à jour ; n’éditez jamais à la main tags d’image ou tables de migration |
 
 ## Collecter des diagnostics
 
-Lorsque `doctor` ne suffit pas :
+Lorsque `doctor` ne suffit pas, générez un paquet de diagnostics :
 
 ```bash
 ./self-host diagnostics --output support-<yyyy-mm-dd> --tail 500 --service server --service client --json
 ```
 
-Les diagnostics appliquent un masquage automatique, mais celui-ci ne vaut pas autorisation de publier l’artefact. Ouvrez-le localement et vérifiez la présence éventuelle de noms d’hôte, de données utilisateur, de détails d’activités ou de journaux métier avant de le transmettre via un canal privé validé par les mainteneurs.
+La collecte applique une expurgation automatique, mais cela ne rend pas le paquet publiable publiquement. Ouvrez-le d’abord en local pour vérifier noms d’hôte, données personnelles, activités ou journaux, et ne partagez l’archive complète que via un canal privé approuvé par les mainteneurs.
 
 Ne partagez jamais :
 
 - `.env.selfhost` ;
-- les mots de passe Owner ou le jeton d’amorçage ;
-- les clés API fournisseur, cookies ou clés privées ;
-- un export de base de données ou des fichiers d’activité téléversés ;
-- un paquet de diagnostics non relu.
+- mots de passe propriétaire ou jetons d’amorçage ;
+- clés API IA ou plateformes, cookies ou clés privées ;
+- dumps PostgreSQL ou fichiers d’activité importés ;
+- un paquet de diagnostics non vérifié.
 
 ## Actions à éviter
 
-- N’utilisez pas `docker compose down -v`.
-- Ne supprimez pas les données PostgreSQL, les fichiers téléversés, le marqueur de racine de données, les verrous d’opération ni les marqueurs de cycle de vie incomplet.
-- Ne modifiez pas `_prisma_migrations`, les manifestes de version, les sommes de contrôle ni les rapports de mise à niveau.
-- N’utilisez pas `--skip-verify` ni des tags d’images mutables.
-- Ne relancez pas des commandes modifiant l’état en parallèle.
+- N’exécutez pas `docker compose down -v`.
+- Ne supprimez ni données PostgreSQL, ni `uploads`, ni le marqueur de répertoire de données, ni les verrous d’opération, ni les marqueurs de cycle de vie incomplet.
+- N’éditez pas `_prisma_migrations`, les manifestes de version, les sommes de contrôle ni les rapports de mise à jour.
+- N’utilisez pas `--skip-verify` ni d’étiquettes d’image mutables.
+- N’exécutez pas de commandes modifiant l’état en concurrence pendant qu’une autre opération est en cours.
 
-Ces actions peuvent transformer une panne diagnosticable en perte de données irréversible ou ambiguë.
+Chacun de ces raccourcis peut transformer une erreur diagnosticable en perte de données irréversible ou ambiguë.
 
-## Escalader avec des éléments utiles
+## Quoi fournir en demandant de l’aide
 
-Ne partagez que la version exacte, le système d’exploitation et l’architecture de l’hôte, le code `error.code` stable, la commande ayant échoué et le SHA-256 d’un artefact de diagnostics relu localement. Conservez l’artefact complet en privé sauf si un mainteneur fournit un canal de transfert approuvé.
+Partagez uniquement la version exacte, le système d’exploitation et l’architecture de l’hôte, le `error.code` d’origine, la commande ayant échoué et le hash SHA-256 de votre paquet de diagnostics vérifié localement. Gardez l’archive privée sauf canal sécurisé fourni par un mainteneur.
 
 ## Étape suivante
 
-Revenez à [Gérer votre instance](/fr/docs/self-host/operations) une fois la situation bloquante résolue. Si la reprise nécessite de remplacer les données, restaurez une sauvegarde vérifiée dans une cible vierge plutôt que d’écraser l’instance défaillante.
+Une fois le problème réglé, revenez à [Gérer votre instance](/fr/docs/self-host/operations). Si la reprise impose de remplacer les données principales, restaurez une sauvegarde vérifiée dans une nouvelle instance au lieu d’écraser l’instance défaillante.

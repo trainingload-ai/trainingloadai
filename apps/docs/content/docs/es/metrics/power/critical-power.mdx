@@ -1,30 +1,30 @@
 ---
-title: "CP (Potencia crítica)"
-description: "La Potencia crítica (CP) es un umbral basado en modelo que se usa junto con W' para describir el rendimiento potencia-duración y la fatiga a alta intensidad."
-keywords: ["Potencia crítica", "Critical Power", "CP", "calculadora potencia crítica", "W'", "W Prime", "Capacidad de trabajo anaeróbico", "MMP", "Monod-Scherrer", "FTP vs CP"]
+title: Potencia crítica (CP)
+description: La Potencia crítica (CP) es un umbral basado en modelo que junto con W' describe el rendimiento potencia-duración y la fatiga a alta intensidad.
+keywords: ["Potencia crítica", "CP", "calculadora potencia crítica", "W'", "W Prime", "Capacidad de trabajo anaeróbico", "MMP", "Monod-Scherrer", "FTP vs CP"]
 ---
 
-# CP (Potencia crítica)
+# Potencia crítica (CP)
 
-La **Potencia crítica (CP)** es un umbral basado en un modelo matemático muy utilizado en fisiología de la resistencia para delimitar la frontera entre los dominios de intensidad fuerte (heavy) y severo (severe).
+La **Potencia crítica (CP)** es un umbral modelado utilizado en fisiología de la resistencia para describir la frontera entre los dominios de intensidad pesada y severa.
 
-En términos sencillos, la CP estima la potencia más alta a la que todavía es posible alcanzar un estado fisiológico estacionario. Por encima de la CP, la fatiga se dispara rápidamente y entra en juego la capacidad finita de trabajo por encima de la CP, conocida como W'.
+En términos sencillos, la CP estima la potencia más alta a la que todavía puede alcanzarse un estado fisiológico estable. Por encima de CP, la fatiga crece con rapidez y empieza a consumirse la reserva finita de trabajo por encima de CP, llamada W'.
 
-En 1965, Monod y Scherrer propusieron el modelo de Potencia crítica. Describieron la CP como la tasa máxima de trabajo sostenible sin fatiga progresiva, e introdujeron una «reserva energética» finita disponible por encima de la CP (denominada más tarde W').
+En 1965, Monod y Scherrer propusieron el modelo de Potencia crítica, describiendo la CP como el ritmo máximo de trabajo sostenible sin fatiga progresiva e introduciendo una «reserva energética» finita disponible por encima de CP (más tarde denominada W').
 
 ## Modelo central: el modelo de dos parámetros
 
-La base teórica de la CP se conoce habitualmente como el **modelo de dos parámetros**, que describe tu rendimiento mediante dos componentes:
+La base teórica de CP suele llamarse **modelo de dos parámetros**, y describe tu rendimiento mediante dos componentes:
 
-1.  **Potencia crítica (CP)**:
-    *   **Naturaleza**: un umbral modelado de potencia alta y sostenible.
-    *   **Interpretación**: mantenerse por debajo de la CP suele permitir trabajar durante mucho más tiempo que por encima, aunque la duración sigue limitada por el glucógeno, el calor, la motivación, la nutrición y otros factores.
-    *   **Unidad**: vatios (W).
+1. **Potencia crítica (CP):**
+   * **Naturaleza:** umbral modelado de alta potencia sostenible.
+   * **Interpretación:** pedalear o correr por debajo de CP permite sostener el esfuerzo mucho más tiempo que por encima, aunque la duración real sigue limitada por glucógeno, calor, motivación, nutrición y otros factores.
+   * **Unidad:** vatios (W).
 
-2.  **[W' (W prima)](/es/docs/metrics/power/anaerobic-work-capacity)**:
-    *   **Naturaleza**: Capacidad de trabajo anaeróbico.
-    *   **Interpretación**: una cantidad finita de trabajo disponible por encima de la CP. En cuanto tu potencia supera la CP, esta reserva empieza a vaciarse.
-    *   **Unidad**: julios (J) o kilojulios (kJ).
+2. **[W' (W Prime)](/es/docs/metrics/power/anaerobic-work-capacity):**
+   * **Naturaleza:** Capacidad de trabajo anaeróbico.
+   * **Interpretación:** cantidad finita de trabajo disponible por encima de CP. En cuanto superas CP, esta reserva comienza a gastarse.
+   * **Unidad:** julios (J) o kilojulios (kJ).
 
 ### Relación potencia–duración
 
@@ -34,93 +34,93 @@ Estos dos parámetros forman la conocida relación hiperbólica:
 P = CP + W' / t
 ```
 
-O, despejada para predecir el tiempo hasta el agotamiento:
+O reordenada para estimar el tiempo hasta el agotamiento:
 
 ```text
 t = W' / (P - CP)
 ```
 
 Esto significa:
-*   **Cuando P > CP**: el tiempo que puedes aguantar depende de cuán grande sea tu W' y de cuánto superes la CP. Cuanto más por encima de la CP estés, más rápido se agota W'.
-*   **Cuando P ≤ CP**: el modelo simple deja de predecir un tiempo finito de agotamiento, aunque el rendimiento real sigue limitado por otros mecanismos de fatiga.
+* **Cuando P > CP:** el tiempo que puedes sostener el esfuerzo depende del tamaño de tu W' y de cuánto superas CP. Cuanto más por encima de CP vayas, más rápido vacías W'.
+* **Cuando P ≤ CP:** el modelo simple ya no predice un tiempo finito de agotamiento, aunque el rendimiento real sigue condicionado por otros mecanismos de fatiga.
 
 ## Significado fisiológico: frontera entre dominios de intensidad
 
-En fisiología del ejercicio, la CP se considera habitualmente el límite entre los dominios de intensidad **fuerte (Heavy)** y **severo (Severe)**:
+En fisiología del ejercicio, CP suele tratarse como la línea entre los dominios **Pesado (Heavy)** y **Severo (Severe)**:
 
-*   **Por debajo de la CP**:
-    *   Puedes alcanzar un estado fisiológico estacionario.
-    *   El lactato en sangre puede subir, pero logra estabilizarse.
-    *   El VO₂ puede estabilizarse en un nivel submáximo.
+* **Por debajo de CP:**
+  * Puedes alcanzar un estado fisiológico estable.
+  * El lactato en sangre sube, pero puede estabilizarse.
+  * El consumo de oxígeno (VO2) se estabiliza en un nivel submáximo.
 
-*   **Por encima de la CP**:
-    *   **No hay estado estacionario**.
-    *   El lactato en sangre sigue subiendo hasta que te detienes.
-    *   El VO₂ suele mostrar un componente lento y asciende hacia el VO₂max.
-    *   Una vez vaciado W', normalmente te ves obligado a bajar la potencia hacia la CP o por debajo.
+* **Por encima de CP:**
+  * **No existe estado estable.**
+  * El lactato en sangre sigue subiendo hasta detenerte.
+  * El VO2 muestra un componente lento que asciende hacia el VO2max.
+  * Una vez agotada W', te ves obligado a bajar la potencia hacia CP o por debajo.
 
 ## CP frente a FTP
 
-Aunque la CP y el [FTP (Functional Threshold Power)](/es/docs/metrics/power/functional-threshold-power) suelen usarse como sinónimos, presentan ligeras diferencias en definición y valor típico:
+Aunque CP y [Potencia umbral funcional (FTP)](/es/docs/metrics/power/functional-threshold-power) suelen usarse casi como sinónimos, difieren ligeramente en definición y cifra típica:
 
-1.  **Definiciones distintas**:
-    *   **FTP**: definido habitualmente como la potencia media máxima sostenible durante unos 60 minutos; un concepto práctico basado en rendimiento.
-    *   **CP**: parámetro de un modelo que representa el umbral de fatiga dentro del modelo de CP.
+1. **Definiciones distintas:**
+   * **FTP:** suele definirse como la potencia media máxima sostenible unos 60 minutos; es un concepto práctico de rendimiento.
+   * **CP:** parámetro de un modelo matemático que representa el umbral de fatiga.
 
-2.  **Valores típicos**:
-    *   La CP suele ser **ligeramente superior** al FTP.
-    *   En muchos deportistas, rodar a CP dura menos de una hora —a menudo en torno a ~30–40 minutos—, aunque varía según el ajuste del modelo y los datos de prueba.
-    *   En Trainingload.ai solemos considerar `FTP ≈ 95 %–96 % de la CP`.
+2. **Valores típicos:**
+   * CP suele situarse **ligeramente por encima** del FTP.
+   * En muchos deportistas, rodar a CP dura menos de una hora —a menudo ~30–40 minutos— según el ajuste del modelo y los datos disponibles.
+   * En Trainingload.ai solemos tomar `FTP ≈ 95%–96% de CP`.
 
-3.  **Casos de uso**:
-    *   El **FTP** se usa habitualmente como base para las zonas de entrenamiento (Zona 1–Zona 7).
-    *   El modelo **CP + W'** es especialmente útil para estimar el tiempo hasta el agotamiento en esfuerzos cortos y de alta intensidad (intervalos, ataques, esprints).
+3. **Casos de uso:**
+   * **FTP** se usa habitualmente como base para zonas de entrenamiento (Zona 1–Zona 7).
+   * El modelo **CP + W'** destaca al estimar el tiempo hasta el agotamiento en esfuerzos cortos y muy intensos (series, ataques, sprints).
 
-## Vaciado y recuperación de W'
+## Desgaste y recuperación de W'
 
-W' suele modelarse como una reserva finita que se vacía por encima de la CP y se recupera por debajo:
+W' se modela como una reserva finita que se vacía sobre CP y se recarga por debajo de CP:
 
-*   **Vaciado**: cuando P > CP, W' se agota a una velocidad proporcional a (P - CP).
-*   **Recuperación**: cuando P < CP, W' empieza a recargarse. La tasa de recuperación depende de cuánto por debajo de la CP te encuentres.
-    *   El descanso completo (0 W) recupera más rápido.
-    *   Rodar justo por debajo de la CP (p. ej., al 90 % de la CP) recupera muy despacio.
+* **Desgaste:** cuando P > CP, W' se gasta a un ritmo proporcional a (P - CP).
+* **Recuperación:** cuando P < CP, W' empieza a recargarse; la velocidad depende de cuánto bajes por debajo de CP.
+  * El descanso completo (0 W) recupera más rápido.
+  * Rodar justo por debajo de CP (por ejemplo, al 90% CP) recupera muy despacio.
 
-Por eso la intensidad de las recuperaciones importa tanto en las sesiones de series.
+Por eso la intensidad de los descansos importa tanto en una sesión de series.
 
 ## Cómo estima Trainingload.ai la CP
 
-Trainingload.ai puede estimar la CP a partir de tus datos históricos de **MMP (Potencia media máxima)** sin obligarte a hacer un único protocolo fijo.
+Trainingload.ai puede estimar CP a partir de tu historial de **MMP (potencia media máxima)** sin exigir siempre un único test fijo.
 
-1.  **Selección de datos**: mejor potencia media en duraciones clave durante los últimos ~90 días (p. ej., 1 min, 3 min, 5 min, 10 min, 20 min…).
-2.  **Ajuste del modelo**: ajusta CP y W' a partir de esos puntos tiempo–potencia.
-3.  **Estimación de FTP**: deriva el FTP desde la CP (por defecto, 0.95 × CP).
+1. **Selección de datos:** mejores potencias medias en duraciones clave durante los últimos ~90 días (p. ej., 1 min, 3 min, 5 min, 10 min, 20 min…).
+2. **Ajuste del modelo:** ajusta CP y W' a partir de esos pares tiempo–potencia.
+3. **Estimación de FTP:** deriva el FTP desde CP (por defecto `0.95 × CP`).
 
-Si tienes un archivo de test, usa la [calculadora de FTP](/es/ftp-calculator) para una estimación puntual de FTP.
+Si tienes un archivo de test, usa la [calculadora de FTP](/es/ftp-calculator) para una estimación puntual.
 
-Para ajustar el modelo manualmente, usa [ajusta tu Potencia crítica para planificar tu carga](/es/critical-power-calculator).
+Para ajustar el modelo manualmente, usa la [calculadora de Potencia crítica](/es/critical-power-calculator).
 
 ### Consejos para mejorar la calidad de la estimación
 
-Para que tu **CP** estimada sea realmente útil, asegúrate de que tu curva de potencia–duración incluya suficientes esfuerzos máximos y representativos:
+Para que la **CP** estimada sea fiable, asegúrate de que tu curva potencia–duración contenga suficientes esfuerzos máximos representativos:
 
-*   **Duraciones cortas**: incluye esfuerzos máximos de 3–5 minutos (clave para W').
-*   **Duraciones medias/largas**: incluye esfuerzos máximos de 10–20 minutos o más (clave para CP).
+* **Duraciones cortas:** incluye esfuerzos máximos de 3–5 minutos (clave para W').
+* **Duraciones medias/largas:** incluye esfuerzos máximos de 10–20 minutos o más (clave para CP).
 
-Si llevas mucho tiempo rodando solo a baja intensidad, el sistema puede infravalorar tu CP y tu W'.
+Si solo haces rodajes suaves durante mucho tiempo, el sistema puede infravalorar tanto CP como W'.
 
 ## Cómo usa Trainingload.ai la CP
 
-Trainingload.ai utiliza la CP para comprender el perfil potencia-duración detrás del trabajo de umbral y por encima del umbral. La CP ayuda a estimar el FTP, pero también sirve para evaluar si tus series, subidas o demarrajes alcanzan realmente la intensidad prevista.
+Trainingload.ai usa la CP para interpretar tu perfil potencia-duración detrás del trabajo en umbral y por encima del umbral. Ayuda a estimar el FTP y a revisar si tus series, puertos o cambios de ritmo alcanzan realmente la intensidad prevista.
 
-La CP resulta mucho más útil cuando se combina con W':
+La CP resulta más útil combinada con W':
 
--   La CP describe la vertiente sostenible del modelo.
--   W' describe el trabajo finito disponible por encima de la CP.
--   La curva de potencia-duración muestra si tus datos contienen suficientes esfuerzos máximos para respaldar la estimación.
+- CP describe el lado sostenible del modelo.
+- W' describe el trabajo finito disponible por encima de CP.
+- La curva de potencia-duración muestra si tus datos contienen suficientes esfuerzos máximos para respaldar la estimación.
 
-## Herramientas y documentación relacionada
+## Herramientas y documentos relacionados
 
--   [Ajusta tu Potencia crítica para planificar tu carga](/es/critical-power-calculator)
--   [Estima tu FTP y carga desde un archivo de actividad](/es/ftp-calculator)
--   [W' (Capacidad de trabajo anaeróbico)](/es/docs/metrics/power/anaerobic-work-capacity)
--   [PDC (Curva de potencia-duración)](/es/docs/metrics/power/power-duration-curve)
+- [Calculadora de Potencia crítica](/es/critical-power-calculator)
+- [Calculadora de FTP](/es/ftp-calculator)
+- [W' (Capacidad de trabajo anaeróbico)](/es/docs/metrics/power/anaerobic-work-capacity)
+- [Curva de potencia-duración](/es/docs/metrics/power/power-duration-curve)

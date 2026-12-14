@@ -1,18 +1,18 @@
 ---
 title: Gestionar una instancia autohospedada
-description: Usa el punto de entrada de gestión oficial para comprobaciones de salud, registros, copias de seguridad, restauración, actualización, reversión y apagado.
+description: Usa la CLI oficial de gestión para comprobaciones de salud, registros, inicio/parada, copias de seguridad, restauración, actualización y reversión.
 ---
 
 # Gestionar una instancia autohospedada
 
-Opera la instancia a través de `./self-host <command> --json` en Linux, macOS y WSL2, o `.\self-host.ps1 <command> --json` en Windows PowerShell. El punto de entrada de gestión conserva las reglas de validación, bloqueo, auditoría y seguridad de datos de la versión.
+Opera tu instancia mediante `./self-host <command> --json` en Linux, macOS y WSL2, o `.\self-host.ps1 <command> --json` en Windows PowerShell. Usar la CLI unificada mantiene intactas las comprobaciones de configuración, los bloqueos de operación, los registros de auditoría y las protecciones de integridad de datos.
 
 ## Antes de empezar
 
-- Mantén privados el directorio de versión instalado y su archivo `.env.selfhost`.
-- Evalúa la automatización por los campos JSON `ok`, `exitCode`, `error.code` y `details`, no por los mensajes legibles para humanos.
-- Ejecuta el mismo comando con `--dry-run` antes de cada operación que modifique el estado.
-- No uses nunca `docker compose down -v`, no borres marcadores de ciclo de vida ni hagas downgrade manual de la base de datos.
+- Mantén privados el directorio de lanzamiento instalado y su archivo `.env.selfhost`.
+- En scripts automatizados, apóyate en los campos JSON `ok`, `exitCode`, `error.code` y `details` en lugar de analizar texto legible.
+- Ejecuta exactamente el mismo comando y parámetros con `--dry-run` antes de cada operación que modifique el estado de la instancia.
+- Nunca ejecutes `docker compose down -v`, borres archivos marcadores de ciclo de vida ni bajes manualmente la versión de la base de datos.
 
 ## Comprobar estado, salud y registros
 
@@ -22,9 +22,9 @@ Opera la instancia a través de `./self-host <command> --json` en Linux, macOS y
 ./self-host logs --tail 200 --service server --service client --json
 ```
 
-`status` ofrece una instantánea acotada del estado en ejecución. `doctor` comprueba la configuración de confianza, los recursos del host, las rutas de datos, el estado de la base de datos, la disponibilidad y los proveedores habilitados. Los registros están acotados y anonimizados parcialmente, pero todavía pueden incluir datos de actividad; revísalos antes de compartirlos.
+`status` devuelve una foto compacta del estado de ejecución. `doctor` revisa configuración, recursos del equipo, rutas de datos, salud de la base de datos, disponibilidad de servicios y proveedores configurados. Los registros se redactan y acotan automáticamente, pero aún pueden contener datos de entrenamiento o cuenta: revísalos en local antes de compartirlos.
 
-## Arrancar y detener
+## Iniciar y detener
 
 ```bash
 ./self-host start --dry-run --json
@@ -34,7 +34,7 @@ Opera la instancia a través de `./self-host <command> --json` en Linux, macOS y
 ./self-host stop --json
 ```
 
-Detener conserva los contenedores, la configuración y los datos persistentes. Para eliminar los recursos de ejecución conservando los datos, usa el flujo documentado de `uninstall`; no elimines volúmenes manualmente.
+Detener conserva contenedores, configuración y datos persistentes. Para retirar contenedores manteniendo tus datos de entrenamiento, sigue el flujo documentado `uninstall` en lugar de borrar volúmenes de Docker manualmente.
 
 ## Crear una copia de seguridad verificada
 
@@ -43,11 +43,11 @@ Detener conserva los contenedores, la configuración y los datos persistentes. P
 ./self-host backup --output weekly-<yyyy-mm-dd> --json
 ```
 
-Una copia de seguridad contiene un volcado lógico de PostgreSQL y los archivos subidos autoritativos. Excluye cachés, diagnósticos, tokens de arranque, estado privado TLS, datos locales de elevación y valores secretos. Guarda el paquete completo en almacenamiento cifrado fuera del host y pruébalo periódicamente en un destino limpio y aislado.
+Una copia incluye un volcado lógico de PostgreSQL y tus archivos de actividad subidos. Excluye cachés, diagnósticos, tokens de arranque, estado privado TLS, datos locales de elevación y secretos en texto plano. Guarda el paquete terminado en almacenamiento cifrado fuera del equipo anfitrión y pruébalo periódicamente en una instancia de pruebas limpia y separada.
 
 ## Restaurar con seguridad
 
-Restaura únicamente en un destino recién inicializado, de la misma versión exacta, cuya base de datos y carpeta de archivos subidos estén vacías:
+Restaura únicamente en una instancia objetivo recién inicializada, de versión exacta, cuya base de datos y carpeta de subidas estén vacías:
 
 ```bash
 ./self-host restore /secure/path/to/backup --dry-run --json
@@ -55,11 +55,11 @@ Restaura únicamente en un destino recién inicializado, de la misma versión ex
 ./self-host doctor --json
 ```
 
-No sobrescribas la instancia actual. Una restauración fallida deja un marcador de bloqueo y un informe para evitar que un destino incompleto arranque como si estuviera sano.
+Nunca sobrescribas tu instancia en producción. Si una restauración falla a mitad, deja un marcador de bloqueo y un informe para evitar que un directorio de datos incompleto arranque como si estuviera sano.
 
 ## Actualizar
 
-Una actualización requiere el directorio completo y firmado de la versión destino. Conserva la instancia actual, el paquete destino y una copia de seguridad verificada fuera del host. Ejecuta las simulaciones de compatibilidad de ambos controladores (actual y destino) antes de la actualización real controlada por el destino:
+Actualizar requiere un directorio completo y firmado de la versión destino. Ten preparados tu instancia actual, el paquete de destino y una copia verificada fuera del equipo. Ejecuta simulaciones de compatibilidad tanto con la CLI actual como con la de destino antes de aplicar la actualización:
 
 ```bash
 instance='/absolute/path/to/current-instance'
@@ -71,26 +71,26 @@ target='/absolute/path/to/trainingload-selfhost-<target-version>'
 "$target/self-host" doctor --directory "$instance" --json
 ```
 
-Las migraciones de base de datos son únicamente hacia delante. Una reversión de aplicación solo está disponible cuando el informe de actualización lo declara explícitamente y las imágenes antiguas siguen siendo verificables; nunca hace downgrade de la base de datos.
+Las migraciones de base de datos son solo hacia delante. Una reversión de aplicación solo está permitida cuando el informe de actualización indica expresamente que es compatible y las imágenes anteriores siguen siendo verificables; la reversión nunca baja de versión la base de datos.
 
 ## Rutina recomendada
 
-- A diario: revisa `status` y la capacidad del disco.
-- Cada semana: ejecuta `doctor` y crea una copia de seguridad verificada fuera del host.
-- Antes de cada actualización: lee las notas de la versión destino, verifica el paquete destino, prueba la copia de seguridad y revisa la declaración de reversión.
-- Periódicamente: restaura una copia de seguridad en un destino aislado y verifica el Owner, las actividades y los archivos subidos.
+- Diario: comprueba `status` y el espacio libre en disco.
+- Semanal: ejecuta `doctor` y crea una copia verificada fuera del equipo.
+- Antes de cada actualización: lee las notas de versión, verifica la firma del paquete destino, haz copia de seguridad y revisa la elegibilidad de reversión en el informe.
+- Periódicamente: restaura una copia en una instancia de pruebas separada y comprueba cuenta de propietario, actividades y archivos subidos.
 
-## Verificación
+## Verificar
 
-- Cada cambio de estado fue precedido por el mismo comando y parámetros con `--dry-run`.
-- `doctor` devuelve `"ok": true` después de arrancar, restaurar o actualizar.
-- Existe al menos una copia de seguridad reciente verificada fuera del host de la instancia.
-- Un simulacro de restauración ha confirmado que la copia es utilizable, no solo que existe.
+- Cada comando que cambia estado fue precedido por un `--dry-run` equivalente con `"ok": true`.
+- `doctor` devuelve `"ok": true` después de iniciar, restaurar o actualizar.
+- Hay al menos una copia reciente y verificada guardada fuera del equipo anfitrión.
+- Una prueba de restauración confirmó que la copia es realmente recuperable, no solo un archivo en disco.
 
 ## Solución de problemas
 
-Si falla una operación, conserva su código de error estable y ejecuta `doctor`. Crea un paquete de diagnóstico solo cuando sea necesario, revísalo localmente y nunca publiques `.env.selfhost` en bruto, volcados de base de datos, archivos subidos, contraseñas, tokens ni claves de proveedor. No reintentes en paralelo una operación que cambia el estado mientras otra mantiene el bloqueo de la instancia.
+Cuando una operación falle, guarda el `error.code` original y ejecuta `doctor`. Genera un paquete de diagnóstico solo cuando sea necesario, revísalo primero en local y nunca publiques `.env.selfhost`, volcados de base de datos, archivos de actividad subidos, contraseñas, tokens ni claves API. No relances comandos que modifiquen estado en paralelo mientras otra operación mantenga el bloqueo de la instancia.
 
 ## Próximo paso
 
-Ten a mano [Solución de problemas](/es/docs/self-host/troubleshooting) junto a tu guía operativa. Revisa [Configuración](/es/docs/self-host/configuration) antes de modificar ajustes de red o de proveedor.
+Ten a mano [Solución de problemas](/es/docs/self-host/troubleshooting) en tu manual de operación. Revisa [Configuración](/es/docs/self-host/configuration) antes de cambiar puertos o ajustes del proveedor de IA.

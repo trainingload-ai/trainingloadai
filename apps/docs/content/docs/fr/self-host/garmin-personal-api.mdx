@@ -1,62 +1,62 @@
 ---
 title: Garmin Personal API
-description: Connectez votre propre clé Garmin à une instance auto-hébergée, importez vos activités et lisez vos données de sommeil et de récupération.
-seoTitle: "Garmin Personal API : import d’activités en auto-hébergement"
-seoDescription: Connectez Garmin en auto-hébergement avec une clé Personal API. Importez vos activités, lisez les données de récupération et vérifiez les limites.
-keywords: ["Garmin Personal API", "Garmin auto-hébergement", "clé personnelle Garmin", "importation activités Garmin"]
+description: Connectez votre propre clé Garmin Personal API à une instance auto-hébergée pour importer vos séances réalisées et lire vos métriques de sommeil et de récupération.
+seoTitle: "Garmin Personal API : Import auto-hébergé activités et santé"
+seoDescription: Connectez Garmin en auto-hébergement avec votre clé Personal API pour importer vos activités, lire sommeil et récupération et connaître les limites régionales et lecture seule.
+keywords: ["Garmin Personal API", "Garmin auto-hébergé", "clé personnelle Garmin", "import activités Garmin"]
 ---
 
 # Garmin Personal API
 
-Dans une instance auto-hébergée, utilisez votre propre clé Garmin Personal API pour importer vos activités réalisées ainsi que les données disponibles de sommeil, de VFC (HRV), de fréquence cardiaque au repos et d’autres mesures issues de votre appareil et de votre compte.
+Sur une instance auto-hébergée, vous pouvez connecter votre propre clé Garmin Personal API pour importer vos activités réalisées ainsi que les données disponibles de sommeil, VFC, fréquence cardiaque au repos et autres métriques de récupération depuis votre appareil et compte.
 
-Cette page concerne uniquement l’auto-hébergement. Pour l’autorisation Cloud et l’importation d’historique, consultez le [guide de connexion des plateformes](/fr/docs/guide/connect-third-party-platforms#connect-garmin-for-new-data).
+Cette page concerne uniquement l’auto-hébergement. Pour l’autorisation Cloud et l’import historique par archive, voir le [guide de connexion des plateformes](/fr/docs/guide/connect-third-party-platforms#connect-garmin-for-new-data).
 
 ## Connecter votre propre compte
 
-1. Créez une clé dans les [paramètres de clé API personnelle Garmin Connect](https://connect.garmin.com/app/settings/personalApiToken). Utilisez la région Garmin Connect correspondante pour un compte Chine.
+1. Connectez-vous à Garmin Connect et créez une clé dans [paramètres de clé API personnelle](https://connect.garmin.com/app/settings/personalApiToken) (utilisez la région Garmin Connect correspondante pour un compte Chine).
 2. Dans Trainingload.ai, ouvrez **Compte → Connexions tierces → Garmin → Paramètres de connexion**.
-3. Sélectionnez la région du compte et confirmez son fuseau horaire, par exemple `Europe/Paris` ou `Asia/Shanghai`.
-4. Cochez l’importation d’activités, les données de sommeil et de récupération ainsi que la synchronisation planifiée selon vos besoins. Collez la clé puis connectez.
-5. Sélectionnez **Synchroniser maintenant**. Si les dates sont laissées vides, la synchronisation couvre les 30 derniers jours ; vous pouvez aussi choisir une période historique.
+3. Sélectionnez la région de votre compte et vérifiez son fuseau horaire, par exemple `Europe/Paris`.
+4. Choisissez d’importer activités, données de sommeil/récupération et d’activer la synchronisation programmée. Collez votre clé et enregistrez.
+5. Cliquez sur **Synchroniser maintenant**. Laisser les dates vides synchronise par défaut les 30 derniers jours, ou vous pouvez choisir une plage historique sur mesure.
 
-Vous n’avez besoin de fournir ni votre mot de passe Garmin ni les cookies de votre navigateur. La clé est chiffrée dans votre propre instance. Ne la partagez jamais dans un chat, un ticket ou des journaux. Conservez-la en sécurité après sa création et remplacez-la si elle est révoquée ou expirée, en vous appuyant sur les options d’expiration affichées par Garmin.
+Aucun mot de passe ni cookie navigateur Garmin n’est requis. Votre clé est chiffrée dans votre base locale : gardez-la hors des chats, tickets et journaux, et remplacez-la lorsqu’elle expire ou est révoquée (l’expiration se règle sur la page de création de clé Garmin).
 
-## Ce qu’il faut vérifier après la synchronisation
+## Que vérifier après la synchronisation
 
-| Données | Résultat à contrôler |
+| Type de donnée | Où elle apparaît et à quoi s’attendre |
 | --- | --- |
-| Activités réalisées | Un enregistrement correspondant apparaît dans Activités ; ouvrez-le pour vérifier la source, l’horaire et les graphiques disponibles |
-| Sommeil, VFC (HRV), FC au repos, pas | La date concernée affiche les données fournies par Garmin dans les cartes santé de l’**Accueil** et du **Coach IA** (et sur mobile dans `account/health-records`) ; les valeurs absentes ne sont pas remplacées par zéro |
-| Poids, stress, saturation en oxygène, Body Battery | La signification propre à Garmin est conservée dans les cartes santé de l’Accueil et les dossiers mobiles ; ces valeurs ne remplacent pas l’ATL, le CTL ni le TSB |
-| Mesures complémentaires | Lues par date dans **Données et opérations avancées**, sans modifier automatiquement vos réglages sportifs locaux |
-| Nutrition et suivi menstruel | Exclus de la synchronisation planifiée ; toute lecture supplémentaire nécessite une confirmation distincte |
+| Activités terminées | Apparaissent dans Activités ; ouvrez une sortie pour vérifier source, horaire, carte et courbes disponibles |
+| Sommeil, VFC, FC au repos, pas | Apparaissent à la date correspondante dans les cartes santé d’**Aperçu**, l’**AI Coach** et Données de santé mobile ; les jours sans données restent vides au lieu d’afficher zéro |
+| Poids, stress, saturation en oxygène, Body Battery | Affichés selon les définitions d’origine Garmin dans les cartes santé d’Aperçu et sur mobile, séparément de la charge d’entraînement (ATL, CTL, TSB) |
+| Métriques supplémentaires | Consultables à la demande par date dans **Données avancées et opérations**, sans écraser vos seuils sportifs locaux |
+| Nutrition et suivi menstruel | Exclus de la synchro programmée ; lus séparément uniquement si vous confirmez |
 
-La disponibilité dépend des enregistrements de votre appareil, de la région et des autorisations Garmin. Tous les comptes ne disposent pas de chaque ligne de ce tableau. Vérifiez le résultat de synchronisation après connexion. Une donnée non reconnue génère une erreur ; un résultat vide ne signifie pas zéro.
+Les champs disponibles dépendent du modèle de montre, de la région du compte et des autorisations Garmin : tous les comptes ne renvoient pas tous les éléments ci-dessus. Les éléments non reconnus remontent une erreur dans le journal de synchronisation, et les valeurs absentes restent vides plutôt que remplacées par zéro.
 
-Cette connexion fonctionne uniquement en lecture de vos données personnelles. Elle ne crée ni n’envoie de séances planifiées vers Garmin (l’envoi automatique sur 7 jours vers Garmin nécessite Garmin OAuth sur Cloud).
+Cette connexion est en lecture seule et n’envoie pas de séances planifiées vers Garmin (l’envoi automatique sur 7 jours vers Garmin nécessite l’OAuth Garmin Cloud).
 
-## Historique et progression
+## Synchronisation historique et avancement
 
-- Sélectionnez les dates souhaitées ; les plages utilisent le fuseau horaire du compte.
-- **En file d’attente** indique que la demande a été enregistrée. Une activité n’est comptée comme **Importée** qu’une fois le téléchargement et l’importation terminés.
-- Actualiser la page n’interrompt pas une tâche en cours. Patientez lors d’une importation volumineuse au lieu de la relancer plusieurs fois.
-- Une demande d’historique peut couvrir jusqu’à dix ans. La durée dépend du nombre d’activités et des limites de Garmin.
-- Une nouvelle synchronisation vérifie et met à jour les enregistrements Garmin existants plutôt que de créer systématiquement un doublon.
-- Lisez le message d’erreur affiché si un élément échoue. Les autres éléments lus correctement peuvent malgré tout terminer leur importation.
+- Les plages de dates sont évaluées dans le fuseau horaire configuré sur votre compte.
+- **En file** signifie que la tâche de synchro est acceptée ; une activité compte comme **Importée** une fois le téléchargement et l’insertion en base terminés.
+- Actualiser le navigateur n’annule pas une synchronisation en cours. Lorsque vous récupérez plusieurs années d’historique, attendez la fin de l’exécution actuelle plutôt que de relancer en double.
+- Chaque demande historique couvre jusqu’à 10 ans ; la durée totale dépend du volume de sorties et des limites de débit Garmin.
+- Resynchroniser une fenêtre qui se chevauche met à jour les enregistrements Garmin existants sans créer de doublons.
+- Si un élément échoue, lisez l’erreur affichée ; les autres éléments du même lot peuvent quand même s’importer.
 
-Activez les options voulues dans les paramètres de connexion pour la synchronisation planifiée. Le nombre d’enregistrements détectés ne correspond pas au nombre d’importations réussies.
+Activez la synchronisation programmée dans les paramètres de connexion pour recevoir automatiquement vos nouvelles séances. Notez que le nombre d’enregistrements détectés indique ce que Garmin a renvoyé, tandis que **Importées** reflète ce qui a effectivement été enregistré.
 
 ## Clés expirées, déconnexion et sauvegardes
 
-Utilisez **Remplacer la clé ou réautoriser** lorsqu’une clé expire ou est révoquée. Vérifiez bien la région et le compte avant de saisir la nouvelle clé.
+Lorsqu’une clé expire ou est révoquée, utilisez **Remplacer la clé ou réautoriser** pour en saisir une nouvelle. Vérifiez d’abord région et compte afin de ne pas associer une clé à la mauvaise connexion.
 
-La déconnexion arrête les synchronisations futures mais n’efface pas les sauvegardes hors ligne déjà enregistrées. Suivez le [guide de sauvegarde et de restauration](/fr/docs/self-host/operations) pour conserver les clés d’instance d’origine avec la sauvegarde de votre base de données : les connexions restaurées en ont besoin.
+Déconnecter arrête les synchronisations futures sans supprimer les activités déjà importées ni vos sauvegardes hors ligne. Suivez [Gérer votre instance](/fr/docs/self-host/operations) pour conserver vos secrets d’instance d’origine avec vos sauvegardes de base de données afin que les instances restaurées gardent leurs connexions Garmin actives.
 
-Cette connexion est réservée à vos propres données Garmin. Ne collectez pas les clés d’autres personnes pour fournir un service multi-utilisateurs à partir d’une instance personnelle. Consultez la [présentation officielle de Garmin Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/) pour en savoir plus.
+Cette intégration est strictement destinée à vos propres données Garmin : ne collectez pas les clés d’autres personnes pour servir plusieurs utilisateurs depuis une instance personnelle. Pour tous les détails API, consultez la [présentation officielle Garmin Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/).
 
 ## Étapes suivantes
 
-- [Détail d’activité](/fr/docs/guide/activity-detail) : vérifier une séance après synchronisation.
-- [Connecter des données](/fr/docs/guide/connect-data) : choisir une source principale et éviter les doublons.
-- [Dépannage de l’auto-hébergement](/fr/docs/self-host/troubleshooting) : diagnostiquer les erreurs de connexion ou de synchronisation.
+- [Détail d’activité](/fr/docs/guide/activity-detail) : inspecter une séance fraîchement synchronisée.
+- [Connecter vos données](/fr/docs/guide/connect-data) : choisir votre source principale pour éviter les doublons.
+- [Dépannage auto-hébergement](/fr/docs/self-host/troubleshooting) : résoudre les erreurs de connexion ou de synchro.

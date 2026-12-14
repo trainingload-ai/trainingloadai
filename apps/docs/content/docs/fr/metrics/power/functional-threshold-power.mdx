@@ -1,77 +1,76 @@
 ---
-title: Functional Threshold Power (FTP)
-description: La Functional Threshold Power (FTP) est un repère pratique de seuil utilisé pour définir les zones de puissance, estimer la charge d’entraînement et guider les séances de cyclisme.
-keywords: ["FTP", "Functional Threshold Power", "test FTP", "calculateur FTP", "seuil lactique", "test 20 minutes", "CP60", "repère de puissance"]
+title: Puissance au seuil fonctionnel (FTP)
+description: La Puissance au seuil fonctionnel (FTP) est un repère pratique de seuil servant à définir les zones de puissance, estimer la charge et guider l'entraînement cycliste.
+keywords: ["FTP", "Puissance au seuil fonctionnel", "test FTP", "calculateur FTP", "Seuil lactique", "test 20 minutes", "CP60", "repère puissance"]
 ---
 
-# Functional Threshold Power (FTP)
+# Puissance au seuil fonctionnel (FTP)
 
-Dans les sports d’endurance, le **seuil fonctionnel** est un repère pratique proche de la frontière entre un effort soutenable et un effort de plus en plus fatigant. Il sert largement à calibrer les zones d’entraînement, à estimer la charge d’entraînement et à suivre la progression au seuil.
+En endurance, le **seuil fonctionnel** est un repère concret proche de la frontière entre effort régulier et fatigue qui s'accumule vite. Il sert largement à calibrer les zones, estimer la charge d'entraînement et vérifier si votre niveau au seuil progresse.
 
-Deux termes courants sont utilisés : **FTP** pour le cyclisme et **rFTP** pour la course à pied.
+Les deux termes usuels sont **FTP** en cyclisme et **rFTP** en course à pied.
 
-## Functional Threshold Power (FTP)
+## Puissance au seuil fonctionnel (FTP)
 
-La **FTP** désigne généralement la puissance au seuil en cyclisme. Elle est habituellement décrite comme la **puissance moyenne maximale soutenable pendant environ 60 minutes**, bien qu’en pratique il s’agisse d’une estimation qui dépend du protocole de test, de la gestion d’allure, de la fatigue et de l’entraînement récent.
+La **FTP** désigne habituellement la puissance au seuil en cyclisme. Elle est couramment présentée comme la **puissance moyenne maximale soutenable environ 60 minutes**, même si en pratique c'est une estimation influencée par le protocole de test, la gestion d'effort, la fatigue et l'entraînement récent.
 
-### Pourquoi elle compte
--   **Repère physiologique** : la FTP correspond globalement à la plage du [seuil lactique (LT)](/fr/docs/metrics/physiology/lactate-threshold). En dessous, la plupart des athlètes peuvent tenir bien plus longtemps ; au-dessus, la fatigue s’accumule plus vite.
--   **Référence d’intensité relative** : que votre FTP soit de 400 W ou de 150 W, les pourcentages de FTP rendent les séances comparables dans votre propre contexte de forme. La majorité des plans d’entraînement basés sur la puissance s’expriment en % de FTP (par exemple, Zone 2 ≈ 55–75 % FTP).
+### Pourquoi c'est important
+- **Ancre physiologique :** la FTP se situe globalement dans la zone du [Seuil lactique (LT)](/fr/docs/metrics/physiology/lactate-threshold). En dessous, l'effort se prolonge longtemps ; au-dessus, la fatigue grimpe vite.
+- **Repère d'intensité relative :** que votre FTP soit de 400 W ou de 150 W, les pourcentages de FTP rendent les séances comparables à votre propre niveau. La plupart des plans basés sur la puissance utilisent des % de FTP (ex. Zone 2 ≈ 55–75% FTP).
 
-### Comment estimer la FTP
-1.  **Test de 20 minutes (classique)** : roulez à fond pendant 20 minutes, puis retenez 95 % de la puissance moyenne.
-2.  **Test rampe (Ramp test)** : augmentez la puissance chaque minute jusqu’à épuisement, puis prenez ~75 % de la puissance de la dernière minute.
-3.  **Estimation par modèle CP** : Trainingload.ai peut estimer la FTP à partir de votre courbe puissance-durée (PDC), souvent via `FTP ≈ 0,95 * CP`.
+### Comment estimer sa FTP
+1. **Test 20 minutes (classique) :** roulez à bloc pendant 20 minutes, puis retenez 95% de la puissance moyenne.
+2. **Test rampe :** augmentez la charge chaque minute jusqu'à épuisement, puis prenez ~75% de la puissance de la dernière minute.
+3. **Modèle CP :** Trainingload.ai peut l'estimer depuis votre Courbe puissance-durée (PDC), souvent via `FTP ≈ 0.95 * CP`.
 
-Si vous voulez une estimation à partir d’un fichier, utilisez le [calculateur FTP à partir d’un fichier d’activité](/fr/ftp-calculator). Si vous disposez déjà d’efforts maximaux sur plusieurs durées, utilisez le [calculateur de puissance critique et W' pour planifier la charge d’entraînement](/fr/critical-power-calculator) afin d’ajuster CP et W'.
+Pour calculer votre FTP depuis un test 20 minutes, un test rampe ou un fichier d'activité, utilisez le [calculateur de FTP](/fr/ftp-calculator). Si vous disposez déjà d'efforts maximaux sur plusieurs durées, utilisez le [calculateur de Puissance critique](/fr/critical-power-calculator) pour ajuster CP et W'.
 
 ---
 
-## Running Functional Threshold Power (rFTP)
+## Puissance au seuil fonctionnel en course (rFTP)
 
-La **Running Functional Threshold Power (rFTP)** s’est répandue avec l’essor des capteurs de puissance pour la course à pied (Stryd, Garmin, COROS, etc.).
+La **Puissance au seuil fonctionnel en course (rFTP)** s'est répandue avec les capteurs de puissance course (Stryd, Garmin, COROS, etc.).
 
-Elle est couramment définie comme la **puissance moyenne maximale soutenable en course à pied pendant environ 60 minutes**.
+Elle correspond en pratique à la **puissance moyenne maximale en course soutenable environ 60 minutes**.
 
 ### rFTP vs FTP
-Même si leurs définitions sont proches, les valeurs ne sont généralement **pas interchangeables** :
--   **Ordre de grandeur différent** : beaucoup d’athlètes ont une rFTP plus élevée que leur FTP à vélo. La course à pied mobilise un stockage/restitution d’énergie élastique (effet ressort), recrute davantage de groupes musculaires et génère typiquement une fréquence cardiaque plus élevée.
--   **Tester séparément** : n’utilisez pas votre FTP cycliste pour guider vos séances de course à pied, ni l’inverse.
+Même si les définitions se ressemblent, les chiffres ne sont **généralement pas interchangeables** :
+- **Ordre de grandeur différent :** beaucoup d'athlètes ont une rFTP supérieure à leur FTP vélo. Courir bénéficie du renvoi élastique, recrute plus de masses musculaires et produit souvent des fréquences cardiaques plus hautes.
+- **Tester séparément :** n'utilisez pas votre FTP cyclisme pour calibrer la course à pied, ni l'inverse.
 
-### rFTP vs allure au seuil
--   **rFTP (puissance)** : exprimée en watts. Moins sensible au relief et au vent (selon le capteur/modèle), et souvent plus proche du coût physiologique réel.
--   **Allure au seuil** : exprimée en min/km. Fortement influencée par le terrain (l’allure ralentit en montée même quand l’intensité est élevée).
-    -   *Remarque : sur terrain plat et sans vent, l’allure associée à la rFTP se rapproche de l’allure au seuil. Sur sentiers vallonnés, la rFTP peut rester plus stable.*
+### rFTP vs allure seuil
+- **rFTP (puissance) :** mesurée en watts. Moins sensible aux côtes et au vent (selon capteur/modèle) et souvent plus proche du rendement physiologique.
+- **Allure seuil :** mesurée en min/km. Très influencée par le relief (l'allure chute en montée même à forte intensité).
+  - *Note : sur terrain plat sans vent, l'allure associée à la rFTP rejoint l'allure seuil. Sur parcours vallonné, la rFTP reste souvent plus stable.*
 
-### Comment estimer la rFTP
-Protocoles courants de puissance en course à pied (ex. protocoles Stryd) :
--   **Test 3/9** : 3 minutes à fond (suivies de 30 minutes de récupération) + 9 minutes à fond.
--   **Modèle CP** : ajuster la puissance critique à partir d’efforts maximaux sur plusieurs durées (ex. 30 s, 2 min, 10 min) ; la CP est souvent utilisée directement comme rFTP.
+### Comment estimer sa rFTP
+Protocoles courants avec puissance en course (ex. Stryd) :
+- **Test 3/9 :** 3 minutes à bloc (puis 30 minutes faciles) + 9 minutes à bloc.
+- **Modèle CP :** ajuster la Puissance critique sur plusieurs efforts maximaux (ex. 30 s, 2 min, 10 min) ; la CP sert souvent directement de rFTP.
 
 ## Comment Trainingload.ai utilise la FTP
 
-Trainingload.ai utilise la FTP comme référence de seuil pour les zones de puissance, l’Intensity Factor (IF) et le Training Stress Score (TSS). Si la FTP est réglée trop bas, les séances intenses paraissent plus exigeantes qu’elles ne le sont réellement ; si elle est trop haute, la charge d’entraînement et les cibles de zone sont sous-estimées.
+Trainingload.ai s'appuie sur la FTP pour les zones de puissance, le Facteur d'intensité et le Training Stress Score. Une FTP trop basse exagère le stress des séances dures ; une FTP trop haute sous-estime la charge et les cibles de zones.
 
-Pour l’analyse du plan, la FTP est surtout utile pour répondre à ces questions :
+Lors d'une revue de plan, la FTP aide surtout à vérifier :
 
--   La séance réalisée correspondait-elle bien à la zone visée ?
--   Le TSS et l’IF sont-ils calculés à partir d’un seuil à jour ?
--   Le niveau au seuil a-t-il suffisamment évolué pour ajuster les séances à venir ?
+- La séance réalisée correspond-elle à la zone prévue ?
+- TSS et IF sont-ils calculés avec un seuil à jour ?
+- Votre niveau au seuil a-t-il assez évolué pour actualiser les prochaines séances ?
 
 ## Résumé
 
-| Métrique | Nom complet | Discipline | Unité | Signification |
+| Métrique | Nom complet | Sport | Unité | Signification |
 | :--- | :--- | :--- | :--- | :--- |
-| **FTP** | Functional Threshold Power | Cyclisme | Watts | Meilleure puissance cycliste sur ~1 h |
-| **rFTP** | Running Functional Threshold Power | Course à pied | Watts | Meilleure puissance en course sur ~1 h |
-{/* | **FTPa** | Functional Threshold Pace | Course à pied | min/km | Meilleure allure en course sur ~1 h (généralement sur le plat) | */}
+| **FTP** | Functional Threshold Power | Cyclisme | Watts | Puissance cycliste maximale ~1 heure |
+| **rFTP** | Running Functional Threshold Power | Course à pied | Watts | Puissance course maximale ~1 heure |
 
-> **Conseil Trainingload.ai** :
-> Mettez régulièrement à jour vos seuils (toutes les 4 à 8 semaines) afin que le calcul du TSS et les zones d’entraînement restent pertinents.
+> **Conseil Trainingload.ai :**
+> Mettez à jour vos réglages de seuil régulièrement (toutes les 4 à 8 semaines) afin que le TSS et vos zones restent pertinents.
 
-## Outils et documentation associés
+## Outils et documents liés
 
--   [Estimer votre FTP à partir d’un fichier d’activité](/fr/ftp-calculator)
--   [Calculer la puissance critique et W' pour planifier la charge d’entraînement](/fr/critical-power-calculator)
--   [Zones de puissance](/fr/docs/metrics/power/zones)
--   [Puissance critique (CP)](/fr/docs/metrics/power/critical-power)
+- [Calculateur de FTP (test 20 min, rampe et import de fichier)](/fr/ftp-calculator)
+- [Calculateur de Puissance critique (CP et W')](/fr/critical-power-calculator)
+- [Zones de puissance](/fr/docs/metrics/power/zones)
+- [Puissance critique (CP)](/fr/docs/metrics/power/critical-power)

@@ -1,30 +1,30 @@
 ---
-title: Normalized Power (NP)
-description: La Normalized Power (NP) estime la puissance régulière équivalente d’une sortie à intensité variable, afin de calculer le TSS, l’IF et la variabilité d’allure.
-keywords: ["Normalized Power", "NP", "puissance normalisée cyclisme", "TSS", "IF", "Training Stress Score", "Indice de variabilité", "VI"]
+title: Puissance normalisée (NP)
+description: La Puissance normalisée estime la puissance régulière équivalente d'une sortie variable afin de calculer TSS, IF et variabilité d'allure.
+keywords: ["Puissance normalisée", "NP", "puissance normalisée cyclisme", "TSS", "IF", "Training Stress Score", "Indice de variabilité", "VI"]
 ---
 
-# Normalized Power (NP)
+# Puissance normalisée (NP)
 
-La **Normalized Power (NP)** (puissance normalisée) convertit un profil de puissance variable en une intensité régulière équivalente unique. Intuitivement, elle répond à la question suivante :
+La Puissance normalisée (NP) résume un profil de puissance variable en une intensité régulière équivalente. Intuitivement, elle répond à :
 
-- Si j’avais roulé à puissance constante pour le même coût physiologique, quelle aurait été cette puissance constante ?
+- Si j'avais roulé à puissance constante avec le même coût physiologique, quelle aurait été cette puissance ?
 
-Par rapport à la puissance moyenne, la NP est plus sensible aux accélérations à haute intensité, ce qui la rend particulièrement pertinente pour estimer la charge d’entraînement (par exemple le TSS basé sur la puissance).
+Par rapport à la puissance moyenne, la NP est plus sensible aux accélérations intenses, ce qui la rend bien plus adaptée à l'estimation de la charge (par exemple le TSS puissance).
 
 ## Pourquoi la NP existe
 
-La physiologie montre que la relation entre intensité et coût physiologique (consommation de glycogène, accumulation de lactate, stress hormonal) n’est pas linéaire : le coût augmente de manière disproportionnée aux intensités élevées.
+La physiologie montre que coût physiologique (glycogène, lactate, stress hormonal) et intensité ne progressent pas linéairement : le coût grimpe de façon disproportionnée à haute intensité.
 
-### Linéaire vs exponentiel
-- **Approche linéaire (puissance moyenne)** : rouler 1 heure à 200 W donne la même moyenne que « 30 min à 100 W + 30 min à 300 W » (200 W dans les deux cas).
-- **Approche physiologique (NP)** : 300 W imposent beaucoup plus de stress que 100 W n’en « remboursent ». La seconde sortie se rapproche souvent davantage d’un effort régulier autour de ~260–270 W.
+### Vision linéaire vs exponentielle [#linear-vs-exponential]
+- **Vision linéaire (puissance moyenne) :** rouler 1 heure à 200 W donne la même moyenne que « 30 min à 100 W + 30 min à 300 W » (200 W dans les deux cas).
+- **Vision physiologique (NP) :** 300 W coûte beaucoup plus cher que 100 W n'« économise ». La seconde sortie ressemble plutôt à ~260–270 W réguliers.
 
-La NP amplifie les passages à forte puissance grâce à une **pondération à la puissance 4**, afin d’approcher le coût métabolique plus fidèlement qu’une simple moyenne.
+La NP accentue les segments à haute puissance via une **pondération à la puissance 4**, reflétant mieux le coût métabolique qu'une simple moyenne.
 
 ## Comment Trainingload.ai calcule la NP
 
-Trainingload.ai suit la définition standard de la NP : moyenne glissante sur 30 secondes, élévation à la puissance 4, moyenne, puis racine 4ᵉ.
+Trainingload.ai applique la méthode standard : moyenne glissante sur 30 secondes, élévation à la puissance 4, moyenne globale, puis racine 4e.
 
 ```text
 P_smooth(t) = (1/30) * sum_{i=0..29} P(t-i)
@@ -32,40 +32,40 @@ NP = 4th_root( (1/N) * sum_{j=1..N} (P_smooth(j))^4 )
 ```
 
 Où :
-- $P(t)$ est la puissance instantanée à l’instant $t$
-- $P_{smooth}(t)$ est la moyenne glissante sur 30 secondes à l’instant $t$
-- $N$ est le nombre d’échantillons
+- $P(t)$ est la puissance instantanée à l'instant $t$
+- $P_{smooth}(t)$ est la moyenne glissante sur 30 secondes à l'instant $t$
+- $N$ est le nombre d'échantillons
 
-## Cas d’usage typiques
+## Usages courants
 
 ### 1. Analyse de course
-- **Critérium** : les relances répétées rendent souvent la NP nettement supérieure à la puissance moyenne. La NP reflète mieux la dureté réelle de la course.
-- **Contre-la-montre / triathlon** : la NP doit rester proche de la puissance moyenne grâce à une gestion d’effort régulière. Si la NP est nettement plus élevée, l’allure était probablement trop irrégulière.
+- **Critérium :** les relances incessantes portent souvent la NP bien au-dessus de la puissance moyenne et reflètent mieux la dureté réelle.
+- **Contre-la-montre / triathlon :** la NP doit rester proche de la puissance moyenne grâce à un effort lissé. Si elle s'en écarte trop, la gestion d'effort était probablement trop irrégulière.
 
-### 2. Charge d’entraînement (TSS)
-La NP est une entrée essentielle du [TSS (Training Stress Score)](/fr/docs/metrics/training-load/training-stress-score).
+### 2. Charge d'entraînement (TSS)
+La NP est une entrée clé du [TSS (Training Stress Score)](/fr/docs/metrics/training-load/training-stress-score).
 
 ```text
 IF = NP / FTP
 TSS ∝ Duration_sec * NP * IF
 ```
 
-Utiliser la NP permet au TSS de capter la charge des séances variables (intervalles) de façon plus réaliste que la seule puissance moyenne.
+Utiliser la NP permet au TSS de capter la charge des séances variées (intervalles) bien plus fidèlement que la seule puissance moyenne.
 
-> **Conseils Trainingload.ai** :
+> **Conseils Trainingload.ai :**
 >
-> 1. **Moins pertinente sur très courte durée** : en dessous d’environ 20 minutes, la NP peut être bruitée car la physiologie n’atteint pas toujours un régime stable. Pour les séances de sprint, privilégiez la puissance maximale, la puissance moyenne et les métriques par intervalle.
-> 2. **Ne « gonflez » pas artificiellement la NP** : lors des sorties de récupération, n’ajoutez pas de sprints pour faire monter la NP. L’objectif reste une basse intensité ; la NP doit correspondre au but de la séance.
-> 3. **Regardez le VI** : associez-la à l’[indice de variabilité (VI)](./variability-index) : `VI = NP / Puissance moyenne`. Un VI plus élevé traduit un effort plus haché.
+> 1. **Moins pertinente sur efforts courts :** sous ~20 minutes, la NP est bruitée car l'organisme n'atteint pas un régime stable. Pour les séances de sprint, regardez puissance max, puissance moyenne et données par intervalle.
+> 2. **Ne « gonflez » pas la NP :** lors d'une sortie récupération, n'ajoutez pas de sprints juste pour faire monter la NP. L'objectif reste la basse intensité.
+> 3. **Vérifiez le VI :** lisez-la avec [VI (Indice de variabilité)](/fr/docs/metrics/power/variability-index) : `VI = NP / Puissance moyenne`. Un VI plus élevé indique un effort plus haché.
 
 ## Limites
 
-- Dépend de la fiabilité des données de puissance : les coupures de signal et erreurs de capteur faussent le résultat.
-- Sensible au fenêtrage et à l’échantillonnage : des fréquences d’enregistrement ou interpolations différentes peuvent légèrement modifier la NP.
-- Reflète le « coût d’intensité », pas directement la fatigue : la NP ne mesure pas directement le besoin de récupération ni les microtraumatismes musculaires.
+- Dépend de la fiabilité du capteur : coupures et pics faussent le résultat.
+- Sensible à l'échantillonnage : fréquence d'enregistrement et interpolation peuvent légèrement faire varier la NP.
+- Reflète le « coût d'intensité », pas directement la fatigue : la NP ne mesure pas à elle seule les dégâts musculaires ni le besoin exact de récupération.
 
-## Documentation associée
+## Documents liés
 
-- [Indice de variabilité (VI)](/fr/docs/metrics/power/variability-index)
-- [Training Stress Score (TSS)](/fr/docs/metrics/training-load/training-stress-score)
-- [Intensity Factor (IF)](/fr/docs/metrics/training-load/intensity-factor)
+- [Indice de variabilité](/fr/docs/metrics/power/variability-index)
+- [Training Stress Score](/fr/docs/metrics/training-load/training-stress-score)
+- [Facteur d'intensité](/fr/docs/metrics/training-load/intensity-factor)

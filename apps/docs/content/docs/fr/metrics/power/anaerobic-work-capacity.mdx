@@ -1,45 +1,45 @@
 ---
-title: "Capacité de travail anaérobie (W')"
-description: "W' (W prime) désigne la capacité de travail finie disponible au-dessus de la puissance critique (CP) et aide à interpréter les efforts répétés à haute intensité."
-keywords: ["W'", "W Prime", "calculateur W prime", "capacité de travail anaérobie", "FRC", "Functional Reserve Capacity", "AWC", "puissance critique", "CP"]
+title: Capacité de travail anaérobie (W')
+description: W' (W prime) décrit la réserve finie de travail disponible au-dessus de la Puissance critique et aide à interpréter les efforts répétés à haute intensité.
+keywords: ["W'", "W Prime", "calculateur W prime", "Capacité de travail anaérobie", "FRC", "Functional Reserve Capacity", "AWC", "Puissance critique", "CP"]
 ---
 
 # W' (Capacité de travail anaérobie)
 
-**W'** (prononcé « W prime ») représente votre **capacité de travail anaérobie**. Il s’agit d’une quantité d’énergie, généralement exprimée en joules ou en kilojoules, décrivant la réserve finie de travail disponible au-dessus de la **[puissance critique (CP)](/fr/docs/metrics/power/critical-power)**.
+**W'** (prononcé « W prime ») représente votre **Capacité de travail anaérobie**. C'est une quantité d'énergie, exprimée en joules ou kilojoules, décrivant le travail fini disponible au-dessus de votre **[Puissance critique (CP)](/fr/docs/metrics/power/critical-power)**.
 
 ## Principe fondamental
 
-Voyez votre performance comme la combinaison de deux éléments :
-1.  **Puissance critique (CP)** : le seuil élevé soutenable du modèle.
-2.  **W'** : la réserve finie de travail consommée lorsque votre puissance dépasse la CP.
+Voyez votre performance en deux volets :
+1. **Puissance critique (CP) :** le seuil haut soutenable du modèle.
+2. **W' :** la réserve finie dépensée dès que la puissance dépasse la CP.
 
 ## Consommation et récupération de W'
 
--   **Consommation** : lorsque puissance > CP, `taux de consommation = puissance actuelle - CP`. Plus vous êtes haut au-dessus de la CP, plus W' s’épuise vite.
--   **Récupération** : lorsque puissance < CP, W' commence à se reconstituer. La vitesse de récupération dépend de l’écart sous la CP et de votre capacité de récupération aérobie.
+- **Consommation :** quand puissance > CP, `taux de dépense = puissance actuelle - CP`. Plus vous montez haut au-dessus de la CP, plus W' se vide vite.
+- **Récupération :** quand puissance < CP, W' se recharge. La vitesse dépend de l'écart sous la CP et de votre capacité de récupération aérobie.
 
-## Que signifie une réserve « vide » ?
+## Que signifie être « à sec » ?
 
-Lorsque **W' atteint 0**, cela ne veut pas dire que vous ne pouvez plus avancer. Cela signifie que vous **ne pouvez plus maintenir aucune puissance au-dessus de la CP** : vous êtes contraint de redescendre à la CP ou en dessous.
+Quand **W' atteint 0**, cela ne veut pas dire que vous ne pouvez plus avancer : cela signifie que vous ne **pouvez plus maintenir de puissance au-dessus de la CP** et devez redescendre à CP ou en dessous.
 
 ## Usages pratiques
 
--   **Gestion d’allure en course** : sur un contre-la-montre court ou une ascension, gérez votre W' pour arriver près de la réserve « vide » sur la ligne.
--   **Séances d’intervalles** : suivez le solde W' (`W' bal`) pour vérifier si vos intervalles entament réellement vos réserves anaérobies.
+- **Gestion de course :** sur contre-la-montre court ou ascension, dosez W' pour franchir la ligne presque « vide ».
+- **Entraînement par intervalles :** suivez le solde de W' (W' bal) pour voir si vos répétitions entament vraiment vos réserves anaérobies.
 
 ## Comment Trainingload.ai utilise W'
 
-Trainingload.ai utilise W' pour interpréter le travail effectué au-dessus de la CP. Deux séances peuvent présenter un TSS total similaire tout en imposant une contrainte supraseuil très différente selon la quantité de W' consommée.
+Trainingload.ai utilise W' pour analyser le travail au-dessus de la CP. Deux séances au TSS proche peuvent solliciter de façon très différente vos réserves au-dessus du seuil selon la quantité de W' consommée.
 
-W' est utile pour vérifier :
+W' aide à vérifier :
 
--   si des attaques courtes, des côtes répétées ou des intervalles VO2 ont été suffisamment exigeants ;
--   si les récupérations entre répétitions ont été assez faciles pour restaurer la répétabilité ;
--   si un athlète dispose plutôt d’une grande réserve sur effort bref ou d’un profil plus solide sur effort soutenu.
+- si attaques courtes, côtes répétées ou intervalles VO2 étaient suffisamment exigeants ;
+- si les récupérations étaient assez faciles pour préserver la répétabilité ;
+- si votre profil penche plutôt vers une grosse réserve explosive ou une forte puissance soutenue.
 
-Pour obtenir une estimation par modèle, utilisez le [calculateur de puissance critique et W' pour planifier la charge d’entraînement](/fr/critical-power-calculator), qui ajuste CP et W' conjointement.
+Pour une estimation modélisée, utilisez le [calculateur de Puissance critique](/fr/critical-power-calculator), qui ajuste CP et W' conjointement.
 
 ## Limites
 
-W' dépend du modèle. Sa fiabilité dépend directement de la qualité des efforts maximaux utilisés pour ajuster la courbe puissance-durée. Si vos données récentes manquent d’efforts intenses sur les plages 1–5 minutes et 10–20 minutes, l’estimation peut être instable.
+W' dépend du modèle et vaut ce que valent les efforts maximaux utilisés pour ajuster la courbe puissance-durée. Sans efforts récents à bloc sur 1–5 minutes et 10–20 minutes, l'estimation peut rester instable.

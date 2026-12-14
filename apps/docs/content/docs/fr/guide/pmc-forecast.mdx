@@ -1,146 +1,141 @@
 ---
 title: Lire l’historique et les prévisions PMC
-description: Utilisez la page de gestion de la forme de Trainingload.ai pour comparer CTL, ATL et TSB, inspecter une date, distinguer la charge enregistrée des prévisions et interroger le Coach IA avec le contexte sélectionné.
-seoTitle: "Guide d’historique et prévisions PMC | Trainingload.ai"
-seoDescription: "Suivez le flux PMC pour choisir un sport, examiner CTL, ATL et TSB, vérifier la charge quotidienne et les hypothèses de prévision."
-keywords: ["prévision PMC", "CTL ATL TSB", "forme fatigue fraîcheur", "prévision charge d’entraînement", "guide Trainingload.ai"]
+description: Utilisez la vue PMC de Trainingload.ai pour comparer CTL, ATL et TSB, examiner la charge quotidienne et les hypothèses de prévision à 28 jours, puis interroger l’AI Coach avec le contexte du graphique.
+seoTitle: "Guide historique et prévision PMC | Trainingload.ai"
+seoDescription: "Choisissez un sport dans PMC, lisez CTL, ATL, TSB et charge quotidienne, distinguez historique réel et prévision à 28 jours, gérez les zones vides et interrogez l’AI Coach."
+keywords: ["prévision PMC", "CTL ATL TSB", "forme fatigue fraîcheur", "prévision charge entraînement", "guide Trainingload.ai"]
 ---
 
 # Lire l’historique et les prévisions PMC
 
-Le PMC rassemble au même endroit la charge d’entraînement enregistrée et une projection conditionnelle. Utilisez-le pour examiner comment la pression d’entraînement a évolué et ce qu’impliqueraient les entrées futures disponibles. Une prévision reste une estimation fondée sur ces entrées : elle ne confirme ni qu’une séance a eu lieu, ni qu’une décision d’entraînement donnée est adaptée.
+Le PMC place votre charge d’entraînement enregistrée et une prévision à 28 jours sur la même chronologie pour voir si le mois à venir grimpe trop vite ou si votre affûtage allège réellement la charge avant la course. La prévision est une simulation fondée sur vos séances programmées ou vos habitudes récentes : ouvrir le graphique ne modifie jamais votre calendrier.
 
-[Ouvrir le PMC sur l’Accueil dans la Démo](https://demo.trainingload.ai/en/?section=pmc). La Démo publique est en lecture seule. Sélectionnez le sport à inspecter une fois la page ouverte. Les captures d’écran comportant des courbes de prévision illustrent des données d’exemple rendues par l’application. Les valeurs et la disponibilité des prévisions dans la Démo dépendent de ses enregistrements actuels.
+Envie d’explorer la vue d’abord ? [Ouvrir PMC dans Aperçu (Démo)](https://demo.trainingload.ai/fr/?section=pmc). La Démo publique est en lecture seule ; sélectionnez un sport en haut à droite après ouverture. Les captures ci-dessous présentent des données d’exemple de course à pied générées par l’application.
 
 ## Avant de commencer
 
-- Importez vos activités terminées et attendez que leur charge d’entraînement ait fini d’être calculée.
-- Vérifiez la classification du sport, les seuils, les réglages de source de charge et le fuseau horaire du compte.
-- Pour les prévisions basées sur un plan, utilisez des séances programmées disposant d’une charge prévue exploitable. Un brouillon ou une séance non programmée ne fournit pas automatiquement de charge quotidienne future.
-- Gardez bien distincts l’entraînement enregistré, l’entraînement planifié et les habitudes estimées lorsque vous expliquez le graphique.
+- Synchronisez vos séances récentes et attendez la fin du calcul de leur charge.
+- Vérifiez la catégorie sportive, les seuils, la priorité des sources de charge et le fuseau horaire dans votre profil.
+- Pour une prévision fondée sur le plan, assurez-vous que vos prochaines séances sont programmées au calendrier avec une charge prévue ; des brouillons non programmés ne comptent pas dans la charge future.
 
-## 1. Ouvrir la gestion de la forme et choisir un sport
+## 1. Ouvrir PMC et choisir un sport
 
-Ouvrez **Accueil → PMC** (`/?section=pmc` — l’ancienne route `/pmc` redirige ici). En haut à droite, utilisez **Sport** pour sélectionner Tous les sports, Course à pied, Cyclisme ou Natation. Les trois cartes de valeurs actuelles et le graphique adoptent ce périmètre.
+Sur le web, ouvrez **Aperçu → PMC** et utilisez **Sport** en haut à droite pour choisir Tous les sports, Course à pied, Cyclisme ou Natation. Les trois cartes de synthèse en haut et le graphique se mettent à jour ensemble.
 
-Commencez par un seul sport lorsque vous analysez un bloc d’entraînement précis. Vérifiez de nouveau le périmètre en passant des cartes de vue d’ensemble de l’Accueil au PMC et aux activités liées.
-
-La vue principale du PMC affiche habituellement 60 jours d’historique et une projection s’étendant sur 28 jours dans le futur. Elle présente un indicateur sélectionné à la fois, accompagné de la charge quotidienne en dessous.
+Pour un bloc unisport (comme une prépa marathon), filtrez d’abord ce sport afin de ne pas mélanger vélo et course. La vue PMC principale couvre **60 jours d’historique et jusqu’à 28 jours d’avance**, avec une courbe choisie en haut et les barres de charge quotidienne dessous.
 
 <DocsScreenshot
   id="pmc-forecast-overview"
-  title="Repérer les valeurs actuelles, l’indicateur sélectionné et la charge quotidienne"
-  description="Exemple synthétique en course à pied. Les valeurs actuelles CTL, ATL et TSB figurent au-dessus du graphique. Les valeurs enregistrées en trait plein et les prévisions en pointillés partagent les mêmes dates, avec la charge quotidienne en dessous."
+  title="Repérer valeurs actuelles, métrique sélectionnée et charge quotidienne"
+  description="Exemple course à pied. CTL, ATL et TSB actuels figurent au-dessus du graphique. Courbe continue enregistrée et courbe pointillée prévue partagent le même axe, avec barres de charge quotidienne dessous."
   imageSrc="/docs/analysis/en/pmc-forecast-overview.webp"
-  imageAlt="Exemple PMC course à pied avec trois cartes de valeurs actuelles, TSB enregistré et projeté, et charge d’entraînement quotidienne"
-  route="Accueil → PMC → Course à pied"
+  imageAlt="Exemple PMC course à pied avec trois cartes actuelles, TSB enregistré et prévu et charge quotidienne"
+  route="Aperçu → PMC → Course à pied"
 />
 
-## 2. Lire les valeurs actuelles avant la projection
+## 2. Lire les cartes actuelles avant la prévision
 
-Lisez les trois cartes ensemble.
+Observez les trois cartes supérieures ensemble :
 
-| Valeur | Ce qu’elle décrit | Ce qu’elle ne démontre pas |
+| Carte | Ce qu’elle montre | Comment l’utiliser |
 | --- | --- | --- |
-| Forme / CTL | La charge d’entraînement accumulée à plus long terme | Une amélioration mesurée de la performance. |
-| Fatigue / ATL | Le signal plus réactif de la charge récente | Un diagnostic de votre niveau de fatigue ressentie. |
-| Fraîcheur / TSB | L’écart entre la charge à long terme et la charge récente | Une garantie d’être prêt pour une séance ou une course. |
+| Forme / CTL | Charge accumulée à long terme | Voir si le volume sur plusieurs semaines monte, se stabilise ou baisse. |
+| Fatigue / ATL | Pression de charge récente à court terme | Repérer l’enchaînement de grosses journées ou vérifier qu’une semaine de récup allège la charge. |
+| Fraîcheur / TSB | Écart entre charge longue et charge récente | Comparer à vos propres blocs passés pour doser montée en charge et affûtage. |
 
-Ces cartes décrivent l’état actuel enregistré. Survoler une date future ne les remplace pas par des valeurs projetées. Pour comprendre leur calcul, consultez [CTL](/fr/docs/metrics/pmc/chronic-training-load), [ATL](/fr/docs/metrics/pmc/acute-training-load) et [TSB](/fr/docs/metrics/pmc/training-stress-balance).
+Ces cartes affichent toujours votre **état enregistré à aujourd’hui** : survoler des dates futures ne les modifie pas. Pour les formules exactes, consultez [Forme (CTL)](/fr/docs/metrics/pmc/chronic-training-load), [Fatigue (ATL)](/fr/docs/metrics/pmc/acute-training-load) et [Fraîcheur (TSB)](/fr/docs/metrics/pmc/training-stress-balance).
 
-## 3. Changer d’indicateur et inspecter une date
+## 3. Changer de courbe et examiner des journées précises
 
-1. Choisissez **Fraîcheur**, **Forme** ou **Fatigue** au-dessus du graphique.
-2. Déplacez le pointeur sur la date à inspecter. L’infobulle indique la date, le statut enregistré ou projeté, CTL, ATL, TSB et la charge quotidienne.
-3. Pour une date future, lisez la base de calcul affichée en plus du chiffre.
-4. Comparez l’indicateur avec le panneau de charge à cette même date : le mouvement d’une courbe et la charge d’une journée sont deux grandeurs différentes.
+1. Sélectionnez **Fraîcheur**, **Forme** ou **Fatigue** au-dessus du graphique.
+2. Survolez n’importe quelle date pour voir son statut enregistré ou projeté avec CTL, ATL, TSB et charge du jour.
+3. Sur une date future, vérifiez la **base de charge** affichée dans l’infobulle.
+4. Comparez la courbe aux barres de charge quotidienne dessous : une grande barre correspond à une grosse journée isolée, la courbe à l’accumulation sur plusieurs jours.
 
-Le graphique est également accessible au clavier. Placez le focus sur le graphique et utilisez les flèches gauche et droite pour naviguer de date en date ; la touche **Échap** masque l’infobulle. Sur écran tactile, touchez une date sur le graphique pour l’inspecter.
+Vous pouvez aussi cliquer sur le graphique puis avancer jour par jour avec les flèches gauche et droite (**Échap** pour fermer l’infobulle). Sur écran tactile, touchez directement une date.
 
 <DocsScreenshot
   id="pmc-forecast-date"
   title="Vérifier une date future et sa base de charge"
-  description="Exemple synthétique en course à pied. La date future sélectionnée porte la mention Projeté et précise la base de sa charge quotidienne. Les cartes du haut continuent d’afficher l’état actuel enregistré."
+  description="Exemple course à pied. Sélectionner une date future affiche Projeté et précise la base de charge quotidienne, tandis que les cartes du haut restent sur les valeurs réelles d’aujourd’hui."
   imageSrc="/docs/analysis/en/pmc-forecast-date.webp"
-  imageAlt="Graphique PMC Forme avec infobulle sur une date future affichant CTL, ATL, TSB projetés, la charge et sa base"
+  imageAlt="Graphique PMC Forme avec infobulle sur une date future affichant CTL, ATL, TSB projetés, charge et base"
   route="PMC → Forme → Inspecter une date"
 />
 
-## 4. Distinguer l’historique enregistré d’une prévision conditionnelle
+## 4. Distinguer historique enregistré et prévision
 
-Repérez-vous grâce à la légende et au repère **Aujourd’hui**. Les valeurs enregistrées apparaissent en trait plein, tandis que les estimations futures disponibles s’affichent en pointillés. Le panneau de charge quotidienne utilise des barres pleines pour la charge enregistrée et un rendu plus léger pour la charge future.
+Repérez-vous grâce au séparateur **Aujourd’hui**. À gauche figure l’historique enregistré (**trait plein** et barres pleines) ; à droite figure une prévision conditionnelle (**trait pointillé** et barres plus claires).
 
-La prévision normale privilégie l’entraînement planifié exploitable. Lorsqu’aucune séance programmée applicable n’existe, elle peut s’appuyer sur un schéma d’entraînement récent suffisamment représentatif. Vérifiez l’infobulle pour savoir quelle base s’applique à une date donnée.
+Par défaut, la prévision s’appuie sur vos séances planifiées dotées d’une charge prévue. Les jours sans séance planifiée, elle peut s’appuyer sur vos habitudes récentes si votre historique est récent et régulier. Lisez l’étiquette de l’infobulle pour savoir quelle hypothèse alimente chaque date future :
 
-| Base affichée | Comment l’interpréter |
+| Base affichée | Ce que cela signifie |
 | --- | --- |
-| Entraînement programmé | La charge future provient des séances planifiées applicables. |
-| Habitudes d’entraînement récentes | La prévision utilise une estimation de votre rythme récent. Il ne s’agit pas d’une nouvelle séance ajoutée à votre calendrier. |
-| Pause d’entraînement | Le scénario affiché suppose l’absence d’entraînement supplémentaire sur ces jours. |
-| Aucune prévision | Les données disponibles ne permettent pas d’estimer de valeur pour cette date. |
+| Entraînement planifié | Utilise les séances programmées sur votre calendrier pour cette date. |
+| Habitudes récentes d’entraînement | Estime la charge d’après votre rythme récent sans ajouter de séances au calendrier. |
+| Pause d’entraînement | Modélise l’absence de nouvelles séances ces jours-là pour observer la décroissance de charge. |
+| Aucune prévision | Les données disponibles ne permettent pas d’estimer cette date. |
 
-Ouvrir le graphique ne programme aucune séance et n’enregistre aucun changement dans le plan. Un jour sans séance planifiée n’est pas automatiquement un jour de repos confirmé, et une charge manquante ne doit pas être lue comme une charge nulle.
+Si un jour n’a ni séance planifiée ni historique d’habitude exploitable, le graphique reste vide au lieu de supposer un repos. Chaque jour dépendant du précédent, un trou en cours de route laisse aussi les dates suivantes vides. Importer une séance ou modifier votre calendrier recalcule aussitôt la projection.
 
-Si une prévision devient indisponible en cours de projection, les dates suivantes peuvent rester vides puisqu’elles dépendent de l’entrée manquante qui les précède. Importer de nouvelles activités ou modifier le calendrier peut actualiser la projection.
+## 5. Quand la zone future est vide
 
-## 5. Comprendre une zone future vide
-
-Les valeurs historiques restent pleinement exploitables même lorsqu’aucune courbe future n’est disponible. Les causes fréquentes incluent un historique d’entraînement trop court ou trop ancien, des charges enregistrées manquantes, ou des séances programmées sans charge prévue exploitable.
+Même sans courbe pointillée de prévision, votre historique enregistré à gauche reste parfaitement lisible. Une zone future vide signifie le plus souvent un historique trop court ou ancien, des séances récentes sans charge calculée ou des séances futures sans charge prévue.
 
 <DocsScreenshot
   id="pmc-forecast-unavailable"
-  title="L’historique enregistré reste visible sans prévision"
-  description="La Démo publique au moment de la capture. Son historique enregistré est visible, tandis que la zone future ne dispose pas de courbe exploitable. Une zone de prévision vide ne prédit pas un entraînement nul."
+  title="L’historique enregistré reste visible même sans prévision"
+  description="Démo publique lors de la capture. L’historique enregistré reste visible tandis que la zone future demeure vide : l’absence de prévision ne prédit pas zéro entraînement."
   imageSrc="/docs/analysis/en/pmc-forecast-unavailable.webp"
   imageAlt="PMC de la Démo publique affichant l’historique enregistré et une zone future vide après Aujourd’hui"
   route="Démo → PMC"
 />
 
-Vérifiez la date et le périmètre, puis contrôlez vos activités récentes et le programme concerné. Si une infobulle indique **Aucune prévision disponible**, conservez cette incertitude dans votre analyse. Si la page affiche **Échec de la mise à jour ; affichage du résultat précédent**, le graphique visible correspond au dernier résultat connu et non à un rafraîchissement réussi. En cas d’échec de chargement initial, un bouton **Réessayer** est proposé.
+Vérifiez d’abord votre filtre sportif, puis vos séances récentes et vos séances futures planifiées. Si la page indique **Échec de la mise à jour ; affichage du résultat précédent**, vous consultez le dernier graphique chargé en attendant une actualisation réussie. En cas d’échec initial, cliquez sur **Réessayer**.
 
-## 6. Interroger le Coach IA avec ce contexte
+## 6. Interroger l’AI Coach avec le contexte du graphique
 
-Cliquez sur **Demander au Coach** en haut de la page. La question préremplie transmet au Coach IA le sport sélectionné et le contexte de la projection. Relisez-la avant de l’envoyer : ouvrir ce lien n’applique aucun changement à votre entraînement.
+Cliquez sur **Demander au Coach** en haut à droite pour ouvrir l’AI Coach avec le sport sélectionné et votre projection PMC déjà chargés. Avant d’envoyer, précisez votre question — par exemple si la sortie longue de samedi prochain empile trop de charge ou pourquoi l’ATL a grimpé cette semaine.
 
-Précisez le problème concret que vous examinez, par exemple une évolution de la charge récente ou le positionnement d’une séance planifiée. Vérifiez les activités et hypothèses futures retenues dans la réponse, puis suivez le flux habituel de confirmation pour toute modification proposée au plan ou aux séances.
+Cliquer sur **Demander au Coach** ne modifie jamais votre plan tout seul : toute proposition passe par la barre de confirmation pour votre validation explicite. Pour un guide dédié au marathon, voir [Utiliser le PMC pour les ajustements marathon](/fr/docs/guide/pmc-marathon-adjustment).
 
-Pour une revue spécifique au marathon, poursuivez avec [Utiliser le PMC pour les ajustements marathon](/fr/docs/guide/pmc-marathon-adjustment).
+## Consulter des fenêtres plus courtes depuis les cartes d’Aperçu
 
-## Utiliser le tableau de bord pour une fenêtre plus courte
+Cliquer sur la carte Forme, Fatigue ou Fraîcheur dans **Aperçu** ouvre une vue ciblée avec des onglets d’historique **7**, **14**, **30** et **60** jours. Ici, la fenêtre future s’adapte à l’onglet choisi (jusqu’à 30 jours) — pratique pour un coup d’œil rapide, tandis que la vue PMC principale conserve les 60 jours d’historique plus 28 jours de prévision.
 
-Les cartes Forme, Fatigue et Fraîcheur du tableau de bord ouvrent une vue dédiée à un seul indicateur, avec des onglets d’historique de **7**, **14**, **30** et **60** jours. La fenêtre future visible suit l’onglet sélectionné, dans la limite de 30 jours, ce qui diffère de la plage plus large de la page PMC principale.
+## Contrôle rapide avant d’agir
 
-Choisissez votre fenêtre avant d’interpréter le graphique et conservez la distinction entre la valeur actuelle et la date future sélectionnée.
+Avant de décider d’une modification d’après le graphique, vérifiez trois points :
 
-## Vérifier le résultat
-
-Vous devez pouvoir nommer le sport, la date, l’indicateur, le statut (enregistré ou projeté) et la base de charge du point examiné. Une explication rigoureuse relie la courbe aux activités réelles ou aux séances programmées, tout en mentionnant les données manquantes.
+- Le filtre sportif correspond au bloc étudié.
+- Vous savez si la date est enregistrée ou projetée, et quelle base de prévision s’applique.
+- Vous avez relié tout changement brusque aux vraies séances ou séances planifiées qui l’expliquent.
 
 ## Questions fréquentes
 
-### Pourquoi les cartes ne changent-elles pas lorsque j’inspecte le futur ?
+### Pourquoi les cartes en haut ne bougent-elles pas quand je survole des dates futures ?
 
-Elles représentent les valeurs actuelles enregistrées. Fiez-vous à l’infobulle pour consulter les valeurs de la date future sélectionnée.
+Les trois cartes du haut reflètent toujours vos valeurs enregistrées à aujourd’hui. Lisez CTL, ATL et TSB futurs dans l’infobulle du graphique.
 
-### Pourquoi la prévision a-t-elle changé après une séance terminée ?
+### Pourquoi la prévision a-t-elle bougé juste après ma séance ?
 
-La charge réelle et l’association au plan actualisent les données d’entrée. Assurez-vous que l’activité est bien traitée et associée à la séance prévue avant de comparer les résultats.
+Votre nouvelle charge réelle synchronisée actualise le point de départ d’aujourd’hui, et son association à la séance planifiée met à jour les entrées futures, ce qui recalcule la courbe pointillée.
 
-### Pourquoi une carte du tableau de bord affiche-t-elle une autre fenêtre graphique ?
+### Pourquoi une carte d’Aperçu montre-t-elle une plage différente de la vue PMC principale ?
 
-Son onglet d’historique pilote également une fenêtre future plus courte, tandis que la page PMC principale possède sa propre plage élargie. Comparez toujours à sport et date identiques plutôt qu’à la position visuelle d’un point à l’écran.
+La vue issue des cartes d’Aperçu adapte l’horizon futur à l’onglet 7, 14, 30 ou 60 jours choisi, alors que la vue PMC principale combine 60 jours d’historique et 28 jours de prévision. Comparez toujours le même sport et la même date.
 
-### Puis-je choisir des scénarios de prévision depuis le graphique ?
+### Puis-je changer de scénario de prévision directement sur le graphique principal ?
 
-La page principale propose la sélection du sport et de l’indicateur, et retient automatiquement les entrées de plan et d’habitudes applicables. Certains liens partagés ou issus du coach peuvent embarquer un scénario différent : lisez toujours la base affichée sur la date plutôt que de supposer des hypothèses identiques partout.
+La vue principale permet de changer de sport et de courbe tout en combinant automatiquement séances planifiées et habitudes récentes. Certains liens du Coach ou partagés ouvrent un autre scénario (comme Pause d’entraînement) : vérifiez la base dans l’infobulle.
 
-### Les bandes colorées du TSB prouvent-elles que je suis prêt ?
+### Les bandes colorées de TSB prouvent-elles que je suis prêt à courir ?
 
-Ce sont des repères visuels permettant de situer le contexte de charge. Elles n’intègrent pas l’ensemble des facteurs qui influencent votre condition réelle ou votre performance.
+Elles donnent un repère visuel rapide sur le poids de votre charge récente par rapport à votre base. Croisez-les toujours avec vos sensations d’allure ou puissance, votre sommeil et l’état réel de vos jambes.
 
-## Continuer
+## Poursuivre
 
-- [Détail de l’activité](/fr/docs/guide/activity-detail)
-- [Bilan d’entraînement hebdomadaire](/fr/docs/workflow/weekly-review)
-- [Comprendre la VO2max effective en endurance](/fr/docs/guide/effective-vo2max-for-endurance)
-- [Coach IA](/fr/docs/guide/ai-coach)
+- [Détail d’activité](/fr/docs/guide/activity-detail)
+- [Bilan hebdomadaire d’entraînement](/fr/docs/workflow/weekly-review)
+- [Comprendre le VO2max effectif en endurance](/fr/docs/guide/effective-vo2max-for-endurance)
+- [AI Coach](/fr/docs/guide/ai-coach)

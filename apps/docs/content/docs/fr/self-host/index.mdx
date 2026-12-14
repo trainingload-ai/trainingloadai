@@ -1,86 +1,91 @@
 ---
 title: Auto-hébergement
-description: Utilisez Trainingload.ai sur votre propre ordinateur ou serveur, conservez vos données d’entraînement, importez vos activités et configurez le Coach IA si vous le souhaitez.
-seoTitle: "Auto-hébergement Trainingload.ai : installer et gérer en local"
-seoDescription: Installez une version signée de Trainingload.ai en auto-hébergement, gardez vos fichiers en local, configurez un fournisseur IA BYOK et gérez vos sauvegardes.
+description: Exécutez Trainingload.ai sur votre propre ordinateur ou serveur, gardez vos données d’entraînement en local, importez vos activités et configurez en option votre propre fournisseur d’IA.
+seoTitle: "Auto-hébergement Trainingload.ai : Installer et gérer"
+seoDescription: Installez une version signée auto-hébergée de Trainingload.ai, conservez vos fichiers en local, configurez un fournisseur IA BYOK et gérez sauvegardes et mises à jour.
 keywords:
   [
     "auto-hébergement Trainingload.ai",
-    "application entraînement auto-hébergée",
-    "données d’entraînement locales",
+    "app entraînement auto-hébergée",
+    "données entraînement locales",
     "déploiement Docker Compose",
   ]
 ---
 
 # Auto-hébergement
 
-L’auto-hébergement vous permet d’utiliser Trainingload.ai sur votre propre ordinateur ou serveur. Vos activités, vos plans d’entraînement et vos fichiers téléversés restent sur votre appareil, et vous consultez et gérez votre entraînement depuis un navigateur.
+L’auto-hébergement vous permet d’exécuter Trainingload.ai sur votre propre ordinateur ou serveur. Vos activités, plans d’entraînement et fichiers importés restent sur votre machine, et vous gérez tout depuis un navigateur.
 
-Une instance auto-hébergée est destinée à une seule personne. Vous assurez la gestion de la machine, des mises à jour logicielles et des sauvegardes. Si vous préférez ouvrir l’application et démarrer immédiatement, commencez par lire [Auto-hébergé vs Cloud](/fr/docs/self-host/self-host-vs-cloud).
+Chaque instance auto-hébergée est conçue pour une seule personne. Vous assurez la gestion de la machine hôte, des mises à jour et des sauvegardes. Si vous préférez ouvrir l’application et démarrer aussitôt, lisez d’abord [Auto-hébergement vs Cloud](/fr/docs/self-host/self-host-vs-cloud).
 
 ## Ce que vous pouvez faire
 
-- Importer vos activités et analyser leurs détails, leur chronologie et leur charge d’entraînement.
-- Organiser vos séances dans le calendrier et comparer le prévu et le réalisé.
-- Téléverser des fichiers FIT, GPX ou TCX, ou connecter Intervals.icu et Garmin Personal API à l’aide de vos clés personnelles.
-- Configurer votre propre service d’IA pour utiliser le Coach IA, ou laisser l’IA désactivée.
+- Importer des activités et consulter détails, chronologies et tendances de charge d’entraînement.
+- Planifier des séances sur le calendrier et comparer prévu et réalisé.
+- Importer des fichiers FIT, GPX ou TCX, ou connecter Intervals.icu et Garmin Personal API avec vos clés API personnelles.
+- Connecter votre propre fournisseur d’IA pour l’AI Coach, ou laisser l’IA entièrement désactivée.
 
-## Par où commencer
+## Choisir par où commencer
 
 <Cards>
   <Card
-    title="Auto-hébergé vs Cloud"
+    title="Auto-hébergement vs Cloud"
     href="/fr/docs/self-host/self-host-vs-cloud"
-    description="Comparez l’installation, le stockage des données, l’importation d’activités et les coûts liés à l’IA."
+    description="Comparez effort d’installation, stockage des données, import d’activités et coûts d’IA."
   />
   <Card
     title="Démarrage rapide"
     href="/fr/docs/self-host/installation"
-    description="Téléchargez la version, installez l’application, créez votre compte local et réalisez votre première sauvegarde."
+    description="Vérifiez une version signée, installez en local, créez votre compte et enregistrez votre première sauvegarde."
   />
   <Card
     title="Configuration"
     href="/fr/docs/self-host/configuration"
-    description="Choisissez l’emplacement local des données et configurez OpenAI, DeepSeek ou un autre fournisseur IA compatible."
+    description="Définissez votre répertoire local de données, l’accès local et connectez OpenAI, DeepSeek ou un autre fournisseur compatible."
   />
   <Card
     title="Gérer votre instance"
     href="/fr/docs/self-host/operations"
-    description="Vérifiez l’état de santé, consultez les journaux, sauvegardez, restaurez, mettez à niveau et arrêtez l’instance en toute sécurité."
+    description="Contrôlez l’état, consultez les journaux, sauvegardez, restaurez, mettez à jour et arrêtez l’instance en toute sécurité."
   />
   <Card
     title="Dépannage"
     href="/fr/docs/self-host/troubleshooting"
-    description="Résolvez les problèmes courants de démarrage, de connexion et de synchronisation."
+    description="Résolvez les soucis courants de démarrage, connexion, synchronisation, restauration et mise à jour."
   />
 </Cards>
 
-## Connecter Garmin
+## Connecter Garmin et COROS
 
-Si vous disposez d’une clé Garmin Personal API, vous pouvez connecter Garmin pour importer vos activités réalisées et lire les données de récupération disponibles. Le guide ci-dessous détaille la procédure et les données prises en charge.
+Si vous disposez d’une clé Garmin Personal API, vous pouvez connecter Garmin directement en auto-hébergement pour importer vos séances réalisées et les données de récupération disponibles. Si vous utilisez COROS, importez vos séances via fichiers FIT exportés ou via Intervals.icu.
 
 <Cards>
   <Card
     title="Garmin Personal API"
     href="/fr/docs/self-host/garmin-personal-api"
-    description="Connectez votre clé Garmin Personal API, synchronisez vos activités et lisez les données de récupération disponibles."
+    description="Connectez votre clé Garmin Personal API, synchronisez vos séances et consultez les données de récupération disponibles."
+  />
+  <Card
+    title="Importer des données COROS en auto-hébergement"
+    href="/fr/docs/self-host/coros-mcp"
+    description="Découvrez les méthodes prises en charge pour importer vos séances COROS dans une instance auto-hébergée."
   />
 </Cards>
 
 ## À préparer avant l’installation
 
-- Une machine respectant les [prérequis d’installation](/fr/docs/self-host/installation), avec Docker Compose installé.
-- Un espace disque suffisant pour vos données d’entraînement et vos fichiers téléversés.
-- Un emplacement distinct pour conserver vos sauvegardes afin de pouvoir restaurer vos données en cas de panne de l’appareil.
+- Une machine répondant aux [prérequis d’installation](/fr/docs/self-host/installation), avec Docker Compose v2 installé.
+- Assez d’espace disque pour votre base de données d’entraînement et vos fichiers d’activité importés.
+- Un support de stockage distinct pour vos sauvegardes afin de pouvoir restaurer en cas de panne disque.
 
-Utilisez un paquet de version officiel, versionné et signé, et suivez le guide pour le vérifier avant l’installation. Vous n’avez ni à compiler le code source ni à assembler les conteneurs vous-même. Docker Compose est actuellement la méthode d’installation prise en charge.
+Téléchargez toujours un paquet officiel, versionné et signé, puis vérifiez-le avant installation. Nul besoin de compiler depuis les sources ni d’écrire votre propre stack Compose. Docker Compose est la méthode de déploiement officiellement prise en charge.
 
 ## Où vont vos données
 
-Vos activités, vos plans et vos fichiers téléversés sont enregistrés sur votre appareil. La connexion à une plateforme d’entraînement envoie ou reçoit des données selon les options de synchronisation que vous choisissez. L’utilisation d’un service d’IA externe transmet au fournisseur choisi les informations d’entraînement nécessaires à la requête.
+Activités, plans et fichiers importés restent sur votre machine. Quand vous connectez une plateforme d’entraînement, votre instance n’échange que dans les sens que vous activez. Quand vous activez un fournisseur d’IA externe, seul le contexte d’entraînement nécessaire à votre question lui est transmis.
 
-L’IA est désactivée par défaut. Pour l’activer, suivez le [guide de configuration](/fr/docs/self-host/configuration) et saisissez votre propre clé API. Ce fournisseur vous facture directement votre consommation API.
+L’IA est désactivée par défaut. Pour l’activer, suivez le [guide de configuration](/fr/docs/self-host/configuration) et saisissez votre propre clé API. Votre fournisseur choisi vous facture directement l’utilisation API.
 
 ## Étape suivante
 
-Prêt à installer ? Suivez le [guide d’installation](/fr/docs/self-host/installation). Si vous hésitez encore sur le mode d’utilisation de Trainingload.ai, commencez par [Auto-hébergé vs Cloud](/fr/docs/self-host/self-host-vs-cloud).
+Prêt à installer ? Suivez le [guide d’installation](/fr/docs/self-host/installation). Encore en train de comparer ? Commencez par [Auto-hébergement vs Cloud](/fr/docs/self-host/self-host-vs-cloud).

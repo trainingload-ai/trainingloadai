@@ -1,30 +1,30 @@
 ---
-title: "NP (Potencia normalizada)"
-description: "La Potencia normalizada estima la potencia constante equivalente de una salida variable, sirviendo para calcular el TSS, el IF y la variabilidad del ritmo."
-keywords: ["Potencia normalizada", "Normalized Power", "NP", "potencia normalizada ciclismo", "TSS", "IF", "Training Stress Score", "Índice de variabilidad", "VI"]
+title: Potencia normalizada (NP)
+description: La Potencia normalizada estima la potencia constante equivalente a una salida variable, ayudando a calcular TSS, IF y variabilidad del ritmo.
+keywords: ["Potencia normalizada", "NP", "potencia normalizada ciclismo", "TSS", "IF", "Training Stress Score", "Índice de variabilidad", "VI"]
 ---
 
-# NP (Potencia normalizada)
+# Potencia normalizada (NP)
 
-La **Potencia normalizada (NP)** convierte un perfil de potencia variable en una única intensidad constante equivalente. De forma intuitiva, intenta responder:
+La Potencia normalizada (NP) convierte un perfil de potencia variable en una sola intensidad constante equivalente. Intuitivamente intenta responder:
 
-- Si hubiera rodado a una potencia constante con el mismo coste fisiológico, ¿qué potencia constante habría sido?
+- Si hubiera pedaleado a potencia constante con el mismo coste fisiológico, ¿qué potencia habría mantenido?
 
-En comparación con la potencia media, la NP es más sensible a los picos de alta intensidad, lo que la hace muy útil para estimar la carga de entrenamiento (por ejemplo, el TSS basado en potencia).
+Frente a la potencia media, la NP es más sensible a los picos de alta intensidad, lo que la hace mucho más útil para estimar carga de entrenamiento (por ejemplo, TSS por potencia).
 
 ## Por qué existe la NP
 
-La fisiología demuestra que la intensidad y el coste fisiológico (uso de glucógeno, acumulación de lactato, estrés hormonal) no guardan una relación lineal: el coste crece de forma desproporcionada al subir la intensidad.
+La fisiología muestra que la relación entre intensidad y coste fisiológico (uso de glucógeno, lactato, estrés hormonal) no es lineal: el coste sube de manera desproporcionada al apretar fuerte.
 
-### Lineal frente a exponencial
-- **Visión lineal (potencia media)**: rodar 1 hora a 200 W tiene la misma media que «30 min a 100 W + 30 min a 300 W» (ambos promedian 200 W).
-- **Visión fisiológica (NP)**: 300 W generan mucho más estrés del que 100 W «devuelven». La segunda salida suele sentirse más cerca de un esfuerzo constante de ~260–270 W.
+### Visión lineal frente a exponencial [#linear-vs-exponential]
+- **Visión lineal (potencia media):** rodar 1 hora a 200 W tiene la misma media que «30 min a 100 W + 30 min a 300 W» (ambas promedian 200 W).
+- **Visión fisiológica (NP):** 300 W genera mucho más estrés de lo que 100 W «devuelve». La segunda salida suele sentirse más cerca de ~260–270 W constantes.
 
-La NP amplifica los tramos de potencia alta mediante una **ponderación a la cuarta potencia**, pensada para aproximar mejor el coste metabólico que una media simple.
+La NP da mayor peso a los tramos de potencia alta mediante una **ponderación a la cuarta potencia**, aproximando mejor el coste metabólico que un promedio simple.
 
 ## Cómo calcula Trainingload.ai la NP
 
-Trainingload.ai sigue la definición estándar de NP: calcula una media móvil de 30 segundos, eleva a la 4.ª potencia, promedia y extrae la raíz cuarta.
+Trainingload.ai sigue la definición estándar de NP: media móvil de 30 segundos, elevar a la cuarta potencia, promediar y extraer la raíz cuarta.
 
 ```text
 P_smooth(t) = (1/30) * sum_{i=0..29} P(t-i)
@@ -39,33 +39,33 @@ Donde:
 ## Casos de uso habituales
 
 ### 1. Análisis de competición
-- **Criterium**: las aceleraciones frecuentes suelen elevar la NP muy por encima de la potencia media. La NP refleja mucho mejor la dureza real de la carrera.
-- **Contrarreloj / triatlón**: la NP debería estar muy cerca de la potencia media gracias a un ritmo constante. Si la NP es muy superior, probablemente la regulación del esfuerzo fue demasiado irregular.
+- **Critérium:** las aceleraciones constantes hacen que la NP supere con claridad a la potencia media y refleje mejor la dureza real.
+- **Contrarreloj / triatlón:** la NP debería quedar muy cerca de la potencia media por el ritmo uniforme. Si es mucho mayor, probablemente dosificaste de forma demasiado irregular.
 
 ### 2. Carga de entrenamiento (TSS)
-La NP es una entrada clave para el [TSS (Training Stress Score)](/es/docs/metrics/training-load/training-stress-score).
+La NP es una entrada esencial del [TSS (Training Stress Score)](/es/docs/metrics/training-load/training-stress-score).
 
 ```text
 IF = NP / FTP
 TSS ∝ Duration_sec * NP * IF
 ```
 
-Usar la NP permite que el TSS capture la carga de sesiones variables (series) de forma más realista que usando solo la potencia media.
+Usar NP permite que el TSS capture la carga de sesiones variables (como series) de forma mucho más realista que la potencia media sola.
 
-> **Consejo de Trainingload.ai**:
+> **Consejos de Trainingload.ai:**
 >
-> 1. **Menos representativa en duraciones cortas**: por debajo de ~20 minutos, la NP puede resultar ruidosa porque la fisiología quizá no alcance un estado estacionario. En sesiones de esprint, usa potencia máxima, potencia media y métricas por intervalo.
-> 2. **No «infles» la NP artificialmente**: en salidas de recuperación, no añadas esprints solo para subir la NP. El objetivo es la baja intensidad; la NP debe ser coherente con el propósito de la sesión.
-> 3. **Revisa el VI**: consúltala junto con el [VI (Índice de variabilidad)](./variability-index): `VI = NP / Potencia media`. Un VI más alto indica un esfuerzo más variable.
+> 1. **Menos fiable en sesiones cortas:** por debajo de ~20 minutos la NP puede resultar ruidosa porque el organismo no llega a un estado estable. Para sesiones de sprint usa potencia máxima, potencia media y métricas por intervalo.
+> 2. **No «infles» la NP a propósito:** en rodajes de recuperación, no hagas esprints solo para subir la NP. El objetivo es baja intensidad; la NP debe reflejar el fin de la sesión.
+> 3. **Revisa el VI:** mírala junto con [VI (Índice de variabilidad)](/es/docs/metrics/power/variability-index): `VI = NP / Potencia media`. Un VI mayor indica un esfuerzo más variable.
 
 ## Limitaciones
 
-- Depende de datos de potencia fiables: cortes de señal o fallos del sensor alteran el resultado.
-- Sensible al muestreo y suavizado: distintas frecuencias de muestreo o interpolaciones pueden variar ligeramente la NP.
-- Captura «intensidad de coste», no fatiga directa: la NP no equivale directamente a necesidades de recuperación ni a daño muscular.
+- Depende de datos de potencia fiables: cortes o errores del sensor alteran el resultado.
+- Sensible al muestreo y ventanas: frecuencias de grabación o interpolaciones distintas cambian ligeramente la NP.
+- Refleja «coste de intensidad», no fatiga directa: la NP no equivale por sí sola a daño muscular ni horas exactas de recuperación.
 
-## Documentación relacionada
+## Documentos relacionados
 
-- [VI (Índice de variabilidad)](/es/docs/metrics/power/variability-index)
-- [TSS (Training Stress Score)](/es/docs/metrics/training-load/training-stress-score)
-- [IF (Factor de intensidad)](/es/docs/metrics/training-load/intensity-factor)
+- [Índice de variabilidad](/es/docs/metrics/power/variability-index)
+- [Training Stress Score](/es/docs/metrics/training-load/training-stress-score)
+- [Factor de intensidad](/es/docs/metrics/training-load/intensity-factor)

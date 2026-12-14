@@ -1,85 +1,85 @@
 ---
 title: Cycle de vie du plan principal et imports
-description: Comprenez tout le cycle de vie de votre plan principal unique — chronologie toujours active, brouillons PlanCalendarDraft, confirmation explicite, Marqueurs de jour, liaisons d’activités et imports légers de modèles ou liens VDOT existants.
-seoTitle: "Cycle de vie du plan principal : brouillons, validation et imports"
-seoDescription: Découvrez comment le plan principal unique Trainingload.ai passe des brouillons aux séances publiées confirmées, protège l’historique réalisé et ajoute modèles ou liens VDOT.
+description: Découvrez comment vos séances passent des brouillons en attente au calendrier publié, comment l’historique réalisé reste protégé et comment s’ajoutent modèles officiels ou anciens liens VDOT.
+seoTitle: "Cycle de vie du plan : Brouillons et confirmations"
+seoDescription: Apprenez comment Trainingload.ai fait passer les séances du brouillon au calendrier actif, protège l’historique réalisé et importe modèles officiels ou liens VDOT.
 keywords:
   [
-    "cycle de vie plan principal",
-    "brouillon PlanCalendarDraft",
+    "cycle de vie plan entraînement",
+    "brouillon calendrier en attente",
     "confirmer modifications plan",
-    "ajout modèle officiel",
+    "import modèle officiel",
     "import plan VDOT",
   ]
 ---
 
 # Cycle de vie du plan principal et imports
 
-Chaque compte Trainingload.ai maintient un **plan principal d’entraînement continu unique** toujours actif sur le Calendrier. L’ancienne création de brouillons multi-plans, l’activation séparée, la mise en pause et le changement de plan ont été retirés. Les modifications suivent désormais un cycle clair unique : **Brouillon de travail (`PlanCalendarDraft`) → Confirmation UI explicite → Plan principal publié → Exécution, association d’activités et ajustement**.
+Votre plan d’entraînement dans Trainingload.ai reste actif en continu sur le Calendrier : nul besoin de créer, activer ou mettre en pause des fichiers séparés. Chaque évolution suit un parcours simple : **préparer un brouillon → vérifier et confirmer → publier sur le Calendrier → s’entraîner et associer l’activité**.
 
 ## Avant de commencer
 
-- Ouvrez le [Calendrier](/fr/docs/guide/calendar) (web) ou l’onglet **Plan** (mobile) pour consulter les prochaines séances publiées.
-- Vérifiez qu’aucun brouillon non confirmé n’est déjà ouvert dans le Coach IA ou le Calendrier sur un autre appareil afin de ne pas éditer sur un état périmé.
-- Gardez à l’esprit que les séances réalisées et associées à une activité sont protégées contre les écrasements en masse silencieux.
+- Ouvrez [Calendrier](/fr/docs/guide/calendar) sur web ou iPad (ou l’onglet **Plan** sur iPhone) pour consulter vos prochaines séances.
+- Vérifiez si un brouillon non confirmé est déjà ouvert depuis un autre appareil afin de travailler sur la version la plus récente.
+- Gardez à l’esprit que les séances terminées ou associées à une activité sont protégées et ne sont jamais écrasées par des retouches en lot.
 
-## 1. Plan principal toujours actif (sans pause ni changement de plan)
+## 1. Un planning continu qui s’adapte à la vraie vie
 
-Votre plan principal est initialisé automatiquement et reste actif indéfiniment :
+Votre plan principal existe dès la création du compte et évolue avec vos objectifs :
 
-- **Aucun flux séparé d’activation/pause** : vous n’avez jamais besoin d’activer un brouillon ni de mettre un cycle en pause lorsque votre emploi du temps se charge.
-- **Utilisez des Marqueurs de jour pour les coupures** : marquez maladie (`SICK`), blessure (`INJURED`), voyage (`VACATION`) ou repos (`REST`) directement sur le Calendrier, puis replanifiez ou allégez les prochaines séances tout en gardant intactes vos activités réalisées et leurs liens.
+- **Aucune cérémonie de démarrage ni de pause** : quand le travail s’accélère ou qu’une course change, ajustez simplement les jours à venir sur le Calendrier au lieu de recréer un plan de zéro.
+- **Signalez les coupures avec les Marqueurs de journée** : posez un **Marqueur de journée** (Repos, Malade, Blessé, Vacances ou Note) directement sur le Calendrier, puis décalez ou allégez les séances futures sans toucher aux séances passées ni aux activités associées.
 
-## 2. Des brouillons de travail (`PlanCalendarDraft`) aux séances publiées [#activate]
+## 2. Du brouillon en attente à la séance publiée [#activate]
 
-Dès que le Coach IA propose des changements d’agenda (`ADD`, `MOVE`, `UPDATE`, `DELETE`) ou que vous groupez plusieurs déplacements dans le Calendrier, les modifications se préparent dans un **brouillon de travail** partagé (`PlanCalendarDraft`) qui cohabite visuellement avec votre calendrier publié jusqu’à confirmation :
+Dès que l’AI Coach propose d’ajouter, déplacer, modifier ou supprimer des séances — ou que vous regroupez plusieurs changements de dates dans Calendrier — tout s’assemble dans un **brouillon en attente** affiché à côté de votre planning publié :
 
-- **Validation automatique** : chaque modification du brouillon passe immédiatement la validation serveur et aboutit à **`READY`** (confirmable, avec badges ambre si une date touche un Marqueur de jour ou une course) ou **`NEEDS_ATTENTION`** (bloqué tant que l’élément invalide n’est pas retiré ou corrigé).
-- **Confirmation uniquement via l’interface** : les séances ne sont publiées dans votre plan principal que lorsque vous cliquez sur **Confirmer les modifications** dans la barre Modifications en attente (ou **Confirmer les modifications du plan** sur le Calendrier). Écrire une confirmation dans le chat ne publie jamais un brouillon.
-- **Contrôle ligne par ligne et purge automatique** : retirez n’importe quel élément avec `×` ou annulez tout le brouillon à tout moment. Comme le brouillon est partagé entre sessions et appareils, les éléments datés dans le passé expirent automatiquement après minuit afin qu’aucune vieille proposition ne persiste.
+- **Contrôles automatiques avant validation** : chaque brouillon est validé automatiquement. Les changements valides sont prêts immédiatement (avec alerte ambre en cas de chevauchement avec un Marqueur de journée ou une course), tandis qu’une erreur de format ou de planning affiche une explication claire.
+- **Rien n’est enregistré avant votre clic** : les séances ne sont publiées que lorsque vous cliquez sur **Confirmer les modifications** dans Modifications en attente (ou **Confirmer les changements du plan** dans Calendrier). Écrire « c’est bon » dans le chat ne modifie jamais votre calendrier.
+- **Contrôle ligne par ligne et nettoyage nocturne** : retirez n’importe quelle ligne avec `×` ou annulez tout le brouillon à tout moment. Les brouillons se synchronisent entre vos appareils, et tout élément non confirmé dont la date est passée s’efface automatiquement après minuit afin d’éviter d’appliquer par erreur une ancienne suggestion.
 
 <DocsScreenshot
   id="primary-plan-lifecycle-flow"
-  title="Séances publiées du plan principal aux côtés d’un brouillon non confirmé"
-  description="Le Calendrier affiche les séances publiées (pleines) et les propositions du brouillon IA en attente sur le même horizon de deux semaines jusqu’à confirmation ou abandon."
-  imageAlt="Vue de deux semaines du Calendrier affichant séances publiées du plan principal et séances en attente d’un brouillon"
-  route="Calendrier → Plan principal et brouillon de travail"
-  demoLabel="Explorer le Calendrier dans la Démo"
+  title="Planning publié à côté d’un brouillon en attente"
+  description="Calendrier affiche les séances publiées (pleines) à côté des propositions en brouillon sur le même horizon de deux semaines jusqu’à confirmation ou abandon."
+  imageAlt="Vue Calendrier sur deux semaines montrant séances publiées et séances en brouillon en attente de confirmation"
+  route="Calendrier → Plan principal et brouillon en attente"
+  demoLabel="Explorer Calendrier dans la Démo"
 />
 
-## 3. Exécution publiée, association d’activités et synchronisation appareil
+## 3. Après publication : synchro montre, exécution et historique protégé
 
-Une fois publiées dans votre plan principal :
+Une fois la séance confirmée sur le Calendrier :
 
-- **Envoi des séances sur appareil** : si vous avez activé la synchronisation des séances planifiées (`exportPlannedWorkouts`) dans **Paramètres** (`/account`), les séances de la fenêtre glissante de 7 jours entrent automatiquement en file d’envoi vers vos plateformes connectées.
-- **États d’exécution fidèles** : chaque séance suit `Planifiée`, `En cours`, `Effectuée` ou `Déplacée`, tandis que l’**association plan-activité** conserve séparément la preuve de l’activité réelle.
-- **Historique protégé** : les séances passées terminées ou liées à une activité restent verrouillées contre les décalages en masse silencieux afin de préserver la fiabilité de l’historique prévu vs réalisé.
+- **Synchro montre automatique à 7 jours** : si la synchronisation des séances planifiées est activée dans **Paramètres** pour votre plateforme connectée, les séances des 7 prochains jours partent automatiquement vers votre montre ou compteur.
+- **États d’exécution clairs et liens d’activité** : chaque séance indique si elle est planifiée, en cours, terminée ou déplacée, tandis que l’activité associée conserve séparément le réalisé.
+- **Séances passées protégées** : les séances terminées ou associées restent verrouillées lors des reports en masse et ajustements IA afin de préserver la fidélité de votre historique.
 
-## 4. Ajout de modèles officiels et limites d’import VDOT existants
+## 4. Imports de modèles officiels et anciens liens VDOT
 
-- **Modèles officiels de course à pied (`/plans/templates`)** : ajout léger pur — choisissez date de début et jours d’entraînement, prévisualisez gratuitement et ajoutez toutes les séances directement dans votre plan principal avec **zéro crédit IA**. Les séances existantes aux dates communes sont conservées sans écrasement et vous pouvez affiner certaines semaines ensuite avec le Coach IA.
-- **Liens d’import VDOT existants** : le générateur public de plans VDOT n’est plus proposé. Si vous détenez encore un jeton d’import valide et non utilisé (`/plans/import/[token]`), vérifiez d’abord ses dates et allures cibles ; la confirmation ajoute ces séances directement à votre plan principal tout en préservant les séances déjà présentes aux mêmes dates. Si un lien a expiré, remplissez votre programme via un modèle officiel, le calendrier manuel ou le Coach IA dans [Construire votre plan d’entraînement](/fr/docs/guide/create-training-plan).
+- **Modèles officiels de course à pied** : ouvrez **Calendrier → Modèles officiels**, choisissez date de début et jours d’entraînement, prévisualisez gratuitement et ajoutez au calendrier. Les séances déjà en place sur les mêmes dates restent intactes, et l’import consomme **zéro crédit IA**. Pour adapter certaines semaines ensuite, ouvrez le panneau latéral AI Coach directement depuis Calendrier.
+- **Anciens liens d’import VDOT** : le générateur public de plans VDOT n’est plus proposé. Si vous disposez encore d’un lien non expiré et non utilisé, vous pouvez toujours en prévisualiser dates et allures puis ajouter les séances à votre calendrier sans écraser l’existant. Si le lien a expiré, utilisez les modèles officiels, la saisie manuelle ou l’AI Coach dans [Créer votre plan d’entraînement](/fr/docs/guide/create-training-plan).
 
-## 5. Éditions concurrentes et vérification optimiste de version
+## 5. Mises à jour sûres sur plusieurs appareils
 
-Les modifications du Calendrier comme les validations de brouillon imposent un contrôle de version (`revision`). Si un autre onglet, appareil mobile ou tour du Coach IA modifie votre plan principal après le chargement de votre écran, le serveur bloque l’écriture obsolète (conflit de version `409`) plutôt que d’écraser silencieusement des décisions plus récentes. Actualisez pour inspecter le dernier programme avant de réappliquer les modifications restantes.
+Si un autre onglet, votre téléphone ou une autre discussion AI Coach modifie votre planning après chargement de votre page, Trainingload.ai bloque l’enregistrement obsolète et vous invite à actualiser plutôt que d’écraser silencieusement des choix plus récents. Rechargez le calendrier, vérifiez ce qui reste à appliquer et confirmez à nouveau.
 
-## Vérifier l’état du cycle de vie
+## Vérifier l’état de votre planning
 
-- Les séances publiées apparaissent à l’identique sur **Accueil**, **Calendrier** et l’onglet **Plan** mobile.
-- Les brouillons confirmés disparaissent proprement de la barre **Modifications en attente** et deviennent des séances publiées pleines sur le Calendrier.
-- Séances terminées, liaisons d’activités et Marqueurs de jour restent intacts après ajout d’un modèle ou replanification future.
+- Les séances publiées sont identiques sur **Aperçu** web, **Calendrier** web et iPad et l’onglet **Plan** iPhone.
+- Confirmer un brouillon vide la barre **Modifications en attente** et transforme ces séances en séances publiées normales sur le Calendrier.
+- Séances passées terminées, liens d’activité et Marqueurs de journée restent intacts après l’import d’un modèle ou le déplacement de séances futures.
 
 ## Dépannage
 
-- **Les séances ont atterri aux mauvaises dates après import ou confirmation de brouillon :** vérifiez la date de début choisie, votre fuseau horaire et la date locale du Calendrier avant de les déplacer.
-- **La confirmation échoue avec un conflit de version (`409`) :** rechargez la dernière révision du programme ou du brouillon, vérifiez quelles modifications s’appliquent encore puis confirmez à nouveau.
-- **Le brouillon affiche `NEEDS_ATTENTION` :** lisez le message de validation en haut de la barre Modifications en attente, retirez l’élément bloqué avec `×` ou demandez au Coach IA de corriger sa structure, puis revérifiez.
-- **Un ancien élément de brouillon a disparu pendant la nuit :** les éléments non confirmés prévus sur des dates passées expirent automatiquement à minuit afin d’éviter d’appliquer par erreur des propositions périmées.
-- **Un ancien lien d’import VDOT échoue :** vérifiez que l’URL complète est intacte ; s’il est expiré ou déjà utilisé, utilisez plutôt un modèle officiel, une saisie manuelle ou le Coach IA.
+- **Les séances sont tombées aux mauvaises dates après import ou confirmation :** vérifiez la date de début choisie et le fuseau horaire dans vos paramètres, puis faites glisser les séances sur les bonnes dates dans Calendrier.
+- **La confirmation indique que votre planning a changé sur un autre appareil :** actualisez pour charger la dernière version du calendrier et du brouillon, vérifiez les changements encore utiles puis confirmez.
+- **Un brouillon indique « Attention requise » et ne peut pas être confirmé :** lisez l’alerte en haut de Modifications en attente, retirez la ligne bloquée avec `×` ou demandez à l’AI Coach de la corriger, puis confirmez.
+- **Un élément non confirmé a disparu durant la nuit :** les éléments non confirmés portant sur des dates passées sont nettoyés automatiquement après minuit pour éviter d’appliquer par erreur des propositions périmées.
+- **Un ancien lien d’import VDOT ne s’ouvre pas :** vérifiez que l’URL complète a été copiée ; s’il a expiré ou a déjà servi, passez par les modèles officiels, la saisie manuelle ou l’AI Coach.
 
-## Prochaines étapes
+## Étapes suivantes
 
-- Suivez l’exécution quotidienne et la comparaison de charge dans [Gérer votre plan principal](/fr/docs/guide/manage-active-plan).
-- Maîtrisez Marqueurs de jour et édition groupée dans [Calendrier](/fr/docs/guide/calendar).
-- Consultez la confirmation unifiée en 6 groupes dans [Coach IA](/fr/docs/guide/ai-coach).
+- Suivez l’exécution quotidienne et comparez charge prévue et réelle dans [Gérer votre plan principal](/fr/docs/guide/manage-active-plan).
+- Maîtrisez Marqueurs de journée et glisser-déposer dans [Calendrier](/fr/docs/guide/calendar).
+- Découvrez la validation des propositions du coach dans [AI Coach](/fr/docs/guide/ai-coach).

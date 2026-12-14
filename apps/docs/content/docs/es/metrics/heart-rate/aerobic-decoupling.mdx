@@ -1,77 +1,77 @@
 ---
 title: Desacoplamiento aeróbico
 description: El desacoplamiento aeróbico compara la eficiencia entre rendimiento y frecuencia cardíaca en la primera y la segunda mitad de una sesión de resistencia estable.
-keywords: ["desacoplamiento aeróbico", "deriva cardíaca", "Pw:Hr", "Pa:Hr", "EF", "Factor de eficiencia", "resistencia aeróbica", "deriva de frecuencia cardíaca"]
+keywords: ["Desacoplamiento aeróbico", "Deriva cardíaca", "Pw:Hr", "Pa:Hr", "EF", "Factor de eficiencia", "Resistencia aeróbica", "deriva de frecuencia cardíaca"]
 ---
 
 # Desacoplamiento aeróbico
 
-El **desacoplamiento aeróbico** (también llamado **desacoplamiento cardíaco** o **deriva cardíaca**) mide si la relación entre tu frecuencia cardíaca y tu potencia o ritmo cambia a lo largo de un esfuerzo constante.
+El **desacoplamiento aeróbico** (también llamado **desacoplamiento cardíaco o deriva cardíaca**) mide si la relación entre tu frecuencia cardíaca y tu potencia o ritmo cambia durante un esfuerzo estable.
 
-## Concepto clave: acoplamiento frente a desacoplamiento
+## Concepto central: acoplamiento frente a desacoplamiento
 
-Durante una sesión de resistencia estable y bien controlada, tu **entrada** (frecuencia cardíaca) y tu **salida** (potencia o ritmo) deberían mantenerse razonablemente acopladas. Si mantener el mismo rendimiento exige una frecuencia cardíaca más alta conforme avanza la sesión, o si a la misma frecuencia cardíaca produces menos rendimiento, significa que tu eficiencia está cayendo.
+En un esfuerzo aeróbico estable y bien controlado, tu **entrada** (frecuencia cardíaca) y tu **salida** (potencia o ritmo) deberían mantenerse razonablemente acopladas. Si mantener el mismo rendimiento exige más pulso en la segunda mitad, o el mismo pulso produce menos velocidad o potencia, la eficiencia está derivando.
 
-En un esfuerzo largo y sostenido, hablamos de **desacoplamiento** cuando ocurre cualquiera de estas situaciones:
-1.  **Deriva cardíaca**: la potencia o el ritmo se mantienen estables, pero la frecuencia cardíaca sube gradualmente.
-2.  **Caída de potencia o ritmo**: la frecuencia cardíaca se mantiene similar, pero la potencia o el ritmo disminuyen progresivamente.
+Durante un esfuerzo largo y continuo hablamos de **desacoplamiento** cuando ocurre cualquiera de estos casos:
+1. **Deriva cardíaca:** la potencia o el ritmo se mantienen estables, pero la frecuencia cardíaca sube progresivamente.
+2. **Caída de potencia/ritmo:** la frecuencia cardíaca se mantiene estable, pero la potencia o el ritmo van bajando.
 
-Esto puede deberse a fatiga, estrés térmico, deshidratación, problemas de nutrición, un ritmo inicial demasiado exigente para ese día o fallos en la calidad de los datos.
+Esto puede reflejar fatiga, calor, deshidratación, problemas de nutrición, un ritmo demasiado ambicioso para ese día o fallos de calidad en los datos.
 
 Interpretación habitual:
 
-- **Valor positivo**: la eficiencia aeróbica disminuye con el paso del tiempo (a menudo por fatiga, calor o deshidratación, nutrición insuficiente o salir demasiado fuerte).
-- **Rango habitual**: suele moverse entre **0 % y 10 %** (varía según la implementación de cada plataforma, el entorno y la calidad de los datos).
-- **Mejor uso**: esfuerzos largos y **estables** (rodajes de resistencia o bloques en estado estacionario). En sesiones muy cortas o muy variables pierde significado.
+- **Valor positivo:** la eficiencia aeróbica cae con el paso del tiempo (a menudo por fatiga, calor/deshidratación, nutrición insuficiente o salir demasiado fuerte).
+- **Rango habitual:** a menudo **0% - 10%** (el cálculo exacto, el clima y la calidad de los datos varían según la plataforma).
+- **Mejor caso de uso:** esfuerzos largos y **estables** (rodajes aeróbicos o bloques continuos). En sesiones muy cortas o muy variables pierde significado.
 
 ## Fórmula de cálculo
 
-El método toma una sesión en estado estacionario (excluyendo el calentamiento) y la divide **por la mitad**:
+El método toma un entrenamiento continuo (excluyendo el calentamiento) y lo divide **en dos mitades**:
 
-1.  Se calcula el Factor de eficiencia ($EF_1$) de la **primera mitad**.
-2.  Se calcula el Factor de eficiencia ($EF_2$) de la **segunda mitad**.
+1. Calcula el Factor de eficiencia ($EF_1$) de la **primera mitad**.
+2. Calcula el Factor de eficiencia ($EF_2$) de la **segunda mitad**.
 
-Aquí, **EF / AE (Eficiencia aeróbica)** es básicamente «rendimiento / frecuencia cardíaca»:
+Aquí **EF / AE (Eficiencia aeróbica)** es básicamente «rendimiento / frecuencia cardíaca»:
 
-- **Pw:Hr**: usando potencia como rendimiento, $EF = \frac{Power}{HR}$
-- **Pa:Hr**: usando velocidad como rendimiento, $EF = \frac{Speed}{HR}$
+- **Pw:Hr:** usando potencia como salida, $EF = \frac{Power}{HR}$
+- **Pa:Hr:** usando velocidad como salida, $EF = \frac{Speed}{HR}$
 
 $$
 Pw:Hr[\%] / Pa:Hr[\%] = \frac{AE_1 - AE_2}{AE_1} \times 100\%
 $$
 
-Normalmente se expresa como el cambio porcentual de **Pw:Hr** o **Pa:Hr**.
+Suele expresarse como el cambio porcentual de **Pw:Hr** o **Pa:Hr**.
 
-## Referencia habitual: la regla del 5 %
+## Referencia habitual: la regla del 5%
 
-Según **Joe Friel**, el **5 %** suele utilizarse como referencia práctica:
+Según **Joe Friel**, el **5%** suele usarse como referencia práctica:
 
-| Desacoplamiento | Nivel | Significado y recomendación |
+| Desacoplamiento | Nivel | Significado y sugerencia |
 | :--- | :--- | :--- |
-| **< 5%** | **Estable** | La eficiencia se mantuvo bastante estable para esa duración e intensidad. Es una señal positiva de durabilidad aeróbica. |
-| **5% - 10%** | **Deriva moderada** | La fatiga, el calor, la nutrición, el terreno o el ritmo pueden estar afectando a la segunda mitad. Compáralo con sesiones similares antes de modificar el plan. |
-| **> 10%** | **Deriva alta** | La sesión pudo ser demasiado larga, demasiado dura, muy calurosa o con poca energía para tu estado actual. Tómalo como una señal para revisar el contexto. |
+| **< 5%** | **Estable** | La eficiencia se mantuvo bastante estable para esa duración e intensidad. Es una buena señal de durabilidad aeróbica. |
+| **5% - 10%** | **Deriva moderada** | Fatiga, calor, nutrición, terreno o ritmo pueden estar afectando a la segunda mitad. Compara con sesiones similares antes de cambiar el plan. |
+| **> 10%** | **Deriva alta** | La sesión pudo ser demasiado larga, intensa, calurosa o con poca reposición para tu estado actual. Tómalo como aviso para revisar el contexto. |
 
 ## Guía práctica: ¿cómo probarlo?
 
-No te fíes de entrenamientos aleatorios. Realiza un **test de umbral aeróbico** estructurado:
+No te fíes de entrenamientos aleatorios. Usa un **test estructurado de umbral aeróbico**:
 
-1.  **Intensidad**: mantente estrictamente en **Zona 2** (resistencia aeróbica).
-    -   Potencia/ritmo: 65–75 % de FTP / FTPa.
-    -   Frecuencia cardíaca: por debajo del AeT (umbral aeróbico), a menudo LTHR menos 20–30 ppm.
-2.  **Duración**:
-    -   Objetivo olímpico / media maratón: 1–1,5 horas.
-    -   Objetivo Ironman / ultramaratón: 2–4 horas.
-3.  **Entorno**: terreno llano o rodillo; mantente bien hidratado para evitar un falso desacoplamiento provocado por deshidratación.
+1. **Intensidad:** mantente estrictamente en **Zona 2** (resistencia aeróbica).
+   - Potencia/ritmo: 65–75% FTP / FTPa.
+   - Frecuencia cardíaca: por debajo de AeT (umbral aeróbico), a menudo LTHR menos 20–30 lpm.
+2. **Duración:**
+   - Objetivo distancia olímpica / media maratón: 1–1.5 horas.
+   - Objetivo Ironman / ultramaratón: 2–4 horas.
+3. **Entorno:** terreno llano o rodillo; hidrátate bien para evitar un falso desacoplamiento por deshidratación.
 
 ## Cómo usa Trainingload.ai el desacoplamiento aeróbico
 
--   **Control de calidad en tiradas largas**: tras rodajes largos y estables a pie o en bici, el desacoplamiento muestra si tu eficiencia aeróbica se sostuvo hasta el final.
--   **Revisión con contexto**: Trainingload.ai analiza un desacoplamiento alto junto con la temperatura, el desnivel, la variabilidad de ritmo/potencia, la nutrición y la carga reciente antes de considerarlo una alerta.
--   **Seguimiento de la fase de base**: encadenar sesiones similares con desacoplamiento bajo refuerza la evidencia de que tu durabilidad aeróbica está mejorando.
--   **No sirve para todas las sesiones**: las series, las carreras con cambios de ritmo, los recorridos con mucho desnivel y las sesiones muy cortas generan valores ruidosos.
+- **Control de calidad en tiradas largas:** tras tiradas largas estables a pie o en bici, muestra si la eficiencia aeróbica aguantó hasta el final.
+- **Revisión con contexto:** Trainingload.ai lee un desacoplamiento alto junto con calor, desnivel, variabilidad de ritmo/potencia, nutrición y carga reciente antes de considerarlo una alerta.
+- **Confirmación de base aeróbica:** ver desacoplamientos bajos de forma repetida en sesiones comparables respalda que tu durabilidad aeróbica mejora.
+- **No aplica a todas las sesiones:** series, carreras con cambios de ritmo, recorridos con mucha cuesta y sesiones muy breves generan valores ruidosos.
 
-## Documentación relacionada
+## Documentos relacionados
 
 - [Factor de eficiencia (EF)](/es/docs/metrics/heart-rate/efficiency-factor)
 - [Zonas de frecuencia cardíaca](/es/docs/metrics/heart-rate/zones)
@@ -79,6 +79,6 @@ No te fíes de entrenamientos aleatorios. Realiza un **test de umbral aeróbico*
 
 ## Referencias
 
--   [Joe Friel: Are You Fit? All About Aerobic Endurance and Decoupling](https://www.trainingpeaks.com/blog/aerobic-endurance-and-decoupling/)
--   [Joe Friel: Efficiency Factor and Decoupling](https://www.trainingpeaks.com/blog/efficiency-factor-and-decoupling/)
--   [TrainingPeaks Help: Aerobic Decoupling (Pw:Hr and Pa:HR) and Efficiency Factor (EF)](https://help.trainingpeaks.com/hc/en-us/articles/204071724-Aerobic-Decoupling-Pw-Hr-and-Pa-HR-and-Efficiency-Factor-EF)
+- [Joe Friel: Are You Fit? All About Aerobic Endurance and Decoupling](https://www.trainingpeaks.com/blog/aerobic-endurance-and-decoupling/)
+- [Joe Friel: Efficiency Factor and Decoupling](https://www.trainingpeaks.com/blog/efficiency-factor-and-decoupling/)
+- [TrainingPeaks Help: Aerobic Decoupling (Pw:Hr and Pa:HR) and Efficiency Factor (EF)](https://help.trainingpeaks.com/hc/en-us/articles/204071724-Aerobic-Decoupling-Pw-Hr-and-Pa-HR-and-Efficiency-Factor-EF)

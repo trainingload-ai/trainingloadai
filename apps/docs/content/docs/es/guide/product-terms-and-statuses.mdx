@@ -1,93 +1,93 @@
 ---
 title: Términos y estados del producto
-description: Consulta los objetos y estados exactos de Trainingload.ai, incluidos el plan principal único, estados de PlanCalendarDraft, Marcadores de día, memoria athlete.md, procesamiento de actividades y sincronización de sesiones.
-seoTitle: "Glosario de Trainingload.ai: Plan principal, borradores y estados"
-seoDescription: Consulta definiciones del plan principal único, estados de PlanCalendarDraft, Marcadores de día, memoria athlete.md, estados de actividad y sincronización con terceros.
+description: Consulta en lenguaje claro el significado de los conceptos y etiquetas de estado de Trainingload.ai: plan principal, borradores, Marcadores de día, Memoria del atleta, procesamiento y sincronización.
+seoTitle: "Glosario Trainingload.ai: Plan, borradores y estados"
+seoDescription: Consulta definiciones claras del plan principal de Trainingload.ai, borradores de calendario, Marcadores de día, Memoria del atleta, estados de actividad y sincronización.
 keywords:
   [
     "glosario Trainingload.ai",
-    "plan principal único",
-    "estado PlanCalendarDraft",
-    "marcadores de día calendario",
-    "memoria athlete.md",
-    "estado sincronización terceros",
+    "términos plan entrenamiento",
+    "estado borrador calendario",
+    "marcadores de día",
+    "guía memoria del atleta",
+    "estado sincronización reloj",
   ]
 ---
 
 # Términos y estados del producto
 
-Usa esta referencia cuando un nombre de objeto, insignia o estado en Trainingload.ai te resulte poco familiar y quieras saber qué significa y qué hacer a continuación.
+Cuando un término, una insignia o una etiqueta de sincronización de Trainingload.ai te resulte poco familiar, consulta este glosario para saber qué significa y qué hacer después.
 
-## Objetos centrales del producto
+## Conceptos clave
 
-| Término | Significado |
+| Término | Significado en lenguaje claro |
 | --- | --- |
-| **Plan principal único de entrenamiento** | Cada atleta tiene un único plan de entrenamiento continuo siempre activo anclado al Calendario. La activación de borradores multi-plan, el pausado y el cambio entre planes han sido retirados. |
-| **Sesión planificada** | Una sesión prevista de resistencia, fuerza o estiramientos colocada en una fecha concreta del calendario, con estructura, objetivos de intensidad, notas y carga esperada cuando es calculable. |
-| **Actividad completada** | Una sesión real importada de una plataforma de terceros, subida desde un archivo FIT / TCX / GPX o grabada en la app móvil. |
-| **Vínculo plan-actividad** | Un vínculo explícito que registra que una actividad completada cumplió una sesión planificada concreta, permitiendo comparar carga esperada frente a real. |
-| **Marcador de día** | Una etiqueta de estado por fecha en el Calendario (`REST`, `SICK`, `INJURED`, `VACATION` o `NOTE`) que informa a la Sugerencia de hoy y a las restricciones del Entrenador IA. |
-| **Memoria del atleta (`athlete.md`)** | Un único documento Markdown editable que almacena preferencias recurrentes, disponibilidad semanal, material y lesiones. El Entrenador IA lo lee automáticamente en lugar de lanzar cuestionarios estáticos previos al plan. |
-| **Borrador de trabajo (`PlanCalendarDraft`)** | Área compartida de preparación para altas, traslados, ediciones o eliminaciones pendientes en tu plan principal único antes de pulsar **Confirmar cambios**. |
-| **Cambios pendientes unificados** | La barra de confirmación situada justo encima del cuadro de entrada del Entrenador IA que agrupa todas las propuestas de nivel 1 —Cambios de agenda, Marcadores de día, Métricas de forma, Competiciones, Memoria y Actividades— para confirmación explícita en la interfaz. |
-| **Revisión bajo demanda** | Una interpretación basada en evidencia de una actividad o periodo de entrenamiento solicitada directamente por ti en Detalle de actividad o en el Entrenador IA (las revisiones IA automáticas periódicas han sido retiradas). |
+| **Plan de entrenamiento principal** | Cada cuenta usa un único plan continuo anclado directamente en **Calendario**, para que puedas añadir, mover o ajustar sesiones en cualquier momento. |
+| **Sesión planificada** | Un entrenamiento de resistencia, fuerza o movilidad colocado en una fecha concreta, con bloques, objetivos de intensidad, notas y carga estimada si tienes umbrales configurados. |
+| **Actividad completada** | Una sesión realmente registrada y sincronizada desde una plataforma externa, subida mediante archivo FIT / TCX / GPX o grabada en la app móvil. |
+| **Vínculo plan–actividad** | Una conexión que indica que una actividad completada cumplió una sesión planificada concreta, facilitando la comparación entre carga prevista y real. |
+| **Marcador de día** | Una etiqueta a nivel de fecha en Calendario (**Descanso**, **Enfermo**, **Lesionado**, **Vacaciones** o **Nota**) que tanto la sugerencia de hoy en Vista general como el AI Coach tienen en cuenta automáticamente. |
+| **Memoria del atleta** | Una nota editable única donde guardas tus hábitos habituales de entrenamiento —días disponibles, duración típica, material y limitaciones por lesión— para que el AI Coach la lea sin preguntarte cada vez. |
+| **Borrador de calendario** | Una zona temporal donde se agrupan las ediciones futuras propuestas por el AI Coach o preparadas en lote en el Calendario; nada cambia en tu calendario publicado hasta que pulses **Confirmar cambios**. |
+| **Barra de cambios pendientes** | La barra resumen situada encima del cuadro de texto del AI Coach que agrupa todas las ediciones propuestas —sesiones, Marcadores de día, umbrales, carreras, memoria o actividades— para revisarlas y confirmarlas en un solo lugar. |
+| **Chat del AI Coach** | Una conversación que puedes abrir en cualquier momento desde el panel lateral derecho, la vista completa o la pestaña móvil **Coach** para analizar un entrenamiento, revisar tu carga o ajustar tu calendario. |
 
-## Estados del borrador de trabajo (`PlanCalendarDraft`)
+## Estados de borrador de calendario
 
-Los cambios de agenda propuestos por el Entrenador IA o agrupados en el Calendario permanecen en un borrador compartido hasta confirmarse:
+Las ediciones de sesiones propuestas por el AI Coach o preparadas en lote en Calendario permanecen en borrador hasta que las confirmas:
 
 | Estado | Qué significa | Qué hacer |
 | --- | --- | --- |
-| `READY` | Todas las ediciones preparadas superaron la validación del servidor y pueden aplicarse | Revisa fechas y contenido; pulsa **Confirmar cambios** (o retira filas individuales con `×`) |
-| `READY` con conflictos | Las ediciones son válidas, pero una o más fechas destino coinciden con un Marcador de día `REST`, `SICK`, `INJURED`, `VACATION` o una competición | Inspecciona la insignia de conflicto ámbar; pulsar **Confirmar cambios** abre un diálogo secundario de conflicto para ajustar o confirmar explícitamente |
-| `ARRANGING` / `CHECKING` | Se están ejecutando las comprobaciones de validación y carga | Espera brevemente a que se resuelva el estado antes de confirmar |
-| `NEEDS_ATTENTION` | Al menos una edición preparada falló la validación (por ejemplo, una estructura de sesión inválida o un desajuste de versión) | Lee el motivo bloqueante en la parte superior de la barra de pendientes, retira o corrige el elemento bloqueado y vuelve a verificar |
+| **Listo** | Todas las ediciones preparadas pasaron las comprobaciones y pueden guardarse | Revisa fechas y detalles y pulsa **Confirmar cambios** (o pulsa `×` en una fila para quitarla) |
+| **Listo con conflictos** | Las ediciones son válidas, pero una o varias sesiones caen en un día marcado como **Descanso**, **Enfermo**, **Lesionado**, **Vacaciones** o carrera objetivo | Revisa la insignia ámbar de conflicto; al pulsar **Confirmar cambios** se abrirá un segundo diálogo para ajustar o aprobar explícitamente |
+| **Comprobando** | Siguen ejecutándose las comprobaciones de estructura, conflictos de fecha y carga esperada | Espera unos segundos hasta que cambie a Listo |
+| **Requiere atención** | Al menos una edición aún no puede guardarse (por ejemplo, formato de bloque no válido o un cambio reciente hecho en otro dispositivo) | Lee el motivo en la parte superior de la barra, corrige o descarta la fila bloqueada, o actualiza si acabas de editar desde otro dispositivo |
 
 ## Tipos de Marcadores de día
 
-| Marcador | Significado | Efecto en Inicio y Entrenador IA |
+| Marcador | Cuándo usarlo | Cómo responden Vista general y el AI Coach |
 | --- | --- | --- |
-| `REST` | Día libre o de recuperación planificado | El Entrenador IA evita programar sesiones aquí por defecto; colocar una genera un aviso de conflicto |
-| `SICK` | Día de enfermedad | La Sugerencia de hoy suprime recomendaciones de entrenamiento duro y orienta al descanso o reprogramación; el Entrenador IA lanza un conflicto si una sesión cae aquí |
-| `INJURED` | Restricción por lesión activa | Aparece en el contexto del Entrenador IA y en la Sugerencia de hoy; el Entrenador nunca elimina en silencio tu marcador |
-| `VACATION` | Periodo de viaje o ausencia | Indica indisponibilidad en la agenda y activa una comprobación de conflicto si se solapa una sesión |
-| `NOTE` | Nota general del día (viaje laboral, mal sueño, estrés) | Aporta contexto no bloqueante visible en el Calendario y en el Entrenador IA |
+| **Descanso** | Día de recuperación planificado o día sin disponibilidad | El AI Coach evita programar sesiones aquí por defecto; colocar una activa un aviso de conflicto |
+| **Enfermo** | Día de enfermedad | La sugerencia de hoy reduce la exigencia y propone descansar o desplazar sesiones; solapar ediciones activa un aviso de conflicto |
+| **Lesionado** | Limitación activa por lesión | Se tiene en cuenta automáticamente en la sugerencia de hoy y en el AI Coach; el entrenador nunca borra tu marcador sin permiso |
+| **Vacaciones** | Viaje o días fuera de tu rutina habitual | Señala restricciones de agenda y activa una comprobación de conflicto si se solapa un entrenamiento |
+| **Nota** | Contexto general del día (viaje de trabajo exigente, mal sueño, estrés) | Aparece en el Calendario y en el contexto del AI Coach sin bloquear entrenamientos |
 
-## Estados de ejecución de cada sesión
+## Estados de una sesión planificada
 
 | Estado | Significado |
 | --- | --- |
-| **Planificada** | Programada en una fecha sin resultado final de ejecución todavía |
-| **En curso** | Actualmente en marcha o parcialmente grabada |
-| **Hecha** | Completada, normalmente respaldada por una actividad completada vinculada |
-| **Movida** | Desplazada a otra fecha del calendario conservando la intención de entrenamiento |
-| **Actividad no planificada** | Una actividad completada mantenida sin vincular porque no cumplió ninguna sesión programada |
+| **Planificada** | Programada en una fecha sin una realización final registrada todavía |
+| **En curso** | Grabándose actualmente o completada parcialmente |
+| **Hecha** | Completada, normalmente respaldada por una actividad real vinculada |
+| **Movida** | Desplazada a otra fecha del calendario manteniendo su estructura |
+| **Actividad no planificada** | Sesión completada que permanece sin vincular porque no correspondió a un entrenamiento programado |
 
 ## Estados de procesamiento de actividades
 
 | Estado | Qué significa | Qué hacer |
 | --- | --- | --- |
-| **Subiendo / Importando** | El archivo o los datos del proveedor aún se están transfiriendo | Espera antes de reintentar |
-| **Procesando** | El registro existe, pero los flujos, gráficas y cálculos de carga siguen en marcha | Espera antes de juzgar gráficas o carga ausentes |
-| **Lista** | El procesamiento finalizó correctamente y las métricas derivadas están completas | Inspecciona los flujos y la carga que la fuente suministró realmente |
-| **Fallida** | La ingesta o el procesamiento no pudieron terminar | Lee el mensaje de error visible y consulta [Solución de problemas](/es/docs/guide/troubleshooting) |
-| **Duplicada** | Ya existe una grabación equivalente desde la misma u otra fuente | Revisa la actividad existente en lugar de importar dos veces |
+| **Subiendo / Importando** | El archivo o los datos de la plataforma siguen transfiriéndose | Espera un momento en lugar de volver a subirlo |
+| **Procesando** | La actividad ya existe y se están calculando gráficas y carga de entrenamiento | Espera a que termine antes de pensar que faltan gráficas o carga |
+| **Lista** | El procesamiento terminó y todas las gráficas y métricas disponibles están listas | Revísala con normalidad; si falta la gráfica de un sensor, comprueba si lo llevaste puesto |
+| **Fallida** | La importación o lectura del archivo no pudo completarse | Lee el mensaje de error en pantalla y consulta [Solución de problemas](/es/docs/guide/troubleshooting) |
+| **Duplicada** | Ya existe una grabación idéntica o equivalente en tu cuenta | Comprueba la actividad existente en lugar de importarla dos veces |
 
-## Estados de conexión con terceros y sincronización de sesiones
+## Estados de conexión externa y sincronización al reloj
 
-Las plataformas compatibles pueden sincronizar actividades completadas, métricas de salud 24×7 y (cuando `exportPlannedWorkouts` está activado) una ventana móvil de 7 días de sesiones planificadas:
+Las plataformas conectadas pueden sincronizar actividades completadas y métricas de salud 24/7. Cuando está activada la opción **Sincronizar sesiones planificadas**, las plataformas compatibles también reciben automáticamente tus sesiones planificadas de los próximos 7 días:
 
 | Estado | Qué significa | Qué hacer |
 | --- | --- | --- |
-| **Conectado / Sincronizado** | La autorización está activa y la última importación de actividades o envío de sesiones planificadas tuvo éxito | No requiere acción |
-| **`DEGRADED`** | Una sesión planificada se envió al dispositivo/plataforma de destino, pero al menos un detalle tuvo que simplificarse (por ejemplo, un ejercicio de fuerza o una nota de RPE adaptada a las reglas de la plataforma) | Revisa las notas de la sesión enviada en tu dispositivo; puedes entrenar con normalidad |
-| **No compatible / Omitida** | La plataforma de destino no puede representar ese tipo de sesión o restricción de paso | Mantén la sesión en el Calendario/móvil o simplifica combinaciones de pasos no compatibles |
-| **Requiere reconexión / Error** | El token OAuth caducó, se revocó un permiso o el proveedor rechazó la sincronización | Vuelve a autorizar la conexión en **Ajustes** (`/account`) y reintenta |
+| **Conectado / Sincronizado** | La autorización está activa y la última sincronización o envío funcionó | No hace falta hacer nada |
+| **Sincronizado con simplificaciones** | La sesión llegó a tu reloj o plataforma, pero algún detalle se simplificó para adaptarse a sus reglas (por ejemplo, mover indicaciones de fuerza o esfuerzo a las notas de la sesión) | Echa un vistazo a las notas en el reloj; puedes entrenar con normalidad |
+| **No compatible / Omitido** | La plataforma destino no puede representar ese deporte o combinación de bloques | Sigue la sesión desde el Calendario o el móvil, o simplifica los bloques |
+| **Requiere reconexión / Error de sincronización** | Caducó la autorización, se revocó un permiso o la plataforma rechazó el envío | Abre **Ajustes**, vuelve a conectar la plataforma y reintenta |
 
-## Carga, créditos y cuentas Demo
+## Carga, créditos de IA y cuentas Demo
 
-- **La carga de entrenamiento** es una estimación derivada de la dosis regida por el deporte, duración, flujos de sensores, umbrales y prioridad de fuentes de carga.
-- **Los créditos de IA** miden el consumo de las funciones de IA elegibles (previsualizar y añadir plantillas oficiales de carrera consume cero créditos de IA). El registro de uso refleja consumo de IA, no carga de entrenamiento.
-- **La cuenta Demo** usa datos de ejemplo sintéticos para exploración en solo lectura. Inicia sesión en tu propia cuenta para guardar sesiones, Marcadores de día, ediciones de memoria o vínculos de actividades.
+- **Carga de entrenamiento**: estimación de la dosis de una sesión (como Training Stress Score, TSS) calculada a partir del deporte, duración, series de sensores, umbrales personales y prioridad de fuentes de carga.
+- **Créditos de IA**: miden el consumo de funciones de IA como las conversaciones con el AI Coach. Previsualizar y añadir plantillas oficiales de carrera consume cero créditos de IA.
+- **Cuenta Demo**: permite explorar la aplicación con datos de ejemplo en modo de solo lectura. Inicia sesión en tu propia cuenta para guardar entrenamientos, Marcadores de día, ediciones de memoria o vínculos de actividad.
 
-Continúa con el [Flujo completo de entrenamiento](/es/docs/workflow) o consulta las fórmulas en la [Referencia de métricas](/es/docs/metrics).
+Continúa con el [Flujo completo de entrenamiento](/es/docs/workflow) o consulta las fórmulas exactas en la [Referencia de métricas](/es/docs/metrics).

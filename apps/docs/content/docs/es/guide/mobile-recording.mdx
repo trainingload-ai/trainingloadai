@@ -1,111 +1,111 @@
 ---
-title: Grabación móvil, sensores BLE y Apple Watch
-description: Configura los permisos de ubicación y Salud, empareja sensores de frecuencia cardiaca BLE, sincroniza y graba entrenamientos estructurados con Apple Watch WorkoutKit y verifica las actividades subidas desde el móvil.
+title: Grabación móvil, sensores Bluetooth y Apple Watch
+description: Graba entrenamientos en iPhone, empareja sensores cardíacos Bluetooth, sincroniza y refleja sesiones estructuradas con Apple Watch y recupera tu sesión si pierdes señal o se cierra la app.
 keywords:
   [
-    "grabación de entrenamientos móvil",
-    "sensor frecuencia cardiaca BLE iOS",
-    "grabación Apple Watch WorkoutKit",
+    "grabación entrenamiento móvil",
+    "sensor frecuencia cardíaca Bluetooth iOS",
+    "grabación Apple Watch",
     "grabación Trainingload.ai",
-    "app grabación GPS",
+    "app entrenamiento GPS",
   ]
 ---
 
-# Grabación móvil, sensores BLE y Apple Watch
+# Grabación móvil, sensores Bluetooth y Apple Watch
 
-Graba entrenamientos de resistencia estructurados o libres directamente desde el iPhone —con sensores Bluetooth Low Energy (BLE) opcionales y programación y espejo en directo nativos de Apple Watch WorkoutKit— y verifica que la sesión terminada llegue correctamente a tu historial de Trainingload.ai.
+Graba sesiones de resistencia estructuradas o libres directamente en tu iPhone, empareja bandas cardíacas o sensores de ciclismo Bluetooth estándar y sincroniza o refleja entrenamientos con Apple Watch. Aunque pierdas cobertura o la app se cierre a mitad de sesión, tu entrenamiento se guarda localmente en el teléfono para retomarlo justo donde lo dejaste.
 
 ## Antes de empezar
 
-- Inicia sesión en la app móvil con la misma cuenta de Trainingload.ai que utilizas en la web.
-- Concede el permiso de **Ubicación** (y ubicación en segundo plano cuando se ofrezca) para el seguimiento GPS en exteriores, y el permiso de **Bluetooth** si vas a emparejar un sensor BLE externo.
-- Desactiva restricciones agresivas de batería si tu dispositivo suspende las grabaciones en segundo plano.
-- Comprueba que tu iPhone (y tu Apple Watch enlazado, si lo usas) tenga batería y almacenamiento suficientes para la sesión.
+- Inicia sesión en la app móvil con la misma cuenta de Trainingload.ai que usas en la web.
+- Concede permiso de **Ubicación** (incluida ubicación en segundo plano para seguimiento GPS con pantalla apagada) para salidas exteriores, y permite **Bluetooth** si llevas sensor externo.
+- Desactiva modos agresivos de ahorro de batería que pausan el seguimiento en segundo plano.
+- Comprueba que tu iPhone (y Apple Watch emparejado, si lo usas) tenga batería y espacio libre suficientes.
 
-## 1. Revisa permisos y sensores BLE
+## 1. Comprueba permisos y empareja sensores Bluetooth
 
-1. Abre **Yo → Menú → Autorización de datos** y verifica los permisos de **Ubicación** y **Salud**. Conectar una plataforma de terceros en la nube no concede permisos de GPS ni HealthKit del teléfono: son estados independientes.
-2. Si llevas una **banda de frecuencia cardiaca BLE** estándar (u otro sensor BLE compatible), abre **Yo → Menú → Sensores** (`account/sensors`, cuando la compatibilidad con sensores Bluetooth está activa en tu versión):
-   - Escanea y empareja tu sensor de frecuencia cardiaca BLE estándar preferido (solo CoreBluetooth BLE Central; no se admiten ANT+ ni protocolos propietarios).
-   - La app recuerda tu sensor preferido y lo preconecta automáticamente antes de empezar, aunque un sensor desconectado nunca te bloquea para iniciar la grabación.
-   - Si una banda BLE se desconecta brevemente durante el entrenamiento, la app se reconecta automáticamente y guarda las notificaciones entrantes en un registro local persistente antes de fusionarlas en la línea temporal FIT multisensor. Desconectar u olvidar manualmente un sensor desactiva la reconexión automática hasta que vuelvas a conectarlo.
+1. Abre **Perfil → Menú → Autorización de datos** y confirma que **Ubicación** y **Salud** estén activados. Los permisos del teléfono son independientes de las conexiones en la nube con terceros.
+2. Para usar una **banda cardíaca Bluetooth** estándar o un sensor de ciclismo compatible, abre **Perfil → Menú → Sensores** (visible cuando el soporte de sensores Bluetooth está habilitado en tu versión):
+   - Escanea y empareja tu sensor Bluetooth Low Energy estándar (en iPhone no se admiten ANT+ ni protocolos propietarios).
+   - La app recuerda tu sensor preferido y se reconecta automáticamente antes de empezar, sin bloquearte si el sensor está apagado.
+   - Si la banda pierde señal un instante en mitad de la sesión, la app se reconecta automáticamente y sigue guardando los datos en tu teléfono —incluso con la pantalla bloqueada— para fusionarlo todo en el archivo final. La reconexión automática solo se desactiva si desconectas u olvidas manualmente el sensor.
 
 <DocsScreenshot
   id="mobile-sensors-ble"
-  title="Emparejar y gestionar sensores BLE"
-  description="Escanea bandas de frecuencia cardiaca BLE y sensores de ciclismo, revisa su estado de conexión en directo y gestiona tus dispositivos preferidos antes de grabar."
-  route="Yo → Menú → Sensores"
+  title="Emparejar y gestionar sensores Bluetooth"
+  description="Escanea bandas cardíacas y sensores de ciclismo Bluetooth estándar, revisa el estado de conexión en directo y gestiona tus dispositivos preferidos antes de grabar."
+  route="Perfil → Menú → Sensores"
   platform="mobile"
 />
 
-## 2. Sincroniza y graba con Apple Watch (WorkoutKit)
+## 2. Sincroniza y graba con Apple Watch
 
-Trainingload.ai usa **WorkoutKit** nativo de iOS (`WorkoutScheduler`) para enviar entrenamientos estructurados de resistencia desde tu único plan principal directamente a tu Apple Watch enlazado (Apple no ofrece una API en la nube para enviar entrenamientos).
+Como Apple no ofrece envío de entrenamientos desde la nube, la app de Trainingload.ai para iPhone sincroniza tus próximas sesiones estructuradas de resistencia directamente con tu Apple Watch emparejado (consulta [Sincronizar sesiones planificadas con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices)).
 
-- Abre la app de iPhone con conexión a internet para que las próximas sesiones estructuradas se programen automáticamente en el Apple Watch (consulta [Sincronizar entrenamientos planificados con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices)).
-- Al grabar en el Apple Watch, la app de iPhone ofrece un **espejo de grabación del Watch** (`record/watch`) y **Live Activity** para seguir métricas en directo, mapa de ruta y fase de sesión (`preparing`, `recording`, `paused`, `interrupted` o `ended`) sin iniciar una grabación duplicada en el iPhone.
+- Abre la app de iPhone con conexión para que tus próximas sesiones estructuradas se transfieran automáticamente al Apple Watch.
+- Cuando grabas en Apple Watch, tu iPhone puede reflejar métricas en directo, mapa de ruta y estado de la sesión —y mostrar datos clave en la pantalla de bloqueo con Actividad en directo— sin iniciar una segunda grabación duplicada en el teléfono.
 
-## 3. Abre el grabador y revisa el encabezado de preparación
+## 3. Comprueba GPS, sensores y reloj antes de empezar
 
-En **Resumen (Hoy)** o en la pestaña **Plan**, abre el entrenamiento programado de hoy para revisar sus tramos y objetivos y pulsa **Iniciar entrenamiento de hoy** (o inicia una grabación libre desde el acceso al grabador).
+En **Hoy** o **Plan**, abre la sesión programada de hoy para revisar bloques y objetivos y pulsa **Iniciar sesión de hoy** (o abre la grabadora para una sesión libre).
 
-El encabezado de grabación renovado muestra claramente arriba la disponibilidad de GPS, el estado del sensor BLE conectado y los indicadores de sincronización/espejo de Apple Watch antes de comenzar.
+La barra superior de la pantalla de grabación muestra disponibilidad de GPS, sensores Bluetooth conectados y estado de Apple Watch de un vistazo para confirmar que todo está listo antes de pulsar iniciar.
 
 <DocsScreenshot
   id="mobile-recording-ready"
-  title="Iniciar grabación desde el entrenamiento de hoy"
-  description="Revisa la estructura del entrenamiento de hoy, comprueba el estado de GPS, sensores y Watch en el encabezado de grabación y comienza la sesión."
-  route="Hoy → Entrenamiento programado → Iniciar entrenamiento de hoy"
+  title="Iniciar grabación desde la sesión de hoy"
+  description="Revisa la estructura de la sesión de hoy, comprueba GPS, sensores y Watch en la barra superior y comienza el entrenamiento."
+  route="Hoy → Sesión programada → Iniciar sesión de hoy"
   platform="mobile"
 />
 
-## 4. Inicia, supervisa y recupera de forma segura
+## 4. Graba con seguridad y recuperación automática en el dispositivo
 
-1. Pulsa iniciar una vez y espera a que termine la cuenta atrás.
-2. Confirma que el tiempo transcurrido avanza y —en sesiones exteriores— que se actualizan distancia/ritmo y, si está emparejado, el pulso BLE en directo.
-3. Bloquea la pantalla solo cuando veas claramente que la grabación está en marcha (Live Activity mantiene visibles los datos clave en la pantalla bloqueada).
+1. Pulsa iniciar una vez y espera la cuenta atrás.
+2. Confirma que corre el tiempo transcurrido —junto con distancia/ritmo en exterior y pulso en directo si llevas banda emparejada.
+3. Bloquea la pantalla cuando la señal esté estable; Actividad en directo mantiene visibles las métricas principales en la pantalla bloqueada.
 
-Si la app vuelve al primer plano tras una interrupción o suspensión del sistema operativo, deja que el flujo local de recuperación en SQLite restaure la sesión activa. Nunca inicies una segunda grabación mientras la recuperación está en curso.
+Si la app se cierra de forma inesperada o te quedas sin conexión a mitad del entrenamiento, tu grabación permanece guardada en el teléfono. Vuelve a abrir la app y deja que restaure la sesión activa en lugar de iniciar una segunda grabación.
 
-## 5. Finaliza, guarda y sube
+## 5. Finalizar, guardar y subir
 
-1. Detén la grabación y revisa duración, distancia, deporte y resumen de sensores.
-2. Guarda el entrenamiento y mantén la app con conexión hasta que termine la entrega del archivo FIT.
-3. Los gráficos de análisis y la carga de entrenamiento derivada se completan de forma asíncrona en el servidor después de aparecer la entrada inicial de actividad.
+1. Pulsa detener y comprueba duración, distancia, deporte y resumen de sensores.
+2. Guarda el entrenamiento y mantén conexión hasta que termine la subida.
+3. La actividad aparece enseguida en tu lista, mientras gráficas y carga de entrenamiento terminan de calcularse unos momentos después.
 
 ## Verifica el resultado
 
-Abre **Yo → Actividades** o el día correspondiente en el calendario y confirma que:
+Abre **Perfil → Actividades** o el día correspondiente en **Calendario** y comprueba:
 
-- Existe exactamente una actividad para la sesión (sin duplicados entre teléfono y Apple Watch/HealthKit).
-- La hora de inicio, el deporte, la duración y la distancia son coherentes.
-- Las sesiones GPS exteriores muestran el mapa de ruta y las sesiones con sensor BLE muestran un flujo continuo de frecuencia cardiaca (excluyendo pausas de los promedios activos).
-- La actividad completada se vincula correctamente con tu entrenamiento planificado en el [Calendario](/es/docs/guide/calendar).
+- Solo existe una actividad para la sesión (sin duplicado entre grabación en iPhone y Apple Watch / Apple Health).
+- La hora de inicio, deporte, duración y distancia coinciden con lo grabado.
+- Las salidas exteriores incluyen ruta GPS y las sesiones con banda Bluetooth muestran una curva continua de frecuencia cardíaca (con el tiempo en pausa excluido de las medias activas).
+- Las sesiones programadas quedan vinculadas a la sesión correcta en [Calendario](/es/docs/guide/calendar).
 
 ## Solución de problemas
 
-### El tiempo avanza pero la distancia permanece en cero
+### El tiempo avanza pero la distancia sigue en cero
 
-Revisa el permiso de **Ubicación**, la fijación de señal GPS y si el deporte elegido espera distancia GPS exterior. Muévete a una zona despejada antes de empezar.
+Comprueba el permiso de **Ubicación**, la señal GPS y si el deporte elegido registra distancia GPS exterior. Sal a un espacio abierto y espera señal GPS antes de empezar.
 
-### La banda de frecuencia cardiaca BLE no se conecta o se corta
+### La banda cardíaca Bluetooth no conecta o se desconecta
 
-Comprueba que Bluetooth esté habilitado para Trainingload.ai en Ajustes de iOS, activa la banda (humedece los electrodos) y verifica que otra app o reloj no mantenga una conexión exclusiva. Recuerda que solo se admiten sensores BLE Central estándar (no ANT+).
+Confirma que Bluetooth esté permitido para Trainingload.ai en Ajustes de iOS, humedece los electrodos para activar la banda y comprueba que otro reloj o app no esté reteniendo la conexión. Solo se admiten sensores Bluetooth Low Energy estándar (no bandas solo ANT+).
 
-### El Apple Watch no muestra el entrenamiento estructurado de hoy
+### Apple Watch no muestra la sesión estructurada de hoy
 
-Abre la app de Trainingload.ai en el iPhone con conexión a internet para que WorkoutKit actualice los entrenamientos programados y revisa la conectividad del Apple Watch y los permisos de Salud.
+Abre la app de Trainingload.ai en iPhone con conexión para que envíe las próximas sesiones al reloj y revisa el emparejamiento de Apple Watch y los permisos de Salud.
 
 ### La grabación se detiene al bloquear la pantalla
 
-Activa el permiso de ubicación en segundo plano para Trainingload.ai y desactiva el modo restrictivo de ahorro de batería.
+Permite el acceso a ubicación en segundo plano para Trainingload.ai y desactiva el ahorro de batería agresivo para la app.
 
-### La actividad aparece duplicada
+### El mismo entrenamiento aparece dos veces
 
-No subas manualmente un archivo local mientras siga pendiente la subida móvil o la importación de HealthKit. Compara la hora de inicio y la insignia de origen y elimina solo el duplicado confirmado.
+Evita subir un archivo manualmente mientras todavía termina la subida móvil o la sincronización de Apple Health. Compara hora de inicio e insignias de origen y elimina solo el duplicado confirmado.
 
 ## Próximos pasos
 
-- Inspecciona parciales, zonas y explicaciones IA bajo demanda en [Detalle de actividad](/es/docs/guide/activity-detail).
-- Revisa las reglas de sincronización en relojes de las 6 plataformas en [Sincronizar entrenamientos planificados con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices).
-- Vincula sesiones completadas con tu plan principal en [Gestionar tu plan principal](/es/docs/guide/manage-active-plan).
+- Revisa parciales, gráficas de sensores y comparación con el plan en [Detalle de actividad](/es/docs/guide/activity-detail), o pregunta al **AI Coach** cuando quieras comentarios sobre la sesión.
+- Consulta la sincronización al reloj en las 6 plataformas en [Sincronizar sesiones planificadas con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices).
+- Vincula actividades completadas con tu plan en [Gestionar tu plan principal](/es/docs/guide/manage-active-plan).

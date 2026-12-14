@@ -1,19 +1,18 @@
 ---
-title: "VO₂max (Consumo máximo de oxígeno)"
-description: "El VO₂max es una de las métricas clave de la capacidad aeróbica y la forma cardiorrespiratoria. Esta guía explica qué significa, los métodos habituales de estimación (reloj/plataforma/VDOT/potencia), las fuentes típicas de error y cómo usar el VO₂max para seguir tendencias y definir la intensidad."
+title: "VO2 Max (Consumo máximo de oxígeno)"
+description: "El VO2 Max es una métrica clave de capacidad aeróbica y condición cardiorrespiratoria. Esta guía explica qué significa, los métodos de estimación (reloj/plataforma/VDOT/potencia), errores comunes y cómo usarlo."
 keywords:
   - "VO2 Max"
-  - "VO₂max"
-  - "calculadora de VO2 max"
+  - "calculadora VO2 max"
   - "estimar VO2 max"
-  - "qué es el VO2 max"
-  - "VO2 max para corredores"
-  - "VO2 max para ciclistas"
+  - "qué es VO2 max"
+  - "VO2 max corredores"
+  - "VO2 max ciclistas"
   - "VDOT"
   - "vVO2max"
   - "VO2 max estimado"
-  - "VO2 max del reloj"
-  - "VO2 max en ciclismo desde potencia"
+  - "VO2 max reloj"
+  - "VO2 max ciclismo potencia"
 ---
 
 import {
@@ -23,37 +22,37 @@ import {
 } from "@/lib/vo2-methods-compare-classes";
 import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
-# VO₂max (Consumo máximo de oxígeno)
+# VO2 Max (Consumo máximo de oxígeno)
 
-> Nota sobre terminología: esta guía utiliza **VO₂max** (en lugar de VO2 max / eVO2 Max / VO₂max estimado) como término general unificado para facilitar la lectura y las búsquedas. Cuando la precisión importe, distinguiremos explícitamente entre **VO₂max medido en laboratorio** y **VO₂max estimado**.
+> Nota: Los valores de VO2 Max de relojes y plataformas son estimaciones de modelo, no mediciones de análisis de gases en laboratorio. Esta guía usa **VO2 Max** de forma general y distingue entre **medido en laboratorio** y **estimado** cuando importa.
 
-El **VO₂max** es la tasa máxima a la que tu organismo puede **captar, transportar y utilizar oxígeno** durante un ejercicio intenso. Normalmente se expresa en `ml · kg⁻¹ · min⁻¹`.
+El **VO2 Max** es la velocidad máxima a la que tu cuerpo puede **captar, transportar y utilizar oxígeno** durante el ejercicio intenso. Suele expresarse en `ml · kg⁻¹ · min⁻¹`.
 
-Su importancia en los deportes de resistencia radica en que actúa como un **techo aeróbico**: cuanto más alto es ese techo, más margen tienes para sostener intensidades elevadas. Sin embargo, el rendimiento no depende solo del VO₂max: la **capacidad de umbral, la eficiencia o economía, la durabilidad, la nutrición, el terreno y la estrategia de ritmo** pueden ser igual (o más) decisivas.
+Importa porque en deportes de resistencia actúa como un **techo aeróbico**: cuanto más alto es el techo, más margen tienes para sostener intensidades elevadas. Sin embargo, el rendimiento no depende solo del VO2 Max: la **capacidad de umbral, la economía/eficiencia, la durabilidad, la nutrición, el terreno y el ritmo de carrera** pueden ser igual de decisivos (o más).
 
-## ¿Qué tipo de «VO₂max» estás viendo?
+## ¿Qué tipo de «VO2 Max» estás viendo?
 
-- **VO₂max medido en laboratorio (análisis de gases)**: se mide en cinta o cicloergómetro con un analizador metabólico. Es lo más cercano a una medición fisiológica directa del VO₂max.
-- **VO₂max estimado (reloj/plataforma)**: resultado de un modelo inferido a partir de tu **ritmo o velocidad, frecuencia cardíaca y contexto** (y a menudo suavizado a lo largo de las sesiones recientes).
+- **VO2 Max medido en laboratorio (análisis de gases):** obtenido en cinta o cicloergómetro con analizador metabólico. Es lo más cercano a una medición fisiológica directa.
+- **VO2 Max estimado (reloj/plataforma):** resultado de un modelo inferido a partir de tu **ritmo/velocidad, frecuencia cardíaca y contexto** (a menudo suavizado entre sesiones recientes).
 
-En el entrenamiento diario, el valor de tu reloj o plataforma puede oscilar por **ruido del sensor, calor, altitud, viento, desnivel, fatiga, mal descanso y alimentación**. Trátalo principalmente como una **métrica de tendencia**, no como una medición médica.
+En el día a día, el valor del reloj o plataforma puede oscilar por **ruido del sensor, calor, altitud, viento, cuestas, fatiga, mal descanso o nutrición**. Trátalo principalmente como una **métrica de tendencia**, no como una medición médica.
 
-## Por qué es útil el VO₂max
+## Por qué resulta útil el VO2 Max
 
-Piensa en el VO₂max como el «techo», pero tus resultados suelen depender de **qué porcentaje de ese techo eres capaz de sostener en el tiempo**.
+Piensa en el VO2 Max como el «techo», mientras que tus resultados suelen depender de **qué porcentaje de ese techo puedes sostener de forma continua**.
 
-- **El VO₂max te ayuda a**: interpretar tendencias de fitness aeróbico, definir intensidades de entrenamiento (especialmente series de VO₂max) y contextualizar cambios en tu rendimiento.
-- **El VO₂max no sustituye a**: los marcadores de umbral, la economía, la durabilidad ni la fuerza específica del deporte. Dos deportistas con el mismo VO₂max de laboratorio pueden rendir de forma muy distinta en competición.
+- **El VO2 Max ayuda a:** explicar tendencias de capacidad aeróbica, fijar intensidades (sobre todo en series de VO2) y contextualizar cambios de rendimiento.
+- **El VO2 Max no sustituye a:** los marcadores de umbral, la economía, la durabilidad ni la fuerza específica del deporte. Dos atletas con idéntico VO2 Max de laboratorio pueden competir de forma muy distinta.
 
-## Cómo estimar el VO₂max
+## Cómo estimar el VO2 Max
 
-Trainingload.ai puede utilizar distintas fuentes de datos y modelos según el deporte y la calidad de tus registros. La idea central es convertir tu **capacidad de rendimiento** (qué rápido puedes correr o cuánta potencia puedes sostener) a `ml · kg⁻¹ · min⁻¹`.
+Trainingload.ai puede emplear distintas fuentes de datos y modelos según el deporte y la calidad de tus registros. La idea central consiste en convertir tu **capacidad de rendimiento** (qué rápido corres o cuánta potencia sostienes) en `ml · kg⁻¹ · min⁻¹`.
 
-### Carrera a pie: modelo frecuencia cardíaca → velocidad
+### Carrera: modelo frecuencia cardíaca → velocidad
 
-En carrera a pie, la estimación puede plantearse como: **intensidad de frecuencia cardíaca → vVO₂max equivalente → modelo de coste de oxígeno**.
+En carrera, la estimación puede plantearse como: **intensidad cardíaca → vVO2max equivalente → modelo de coste de oxígeno**.
 
-Esta es la fórmula principal (donde `v` está en `m/min`, y `r = HR / HRmax`; consulta [Running Math](http://www.simpsonassociatesinc.com/runningmath2.htm) como referencia práctica de implementación):
+Esta es la fórmula central (donde `v` está en `m/min` y `r = HR / HRmax`; consulta [Running Math](http://www.simpsonassociatesinc.com/runningmath2.htm) como referencia práctica):
 
 $$
 X = v / exp((r - 1.00466) / 0.68725)
@@ -63,37 +62,37 @@ $$
 VO2max = -4.6 + 0.182258 * X + 0.000104 * X^2
 $$
 
-### Fuentes y prioridad del VO₂max en carrera dentro de Trainingload.ai
+### Fuentes y prioridad del VO2 Max en carrera dentro de Trainingload.ai
 
-Para cada carrera válida, Trainingload.ai intenta conservar tres estimaciones a nivel de actividad en lugar de colapsarlas de inmediato:
+Para cada carrera válida, Trainingload.ai intenta conservar tres estimaciones a nivel de actividad en lugar de reducirlas a una sola de inmediato:
 
-- **Frecuencia cardíaca (HEARTRATE)**: calculada a partir del ritmo medio, la frecuencia cardíaca media y la frecuencia cardíaca máxima con el modelo FC–ritmo anterior.
-- **Corregido (FACTOR)**: `estimación por frecuencia cardíaca × factor de corrección personal`. Cuando modificas el factor, las vistas aplican el factor actual a la estimación por FC, de modo que las carreras históricas no quedan ancladas a un factor antiguo.
-- **Resultado de carrera (STANDARD / Race VDOT)**: utiliza la mejor ventana de rendimiento válida entre 4 minutos y 4 horas; si no existe una ventana adecuada, recurre a la distancia efectiva y al tiempo transcurrido.
+- **Frecuencia cardíaca (HEARTRATE):** calculada a partir del ritmo medio, frecuencia cardíaca media y frecuencia cardíaca máxima con el modelo FC–ritmo anterior.
+- **Corregido (FACTOR):** `estimación por FC × factor de corrección personal`. Al cambiar tu factor, las vistas aplican el factor actual a la estimación por FC, de modo que las carreras históricas no quedan atadas al factor anterior.
+- **Resultado de carrera (STANDARD / Race VDOT):** usa la mejor ventana válida de rendimiento entre 4 minutos y 4 horas; si no hay una ventana adecuada, recurre a la distancia efectiva y el tiempo transcurrido.
 
-La estimación bruta por frecuencia cardíaca es un valor de diagnóstico intermedio, no un VO₂max definitivo. Las funciones del producto aplican siempre primero el factor de corrección actual del deportista. El orden de prioridad seleccionable para el valor efectivo es:
+La estimación bruta por frecuencia cardíaca es un valor diagnóstico intermedio, no un VO2 Max final. Trainingload.ai siempre aplica primero tu factor de corrección actual. El orden seleccionable de valor efectivo es:
 
 > **Corregido → resultado de carrera**
 
-Solo se utiliza una fuente posterior cuando la anterior no está disponible. En tu perfil de carrera puedes elegir «corregido» o «resultado de carrera» como fuente preferida; la otra estimación permanece como respaldo. Por ejemplo, elegir resultado de carrera genera el orden resultado de carrera → corregido. Las preferencias heredadas de Frecuencia cardíaca se tratan como Corregido.
+Solo se usa la siguiente fuente cuando la anterior no está disponible. En tu perfil de carrera puedes elegir corregido o resultado de carrera como fuente preferida; la otra queda como respaldo. Por ejemplo, elegir resultado de carrera aplica resultado de carrera → corregido. Las preferencias heredadas de Frecuencia cardíaca se tratan como Corregido.
 
-El VO₂max de carrera en Estado actual resuelve primero cada carrera de los últimos 180 días con esta regla y después aplica un suavizado con decaimiento temporal (escala de decaimiento de 40 días, de modo que las actividades más antiguas tienen menor peso). Así, una carrera atípica influye menos de lo que lo haría en una vista sin suavizar del último valor.
+El VO2 Max de carrera en Estado actual resuelve primero cada carrera de los últimos 180 días con esta regla y después aplica suavizado por decaimiento temporal (escala de 40 días, para que las sesiones más antiguas pesen menos). Así una carrera atípica influye menos que en un indicador sin suavizar.
 
 #### Cómo ajustar el factor de corrección
 
-El factor de corrección por defecto es `1.00`. Si la estimación por FC es `50` y el factor es `0.94`, el valor corregido es `47`. Úsalo para corregir un sesgo personal estable, idealmente comparando datos fiables de FC con un esfuerzo cercano al máximo. No ajustes el factor persiguiendo cambios puntuales provocados por calor, fatiga o deriva del sensor de FC.
+El factor predeterminado es `1.00`. Si la estimación por FC da `50` y tu factor es `0.94`, el valor corregido es `47`. Úsalo para corregir un sesgo personal estable comparando datos fiables de FC con un rendimiento cercano al máximo. No persigas variaciones puntuales causadas por calor, fatiga o deriva del sensor de pulso.
 
 ### Ciclismo: modelo potencia → peso
 
-Con datos fiables de potencia en ciclismo y peso corporal, puede obtenerse una estimación de VO₂max a partir de relaciones de cicloergometría tipo FRIEND (consulta [Kokkinos P, et al. 2018](https://pubmed.ncbi.nlm.nih.gov/29692203/)). Internamente podemos estimar la potencia aeróbica máxima usando `MAP = MMP(5min) * 0.92`, y combinarla así:
+Con potencia fiable en ciclismo y peso corporal, puede derivarse una estimación de VO2 Max mediante relaciones de cicloergometría tipo FRIEND (ver [Kokkinos P, et al. 2018](https://pubmed.ncbi.nlm.nih.gov/29692203/)). Internamente se puede estimar la potencia aeróbica máxima con `MAP = MMP(5min) * 0.92` y combinarla así:
 
 $$
 VO2max = 1.74 * ((0.92 * MMP_5 * 6.12) / Weight_kg) + 3.5
 $$
 
-## Distintos métodos de VO₂max (comparativa rápida)
+## Comparativa rápida de métodos de VO2 Max
 
-A continuación tienes una comparativa práctica según **precisión, coste, repetibilidad y casos de uso**. Para tomar decisiones de entrenamiento, el método más útil suele ser el que puedes **repetir de forma consistente**.
+Aquí tienes una comparación práctica según **precisión, coste, repetibilidad y casos de uso**. Para decisiones de entrenamiento, el método más útil suele ser el que puedes **repetir con consistencia**.
 
 <div className={VO2_METHODS_COMPARE_SHELL}>
   <table>
@@ -109,7 +108,7 @@ A continuación tienes una comparativa práctica según **precisión, coste, rep
         <th>Método</th>
         <th>Qué necesitas</th>
         <th>Ventajas</th>
-        <th>Inconvenientes / fuentes de error</th>
+        <th>Desventajas / fuentes de error</th>
         <th>Ideal para</th>
       </tr>
     </thead>
@@ -118,40 +117,42 @@ A continuación tienes una comparativa práctica según **precisión, coste, rep
         <td>
           <strong>Análisis de gases en laboratorio (cinta/ergómetro)</strong>
         </td>
-        <td>Equipamiento de laboratorio + personal técnico</td>
+        <td>Equipo de laboratorio + especialistas</td>
         <td>
           <strong className={VO2_MT_STRONG_EM}>
-            Lo más cercano a una medición directa del VO₂max
+            Lo más cercano a una medición directa de VO2 Max
           </strong>
-          ; también permite identificar umbrales
+          ; también identifica umbrales
         </td>
-        <td>Costoso; diferencias de protocolo; difícil de repetir con frecuencia</td>
+        <td>Costoso; diferencias de protocolo; difícil de repetir a menudo</td>
         <td>Referencia puntual; investigación; evaluación detallada</td>
       </tr>
       <tr className="vo2-mt-row-b">
         <td>
-          <strong>Competición/test → VDOT / VO₂ de rendimiento</strong>
+          <strong>Carrera/test → VDOT / VO2 de rendimiento</strong>
         </td>
-        <td>Un resultado cercano al máximo (3K/5K/10K/media maratón)</td>
+        <td>Un esfuerzo casi al máximo (3K/5K/10K/media)</td>
         <td>
-          <strong className={VO2_MT_STRONG_BL}>Repetible y de bajo coste</strong>;
-          estrechamente ligado al rendimiento
+          <strong className={VO2_MT_STRONG_BL}>Repetible y económico</strong>;
+          muy ligado al rendimiento real
         </td>
         <td>
-          Influyen el clima, el recorrido y la estrategia de ritmo; distancias distintas arrojan valores distintos (es normal)
+          Clima, recorrido y estrategia influyen; distintas distancias dan
+          valores distintos (es normal)
         </td>
-        <td>Seguir el progreso; fijar ritmos; estimar marcas</td>
+        <td>Seguir progreso; fijar ritmos; estimar marcas</td>
       </tr>
       <tr className="vo2-mt-row-n">
         <td>
-          <strong>Modelo FC–ritmo en carrera (estimación en entrenamiento)</strong>
+          <strong>Modelo FC–ritmo en carrera (estimación de entrenamiento)</strong>
         </td>
-        <td>Buenos datos de FC (preferible banda pectoral) + condiciones estables</td>
-        <td>No exige hacer tests al máximo con frecuencia; cercano al día a día</td>
+        <td>Buenos datos de FC (mejor banda) + condiciones estables</td>
+        <td>No requiere tests máximos frecuentes; cercano al día a día</td>
         <td>
-          Una FC máx. errónea, deriva, cuestas/calor o fatiga distorsionan la relación FC–velocidad
+          FCmáx errónea, deriva, cuestas/calor y fatiga distorsionan la relación
+          FC–velocidad
         </td>
-        <td>Seguimiento de tendencias; «más rápido a igual FC / igual ritmo con menos esfuerzo»</td>
+        <td>Tendencias; «más rápido al mismo pulso / mismo ritmo más fácil»</td>
       </tr>
       <tr className="vo2-mt-row-n">
         <td>
@@ -159,32 +160,33 @@ A continuación tienes una comparativa práctica según **precisión, coste, rep
         </td>
         <td>Potenciómetro + peso corporal</td>
         <td>
-          Muy ligado al rendimiento ciclista; datos de entrenamiento de alta calidad
+          Muy vinculada al rendimiento ciclista; datos de alta calidad
         </td>
         <td>
-          La calibración y la calidad del dato importan; las variaciones de peso cambian el valor relativo
+          Calibración y calidad de datos importan; cambios de peso alteran el
+          valor relativo
         </td>
-        <td>Vigilar cambios aeróbicos; orientar la intensidad</td>
+        <td>Seguir cambios aeróbicos; guiar intensidades</td>
       </tr>
       <tr className="vo2-mt-row-n">
         <td>
-          <strong>Método de ratio de FC (FCmáx/FCreposo)</strong>
+          <strong>Método relación de FC (FCmáx/FCreposo)</strong>
         </td>
-        <td>FC máx. + FC en reposo (media de varios días)</td>
-        <td>Poca barrera de equipamiento; punto de partida orientativo</td>
+        <td>FCmáx + FC en reposo (media de varios días)</td>
+        <td>Barrera mínima de equipo; punto de partida orientativo</td>
         <td>
-          Alta variabilidad; sensible al estrés, sueño y estado de entrenamiento; mayor error
+          Alta variabilidad; sensible al estrés/sueño/estado; mayor error
         </td>
-        <td>Solo como referencia aproximada</td>
+        <td>Solo referencia gruesa</td>
       </tr>
       <tr className="vo2-mt-row-n">
         <td>
-          <strong>VO₂max de reloj/plataforma</strong>
+          <strong>VO2 Max de reloj/plataforma</strong>
         </td>
-        <td>Dispositivo wearable (modelo de caja negra)</td>
+        <td>Dispositivo wearable (modelo caja negra)</td>
         <td>Cómodo; seguimiento continuo</td>
         <td>
-          Los valores entre marcas no son comparables; el entorno y el tipo de sesión pueden sesgarlo
+          No comparable entre marcas; el clima y el tipo de sesión lo sesgan
         </td>
         <td>Tendencia en el mismo dispositivo; contrastar con otros métodos</td>
       </tr>
@@ -192,59 +194,70 @@ A continuación tienes una comparativa práctica según **precisión, coste, rep
   </table>
 </div>
 
-Atajo práctico: para entrenar (ritmos/zonas/progreso), prioriza **estimaciones repetibles basadas en marcas (VDOT)** o **estimaciones en entrenamiento bajo condiciones controladas (FC–ritmo / potencia)**. Para una medición fisiológica directa, realiza una prueba de laboratorio.
+Atajo práctico: para entrenar (ritmos/zonas/progreso), prioriza **estimaciones repetibles por marca (VDOT)** o **estimaciones de entrenamiento en condiciones estables (FC–ritmo / potencia)**. Para una medición fisiológica directa, acude a un laboratorio.
 
-## VO₂max de laboratorio frente a VO₂max estimado
+## VO2 Max de laboratorio frente a VO2 Max estimado
 
-Incluso con el mismo VO₂max de laboratorio, dos deportistas pueden competir de forma muy distinta porque el rendimiento también depende de la **economía/eficiencia**, la técnica, la resistencia muscular, la durabilidad, la nutrición y la gestión del ritmo.
+Incluso con el mismo VO2 Max de laboratorio, dos deportistas pueden rendir de forma muy distinta porque el resultado también depende de **economía/eficiencia**, técnica, resistencia muscular, durabilidad, nutrición y estrategia de ritmo.
 
-Por eso en carrera a pie verás a menudo conceptos de «VO₂ de rendimiento» (VDOT / VO₂ equivalente): no intentan replicar la fisiología de laboratorio, sino optimizar la utilidad en entrenamiento traduciendo «**qué rápido puedes correr**» a una escala similar al VO₂ para:
+Por eso en carrera aparecen a menudo conceptos de «VO2 de rendimiento» (VDOT / VO2 equivalente): no buscan replicar un laboratorio, sino optimizar la utilidad práctica traduciendo «**qué tan rápido puedes correr**» a una escala tipo VO2 para:
 
-- **Predecir el rendimiento en carrera** entre distintas distancias.
-- **Definir ritmos de entrenamiento** (Suave, Maratón, Umbral, Intervalos, a menudo expresados como % de vVO₂max).
+- **Estimar rendimiento en carrera** en varias distancias
+- **Definir ritmos de entrenamiento** (Suave, Maratón, Umbral, Series, a menudo expresados como % de vVO2max)
 
-## Cómo interpretar y usar el VO₂max en tu entrenamiento
+## Cómo interpretar y usar el VO2 Max al entrenar
 
-- **Céntrate en la tendencia, no en el ruido diario**: las vistas semanales y mensuales son mucho más fiables.
-- **Valida los datos de entrada**: una FC máx. incorrecta, la deriva del sensor de FC, las pausas, el calor o viento intensos y la fatiga acumulada rompen la relación FC–ritmo.
-- **Léelo junto con la carga y el contexto del deportista**: el VO₂max es un indicador de fondo; combínalo con [ATL](/es/docs/metrics/pmc/acute-training-load), [CTL](/es/docs/metrics/pmc/chronic-training-load), [TSB](/es/docs/metrics/pmc/training-stress-balance), calidad de las sesiones, fatiga subjetiva, sueño y molestias físicas.
-- **Úsalo para guiar el entrenamiento, no para perseguir un número**: un VO₂max estimado al alza suele reflejar que corres «más rápido a la misma FC» o que «el mismo ritmo se siente más cómodo».
+- **Fíjate en la tendencia, no en el ruido diario:** las vistas semanales y mensuales son mucho más fiables.
+- **Valida los datos de entrada:** una FCmáx mal puesta, deriva de la banda, pausas, calor/viento fuertes o fatiga intensa rompen la relación FC–ritmo.
+- **Léelo junto a la carga y el contexto:** el VO2 Max es un marcador de fondo; combínalo con [ATL](/es/docs/metrics/pmc/acute-training-load), [CTL](/es/docs/metrics/pmc/chronic-training-load), [TSB](/es/docs/metrics/pmc/training-stress-balance), calidad de sesiones, fatiga subjetiva, sueño y molestias.
+- **Úsalo para guiar el entrenamiento, no para perseguir un número:** un VO2 Max estimado en ascenso suele reflejar «ir más rápido al mismo pulso» o «mantener el mismo ritmo con menos esfuerzo».
 
-## Para corredores: ¿qué significa el VO₂max en la práctica?
+## Cómo mejorar el VO2 Max
 
-Las series de VO₂max suelen utilizarse para mejorar la potencia aeróbica alta y también pueden favorecer la economía y la técnica. Su peso relativo depende del objetivo: las pruebas más cortas dependen más de la capacidad a intensidad de VO₂max, mientras que en la preparación de maratón el trabajo de VO₂max no es el plato principal, aunque bloques periódicos ayudan a mantener velocidad y mecánica de carrera.
+Mejorar el VO2 Max suele lograrse combinando **intervalos de alta intensidad** con una **base aeróbica** sólida:
 
-## Errores frecuentes
+- **Intervalos de VO2 Max:** repeticiones de 3–8 minutos cerca de tu potencia o velocidad aeróbica máxima, con recuperaciones parciales que mantengan la calidad.
+- **Base en Zona 2:** volumen suave y regular que te permite asimilar las sesiones exigentes y recuperarte entre ellas.
 
-- **Tratar una estimación como un informe médico**: el VO₂max de una plataforma es la salida de un modelo; úsalo como tendencia.
-- **Ignorar el umbral y la durabilidad**: muchos deportistas se estancan por falta de umbral, durabilidad, nutrición o estrategia, y no por su VO₂max.
+El objetivo es una progresión constante y repetible —añadiendo volumen de series, ajustando descansos o elevando ligeramente ritmo/potencia objetivo— en lugar de vaciarte en una sola sesión heroica.
 
-## Niveles de VO₂max
+## Para corredores: ¿qué significa el VO2 Max en la práctica?
 
-Para facilitar la lectura del VO₂max, lo clasificamos en 5 niveles identificados por colores. Se admiten dos enfoques:
+Las series de VO2 Max suelen emplearse para mejorar la potencia aeróbica alta y también ayudan a la economía y la técnica. Su peso varía según la distancia: pruebas más cortas dependen más de la capacidad en zona VO2, mientras que en maratón no es el plato principal, aunque bloques periódicos ayudan a mantener velocidad y mecánica de carrera.
 
-- **Sin edad/sexo**: un conjunto general de umbrales.
-- **Con edad/sexo**: umbrales específicos por sexo y franja de edad.
+## Errores comunes
 
-Consulta **[Niveles de VO₂max](/es/docs/metrics/maximal-oxygen-uptake/levels)**.
+- **Tratar una estimación como un informe médico:** el VO2 Max de plataforma es la salida de un modelo; úsalo como tendencia.
+- **Ignorar umbral y durabilidad:** muchos deportistas se estancan por umbral, durabilidad, nutrición o estrategia, no por su VO2 Max.
+- **Demasiada intensidad y poca base:** sin volumen suave constante ni recuperación, la calidad de las series cae y el progreso se detiene.
+- **Mezclar métodos distintos:** comparar hoy la cifra del reloj y mañana un valor de carrera genera ruido. Elige un método para el seguimiento a largo plazo.
 
-## Preguntas frecuentes (VO₂max)
+## Niveles de VO2 Max
 
-### ¿Qué es un buen VO₂max?
+Para facilitar la lectura, clasificamos el VO2 Max en 5 niveles (Excelente / Muy bueno / Bueno / Regular / Bajo) con código de color. Existen dos opciones:
 
-Depende de la edad y el sexo, y la referencia más útil es tu **propia tendencia** a lo largo del tiempo. Si quieres una clasificación por categorías, consulta nuestra guía de **[Niveles de VO₂max](/es/docs/metrics/maximal-oxygen-uptake/levels)**.
+- **Sin edad/sexo:** tabla general de umbrales.
+- **Con edad/sexo:** umbrales por sexo y franja de edad.
 
-### ¿Por qué ha bajado de repente el VO₂max en mi reloj?
+Consulta **[Niveles de VO2 Max](/es/docs/metrics/maximal-oxygen-uptake/levels)**.
 
-Las causas habituales incluyen calor, cuestas o viento, fatiga, una FC máx. mal configurada, mala señal de FC o una estrategia de ritmo inusual. Revisa las medias semanales y contrástalo con el esfuerzo percibido y la carga de entrenamiento.
+## Preguntas frecuentes (VO2 Max)
 
-### ¿Puede el VO₂max predecir mi tiempo en carrera?
+### ¿Son precisos los valores de VO2 Max de relojes y plataformas?
 
-No por sí solo. El rendimiento en carrera también depende del umbral, la economía, la durabilidad, el ritmo y la nutrición. El VO₂max es un «techo» útil, pero no cuenta toda la historia.
+Funcionan bien para seguir tendencias, aunque dependen del algoritmo y de la calidad de entrada (frecuencia cardíaca, ritmo o potencia, GPS y tipo de sesión). Para comparaciones más estrictas, usa una carrera o test repetible o condiciones constantes de recorrido y sensores.
 
-### ¿Cómo puedo mejorar mi VO₂max?
+### ¿Por qué mi VO2 Max corriendo es distinto al de ciclismo?
 
-La mayoría de los deportistas mejoran con un volumen aeróbico constante combinado con bloques periódicos de series a intensidad de VO₂max (con recuperación adecuada). Los avances se aprecian mejor cuando tus condiciones de registro son estables y sigues tendencias.
+Correr y pedalear reclutan grupos musculares distintos y tienen una economía mecánica diferente, así que es normal que difieran. La calibración de sensores (potenciómetro y banda de pecho) también influye en la estabilidad.
+
+### ¿Cada cuánto debo hacer un test?
+
+Para estimaciones basadas en carrera (como un 5K), repetir cada 4–8 semanas suele bastar. Para estimaciones diarias de entrenamiento, mira tendencias semanales o mensuales en lugar de cambios de un día para otro.
+
+### ¿Puedo definir zonas de entrenamiento directamente con el VO2 Max?
+
+Sirve como referencia útil, especialmente para series de alta intensidad, pero las zonas de resistencia y umbral suelen quedar mejor ancladas en marcadores de umbral (LTHR, FTP, CP o ritmo umbral) combinados con tus sensaciones.
 
 ## Referencias
 
@@ -253,21 +266,21 @@ La mayoría de los deportistas mejoran con un volumen aeróbico constante combin
 - [Kokkinos P, et al. FRIEND cycle ergometry VO2max equation (2018)](https://pubmed.ncbi.nlm.nih.gov/29692203/)
 
 <DocsToolCtaCard
-  title="Ir a la herramienta: estima tu VO₂max y consulta tu nivel"
+  title="Ve a la herramienta: estima tu VO2 Max y consulta tu nivel"
   description={
     <>
-      Si todavía no has estimado tu VO₂max, empieza en la página de la
-      herramienta. Los resultados también mostrarán tu <b>nivel de VO₂max</b> y
-      una breve explicación para que interpretes tu cifra en un rango práctico
-      (Aceptable / Bueno / Muy bueno / Excelente).
+      Si aún no has estimado tu VO2 Max, empieza en la página de la calculadora.
+      El resultado también muestra tu <b>nivel de VO2 Max</b> y una breve
+      explicación para interpretar tu cifra en una escala práctica (Bajo /
+      Regular / Bueno / Muy bueno / Excelente).
     </>
   }
   primary={{
     href: "/es/vo2-max-calculator",
-    label: "Abrir la calculadora de VO₂max →",
+    label: "Abrir la calculadora de VO2 Max →",
   }}
   secondary={{
-    href: "/es/docs/metrics/maximal-oxygen-uptake",
-    label: "Leer primero la guía de VO₂max",
+    href: "/es/docs/metrics/maximal-oxygen-uptake/levels",
+    label: "Ver la tabla de niveles de VO2 Max",
   }}
 />

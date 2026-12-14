@@ -1,139 +1,136 @@
 ---
-title: "Guide de l’éditeur manuel de séances : éditer vos séances dans Trainingload"
-description: "Créez et éditez des séances structurées d’endurance, natation, étirements et musculation directement depuis le Calendrier dans Trainingload.ai, avec cibles axées sur l’allure, double cible puissance + cadence à vélo, règles de longueur de bassin et limites d’étapes."
+title: "Guide de l’éditeur manuel de séance : Créer et modifier dans Trainingload"
+description: "Créez et modifiez des séances structurées de course, cyclisme, natation, étirements et musculation directement sur Calendrier dans Trainingload.ai, avec cibles guidées par l’allure, double cible puissance + cadence en vélo, règles de bassin et limites d’étapes."
 keywords:
   [
-    "éditeur manuel de séances",
-    "comment éditer des séances",
-    "éditer séances manuellement",
-    "guide éditeur séances Trainingload",
-    "éditer séance structurée",
-    "éditeur de séances intégré",
+    "éditeur manuel de séance",
+    "comment éditer une séance",
+    "créer séance manuellement",
+    "guide éditeur Trainingload",
+    "modifier séance structurée",
+    "éditeur de séance intégré",
   ]
 ---
 
-# Comment éditer des séances manuellement dans Trainingload
+# Comment créer et modifier des séances manuellement dans Trainingload
 
-Voici le **guide produit de l’éditeur manuel intégré à Trainingload.ai**. Ouvrez n’importe quel jour du **Calendrier** (`/calendar`), cliquez sur **+ Ajouter une séance** (ou ouvrez une séance programmée existante), choisissez le sport, composez des étapes structurées d’endurance ou des séries de musculation, prévisualisez la séance et enregistrez-la directement dans votre plan principal unique.
+Pour créer ou modifier une séance à la main dans Trainingload.ai, ouvrez **Calendrier**, cliquez sur **+ Ajouter une séance** sur la date voulue (ou sur une séance existante), choisissez votre sport, ajoutez vos étapes ou séries de musculation, contrôlez l’aperçu puis enregistrez directement dans votre plan.
 
-> **Note de migration :** L’ancien assistant `/plans/create/manual` a été retiré et redirige vers `/calendar`. Toute la création manuelle de séances d’endurance et de musculation se fait désormais directement dans le **Calendrier**.
-
-Si vous souhaitez un outil navigateur gratuit pour esquisser des étapes, prévisualiser des intervalles et exporter du Garmin FIT ou du DSL sans connexion, utilisez l’[Éditeur et constructeur de séances](/fr/workout-editor). Revenez ici pour l’enregistrement dans le Calendrier, la Bibliothèque d’exercices de musculation et la synchronisation sur 7 jours vers vos appareils.
+Si vous cherchez simplement un outil gratuit dans le navigateur pour rédiger des intervalles et exporter en Garmin FIT ou texte DSL sans connexion, essayez l’[Éditeur de séances](/fr/workout-editor) public. Revenez sur Calendrier dès que vous souhaitez enregistrer vos séances, puiser dans votre Bibliothèque d’exercices de musculation et envoyer automatiquement vos séances vers votre montre.
 
 ## Avant de commencer
 
-- Ouvrez le **Calendrier** (`/calendar`) et choisissez le jour cible dans votre plan principal unique.
-- Confirmez vos seuils, unités (`metric` ou `imperial`) et **longueur de bassin par défaut** (`25m`, `50m` ou `25yd`) dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
-- Déterminez si la séance relève de l’endurance (course, cyclisme, natation, étirements) ou de la musculation.
+- Ouvrez **Calendrier** et choisissez la date à planifier.
+- Vérifiez vos seuils, unités (métrique ou impérial) et **longueur de bassin par défaut** (`25m`, `50m` ou `25yd`) dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
+- Choisissez s’il s’agit d’une séance d’endurance/récupération (course, vélo, natation, étirements) ou de musculation.
 
-## 1. Ouvrir l’éditeur depuis le Calendrier et choisir le sport
+## 1. Ouvrir l’éditeur depuis Calendrier et choisir le sport
 
-Cliquez sur **+ Ajouter une séance** sur une case du **Calendrier** (ou modifiez une séance planifiée existante). Vous pouvez placer plusieurs séances le même jour, classées dans leur ordre de séance.
+Cliquez sur **+ Ajouter une séance** dans n’importe quelle case de **Calendrier** (ou ouvrez une séance planifiée existante). Vous pouvez programmer plusieurs séances sur une même journée, affichées de haut en bas.
 
 <DocsScreenshot
   id="calendar-add-workout-entry"
-  title="Ouvrir l’éditeur directement depuis le Calendrier"
-  description="Sélectionnez + Ajouter une séance sur n’importe quelle date du Calendrier pour créer une séance structurée d’endurance ou de musculation dans votre plan principal."
+  title="Ouvrir l’éditeur directement depuis Calendrier"
+  description="Cliquez sur + Ajouter une séance sur n’importe quelle date du Calendrier pour créer une séance structurée d’endurance ou de musculation."
   route="Calendrier → + Ajouter une séance"
 />
 
-Choisissez dans la liste des sports planifiables :
+Sports de planification pris en charge :
 
-- **Course à pied** : Course sur route, Trail, Tapis de course.
-- **Cyclisme** : Cyclisme sur route, VTT, Cyclisme en intérieur.
-- **Natation** : Natation en piscine, Natation en eau libre.
-- **Récupération / Mobilité** : **Étirements** (`STRETCHING` — pour mobilité, automassage ou récupération légère ; mappé en Garmin `GENERIC` lors de la synchronisation).
-- **Musculation** : Renforcement musculaire (bascule vers l’éditeur de musculation et la Bibliothèque d’exercices).
+- **Course à pied** : Course à pied, Trail, Tapis de course.
+- **Cyclisme** : Cyclisme, VTT, Cyclisme en intérieur.
+- **Natation** : Natation en piscine, Eau libre.
+- **Récupération / Mobilité** : **Étirements** (mobilité, rouleau de massage ou récupération douce ; synchronisé comme séance générique sur Garmin).
+- **Musculation** : **Musculation** (bascule automatiquement sur l’éditeur musculation et la Bibliothèque d’exercices).
 
-Le sport choisi détermine les unités de cible et le type de structure disponibles. Basculer entre endurance et musculation réinitialise les structures incompatibles du brouillon ; choisissez donc le sport en premier.
+Le sport choisi détermine les unités cibles et champs disponibles. Endurance et musculation utilisant des structures incompatibles, basculer de l’un à l’autre efface le brouillon non enregistré : choisissez donc le sport en premier.
 
 <DocsScreenshot
   id="manual-workout-editor"
-  title="Éditeur manuel de séances"
-  description="Configurez étapes, cibles d’allure ou double cible puissance + cadence en cyclisme, longueur de bassin et notes de coaching avec aperçu visuel en direct."
-  route="Calendrier → + Ajouter une séance → Éditeur manuel de séances"
+  title="Éditeur manuel de séance"
+  description="Configurez étapes, cibles d’allure ou double cible puissance + cadence en cyclisme, longueur de bassin et notes avec aperçu visuel en direct."
+  route="Calendrier → + Ajouter une séance → Éditeur manuel de séance"
 />
 
-## 2. Ajouter un titre et des notes de coaching
+## 2. Ajouter un nom et des notes de séance
 
-Utilisez le titre pour identifier brièvement la séance (jusqu’à 160 caractères), par exemple *« Intervalles au seuil »* ou *« Piscine aérobie 2000 m »*. Placez les consignes humaines dans **Notes** (recommandé jusqu’à 800 caractères) :
+Donnez à la séance un titre court et explicite (jusqu’à 160 caractères), comme *« Intervalles au seuil »* ou *« Piscine aérobie 2000m »*. Placez les consignes rédigées dans **Notes** (jusqu’à 800 caractères recommandés) :
 
-- Repères techniques et gestion d’allure.
-- Rappels de matériel ou de bassin.
-- Conseils de nutrition et d’hydratation.
-- Remarques de terrain ou conditions pour lever le pied.
+- rappels d’allure et de technique ;
+- notes de matériel ou de piscine ;
+- rappels de ravitaillement et d’hydratation ;
+- indications de terrain ou consignes pour lever le pied un jour de fatigue.
 
-Gardez la prose de coaching dans **Notes**, jamais dans les lignes de syntaxe DSL.
+Gardez les consignes rédigées dans **Notes**, jamais mélangées dans les lignes de syntaxe DSL.
 
-## 3. Construire une séance d’endurance (allure d’abord, longueur de bassin, doubles cibles et limite d’étapes)
+## 3. Construire une séance d’endurance (allure prioritaire, bassin, double cible et limites d’étapes)
 
-En mode **Manuel**, ajoutez étapes ou blocs de répétition et vérifiez l’aperçu graphique au fil de l’édition :
+En mode **Manuel**, ajoutez des étapes ou blocs de répétition en vérifiant l’aperçu en direct à droite :
 
 1. Choisissez le type d’étape (échauffement, travail, récupération, retour au calme).
 2. Définissez durée ou distance.
-3. Ajoutez une cible d’intensité adaptée à votre sport :
-   - **Course à pied et Natation (allure d’abord)** : privilégiez les zones d’allure ou plages fixes explicites (`min/km` ou `min/mi` en course ; `min/100m` ou `min/100yd` en natation) dès que l’allure convient à la séance ; la fréquence cardiaque est également prise en charge. Course et natation utilisent une **cible unique par étape**.
-   - **Longueur de bassin en natation** : en Natation en piscine, sélectionnez ou confirmez la longueur de bassin (`25m`, `50m` ou `25yd` — reprend par défaut le réglage du compte). Chaque étape de distance hors repos doit être un **multiple entier de cette longueur de bassin** (par exemple multiples de 50 m en bassin de 50 m, jamais 25 m ni 75 m).
-   - **Cyclisme (doubles cibles `power + cadence`)** : les étapes de cyclisme prennent en charge une cible principale de **puissance** (`W` ou `% FTP`) plus une cible secondaire facultative de **cadence** (`rpm`) sur la même étape, aux côtés de la vitesse, la fréquence cardiaque ou une cible libre.
-4. Utilisez un module **Répétition** à un seul niveau pour les intervalles — n’imbriquez pas de répétitions dans une autre répétition.
-5. Gardez le total d’étapes développées sous **60 étapes recommandées** (plafond strict : **100 étapes développées**) afin que les montres comme Garmin exécutent la séance sans erreur.
+3. Choisissez une cible d’intensité adaptée au sport :
+   - **Course et Natation (allure prioritaire)** : privilégiez les zones d’allure ou des plages explicites (`min/km` ou `min/mi` en course ; `min/100m` ou `min/100yd` en natation) dès que l’allure convient ; la fréquence cardiaque est aussi gérée. Course et natation utilisent **une cible par étape**.
+   - **Longueur de bassin en natation** : vérifiez la longueur du bassin (`25m`, `50m` ou `25yd` — reprend par défaut votre profil). Chaque distance nagée (hors repos) doit être un **multiple entier exact de cette longueur** (par exemple multiples de 50m en bassin de 50m, jamais 25m ni 75m).
+   - **Cyclisme (double cible puissance + cadence)** : les étapes cyclisme acceptent une cible principale de **puissance** (`W` ou `% FTP`) et une cible secondaire facultative de **cadence** (`rpm`) sur la même étape, ainsi que vitesse, fréquence cardiaque ou libre.
+4. Utilisez un bloc **Répéter** sur un seul niveau pour les intervalles : les répétitions imbriquées ne sont pas prises en charge.
+5. Gardez le total d’étapes développées à **60 étapes recommandées ou moins** (plafond strict : **100 étapes développées**) pour que les montres comme Garmin l’exécutent sans souci.
 
-Les plages cibles doivent toujours placer la borne basse avant la borne haute, et ni les calories ni la cadence ne peuvent servir de condition de fin d’étape.
+Pour les plages cibles, placez toujours la valeur basse avant la valeur haute. Calories et cadence ne peuvent pas servir de condition de fin d’étape.
 
 ## 4. Construire une séance de musculation
 
-Choisissez **Renforcement musculaire** pour basculer dans l’éditeur de musculation avec accès complet à votre [Bibliothèque d’exercices de musculation](/fr/docs/guide/exercise-library). Suivez [Séances de musculation](/fr/docs/planning/strength-workouts) pour l’édition visuelle et [DSL de musculation](/fr/docs/planning/strength-workout-dsl) pour la saisie textuelle.
+Choisissez **Musculation** pour basculer vers l’éditeur musculation connecté à votre [Bibliothèque d’exercices de musculation](/fr/docs/guide/exercise-library). Lisez [Séances de musculation](/fr/docs/planning/strength-workouts) pour l’édition visuelle ou [DSL des séances de musculation](/fr/docs/planning/strength-workout-dsl) pour la saisie texte.
 
-## 5. Utiliser le mode Règles (DSL) au besoin
+## 5. Utiliser le mode Règles (DSL) pour rédiger vite en texte
 
-Le mode **Règles** accepte le DSL de séance pris en charge pour une rédaction rapide et répétable :
+Passez en mode **Règles** pour saisir ou coller rapidement une séance structurée :
 
-- Écrivez une expression DSL valide par ligne ; placez les consignes rédigées dans **Notes**.
-- Validez la saisie et vérifiez l’aperçu avant d’enregistrer.
-- Suivez [DSL de séance d’endurance](/fr/docs/planning/workout-dsl) ou [DSL de musculation](/fr/docs/planning/strength-workout-dsl) pour la syntaxe exacte.
-- Vous pouvez également [rédiger le même DSL dans l’éditeur public de séances](/fr/workout-editor) puis le coller ici.
+- Écrivez une étape DSL valide par ligne et laissez les consignes rédigées dans **Notes**.
+- Validez le texte et contrôlez l’aperçu avant d’enregistrer.
+- Suivez [DSL des séances d’endurance](/fr/docs/planning/workout-dsl) ou [DSL des séances de musculation](/fr/docs/planning/strength-workout-dsl) pour la syntaxe exacte.
+- Vous pouvez aussi [rédiger le même DSL dans l’éditeur public](/fr/workout-editor) puis le coller ici.
 
-## 6. Enregistrer dans votre plan principal
+## 6. Enregistrer dans votre plan d’entraînement
 
-Cliquez sur **Enregistrer** pour publier la séance à cette date sur le Calendrier. Si la synchronisation automatique sur montre (`exportPlannedWorkouts`) est activée et que la date se situe dans les 7 prochains jours, Trainingload.ai met automatiquement l’envoi quasi temps réel en file vers vos appareils connectés (voir [Synchroniser les séances planifiées vers vos montres et compteurs vélo](/fr/docs/guide/workout-sync-to-devices)).
+Cliquez sur **Enregistrer** pour placer la séance sur cette date du Calendrier. Si la synchro montre automatique est activée pour votre plateforme et que la séance tombe dans les 7 prochains jours, Trainingload.ai l’envoie automatiquement vers votre montre ou compteur (voir [Synchroniser vos séances planifiées sur montres et compteurs](/fr/docs/guide/workout-sync-to-devices)).
 
 ## Vérifier la séance enregistrée
 
-Confirmez que :
+Vérifiez que :
 
-- La séance figure à la date et dans l’ordre voulus sur le **Calendrier**.
-- Le badge sport (`RUN`, `CYCLING`, `SWIM`, `STRETCHING` ou `STRENGTH`) est exact.
-- L’aperçu visuel correspond à votre enchaînement d’étapes, cibles, longueur de bassin (natation) et doubles cibles vélo (le cas échéant).
-- Les notes restent distinctes des étapes structurées.
-- Si la séance tombe dans les 7 prochains jours avec synchronisation activée, vérifiez qu’elle part sans erreur `UNSUPPORTED`.
+- la séance apparaît à la bonne date et dans le bon ordre dans **Calendrier** ;
+- le badge sportif (Course à pied, Cyclisme, Natation, Étirements ou Musculation) est correct ;
+- l’aperçu visuel correspond à vos étapes, cibles, longueur de bassin (natation) ou double cible cyclisme ;
+- si la séance se trouve dans les 7 prochains jours avec synchro montre active, aucun avertissement d’étape non prise en charge ne s’affiche.
 
 ## Dépannage
 
-- **Mon ancien favori `/plans/create/manual` a redirigé vers le Calendrier :** l’ancien assistant manuel a été retiré avec le plan principal unique ; utilisez **+ Ajouter une séance** directement sur n’importe quelle date dans `/calendar`.
-- **Changer de sport a effacé mon brouillon :** les structures d’endurance et de musculation sont incompatibles. Choisissez le sport d’abord et copiez notes ou DSL réutilisables avant de changer.
-- **Séance de natation en piscine refusée à la validation :** vérifiez la longueur de bassin choisie (`25m`, `50m` ou `25yd`) et assurez-vous que chaque distance hors repos est un multiple entier exact de cette longueur.
-- **Impossible d’ajouter une seconde cible en course ou natation :** les doubles cibles `power + cadence` ne sont disponibles qu’en **Cyclisme** ; Course à pied et Natation imposent une seule cible par étape.
-- **La séance dépasse la limite d’étapes ou est refusée par la montre :** simplifiez les intervalles avec des répétitions non imbriquées pour rester à 60 étapes développées ou moins (plafond 100).
-- **Une plage cible est rejetée :** vérifiez borne basse ≤ borne haute et contrôlez l’absence d’alerte de zone incohérente dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
-- **La séance enregistrée apparaît le mauvais jour :** vérifiez le fuseau horaire de votre compte dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
+- **Un ancien favori vers le créateur manuel de plan redirige vers Calendrier :** toute création manuelle se fait désormais directement dans Calendrier via **+ Ajouter une séance** sur n’importe quelle date.
+- **Changer de sport a vidé mon brouillon :** endurance et musculation ont des structures incompatibles. Choisissez le sport en premier, ou copiez vos notes/DSL avant de changer.
+- **Séance de natation en piscine rejetée :** vérifiez la longueur de bassin (`25m`, `50m` ou `25yd`) et assurez-vous que chaque distance nagée hors repos en est un multiple entier exact.
+- **Impossible d’ajouter une seconde cible sur une étape course ou natation :** la double cible puissance + cadence est réservée au **Cyclisme** ; course et natation acceptent une seule cible par étape.
+- **La séance dépasse la limite d’étapes ou la montre la rejette :** simplifiez les intervalles avec des répétitions simples afin de rester à 60 étapes développées ou moins (plafond 100).
+- **Une plage cible refuse de s’enregistrer :** placez bien la borne basse en premier et vérifiez [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones) en cas d’alerte de zone d’allure.
+- **La séance enregistrée est tombée le mauvais jour :** vérifiez votre fuseau horaire dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
 
 ## FAQ
 
-### Où ouvrir désormais l’éditeur manuel de séances ?
+### Où ouvrir l’éditeur manuel de séance ?
 
-Directement depuis le **Calendrier** (`/calendar`) : cliquez sur **+ Ajouter une séance** sur n’importe quelle date ou cliquez sur une séance planifiée existante pour la modifier.
+Directement depuis **Calendrier** : cliquez sur **+ Ajouter une séance** sur n’importe quelle date ou cliquez sur une séance existante pour la modifier.
 
-### Puis-je définir puissance et cadence sur une même étape de cyclisme ?
+### Puis-je définir puissance et cadence ensemble sur une étape vélo ?
 
-Oui. Les étapes de cyclisme prennent en charge une cible principale de puissance plus une cible secondaire de cadence (`power + cadence`). Course et natation utilisent une cible unique.
+Oui. Les étapes cyclisme gèrent une cible principale de puissance plus une cible secondaire de cadence. Course et natation utilisent une cible unique.
 
 ### Comment planifier des séances d’étirements ou de mobilité ?
 
-Choisissez **Étirements** (`STRETCHING`) comme sport et ajoutez des étapes chronométrées avec consignes dans Notes. Lors de l’envoi sur Garmin, les séances d’étirements sont mappées sur `GENERIC` en conservant durées et notes d’étapes.
+Choisissez **Étirements** comme sport et ajoutez des étapes chronométrées avec vos consignes dans Notes. Sur Garmin, la séance se synchronise en séance générique en conservant durées et notes d’étape.
 
-## Prochaines étapes
+## Étapes suivantes
 
 - Créez des séances de musculation avec la Bibliothèque d’exercices dans [Séances de musculation](/fr/docs/planning/strength-workouts).
-- Apprenez la saisie textuelle dans [DSL de séance d’endurance](/fr/docs/planning/workout-dsl).
-- Envoyez automatiquement vos prochaines séances sur votre montre dans [Synchroniser les séances planifiées vers vos montres et compteurs vélo](/fr/docs/guide/workout-sync-to-devices).
-- Comprenez séances publiées vs brouillons Coach IA dans [Cycle de vie du plan principal](/fr/docs/planning/plan-lifecycle).
+- Apprenez l’écriture texte dans [DSL des séances d’endurance](/fr/docs/planning/workout-dsl).
+- Envoyez automatiquement vos séances sur montre dans [Synchroniser vos séances planifiées sur montres et compteurs](/fr/docs/guide/workout-sync-to-devices).
+- Comprenez brouillons en attente et imports dans [Cycle de vie du plan principal et imports](/fr/docs/planning/plan-lifecycle).

@@ -1,6 +1,6 @@
 ---
 title: Seuil lactique (LT)
-description: Le seuil lactique correspond à la plage d’intensité où le lactate commence à s’accumuler plus nettement, servant de repère pour l’entraînement au seuil et les zones de FC, d’allure et de puissance.
+description: Le seuil lactique est la zone d'intensité où le lactate s'accumule plus nettement, servant d'ancre pour les séances au seuil et les zones cardiaques, d'allure et de puissance.
 keywords:
   - "seuil lactique"
   - "calculateur seuil lactique"
@@ -9,51 +9,106 @@ keywords:
   - "AnT"
   - "OBLA"
   - "définition seuil lactique"
-  - "fréquence cardiaque au seuil lactique"
-  - "allure au seuil"
+  - "fréquence cardiaque seuil lactique"
+  - "allure seuil"
 ---
+
+import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
 # Seuil lactique (LT)
 
-À l’entraînement au quotidien, beaucoup d’athlètes considèrent le **seuil lactique (LT)** comme un proche cousin du **[seuil anaérobie (AnT)](./anaerobic-threshold)**. Plus précisément, ils renvoient souvent à une plage d’intensité similaire, mais **la définition et la méthode de mesure diffèrent**, si bien que les valeurs ne coïncident pas toujours.
+Au quotidien, beaucoup d'athlètes assimilent le **Seuil lactique (LT)** à un proche cousin du **[Seuil anaérobie (AnT)](/fr/docs/metrics/physiology/anaerobic-threshold)**. Plus exactement, ils visent souvent une plage d'intensité voisine, mais **leur définition et leur protocole de mesure diffèrent**, si bien que les chiffres ne concordent pas toujours exactement.
 
-## Définition et mesure
+## Définition et test
 
-- **LT** : souvent déterminé par **prélèvement de lactate sanguin** lors d’un test par paliers.
-  - De petits échantillons sont prélevés toutes les quelques minutes.
-  - Certains protocoles retiennent une valeur fixe (souvent 4 mmol/L), ce qui ne signifie pas que le seuil réel de chaque athlète se situe « exactement à 4 ».
-- **AnT** : peut être déterminé par **analyse des échanges gazeux** ou par points d’inflexion de la courbe de lactate, selon la définition retenue.
+Vous disposez de mesures de lactate sanguin par palier d'effort ? Utilisez le [Calculateur de courbe de lactate](/fr/lactate-curve-calculator) pour comparer les méthodes et exporter un rapport. Pour des estimations à partir de courses ou tests de terrain, utilisez le [Calculateur de seuil lactique](/fr/lactate-threshold-calculator).
+
+- **LT :** souvent établi par **mesure du lactate sanguin** lors d'un test par paliers.
+  - De petites gouttes de sang sont prélevées toutes les quelques minutes.
+  - Certains systèmes prennent une référence fixe (souvent 4 mmol/L), sans que le vrai seuil de chacun soit « exactement à 4 ».
+- **AnT :** peut être déterminé par **analyse des échanges gazeux** ou par points d'inflexion lactiques selon la définition retenue.
 
 ## Utilisation pratique
 
-Même si la terminologie varie (LT, AnT, OBLA, etc.), l’essentiel à retenir pour l’entraînement est le suivant :
+Même si le vocabulaire varie (LT, AnT, OBLA, etc.), l'essentiel pour l'entraînement reste :
 
-- C’est un repère pratique de la **plus haute intensité régulière soutenable sur une durée prolongée** (souvent décrite comme « environ une heure », avec de fortes variations individuelles).
-- C’est un pilier solide pour les **séances au seuil** (intervalles réguliers, blocs tempo/seuil, etc.).
-- Il aide à calibrer les **zones de fréquence cardiaque, d’allure et de puissance**, à condition de conserver une méthode de test cohérente dans le temps.
+- C'est un repère pratique de la **plus haute intensité régulière soutenable longtemps** (souvent décrite « autour d'une heure », avec d'importants écarts individuels).
+- C'est une ancre solide pour les **séances au seuil** (intervalles longs réguliers, blocs tempo/seuil, etc.).
+- Il aide à fixer les **zones de fréquence cardiaque, d'allure et de puissance**, à condition de conserver la même méthode de test dans le temps.
+
+Si vous travaillez déjà avec la FTP, la FC seuil ou l'allure seuil, voyez le seuil lactique comme la réalité physiologique derrière ces mêmes repères.
+
+<DocsToolCtaCard
+  title="Ancrez vos zones d'entraînement sur votre seuil actuel"
+  description={
+    <>
+      La mesure directe du lactate sanguin demande généralement un laboratoire
+      ou un protocole par paliers, mais vous pouvez estimer FTP, CP, allure
+      seuil et zones depuis vos performances récentes et les affiner au ressenti.
+    </>
+  }
+  primary={{
+    href: "/fr/lactate-threshold-calculator",
+    label: "Estimer le seuil lactique →",
+  }}
+  secondary={{
+    href: "/fr/heart-rate-zones-calculator",
+    label: "Calculer les zones cardiaques →",
+  }}
+/>
+
+## Seuil lactique vs seuil anaérobie vs FTP
+
+Ces termes sont souvent confondus car ils décrivent tous le haut de l'intensité soutenable, bien qu'issus d'entrées différentes :
+
+| Notion | Angle principal | Donnée habituelle | Usage majeur à l'entraînement |
+| :--- | :--- | :--- | :--- |
+| Seuil lactique (LT) | Réponse du lactate sanguin | Test par paliers + prélèvements sanguins | Repérer le point où le lactate s'accumule durablement |
+| Seuil anaérobie (AnT) | Point d'inflexion ventilatoire / métabolique | Échanges gazeux ou test lactique | Identifier la frontière entre effort stable et instable |
+| FTP / CP | Modèle de performance | Test de puissance ou fichiers d'activité | Fixer les zones de puissance et évaluer la production soutenable |
+| Allure seuil / VDOT | Performance en course | Chronos en course ou tests de terrain | Caler les allures d'entraînement et les références de course |
+
+Au quotidien, inutile de débattre de l'étiquette la plus pure. Choisissez une **ancre de seuil répétable et suivie** qui guide vos séances et mettez-la à jour avec la même méthode.
+
+## Comment estimer le seuil lactique
+
+Du plus direct au plus accessible :
+
+- **Test lactique en laboratoire :** mesure directe, mais exige équipement et prélèvements sanguins.
+- **Test d'échanges gazeux :** identifie les seuils ventilatoires, souvent couplé à un test VO2 Max.
+- **Tests de terrain :** contre-la-montre de 30 minutes, chronos récents ou estimation d'allure seuil en course ; tests de puissance de 20–30 minutes ou modèle CP à vélo.
+- **Calibration continue à l'entraînement :** croisez FC, allure/puissance, RPE et fatigue pour vérifier qu'une intensité cible reste réellement soutenable.
+
+Lors des bilans de bloc dans Trainingload.ai, lisez l'évolution du seuil avec [CTL](/fr/docs/metrics/pmc/chronic-training-load), [ATL](/fr/docs/metrics/pmc/acute-training-load), [TSB](/fr/docs/metrics/pmc/training-stress-balance), fatigue ressentie et exécution : un seuil plus haut couplé à une fatigue montante ne garantit pas la fraîcheur, tandis qu'un seuil stable avec une allure plus rapide à même FC signale souvent une meilleure économie et durabilité aérobie.
 
 ## Comment Trainingload.ai utilise le seuil lactique
 
-Trainingload.ai considère le seuil lactique comme un repère pratique, et non comme un chiffre magique isolé :
+Trainingload.ai considère le seuil lactique comme un repère opérationnel, pas un chiffre magique :
 
-- **Calibrage des zones** : les estimations de seuil alimentent les zones de fréquence cardiaque, d’allure et de puissance.
-- **Analyse des séances** : les séances proches du seuil sont évaluées en croisant allure/puissance, fréquence cardiaque, RPE et fatigue récente.
-- **Suivi de tendance** : l’évolution du seuil est plus parlante lorsqu’on la compare à la CTL, à l’ATL, au TSB et à des efforts récents comparables.
-- **Régularité avant tout** : un test de terrain répétable est souvent plus exploitable qu’une estimation isolée prétendument parfaite.
+- **Calibration des zones :** les estimations de seuil alimentent les zones cardiaques, d'allure et de puissance.
+- **Revue des séances :** les efforts proches du seuil sont vérifiés avec allure/puissance, FC, RPE et fatigue récente.
+- **Suivi de tendance :** les variations du seuil prennent tout leur sens face au CTL, à l'ATL, au TSB et aux séances comparables.
+- **Régularité d'abord :** un test de terrain répétable aide souvent davantage qu'une mesure unique idéale.
+
+## Comment l'utiliser à l'entraînement
+
+- **Séances au seuil :** tenez des efforts réguliers autour du LT, de la FTP ou de l'allure seuil pour accroître la fraction de capacité aérobie soutenable.
+- **Réglage des zones :** appuyez vos zones puissance, FC et allure sur un seuil à jour plutôt que sur d'anciens repères.
+- **Gestion de course :** les stratégies sur 10 km, semi-marathon et triathlon dépendent fortement de la tenue au seuil.
+- **Ne surinterprétez pas un test isolé :** sommeil, chaleur, vent, nutrition et fatigue préalable influencent la journée — fiez-vous à la tendance.
 
 ## Pourquoi le lactate compte
 
-Le lactate n’est pas une « toxine » : c’est un sous-produit de la glycolyse qui sert aussi de carburant. Quand l’intensité augmente, les processus qui accompagnent l’accumulation de lactate s’associent également à la sensation de brûlure et à la baisse de force. Le LT est utile car il relie **intensité** et **soutenabilité**, et pas seulement la pénibilité de l’effort.
+Le lactate n'est pas une « toxine » : c'est un sous-produit de la glycolyse et un véritable carburant. Quand l'intensité grimpe, les mécanismes liés à son accumulation s'accompagnent de brûlure musculaire et de baisse de force. Le LT est précieux car il relie **intensité** et **durabilité de l'effort**, pas seulement l'inconfort.
 
-## Outils et documentation associés
+## Outils et documents liés
 
-Vous avez mesuré votre lactatémie sanguine à chaque palier d’effort ? Utilisez le [calculateur de courbe de lactate](/fr/lactate-curve-calculator) pour comparer les méthodes et exporter un rapport. Les estimations issues de courses ou de tests de terrain restent disponibles dans le [calculateur de seuil lactique](/fr/lactate-threshold-calculator).
-
-- [Estimer votre seuil lactique pour piloter la charge d’entraînement](/fr/lactate-threshold-calculator)
-- [Calculer vos zones de fréquence cardiaque](/fr/heart-rate-zones-calculator)
-- [Calculer vos zones de puissance](/fr/power-zones-calculator)
-- [Zones d’allure](/fr/docs/metrics/pace/zones)
+- [Calculateur de courbe de lactate](/fr/lactate-curve-calculator)
+- [Calculateur de seuil lactique](/fr/lactate-threshold-calculator)
+- [Calculateur de zones cardiaques](/fr/heart-rate-zones-calculator)
+- [Calculateur de zones de puissance](/fr/power-zones-calculator)
+- [Zones d'allure](/fr/docs/metrics/pace/zones)
 
 ## Références
 
--   [Joe Friel: Common But Confusing Training Terms](https://joefrieltraining.com/common-but-confusing-training-terms/)
+- [Joe Friel : Common But Confusing Training Terms](https://joefrieltraining.com/common-but-confusing-training-terms/)

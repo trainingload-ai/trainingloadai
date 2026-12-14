@@ -1,73 +1,71 @@
 ---
 title: Cuando cambia el entrenamiento
-description: Registra enfermedad, lesión, viajes, días de descanso y sesiones alteradas con Marcadores de día en el calendario, un historial honesto de plan frente a real y ajustes confirmados en tu plan principal único.
-seoTitle: "Cuando cambia el entrenamiento: Marcadores de día y ajustes de plan"
-seoDescription: Gestiona sesiones omitidas, acortadas, sustituidas o alteradas con Marcadores de día, borradores del panel lateral Entrenador IA, alertas de conflicto y reprogramación mínima en tu plan único.
+description: Gestiona enfermedades, lesiones, viajes, descansos y semanas alteradas con marcadores de día en el Calendario, historial honesto y ajustes mínimos hacia delante.
+seoTitle: "Cuando cambia el entrenamiento: Marcadores y ajustes"
+seoDescription: Adapta sesiones perdidas, acortadas o cambiadas usando marcadores de día en el Calendario, el panel del AI Coach, avisos de conflicto y ediciones mínimas.
 keywords:
   [
-    "sesión omitida",
+    "entrenamiento perdido",
     "marcadores de día calendario",
-    "reprogramar plan de entrenamiento",
-    "ajuste entrenamiento enfermedad",
-    "confirmación conflicto entrenador IA",
+    "reprogramar plan entrenamiento",
+    "ajustar entrenamiento enfermedad",
+    "confirmación conflictos AI Coach",
   ]
 ---
 
 # Cuando cambia el entrenamiento
 
-## Resultado esperado
+Enfermedades, viajes, molestias y semanas complicadas de trabajo le pasan a cualquier deportista. La forma más limpia de gestionarlo es registrar con honestidad lo ocurrido, señalar los días condicionados en **Calendario** con **Marcadores de día** y aplicar el ajuste mínimo razonable a las sesiones futuras.
 
-Mantén un registro honesto de lo que ocurrió realmente, señala las restricciones de la vida real directamente en el Calendario con **Marcadores de día** y aplica el ajuste mínimo justificado a las próximas sesiones de tu plan principal único.
+## Registra la realidad sin reescribir la historia
 
-## Registra lo ocurrido sin distorsionar el historial
-
-| Situación real | Cómo registrarla | Qué evitar |
+| Situación real | Cómo gestionarlo | Qué evitar |
 | --- | --- | --- |
-| Enfermedad, lesión, viaje o día libre planificado | Añade un **Marcador de día** (`SICK`, `INJURED`, `VACATION`, `REST` o `NOTE`) en las fechas afectadas | Pausar o volver a crear un plan completo |
-| Sesión omitida | Deja sin completar la sesión planificada pasada y añade un Marcador de día o nota si una restricción explica el motivo | Subir una actividad falsa de duración cero |
-| Sesión acortada | Vincula la actividad real más corta a la sesión planificada para que sigan visibles carga planificada y grabada | Editar métricas grabadas para que parezcan el objetivo |
-| Sesión sustituida | Mantén visibles tal cual la sesión planificada y el tipo de actividad realmente grabado | Renombrar una actividad distinta para ocultar el cambio |
-| Sesión no planificada | Deja la actividad sin vincular salvo que sustituyera intencionadamente a una sesión planificada concreta | Forzar un entrenamiento extra en el hueco más cercano |
-| Sesión futura desplazada | Mueve o edita la sesión futura en el Calendario o mediante un borrador de trabajo del Entrenador IA | Cambiar la fecha de una actividad ya completada |
+| Enfermedad, lesión, viaje o descanso planificado | Añade un **Marcador de día** (**Enfermo**, **Lesionado**, **Vacaciones**, **Descanso** o **Nota**) en esas fechas | Borrar y rehacer todo el plan desde cero |
+| Sesión perdida | Deja la sesión pasada sin completar y añade un Marcador de día o una nota si quieres guardar el contexto | Subir una actividad falsa de cero minutos |
+| Sesión acortada | Vincula la actividad real más corta a la sesión planificada para que se vean tanto la carga prevista como la real | Editar los datos registrados para que coincidan con el objetivo |
+| Cambio de deporte | Mantén la sesión planificada y el tipo de actividad realmente registrada tal cual | Renombrar otro entrenamiento para ocultar el cambio |
+| Entrenamiento extra no planificado | Déjalo sin vincular salvo que realmente sustituyera a una sesión planificada concreta | Forzar un entrenamiento extra sobre el hueco planificado más cercano |
+| Sesión futura desplazada | Mueve o edita la sesión futura en el Calendario o mediante un borrador del AI Coach | Cambiar fechas u horas de actividades ya completadas |
 
-## 1. Marca primero la restricción en el Calendario
+## 1. Señala primero los días condicionados en el Calendario
 
-Abre el [Calendario](/es/docs/guide/calendar) y añade un **Marcador de día** en cada fecha afectada:
+Abre [Calendario](/es/docs/guide/calendar) y añade un **Marcador de día** en cualquier fecha afectada:
 
-- **`REST`**: día de recuperación planificado o no disponible.
-- **`SICK`**: día de enfermedad (además evita que la Sugerencia de hoy recomiende entrenamientos duros).
-- **`INJURED`**: restricción por lesión (aparece en el contexto del Entrenador IA y bloquea la programación silenciosa de sesiones duras).
-- **`VACATION`**: periodo de viaje o ausencia.
-- **`NOTE`**: contexto libre como viaje laboral o estrés alto.
+- **Descanso**: día de recuperación planificado o día en que no puedes entrenar.
+- **Enfermo**: día de enfermedad; la sugerencia de hoy en Vista general reduce automáticamente las recomendaciones exigentes.
+- **Lesionado**: limitación activa por lesión que el AI Coach respeta y nunca borra sin tu permiso.
+- **Vacaciones**: viaje o días fuera de tu rutina habitual.
+- **Nota**: contexto adicional como un viaje intenso de trabajo o varias noches de mal sueño.
 
-Como los Marcadores de día viven en el mismo calendario que tu plan principal único, tanto **Inicio** (Sugerencia de hoy) como el **Entrenador IA** los leen automáticamente. También puedes pedir al Entrenador IA que proponga Marcadores de día y cambios de agenda en un mismo turno: ambos aparecerán agrupados en la barra de confirmación antes de escribir nada.
+Como los Marcadores de día viven en el mismo calendario que tu plan, tanto **Vista general** como el **AI Coach** los leen automáticamente. También puedes pedirle al AI Coach en un solo mensaje que añada un marcador y ajuste las sesiones cercanas a la vez: ambos aparecerán agrupados en la misma barra **Cambios pendientes** antes de modificar nada.
 
-## 2. Revisa la evidencia real antes de cambiar la próxima semana
+## 2. Revisa los datos recientes antes de tocar la próxima semana
 
-1. Confirma en [Actividades](/es/docs/guide/activity-feed-search) que tus actividades recientes hayan terminado de procesarse.
-2. Comprueba duración, intensidad, cobertura de sensores y carga en [Detalle de actividad](/es/docs/guide/activity-detail).
-3. Compara las tendencias recientes de carga y recuperación en Inicio (incluidas las tarjetas de salud 24×7 o en el móvil `account/health-records`) frente a tu próxima sesión clave o carrera objetivo.
-4. Cambia primero una sola variable principal: mueve la fecha, recorta duración o rebaja intensidad antes de rehacer toda la semana.
+1. Confirma en [Actividades](/es/docs/guide/activity-feed-search) que tus últimos entrenamientos hayan terminado de procesarse.
+2. Abre [Detalle de actividad](/es/docs/guide/activity-detail) para comprobar duración real, intensidad, datos de sensores y carga de entrenamiento.
+3. Revisa la carga reciente y las tendencias de recuperación 24/7 en **Vista general** (o en móvil **Perfil → Registros de salud**) junto a tu próxima sesión clave o carrera objetivo.
+4. Ajusta una variable cada vez: mueve una fecha, recorta duración o baja intensidad antes de rehacer toda la semana.
 
-## 3. Reprograma directamente o con el panel lateral del Entrenador IA
+## 3. Reprograma en el Calendario o junto al panel lateral del AI Coach
 
-Tienes dos formas limpias de actualizar próximas sesiones sin tocar el historial completado ni vinculado:
+Actualizar sesiones futuras nunca altera el historial completado ni vinculado a actividades. Elige la vía que te resulte más ágil:
 
-- **Edición directa en el calendario**: en el [Calendario](/es/docs/guide/calendar#adjust-upcoming-workouts), arrastra una próxima sesión a otra fecha, abre el menú de fecha o sesión para editar/mover/eliminar, o agrupa varios cambios en un borrador de trabajo y confirma.
-- **Panel lateral del Entrenador IA**: mantén el **Calendario** abierto a la izquierda y abre **Trainingload AI** a la derecha. Describe la restricción y qué debe mantenerse fijo:
-  > «Hoy tengo una molestia en la rodilla y he marcado jueves y viernes como lesionado. Elimina el rodaje de umbral del jueves y mueve la tirada larga del sábado a la semana que viene si hace falta, manteniendo el domingo de descanso.»
+- **Editar directamente en el Calendario**: sigue [ajustar sesiones próximas](/es/docs/guide/calendar#adjust-upcoming-workouts) para arrastrar una sesión futura a otro día o abrir el menú de fecha/sesión para editar, eliminar o mover entrenamientos en un borrador y confirmar.
+- **Trabajar con el panel lateral del AI Coach**: mantén abierto **Calendario** a la izquierda y abre **Trainingload AI** a la derecha. Explica la restricción y qué quieres mantener fijo:
+  > «Me molesta la rodilla izquierda, así que marqué jueves y viernes como Lesionado. Quita el rodaje a umbral del jueves, valora si conviene pasar la tirada larga del sábado a la próxima semana y mantén el domingo como Descanso.»
 
-El Entrenador IA prepara la actualización de Marcadores de día (si se solicitó) y las ediciones de agenda en la barra unificada **Cambios pendientes** justo encima del cuadro de chat. Hacer clic en cualquier fila de sesión preparada desplaza y aplica un pulso de resaltado sobre la fecha destino en el Calendario para revisar el impacto lado a lado.
+El AI Coach agrupa cualquier cambio de Marcadores de día y de calendario en la barra **Cambios pendientes** encima del campo de texto. Al hacer clic en cualquier fila propuesta, el Calendario se desplaza a esa fecha y la resalta para que revises toda la semana en paralelo.
 
-## 4. Gestiona las alertas de conflicto y confirma explícitamente
+## 4. Comprueba los avisos de conflicto y confirma
 
-El Entrenador IA nunca borrará en silencio tus Marcadores de día ni sobrescribirá sesiones completadas o vinculadas. Si un movimiento propuesto cae en una fecha marcada como `REST`, `SICK`, `INJURED`, `VACATION` o una competición objetivo, la fila pendiente muestra una advertencia de conflicto ámbar. Al pulsar **Confirmar cambios**, un diálogo secundario lista cada fecha afectada y su motivo para que puedas ajustar el borrador o confirmarlo explícitamente.
+El AI Coach nunca elimina tus Marcadores de día ni sobrescribe sesiones completadas o vinculadas. Si una sesión propuesta cae en una fecha marcada como **Descanso**, **Enfermo**, **Lesionado**, **Vacaciones** o carrera objetivo, esa fila muestra una alerta ámbar de conflicto. Al pulsar **Confirmar cambios** se abre un segundo diálogo que enumera cada fecha en conflicto y su motivo, para que ajustes el borrador o lo apruebes explícitamente.
 
-Puedes retirar cualquier fila individual con `×` o descartar todo el borrador de trabajo sin afectar a tu plan publicado.
+En cualquier momento antes de confirmar puedes pulsar `×` en una fila para descartarla, o descartar el borrador completo sin tocar tu calendario publicado.
 
 ## Verifica el resultado
 
-- Las fechas afectadas de descanso, enfermedad, lesión o viaje muestran los Marcadores de día correctos.
-- Las sesiones pasadas completadas y vinculadas a actividades permanecen intactas.
-- Solo se movieron o cambiaron las sesiones futuras previstas en tu plan principal único.
-- La Sugerencia de hoy en Inicio refleja el calendario y marcadores actualizados tras refrescar.
+- Las fechas de descanso, enfermedad, lesión o viaje muestran el Marcador de día correcto.
+- Las sesiones pasadas completadas o vinculadas permanecen intactas.
+- Solo se movieron o editaron las sesiones futuras que pretendías cambiar.
+- Al actualizar Vista general, la sugerencia de hoy refleja tu calendario y tus Marcadores de día actualizados.

@@ -1,118 +1,108 @@
 ---
-title: Méthode d’analyse d’entraînement
-description: Transformez le suivi du plan, les données d’activités terminées, la charge d’entraînement, les tendances de réponse et l’analyse IA en une décision d’entraînement prudente.
+title: Flux d’analyse d’entraînement
+description: Transformez suivi du plan, séances terminées, tendances PMC, signaux de récupération et revue AI Coach en une décision sereine et prudente.
 keywords:
   [
-    "application analyse d’entraînement",
+    "application analyse entraînement",
     "analyse entraînement endurance",
     "prévu vs réalisé",
-    "flux charge d’entraînement",
+    "flux charge entraînement",
   ]
 ---
 
-# Méthode d’analyse d’entraînement
+# Flux d’analyse d’entraînement
 
-L’analyse d’entraînement n’a de valeur que lorsqu’elle éclaire une décision concrète. Cette méthode évite qu’un tableau de bord riche en métriques ne se transforme en une accumulation de scores sans lien entre eux.
+Ouvrir ses données d’entraînement n’a de valeur que pour trancher une question concrète — par exemple maintenir la séance de demain telle quelle ou la calmer légèrement. Suivez ces six étapes en quelques minutes pour relier plan, séances réalisées, courbes de charge et sensations en une décision nette.
 
 ## Avant de commencer
 
-- Choisissez une seule décision et une seule période, par exemple savoir s’il faut maintenir la séance clé de demain.
-- Laissez les activités pertinentes atteindre l’état Prêt.
-- Vérifiez vos seuils, votre fuseau horaire, votre filtre de sport et l’ordre de priorité des sources de charge.
-- Associez les activités terminées aux séances planifiées lorsque le plan fait partie de votre question.
-- Consignez le contexte subjectif, comme le RPE de séance, les marqueurs de jour du calendrier (repos, malade, blessé, vacances) et les tendances de santé 24×7 sur l’Accueil (ou sur mobile dans `account/health-records`) lorsqu’ils sont disponibles.
+- Choisissez une seule décision et une fenêtre précise — par exemple maintenir ou non la séance au seuil de demain.
+- Attendez la fin du traitement des activités récentes et vérifiez seuils, fuseau horaire, filtre de sport et priorité des sources de charge.
+- Associez vos séances terminées aux séances prévues dès que votre plan entre dans l’analyse.
+- Gardez le contexte subjectif et de récupération sous la main : RPE de séance, marqueurs de journée (repos, malade, blessé, vacances) et cartes santé 24×7 dans Aperçu (ou **Profil → Données de santé** sur mobile).
 
-## 1. Définir la question
+## 1. Partir d’une question, pas d’un graphique
 
-Commencez par une décision, pas par une métrique :
+Formulez la vraie décision à prendre avant de parcourir les courbes :
 
-- La prochaine séance clé doit-elle rester telle qu’elle est prévue ?
-- Cette semaine a-t-elle produit le stimulus d’entraînement recherché ?
-- Une difficulté d’exécution répétée provient-elle de l’emploi du temps, de la charge ou de la conception des séances ?
+- La séance clé de demain doit-elle rester telle quelle ou être allégée ?
+- Cette semaine a-t-elle apporté la charge de travail visée ?
+- Plusieurs séances difficiles d’affilée viennent-elles d’un emploi du temps chargé, d’une fatigue qui monte ou d’une séance trop ambitieuse ?
 
-Sélectionnez le sport et la plage de dates pertinents. Ne mélangez pas une question d’exécution sur sept jours avec un graphique couvrant tout votre historique.
+Adaptez le filtre de sport et la fenêtre de dates à cette question : inutile d’observer deux ans d’historique pour juger les sept derniers jours.
 
-## 2. Comparer le prévu et le réalisé
+## 2. Vérifier d’abord prévu contre réalisé
 
-Avant de lire le moindre score, répondez à ces questions :
+Avant d’étudier les scores, ouvrez **Calendrier** pour voir comment la semaine s’est réellement déroulée :
 
-- Qu’était-il prévu ?
-- Qu’est-ce qui a été terminé, ignoré, déplacé ou laissé non associé ?
-- Quelles séances clés se sont écartées en durée, intensité, structure ou charge ?
-- Cet écart était-il intentionnel ?
+- Qu’est-ce qui était prévu ?
+- Quelles séances ont été réalisées, manquées, déplacées ou laissées dissociées ?
+- Les séances clés ont-elles respecté durée, allure/puissance et structure ?
+- Les écarts étaient-ils volontaires ou subis par fatigue ou imprévu ?
 
-Si vous sautez cette étape, les métriques de charge perdent leur sens d’entraînement.
+Sans ce contexte de planification, les chiffres de charge perdent leur sens pratique.
 
-## 3. Valider les éléments factuels
+## 3. Contrôler les séances derrière les chiffres
 
-Ouvrez les activités derrière les totaux et vérifiez :
+Ouvrez les activités qui pèsent sur vos totaux hebdomadaires ou vos inflexions de courbe pour un contrôle rapide :
 
-- L’état de traitement et la source d’importation.
-- La disponibilité des capteurs et les erreurs de données manifestes.
-- Le contexte des seuils et des zones.
-- La source qui a produit la charge d’entraînement de chaque activité.
-- Le terrain, la météo, le matériel ou tout autre facteur d’exécution modifiant l’interprétation.
+- Confirmez que le traitement est terminé et la plateforme source exacte.
+- Scrutez les courbes cardio, puissance ou GPS pour repérer coupures ou pics évidents.
+- Vérifiez que seuils, zones et source de charge sont à jour.
+- Tenez compte de chaleur, vent, dénivelé ou changement de matériel qui déplacent naturellement allure et fréquence cardiaque.
 
-Un signal explicitement manquant vaut toujours mieux qu’une approximation d’apparence précise qui masque une lacune.
+Si des données manquent ou sont bruitées, notez cette limite plutôt que de forcer une conclusion.
 
-## 4. Lire charge et réponse ensemble
+## 4. Lire charge et réponse côte à côte
 
-Exploitez les signaux PMC comme un ensemble cohérent :
+Examinez ensemble les trois signaux PMC :
 
-- [CTL](/fr/docs/metrics/pmc/chronic-training-load) décrit la tendance de charge à plus long terme.
-- [ATL](/fr/docs/metrics/pmc/acute-training-load) décrit la pression d’entraînement récente.
-- [TSB](/fr/docs/metrics/pmc/training-stress-balance) exprime l’écart entre charge modélisée à long terme et charge récente.
+- [CTL](/fr/docs/metrics/pmc/chronic-training-load) suit la tendance de votre volume sur plusieurs semaines.
+- [ATL](/fr/docs/metrics/pmc/acute-training-load) montre si la charge récente a bondi sur les une à deux dernières semaines.
+- [TSB](/fr/docs/metrics/pmc/training-stress-balance) indique l’écart entre votre charge récente et votre base plus longue.
 
-Confrontez ensuite ces courbes à la qualité d’exécution, à votre fatigue ressentie et à une tendance de réponse pertinente. La charge mesure la pression appliquée : elle ne prouve pas à elle seule une adaptation.
+Croisez ces courbes avec l’exécution des séances, le sommeil et la VFC 24×7 ainsi que vos sensations dans les jambes. Une charge qui monte avec de bonnes séances et un sommeil solide indique généralement une bonne assimilation ; une charge plate avec jambes lourdes et mauvais sommeil oriente vers davantage de récupération.
 
 <DocsScreenshot
   id="training-analysis-decision"
-  title="La charge d’entraînement dans son contexte de décision"
-  description="Utilisez une même plage temporelle sur l’Accueil pour relier CTL, ATL et TSB aux activités et au programme du plan principal qui ont produit cette tendance."
-  route="Accueil → PMC"
+  title="La charge d’entraînement dans le contexte d’une décision"
+  description="Utilisez une même plage de temps dans Aperçu pour relier CTL, ATL et TSB aux activités et au plan principal qui ont créé la tendance."
+  route="Aperçu → PMC"
 />
 
-## 5. Rédiger un ajustement prudent
+## 5. Faire un seul petit ajustement prudent
 
-Ne modifiez d’abord qu’une seule variable principale :
+Quand une adaptation se justifie, modifiez une variable à la fois plutôt que de réécrire tout le mois :
 
-- Conserver la fréquence et réduire l’intensité d’une séance.
-- Garder l’objectif de la séance et raccourcir sa durée.
-- Déplacer une séance clé de 24 à 48 heures.
-- Laisser le plan inchangé et recueillir le résultat de la prochaine séance clé.
+- Gardez votre rythme hebdomadaire et remplacez une séance de qualité par de l’endurance douce.
+- Conservez l’intention de la séance tout en réduisant la durée ou en retirant une répétition.
+- Décalez une séance clé de 24 à 48 heures en intercalant une journée facile ou du repos.
+- Laissez le plan inchangé et réévaluez après la prochaine séance clé.
 
-Précisez ce qui doit rester inchangé afin que l’ajustement ne réécrive pas silencieusement tout le bloc d’entraînement.
+Décidez d’avance quelle séance pilier reste protégée cette semaine (comme la sortie longue du week-end) pour qu’un petit réglage ne dérègle pas tout le bloc.
 
-## 6. Confirmer et consigner la justification
+## 6. Confirmer l’édition et fixer un point de contrôle
 
-Avant d’appliquer une modification au plan, notez :
+Avant d’appliquer un changement, clarifiez quatre points : ce qui a déclenché l’analyse, quelle séance future vous modifiez, quel objectif hebdomadaire reste protégé et quelle séance prochaine montrera si l’ajustement a porté ses fruits.
 
-- **Déclencheur :** le schéma d’exécution ou de charge qui a motivé la revue.
-- **Décision :** la séance exacte et le paramètre modifié.
-- **Intention protégée :** ce que le plan doit continuer d’accomplir.
-- **Résultat attendu :** ce qui doit s’améliorer ou se stabiliser.
-- **Point de contrôle :** la prochaine activité ou la date qui permettra d’évaluer cette décision.
-
-Lorsque le Coach IA prépare l’ajustement, inspectez la séance proposée dans la barre de confirmation groupée et ne confirmez qu’une fois ces cinq éléments clairement établis.
+Si l’**AI Coach** prépare la retouche, contrôlez chaque date et séance dans la barre de confirmation avant de valider.
 
 ## Vérifier la décision
 
-- Chaque conclusion repose sur un plan, une activité, un réglage ou une tendance visible dans Trainingload.ai.
-- Les données observées restent bien distinctes de l’interprétation et des zones d’incertitude.
-- Seule la séance future visée change.
-- L’historique des séances terminées et ignorées demeure intact.
-- Un prochain point de contrôle précis est défini.
+- Votre raisonnement s’appuie sur des séances visibles, le calendrier ou des courbes PMC et non sur des suppositions.
+- Seule la séance future visée a changé ; l’historique réalisé ou manqué reste intact.
+- Une séance prochaine précise est identifiée pour évaluer l’effet de la retouche.
 
 ## Dépannage
 
-- **Les métriques se contredisent :** comparez plage de dates, sport, seuils et sources de charge avant de déclarer un signal « correct ».
-- **Le graphique a changé après une modification de réglage :** identifiez le changement de seuil ou de priorité de source et réinterprétez l’historique de façon homogène.
-- **Impossible de comparer prévu et réalisé :** associez la bonne activité et vérifiez que la séance planifiée contient assez de structure pour calculer une charge prévue.
-- **L’IA propose une refonte trop importante :** demandez un seul changement prudent assorti de contraintes protégées, soumis à confirmation.
-- **Les éléments sont insuffisants :** conservez le plan tel quel ou appliquez l’ajustement réversible le plus sûr, puis attendez la prochaine séance significative.
+- **Les métriques semblent se contredire :** vérifiez d’abord période, filtre de sport, seuils et source de charge, puis confrontez à vos sensations réelles.
+- **Les courbes ont bougé après un changement de réglages :** notez la date de modification des seuils ou de la priorité de charge et lisez l’historique sous cette nouvelle référence.
+- **Prévu et réalisé ne s’alignent pas :** associez l’activité terminée à sa séance planifiée et vérifiez que les séances futures possèdent assez de structure pour calculer une charge prévue.
+- **L’AI Coach propose une refonte trop large :** demandez un seul ajustement prudent, nommez les séances intouchables et vérifiez avant confirmation.
+- **Les éléments restent minces :** gardez le plan tel quel — ou optez pour la plus petite retouche réversible — puis réévaluez après la prochaine séance clé.
 
 ## Étapes suivantes
 
-- [Gérer un plan actif](/fr/docs/guide/manage-active-plan)
-- [Détail de l’activité](/fr/docs/guide/activity-detail)
-- [Coach IA](/fr/docs/guide/ai-coach)
+- [Gérer votre plan principal](/fr/docs/guide/manage-active-plan)
+- [Détail d’activité](/fr/docs/guide/activity-detail)
+- [AI Coach](/fr/docs/guide/ai-coach)

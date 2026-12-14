@@ -1,56 +1,56 @@
 ---
-title: "Actividades sombra: ¿por qué solo aparece un resumen?"
-description: Entiende qué son las actividades sombra de Intervals.icu y Strava, y decide cuándo conectar una fuente, reintentar la sincronización o subir un archivo original.
+title: "Actividades sombra: ¿por qué solo hay un resumen disponible?"
+description: Entiende las actividades sombra de Intervals.icu y Strava y decide cuándo conectar una fuente, reintentar la sincronización o subir un archivo original.
 keywords:
   [
     "actividades sombra",
-    "series faltantes de Strava",
-    "importar actividades de Intervals.icu",
-    "reintentar sincronización de actividad",
+    "Strava sin series de datos",
+    "importar actividades Intervals.icu",
+    "reintentar sincronización actividad",
   ]
 ---
 
-# Actividades sombra: ¿por qué solo aparece un resumen?
+# Actividades sombra: ¿por qué solo hay un resumen disponible?
 
-**Una actividad sombra es una actividad que hemos detectado pero cuyos registros completos todavía no están disponibles.** Trainingload.ai conserva su título y su hora de inicio para que veas que no se ha pasado por alto, junto con la siguiente acción disponible.
+**Una actividad sombra es un entrenamiento que hemos detectado pero cuyos registros completos todavía no están disponibles.** Trainingload.ai conserva su título y hora de inicio para que veas que no ha pasado desapercibida, junto con la siguiente acción disponible.
 
-Una actividad sombra no es una actividad importada por completo. No inventamos gráficas ni carga de entrenamiento a partir de un simple resumen. Una importación correcta sustituye la actividad sombra por la actividad completa. Además, una grabación completa existente nunca se borra porque una sincronización posterior no consiga recuperar datos.
+Una actividad sombra no es una actividad importada por completo. No inventamos gráficas ni carga de entrenamiento a partir del resumen. Cuando la importación tiene éxito, la actividad completa sustituye a la actividad sombra. Una grabación completa ya existente nunca se borra porque una sincronización posterior no consiga recuperar datos.
 
 Actualmente existen dos situaciones principales.
 
 ## Caso 1: Intervals.icu tiene información de la actividad pero no puede entregar el archivo original
 
-Intervals.icu puede mostrar el resumen de una actividad recibida desde Strava, pero su API restringe explícitamente el acceso al archivo original de la actividad. Ver la actividad allí no significa que Trainingload.ai pueda descargar los registros completos a través de esa API.
+Intervals.icu puede mostrar el resumen de una actividad llegada desde Strava, pero su API restringe expresamente el archivo original de la actividad. Verla allí no significa que Trainingload.ai pueda descargar los registros completos a través de esa API.
 
-En ese caso, Trainingload.ai intenta obtenerla directamente desde Strava. Sigue la indicación de la tarjeta para conectar Strava, renovar la autorización o activar la importación de actividades, y espera a que termine la sincronización.
+Entonces Trainingload.ai intenta obtenerla directamente desde Strava. Sigue el aviso de la tarjeta para conectar Strava, renovar la autorización o activar la importación de actividades y espera a que termine la sincronización.
 
-Si Strava tampoco puede suministrar los datos necesarios, la actividad sombra permanece. Sincronizar Intervals.icu una y otra vez no puede sortear su restricción sobre el archivo original.
+Si Strava tampoco puede entregar los datos necesarios, la actividad sombra permanece. Sincronizar Intervals.icu una y otra vez no puede sortear su restricción sobre el archivo original.
 
-## Caso 2: Strava tiene los detalles de la actividad pero no puede entregar las series
+## Caso 2: Strava tiene los detalles de la actividad pero no puede entregar las series de datos
 
-El nombre de la actividad, la distancia total y la duración son independientes de las muestras de GPS, frecuencia cardíaca, potencia o distancia en cada instante. **Disponer de los detalles de la actividad no garantiza que haya series utilizables para importar.**
+El nombre de la actividad, la distancia total y la duración van por separado respecto a las muestras instante a instante de GPS, frecuencia cardíaca, potencia o distancia. **Tener el resumen de la actividad no garantiza que existan series de datos aptas para importar.**
 
-- **Las muestras nunca existieron:** por ejemplo, una actividad introducida manualmente en Strava con distancia y duración, pero sin grabación de dispositivo. Puede tener una página de detalles, pero los reintentos no pueden generar las muestras ausentes.
-- **Los registros no están disponibles temporalmente:** el proveedor puede seguir procesando la sesión o el endpoint de datos detallados puede no estar disponible. Una respuesta de «no encontrado» no demuestra que la actividad se haya borrado ni que falten las series de forma permanente.
+- **Las muestras nunca existieron:** por ejemplo, una actividad introducida a mano en Strava con distancia y duración, pero sin grabación de dispositivo. Aunque Strava muestre una página resumen, no hay muestras subyacentes que descargar y reintentar no las creará.
+- **Los registros no están disponibles temporalmente:** el proveedor puede seguir procesando la sesión o el servicio de datos detallados puede estar caído temporalmente. Una respuesta puntual de «no encontrado» no significa que se haya borrado ni que las series falten para siempre.
 
-Trainingload.ai reintenta un número limitado de veces los fallos de disponibilidad incierta. Si los registros siguen sin estar disponibles, mantiene la actividad sombra y ofrece un botón de reintento. La ausencia aislada de frecuencia cardíaca, potencia o GPS no crea necesariamente una actividad sombra: una actividad con una serie temporal utilizable puede importarse igualmente aunque falten algunos análisis.
+Trainingload.ai reintenta un número limitado de veces los fallos temporales de disponibilidad. Si los registros siguen sin aparecer, conserva la actividad sombra y ofrece la opción de reintentar. Que falte solo frecuencia cardíaca, potencia o GPS no crea necesariamente una actividad sombra: una actividad con una serie temporal utilizable puede importarse igualmente aunque falten algunos análisis.
 
 ## ¿Qué debo hacer?
 
-| Qué sabes                                                                | Acción recomendada                                                                              |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| La tarjeta pide conectar, renovar autorización o activar la importación  | Completa la configuración indicada y espera a la sincronización o reintenta.                    |
-| La actividad se acaba de subir o sigue procesándose                      | Espera a que termine el procesamiento y reintenta una vez.                                      |
-| Se ha resuelto un problema temporal del proveedor                        | Reintenta una vez para solicitar de nuevo los registros completos.                              |
-| La actividad se registró a mano y nunca tuvo muestras                    | Reintentar repetidamente no servirá. Busca una grabación original de un dispositivo.            |
-| Tras varios intentos sigue siendo una actividad sombra                   | Comprueba si la plataforma original permite exportar un archivo de actividad; contacta soporte si hace falta. |
+| Lo que sabes | Acción recomendada |
+| --- | --- |
+| La tarjeta pide conectar, renovar autorización o activar la importación | Completa el ajuste indicado y espera la sincronización o reintenta. |
+| La actividad acaba de subirse o sigue procesándose | Espera a que termine el procesamiento y reintenta una vez. |
+| Se resolvió una incidencia temporal del proveedor | Reintenta una vez para solicitar de nuevo los registros completos. |
+| La actividad se introdujo manualmente y nunca tuvo muestras | Reintentar repetidamente no ayudará. Busca la grabación original del dispositivo. |
+| Tras varios intentos sigue siendo actividad sombra | Comprueba si la plataforma original permite exportar un archivo de actividad; escribe a soporte si hace falta. |
 
-Reintentar vuelve a solicitar los datos, pero no garantiza que el proveedor pueda suministrarlos ahora. No hace falta borrar primero la actividad sombra ni una actividad completa existente. Desconectar y reconectar repetidamente no generará muestras inexistentes.
+Reintentar vuelve a solicitar los datos; no garantiza que el proveedor ya pueda entregarlos. No hace falta borrar primero la actividad sombra ni una actividad completa existente. Desconectar y reconectar repetidamente tampoco generará muestras que no existen.
 
 ## Tengo el archivo original
 
-Si tu dispositivo o la plataforma que grabó primero la sesión pueden exportar un archivo FIT, TCX o GPX con registros de actividad, usa [Subir archivos de actividad](/es/docs/guide/upload-activity-files). Revisa los avisos de duplicado y compara la fecha y el contenido si ya existe una actividad completa.
+Si tu dispositivo o la plataforma donde grabaste originalmente el entrenamiento puede exportar un archivo FIT, TCX o GPX con los registros completos, usa [Subir archivos de actividad](/es/docs/guide/upload-activity-files). Revisa los avisos de duplicado y compara fecha y contenido si ya existe una actividad completa.
 
-## Obtener ayuda
+## Pedir ayuda
 
-Incluye la fecha de la actividad, la plataforma de origen, el mensaje mostrado y si la plataforma original permite exportar un archivo. No envíes tokens de acceso ni contraseñas. Consulta [Solución de problemas](/es/docs/guide/troubleshooting) para ver más pasos.
+Incluye la fecha de la actividad, la plataforma de origen, el mensaje mostrado y si la plataforma original permite exportar un archivo. No envíes tokens de acceso ni contraseñas. Consulta [Solución de problemas](/es/docs/guide/troubleshooting) para más pasos.

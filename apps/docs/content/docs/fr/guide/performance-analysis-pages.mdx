@@ -1,6 +1,6 @@
 ---
-title: Vues d’analyse de la performance
-description: Ouvrez PMC, Puissance, Allure, Fréquence cardiaque, Dossiers de santé et l’historique des métriques de forme depuis l’espace analytique de l’Accueil ou sur mobile, gardez des filtres cohérents et reliez chaque tendance à des activités réelles.
+title: Vues d’analyse de performance
+description: Basculez entre PMC, Puissance, Allure, Fréquence cardiaque, Données de santé et historique des métriques de forme depuis Aperçu ou mobile, gardez vos filtres cohérents et remontez aux séances réelles.
 keywords:
   [
     "analyse performance entraînement",
@@ -11,119 +11,113 @@ keywords:
   ]
 ---
 
-# Vues d’analyse de la performance
+# Vues d’analyse de performance
 
-Trainingload.ai place ses principaux modules de performance directement dans l’espace analytique de l’**Accueil** sur le web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`), avec des cartes intégrées de **Santé** et de **Métriques de forme** ainsi que les cartes du **Coach IA** (les anciennes routes autonomes `/health` et `/dashboard/fitness-metric` redirigent vers `/`). Sur mobile, ouvrez **Moi → Analyse**, **Moi → Dossiers de santé** (`account/health-records`) ou touchez une carte métrique sur **Vue d’ensemble**.
-
-> **Note de migration :** L’ancienne page répertoire `/analysis` et la carte provisoire Progression ont été retirées ; visiter `/analysis` redirige vers l’espace analytique de l’Accueil.
+Sur le web, les quatre modules clés d’analyse — **PMC**, **Puissance**, **Allure** et **Fréquence cardiaque** — résident directement dans **Aperçu**, aux côtés de cartes cliquables **Santé** et **Métriques de forme** (et de cartes intégrées dans l’**AI Coach**). Sur mobile, ouvrez **Profil → Analyse**, **Profil → Données de santé** ou touchez une carte métrique dans **Aperçu**.
 
 ## Avant de commencer
 
-- Attendez la fin du traitement des activités pertinentes afin que graphiques et valeurs de charge soient complets.
-- Vérifiez vos seuils et zones par sport dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones) avant d’interpréter une répartition de zones.
-- Choisissez un sport et une fenêtre de décision avant de changer d’onglet.
-- Confirmez que les activités contiennent le flux de capteur requis par la vue : puissance, fréquence cardiaque ou distance/temps exploitables.
-- Gardez le même système d’unités et le même fuseau horaire en comparant web et mobile.
+- Attendez que vos dernières sorties finissent leur traitement afin que courbes et totaux de charge soient complets.
+- Vérifiez vos seuils et zones par sport dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones) avant d’interpréter une répartition par zones.
+- Fixez un sport et une fenêtre de dates dès le départ et conservez-les d’un onglet à l’autre.
+- Assurez-vous que les séances visées contiennent le flux capteur nécessaire à chaque vue (puissance, cardio ou distance/temps propres) et gardez unités et fuseau horaire identiques entre web et mobile.
 
-## 1. Choisir la bonne vue d’analyse depuis l’Accueil
+## 1. Choisir la vue adaptée à votre question
 
-Depuis l’espace analytique de l’**Accueil** (ou les sous-pages du fil d’Ariane sous **Accueil** et **Activités**), choisissez la vue adaptée à votre question :
-
-| Question | Vue et accès web | Ce qui est affiché |
+| Ce que vous voulez savoir | Où ouvrir | Ce que vous verrez |
 | --- | --- | --- |
-| Comment ma charge récente a-t-elle évolué ? | **PMC** (`/?section=pmc`) | CTL, ATL, TSB, barres de charge quotidienne et prévision 21 jours du plan principal |
-| Comment ma capacité en puissance évolue-t-elle ? | **Puissance** (`/?section=power`) | Courbe puissance-durée, puissance maximale, répartition en zones et profil de puissance |
-| Comment mon allure évolue-t-elle pour un sport ? | **Allure** (`/?section=pace`) | Courbe d’allure par distance et répartition en zones d’allure |
-| Quels efforts cardio et temps en zones apparaissent ? | **Fréquence cardiaque** (`/?section=hr`) | Courbe de FC soutenue et répartition en zones cardiaques |
-| Comment évoluent sommeil, VFC et lignes de base au repos ? | Cartes de santé sur l’**Accueil** et Coach IA (mobile : `account/health-records`) | Métriques de récupération 24/7, phases de sommeil et observations de santé |
-| Comment évolue la VO2max effective ou une autre métrique de forme ? | Cartes métriques sur l’**Accueil** et Coach IA | Séries historiques de métriques (y compris tendances et projections VO2max effective) |
-| Combien ai-je entraîné et quels sont mes meilleurs efforts ? | **Statistiques d’activité** (`/activities/stats`), **Meilleure distance** (`/pace/best-distance`), **Carte** (`/map`) | Carte thermique annuelle, classements distance/temps et couverture des tracés |
+| Comment évoluent ma charge et ma fraîcheur ? | **Aperçu → PMC** | CTL, ATL, TSB, barres de charge quotidienne et prévision à 28 jours |
+| Comment a évolué ma production de puissance ? | **Aperçu → Puissance** | Courbe puissance–durée, pics de puissance, zones de puissance et profil de puissance |
+| Comment progresse mon allure dans un sport ? | **Aperçu → Allure** | Courbe de meilleure allure sur distances standard et répartition par zones d’allure |
+| Comment évolue ma réponse cardiaque ? | **Aperçu → Fréquence cardiaque** | Courbe de fréquence cardiaque soutenue et temps par zone cardio |
+| Sommeil, VFC et repères au repos sont-ils stables ? | **Cartes santé dans Aperçu** (mobile : **Profil → Données de santé**) | Métriques de récupération 24×7, phases de sommeil et tendances santé |
+| Ma capacité aérobie progresse-t-elle ? | **Cartes métriques de forme dans Aperçu** (comme VO2Max) | Estimations historiques et perspective à quatre semaines |
+| Quels sont mes totaux annuels, records et parcours ? | **Statistiques d’activité**, **Meilleure distance** et **Carte** | Carte de chaleur annuelle, records distance/durée et couverture GPS |
 
 <DocsScreenshot
   id="analysis-hub-tools"
-  title="Espace d’analyse approfondie sur l’Accueil"
-  description="Basculez entre PMC, Puissance, Allure et Fréquence cardiaque directement dans l’Accueil analytique, ou ouvrez Dossiers de santé et Historique des métriques de forme."
-  route="Accueil → Analyse de la performance"
+  title="Espace d’analyse approfondie dans Aperçu"
+  description="Basculez entre PMC, Puissance, Allure et Fréquence cardiaque directement dans Aperçu, ou ouvrez Données de santé et l’historique des métriques de forme."
+  route="Aperçu → Analyse de performance"
 />
 
-## 2. Régler les filtres avant de lire un graphique
+## 2. Verrouiller les filtres avant de lire les courbes
 
-Dans **Puissance**, **Allure** et **Fréquence cardiaque**, verrouillez d’abord votre sport et votre plage de dates, puis gardez-les fixes en changeant d’onglet :
+Dans **Puissance**, **Allure** et **Fréquence cardiaque**, réglez d’abord sport et période et gardez-les inchangés d’un onglet à l’autre :
 
-- Utilisez une plage de dates unique pour évaluer l’état actuel.
-- Ajoutez plusieurs plages uniquement pour comparer deux blocs équivalents (par exemple 90 derniers jours vs 90 jours précédents).
-- **Allure** exige un sport précis (course, cyclisme ou natation) et ne propose pas de vue tous sports.
-- **Puissance** et **Fréquence cardiaque** acceptent une vue tous sports, mais le filtrage sur un seul sport reste plus lisible.
-- Un graphique vide signifie généralement qu’aucun flux de capteur qualifiant n’existe dans la période sélectionnée.
+- Utilisez une seule période pour situer votre niveau actuel.
+- Ajoutez une seconde période uniquement pour comparer deux blocs comparables (par exemple 90 derniers jours contre 90 jours précédents).
+- **Allure** impose un sport précis (course à pied, cyclisme ou natation) et ne mélange pas les disciplines.
+- **Puissance** et **Fréquence cardiaque** acceptent tous les sports, même si filtrer sur un seul sport reste souvent plus lisible.
+- Un graphique vide signifie en général qu’aucun flux capteur éligible n’existe sur cette plage.
 
-## 3. Utiliser les onglets Puissance
+## 3. Lire les quatre onglets Puissance
 
-Le module **Puissance** (`/?section=power`) comporte quatre onglets complémentaires :
+**Aperçu → Puissance** propose quatre angles complémentaires :
 
-- **Courbe** : meilleure puissance soutenue par durée, avec comparaison multi-périodes.
-- **Maximum** : pics historiques de puissance pour le sport et la fenêtre choisis.
-- **Zones** : répartition du temps ou du travail dans vos zones de puissance configurées.
-- **Profil** : contexte de profil de puissance sur durées courtes, moyennes et longues.
+- **Courbe :** meilleure puissance soutenue selon la durée, avec comparaison multi-périodes.
+- **Maximum :** pics de puissance sur le sport et la fenêtre choisis.
+- **Zones :** temps ou travail passé dans chaque zone de puissance configurée.
+- **Profil :** efforts courts, moyens et longs côte à côte pour repérer points forts et limites.
 
-Utilisez **Courbe** pour la capacité par durée, **Zones** pour la répartition de l’entraînement et **Profil** pour la forme générale — sans les réduire à un score unique.
+Utilisez **Courbe** pour repérer les records de durée, **Zones** pour l’équilibre d’intensité et **Profil** pour la silhouette globale : réunis, ils parlent bien mieux que la puissance moyenne seule.
 
 <DocsScreenshot
   id="power-analysis-tabs"
   title="Analyse de puissance avec filtres cohérents"
-  description="Gardez le sport fixe en naviguant entre Courbe, Maximum, Zones et Profil dans le module Puissance de l’Accueil."
-  route="Accueil → Puissance"
+  description="Gardez le sport fixe en naviguant entre Courbe, Maximum, Zones et Profil dans Aperçu → Puissance."
+  route="Aperçu → Puissance"
 />
 
 ## 4. Utiliser Allure et Fréquence cardiaque
 
-Le module **Allure** (`/?section=pace`) comprend :
+**Aperçu → Allure** comprend :
 
-- **Courbe** : meilleure allure soutenue sur distances standard.
-- **Zones** : temps ou travail réparti dans vos zones d’allure configurées.
+- **Courbe :** meilleure allure soutenue sur distances standard.
+- **Zones :** temps ou travail réparti selon vos zones d’allure configurées.
 
-La natation utilise ses propres unités d’allure (`min/100m` ou `min/100yd`), tandis que la course utilise `min/km` ou `min/mi` — ne comparez jamais des chiffres bruts d’allure entre disciplines différentes.
+La natation s’exprime en `min/100m` ou `min/100yd`, tandis que la course utilise `min/km` ou `min/mi` : séparez toujours les sports.
 
-Le module **Fréquence cardiaque** (`/?section=hr`) comprend :
+**Aperçu → Fréquence cardiaque** comprend :
 
-- **Courbe** : courbe de fréquence cardiaque soutenue.
-- **Zones** : temps passé dans vos zones cardiaques configurées.
+- **Courbe :** courbe de fréquence cardiaque soutenue par durée.
+- **Zones :** temps passé dans chaque zone cardiaque.
 
-La fréquence cardiaque traduit une réponse physiologique. Interprétez-la toujours avec durée, allure ou puissance, météo, fatigue, récupération 24/7 dans [Dossiers de santé](/fr/docs/guide/health-records) et qualité du capteur.
+Comme le cœur réagit vite à la chaleur, à l’humidité, à la caféine, au sommeil et à la fatigue, lisez-le toujours avec l’allure ou la puissance, la météo et la récupération 24×7 dans [Données de santé](/fr/docs/guide/health-records).
 
-## 5. Associer charge PMC, Métriques de forme et Dossiers de santé
+## 5. Croiser charge PMC, Métriques de forme et Données de santé
 
-- Ouvrez **PMC** (`/?section=pmc`) pour suivre CTL, ATL, TSB, barres de charge quotidienne et projections du plan principal ; suivez [Lire l’historique et les prévisions PMC](/fr/docs/guide/pmc-forecast).
-- Cliquez sur une carte **Métriques de forme** sur l’**Accueil** (ou consultez les cartes du **Coach IA**) pour les tendances long terme telles que [Comprendre la VO2max effective](/fr/docs/guide/effective-vo2max-for-endurance).
-- Consultez les cartes santé 24/7 sur l’**Accueil** (ou **Moi → Dossiers de santé** sur mobile) pour croiser phases de sommeil, VFC et FC au repos avec vos pics de charge ; voir [Dossiers de santé et métriques de récupération 24/7](/fr/docs/guide/health-records).
+- Ouvrez **Aperçu → PMC** pour relier charge historique et prévision à 28 jours ; voir [Lire l’historique et les prévisions PMC](/fr/docs/guide/pmc-forecast).
+- Cliquez sur une carte **Métriques de forme** dans **Aperçu** (ou une carte intégrée dans l’AI Coach) pour suivre des tendances longues comme [Comprendre le VO2max effectif](/fr/docs/guide/effective-vo2max-for-endurance).
+- Recoupez avec les cartes santé 24×7 d’**Aperçu** (ou **Profil → Données de santé** sur mobile) pour lire sommeil, VFC et FC au repos face aux pics de charge ; voir [Données de santé et métriques de récupération 24/7](/fr/docs/guide/health-records).
 
-## 6. Remonter de chaque point du graphique aux activités sources
+## 6. Remonter chaque point marquant jusqu’aux séances réelles
 
-Dès qu’un pic de courbe, un glissement de zone ou un pic de charge pèse dans une décision d’entraînement :
+Avant qu’un saut de courbe, un glissement de zones ou un pic de charge n’influence votre programme :
 
-1. Notez sport, plage de dates, onglet, durée et valeur.
-2. Ouvrez la séance source dans [Détail de l’activité](/fr/docs/guide/activity-detail) ou [Fil d’activités et recherche](/fr/docs/guide/activity-feed-search).
-3. Vérifiez couverture capteurs, seuils et anomalies évidentes de GPS/puissance/FC.
-4. Distinguez chiffres observés et interprétation, puis appliquez le plus petit ajustement étayé.
+1. Notez sport, période, onglet, durée et valeur.
+2. Retrouvez la séance source via [Détail d’activité](/fr/docs/guide/activity-detail) ou [Flux et recherche d’activités](/fr/docs/guide/activity-feed-search).
+3. Vérifiez couverture capteurs, seuils et éventuels pics GPS, pics de capteur de puissance ou coupures cardio.
+4. Une fois l’évolution confirmée, appliquez l’ajustement pratique le plus mesuré possible.
 
 ## Vérifier l’analyse
 
-- La vue choisie (`/?section=pmc|power|pace|hr`, cartes de santé sur l’Accueil ou historique des métriques sur l’Accueil) correspond à votre question.
-- Sport, période, système d’unités et zones restent cohérents d’un onglet à l’autre.
-- Les résultats proviennent d’activités pleinement traitées aux flux capteurs valides.
-- Toute lacune ou anomalie de capteur est notée plutôt que lissée silencieusement.
+- La vue choisie répond à votre question, et sport, période et unités restent cohérents d’un onglet à l’autre.
+- Les séances sous-jacentes ont terminé leur traitement et disposent de flux capteurs valides.
+- Coupures de capteurs ou valeurs aberrantes sont contrôlées directement au lieu d’être prises pour des progrès réels.
 
 ## Dépannage
 
-- **Un ancien favori `/analysis` m’a redirigé :** l’ancien répertoire `/analysis` a été retiré et redirige vers l’espace analytique de l’Accueil ; utilisez les modules PMC, Puissance, Allure et Fréquence cardiaque sur l’Accueil.
-- **Une courbe ou un graphique de zones est vide :** élargissez la plage de dates, sélectionnez un sport précis (requis pour Allure) et vérifiez que les activités récentes comportent le flux de capteur nécessaire.
-- **Les totaux par zone ont changé après modification des seuils :** mettre à jour FTP, LTHR ou seuils d’allure recalcule les bornes de zones ; notez la date de changement avant de comparer des périodes.
-- **Puissance, allure et fréquence cardiaque divergent :** elles mesurent des grandeurs et réponses physiologiques différentes ; examinez conditions, terrain, données de récupération 24/7 sur l’Accueil et activités sources au lieu de retenir seulement le graphique le plus flatteur.
-- **Les graphiques tous sports semblent bruyants :** filtrez sur un seul sport avant de comparer des blocs.
+- **Un ancien favori redirige vers Aperçu :** les anciennes pages autonomes d’analyse, de santé et de métriques de forme vivent désormais dans Aperçu ; basculez directement sur PMC, Puissance, Allure, Fréquence cardiaque ou cliquez sur la carte voulue dans Aperçu.
+- **Une courbe ou un graphique de zones est vide :** élargissez la période, sélectionnez un sport précis (requis pour Allure) et vérifiez que vos séances récentes contiennent puissance ou cardio.
+- **Les totaux de zones ont changé après modification de seuils :** mettre à jour FTP, LTHR ou allure seuil recalcule les bornes de zones ; notez la date avant de comparer deux blocs.
+- **Puissance, allure et cardio se contredisent :** ils mesurent travail externe contre réponse interne ; vérifiez météo, dénivelé, récupération 24×7 et séances sources plutôt que de ne garder que la courbe la plus flatteuse.
+- **Les courbes tous sports paraissent brouillées :** filtrez sur un seul sport avant de comparer des blocs.
 
-## Prochaines étapes
+## Étapes suivantes
 
-- [Dossiers de santé et métriques de récupération 24/7](/fr/docs/guide/health-records)
-- [Historique d’activités et meilleurs efforts](/fr/docs/guide/activity-history-insights)
+- [Données de santé et métriques de récupération 24/7](/fr/docs/guide/health-records)
+- [Historique d’activités et meilleures performances](/fr/docs/guide/activity-history-insights)
 - [Flux d’analyse d’entraînement](/fr/docs/guide/training-analysis-workflow)
-- [Comprendre la VO2max effective](/fr/docs/guide/effective-vo2max-for-endurance)
+- [Comprendre le VO2max effectif en endurance](/fr/docs/guide/effective-vo2max-for-endurance)
 - [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones)

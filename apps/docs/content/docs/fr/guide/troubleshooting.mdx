@@ -1,114 +1,113 @@
 ---
 title: Dépannage
-description: Diagnostiquez les problèmes courants dans Trainingload.ai liés à la connexion, à la synchronisation, au traitement des activités, aux plans, à l’enregistrement mobile, au Coach IA et aux métriques manquantes.
+description: Résolvez les problèmes courants dans Trainingload.ai liés à la connexion, la synchronisation de plateformes, les courbes incomplètes, l’enregistrement de séances, la synchro montre, l’enregistrement mobile et l’AI Coach.
 keywords:
   [
     "dépannage Trainingload.ai",
     "échec synchronisation activité",
-    "erreur plan d’entraînement",
+    "erreur plan entraînement",
   ]
 ---
 
 # Dépannage
 
-Partez toujours du symptôme observable. Évitez de reconnecter des plateformes, de supprimer des activités ou de recréer un plan avant d’identifier quelle étape a échoué.
+Commencez par ce qui s’affiche à l’écran. Évitez de déconnecter vos plateformes à répétition, de supprimer des séances ou de reconstruire votre plan avant de savoir quelle étape a échoué.
 
 ## Boucles de connexion ou d’autorisation
 
-1. Vérifiez que le navigateur ou l’application mobile parvient bien à joindre le service.
-2. Terminez le flux OAuth dans la même session de navigateur que celle qui l’a lancé.
-3. Vérifiez que le compte dispose encore d’une méthode de connexion active avant d’en déconnecter une autre.
-4. Réessayez une fois après avoir actualisé la page de connexion.
+1. Vérifiez que votre navigateur ou votre application mobile accède bien à Trainingload.ai.
+2. Terminez la connexion ou le flux OAuth dans la même session de navigateur que celle où vous l’avez démarré.
+3. Assurez-vous de disposer d’un mot de passe ou d’une autre méthode de connexion avant de déconnecter celle en place.
+4. Actualisez la page de connexion et réessayez une fois.
 
-Si l’autorisation chez un fournisseur réussit mais que Trainingload.ai affiche toujours un état déconnecté, rouvrez la boîte de dialogue du fournisseur et recherchez une erreur de rappel (callback) ou d’autorisation.
+Si une plateforme indique que l’autorisation a réussi mais que Trainingload.ai reste déconnecté, rouvrez la fenêtre de cette plateforme pour vérifier s’il y a un avis d’autorisation ou de retour.
 
 ## Une activité synchronisée est absente
 
-1. Confirmez que la séance existe bien sur la plateforme source.
-2. Vérifiez l’état de connexion de la plateforme.
-3. Lancez une seule synchronisation manuelle ou action de réconciliation si elle est disponible.
-4. Attendez la fin du lot d’importation.
-5. Recherchez dans Activités par date et par sport.
+1. Vérifiez que la séance figure bien sur la plateforme source (Garmin, Strava, COROS, etc.).
+2. Contrôlez que la plateforme indique toujours **Connecté** dans **Compte → Connexions tierces** (ou **Profil → Menu → Autorisation de données** sur mobile).
+3. Lancez **Synchroniser maintenant** une fois si la plateforme propose une synchro manuelle.
+4. Attendez la fin du lot d’importation en cours.
+5. Cherchez dans **Activités** par date et sport au cas où un filtre actif la masquerait.
 
-Ne déconnectez et ne reconnectez pas à répétition : cela peut créer des tâches d’importation concurrentes sans résoudre un problème d’autorisation à la source.
+Évitez de déconnecter et reconnecter à la chaîne : cela peut empiler des tâches redondantes sans résoudre une permission manquante.
 
-## L’activité apparaît mais son analyse est incomplète
+## L’activité apparaît, mais les courbes ou métriques sont incomplètes
 
-Une activité peut s’afficher avant que tous ses graphiques dérivés ne soient prêts. Actualisez la page une fois le traitement terminé. Si une seule famille de métriques manque, vérifiez les flux d’origine :
+Les activités apparaissent souvent quelques secondes avant la fin du calcul des graphiques et de la charge. Patientez un instant puis actualisez. Si une seule famille de métriques manque, vérifiez si le fichier d’origine a bien enregistré ce capteur :
 
-- L’analyse de fréquence cardiaque requiert des échantillons de fréquence cardiaque.
-- L’analyse de puissance requiert des échantillons de puissance ainsi qu’un contexte de sport et de profil adapté.
-- Les vues de tracé et de dénivelé nécessitent des données GPS / d’altitude.
-- L’analyse d’allure et de distance nécessite des données exploitables de distance et de temps.
+- Les courbes de fréquence cardiaque nécessitent des relevés cardio.
+- Les courbes de puissance nécessitent un capteur de puissance (et un sport/profil compatible).
+- Carte et dénivelé nécessitent des données GPS.
+- Les courbes d’allure et de distance nécessitent des relevés temps et distance exploitables.
 
-## Une métrique semble erronée
+## Une métrique paraît erronée
 
-Vérifiez, dans l’ordre :
+Vérifiez ces éléments dans l’ordre avant de modifier quoi que ce soit :
 
-1. Le type de sport et la définition du sport.
-2. Les unités et le fuseau horaire.
-3. La valeur du seuil et sa date d’effet.
-4. Le modèle de zones et les bornes personnalisées.
-5. La priorité sélectionnée des sources de charge.
-6. Les flux bruts de l’activité.
+1. Type de sport attribué à l’activité.
+2. Unités du compte (métrique/impérial) et fuseau horaire.
+3. Valeurs de seuils et date à laquelle elles ont pris effet.
+4. Modèle de zones et bornes personnalisées.
+5. Ordre de priorité des sources de charge.
+6. Flux bruts des capteurs à la recherche de pics ou coupures.
 
-Modifier un seuil peut influencer l’interprétation des calculs ultérieurs. Notez la raison du changement plutôt que d’ajuster la valeur jusqu’à rendre une seule séance conforme à vos attentes.
+Évitez d’ajuster vos seuils uniquement pour embellir le score d’une séance isolée.
 
 ## Impossible d’enregistrer une séance
 
-Pour les séances d’endurance, vérifiez que chaque étape structurée comporte une durée ou une distance valide, utilise une cible prise en charge (le cyclisme accepte `power` principal + `cadence` secondaire), respecte la limite d’étapes (nombre d’étapes développées ≤ 60 recommandé, limite stricte 100, aucune répétition imbriquée) et, en natation, emploie pour les étapes hors repos des distances qui sont des multiples entiers exacts de la longueur de bassin sélectionnée. Pour les séances de musculation, vérifiez que :
+Pour les séances d’endurance, vérifiez que chaque étape possède une durée ou une distance valide et une cible prise en charge (en cyclisme, cible principale en puissance plus cible secondaire en cadence), restez dans la limite d’étapes développées (jusqu’à 60 recommandées, 100 maximum, sans répétitions imbriquées) et vérifiez que les étapes nagées en piscine sont des multiples entiers de votre longueur de bassin par défaut. Pour la musculation, vérifiez :
 
-- Au moins un exercice est présent.
-- Chaque exercice possède un nom.
-- Chaque exercice comporte au moins un groupe de séries.
-- Chaque exercice inclut au moins une série de travail.
+- qu’il y a au moins un exercice ;
+- que chaque exercice porte un nom ;
+- que chaque exercice contient au moins un groupe de séries ;
+- que chaque exercice inclut au moins une série de travail.
 
-L’éditeur affiche un message de validation localisé et garde le brouillon invalide ouvert pour correction.
+L’éditeur garde votre brouillon ouvert et signale ce qu’il faut corriger.
 
-## Conflit de brouillon 409 ou plan modifié ailleurs
+## Le calendrier ou un brouillon a changé sur un autre appareil
 
-Comme Trainingload.ai repose sur un plan principal continu unique sur le **Calendrier**, modifier le calendrier depuis un autre onglet du navigateur, l’app mobile ou une autre session du Coach IA peut faire avancer la révision du plan ou du brouillon. Lorsque l’application renvoie un conflit de version ou de brouillon `409` :
+Comme le web et le mobile partagent le même Calendrier en direct, une retouche faite dans un autre onglet, sur mobile ou dans un autre chat AI Coach peut rendre un écran plus ancien obsolète :
 
-1. Actualisez le **Calendrier** (ou rechargez la barre de confirmation en attente dans le Coach IA) pour récupérer le dernier état.
-2. Vérifiez quelles séances ont déjà changé.
-3. Réappliquez uniquement les modifications restantes — ne relancez jamais aveuglément une suppression ou un écrasement obsolète.
+1. Actualisez **Calendrier** (ou rechargez la barre Modifications en attente dans l’AI Coach) pour récupérer la dernière version.
+2. Vérifiez quelles séances sont déjà enregistrées.
+3. Réappliquez uniquement les retouches restantes sans écraser les changements plus récents.
 
-## Conflits avec les Marqueurs de jour du calendrier ou les compétitions
+## Conflit entre séances et marqueur de journée ou course
 
-Si une séance proposée tombe à une date dotée d’un **Marqueur de jour** (`REST`, `SICK`, `INJURED` ou `VACATION`) ou d’une **Compétition** :
+Lorsqu’une séance en brouillon tombe un jour marqué **Repos, Malade, Blessé, Vacances** ou sur une **Compétition** :
 
-- La barre de confirmation unifiée met la ligne concernée en évidence avec un avertissement de conflit ambre.
-- Cliquer sur **Confirmer les modifications** ouvre une boîte de confirmation secondaire listant chaque date en conflit et sa raison.
-- Déplacez ou retirez d’abord la séance en conflit (ou écartez la ligne avec `×`), ou confirmez explicitement **Appliquer quand même** si le chevauchement est voulu.
+- La barre Modifications en attente met cette ligne en évidence avec une alerte de conflit ambre.
+- Cliquer sur **Confirmer les modifications** ouvre une fenêtre listant chaque date en conflit et sa raison.
+- Déplacez ou retirez la séance en conflit (cliquez sur `×` sur cette ligne), ou confirmez **Appliquer quand même** si vous souhaitez garder les deux ce jour-là.
 
-## La synchronisation des séances planifiées affiche `DEGRADED` ou `UNSUPPORTED`
+## Une séance planifiée est synchronisée avec des notes ou ignorée sur votre montre
 
-L’envoi automatique des séances planifiées couvre les plateformes compatibles (Garmin, Intervals.icu, Wahoo, COROS, Suunto et Apple Watch WorkoutKit) sur une fenêtre glissante de 7 jours lorsque l’interrupteur d’exportation des séances planifiées (`exportPlannedWorkouts`) est activé.
+Lorsque **Exporter les séances planifiées** est activé pour Garmin, Intervals.icu, Wahoo, COROS, Suunto ou via l’app iPhone pour Apple Watch, vos séances publiées des 7 prochains jours se synchronisent automatiquement.
 
-- **`DEGRADED`** : la séance a été exportée via un repli compatible avec la plateforme (par exemple simplification d’une cible, conservation des repères RPE dans les notes ou bascule sur un exercice générique pour un mouvement de musculation non mappé). Inspectez les détails de synchronisation et ajustez l’étape uniquement si vous avez besoin d’une fidélité native exacte.
-- **`UNSUPPORTED`** : la plateforme cible a rejeté ou ne peut pas représenter la structure de la séance — causes fréquentes : distance de natation qui n’est pas un multiple entier de la longueur de bassin configurée (sur Garmin), combinaison sport/cible non prise en charge ou dépassement du nombre maximal d’étapes de l’appareil. Modifiez la séance dans le **Calendrier** pour corriger le point signalé et enregistrez afin de déclencher une resynchronisation quasi immédiate.
-- **Aucune séance envoyée** : vérifiez que la plateforme est connectée, que `exportPlannedWorkouts` est activé dans **Compte → Connexions** et que la date de la séance se situe dans les 7 prochains jours.
+- **Synchronisée avec notes d’étape** : la séance est bien sur votre montre avec ses étapes et cibles principales, tandis que les éléments non gérés nativement (consignes RPE, fourchettes de répétitions ou exercices de musculation personnalisés sans correspondance) ont été placés dans les notes d’étape. Consultez ces notes sur votre montre ou l’app du fabricant.
+- **Ignorée car non prise en charge** : la plateforme ne peut pas représenter ce sport ou cette structure — cas fréquents : natation ou musculation envoyées vers Wahoo, longueurs de natation non multiples du bassin sur Garmin, ou dépassement du nombre maximal d’étapes de l’appareil. Modifiez puis enregistrez la séance sur **Calendrier** pour relancer la synchro en quelques secondes.
+- **Rien n’a été synchronisé** : vérifiez que la plateforme est connectée, que **Exporter les séances planifiées** est activé dans **Compte → Connexions tierces**, que la séance est publiée dans les 7 prochains jours et que votre montre a bien synchronisé avec son application officielle.
 
-## L’enregistrement mobile n’a pas terminé sa synchronisation
+## Un enregistrement mobile n’a pas fini de se synchroniser
 
-Gardez l’application installée et évitez d’effacer le stockage local tant que la récupération reste possible. Rouvrez l’écran d’enregistrement, laissez l’application restaurer la session et reconnectez-vous au réseau. Consultez [Enregistrement mobile](/fr/docs/guide/mobile-recording).
+Ne désinstallez **pas** l’application et n’effacez pas ses données locales tant que la récupération reste possible. Rouvrez l’écran d’enregistrement, laissez l’application restaurer votre séance sauvegardée et connectez-vous à internet pour finaliser le téléversement. Voir [Enregistrement mobile](/fr/docs/guide/mobile-recording).
 
-## Le Coach IA ou l’analyse IA d’activité est indisponible
+## L’AI Coach est indisponible
 
-- **Consentement aux données IA désactivé** : le Coach IA et l’analyse IA d’activité à la demande exigent tous deux votre consentement explicite au partage des données IA. Ouvrez **Compte → Confidentialité et IA** (`/account/privacy-ai`), activez le consentement et réessayez. (Les analyses IA d’activité se lancent à la demande depuis la page de détail d’activité ; les revues automatiques planifiées en arrière-plan ont été retirées.)
-- **Requête trop volumineuse ou échec de validation** : raccourcissez les demandes très larges ou découpez-les en fenêtres plus courtes (le Coach IA planifie par défaut sur des fenêtres de 8 à 14 jours). Si une proposition structurée affiche **Attention requise** (`NEEDS_ATTENTION`), lisez le motif bloquant en haut de la barre de confirmation et demandez au Coach IA de le corriger.
-- **Contexte ou quota manquant** : vérifiez que l’activité ou la séance du calendrier existe toujours et contrôlez vos limites d’utilisation IA sur `/usage`.
-- **Confirmation requise** : le Coach IA n’enregistre jamais de changement de plan, marqueur de jour, métrique, compétition, mémoire ou activité par simple texte — relisez la barre de confirmation groupée puis cliquez sur **Confirmer les modifications**.
+- **Consentement aux données IA désactivé** : l’AI Coach a besoin de votre autorisation de partage de données IA. Activez-la dans **Compte → Confidentialité et IA** puis réessayez.
+- **Demande trop vaste ou bloquée par les contrôles** : découpez les très longues demandes de planification en fenêtres plus courtes (l’AI Coach prépare 8 à 14 jours par défaut). Si la barre Modifications en attente affiche un bandeau rouge **Attention requise**, lisez la cause en haut et demandez à l’AI Coach de la corriger.
+- **Élément introuvable ou crédits épuisés** : vérifiez que l’activité ou la séance existe toujours, et consultez vos crédits restants dans **Compte → Utilisation**.
+- **Confirmation par bouton requise** : répondre « oui » dans le chat ne modifie jamais votre Calendrier, vos seuils, vos compétitions, votre mémoire ni vos activités ; vérifiez toujours la barre Modifications en attente puis cliquez sur **Confirmer les modifications**.
 
-## Rassembler des éléments utiles
+## Informations utiles pour contacter le support
 
-Lorsque vous signalez un problème, indiquez :
+Si vous signalez un souci, indiquez :
 
-- L’heure approximative et votre fuseau horaire.
-- Web ou mobile, système d’exploitation et version de l’application ou du navigateur.
-- La page ou le flux concerné, sans identifiants.
-- L’identifiant de hachage de l’activité, l’identifiant du plan ou le nom du fournisseur lorsque cela ne présente aucun risque.
-- Le texte exact du message d’erreur localisé.
-- Une capture d’écran en masquant les données personnelles.
+- l’heure approximative et votre fuseau horaire ;
+- web ou mobile, système d’exploitation et version de l’application ou du navigateur ;
+- la page et l’étape exacte où le problème est survenu ;
+- le nom de la plateforme ou la référence de l’activité (sans identifiants privés) ;
+- le message d’erreur exact affiché à l’écran ainsi qu’une capture masquant vos données personnelles.
 
-N’incluez jamais de mots de passe, de jetons OAuth, de clés API ni vos coordonnées précises de domicile.
+Ne partagez jamais de mots de passe, jetons OAuth, clés API ni votre adresse personnelle exacte.

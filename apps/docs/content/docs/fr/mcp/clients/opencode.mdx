@@ -1,6 +1,6 @@
 ---
 title: Connecter opencode
-description: Connectez TrainingLoad MCP via la configuration opencode et ses commandes OAuth.
+description: Connectez Trainingload.ai MCP via la configuration opencode et les commandes OAuth.
 ---
 
 # Connecter opencode
@@ -27,8 +27,8 @@ opencode mcp auth trainingload
 opencode mcp list
 ```
 
-Après l’autorisation OAuth, demandez : « Vérifie mes connexions aux plateformes d’entraînement tierces et explique quels sens de synchronisation sont actuellement disponibles. » Cette requête doit appeler `get_integration_status`.
+Après OAuth, demandez : « Vérifie mes connexions aux plateformes d’entraînement tierces et explique quels sens de synchronisation sont actuellement disponibles. » Cela doit appeler `get_integration_status`.
 
-Si l’authentification ne s’ouvre pas automatiquement, relancez `opencode mcp auth trainingload`. Ne placez jamais de jeton d’accès dans le fichier de configuration.
+Si l’authentification ne s’ouvre pas automatiquement, relancez `opencode mcp auth trainingload`. Ne mettez jamais de jeton dans le fichier de configuration.
 
 [Guide MCP officiel opencode](https://opencode.ai/docs/mcp-servers/)

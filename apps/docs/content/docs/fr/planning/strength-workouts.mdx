@@ -1,89 +1,89 @@
 ---
 title: Séances de musculation
-description: Construisez des séances de musculation structurées depuis le Calendrier avec la Bibliothèque d’exercices, les séries d’échauffement et de travail, les repères de charge et d’effort, l’enregistrement libre sur mobile et le mapping de plus de 55 exercices vers Garmin.
+description: Créez des séances structurées de musculation sur Calendrier avec la Bibliothèque d’exercices, séries d’échauffement et de travail, charges et repères d’effort, suivi série par série sur mobile et plus de 55 correspondances Garmin.
 keywords:
   [
-    "éditeur séances musculation",
+    "éditeur séance musculation",
     "plan entraînement musculation",
-    "synchroniser musculation Garmin",
+    "synchro musculation Garmin",
     "bibliothèque exercices musculation",
   ]
 ---
 
 # Séances de musculation
 
-Les séances de musculation reposent sur des exercices, des groupes de séries d’échauffement et de travail, des répétitions ou durées, une charge, un effort et un temps de repos, plutôt que sur des intervalles d’endurance par temps ou distance. Trainingload.ai intègre un éditeur dédié directement dans le **Calendrier** (`/calendar`), le relie à votre [Bibliothèque d’exercices de musculation](/fr/docs/guide/exercise-library), prend en charge le suivi série par série sur iPhone et mappe automatiquement plus de 55 exercices intégrés lors de l’envoi vers Garmin.
+La musculation s’organise autour d’exercices, de séries d’échauffement et de travail, de répétitions ou de maintiens isométriques, de charges, d’effort et de repos — pas d’intervalles temps ou distance d’endurance. Trainingload.ai intègre un éditeur dédié directement dans **Calendrier**, relié à votre [Bibliothèque d’exercices de musculation](/fr/docs/guide/exercise-library), au suivi série par série sur mobile et à plus de 55 correspondances natives Garmin.
 
 ## Avant de commencer
 
-- Ouvrez le **Calendrier** (`/calendar`) et choisissez une date à venir dans votre plan principal unique (ne réécrivez pas une activité de musculation déjà terminée comme nouvelle prescription).
-- Confirmez votre unité de poids préférée (`kg` ou `lb`) dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
-- Vérifiez ou ajoutez vos mouvements habituels dans la [Bibliothèque d’exercices de musculation](/fr/docs/guide/exercise-library) (`/exercise-library`) afin de les sélectionner en un clic.
-- Choisissez le mode **Manuel** (formulaire visuel) ou **Règles** (DSL de musculation) : les deux produisent exactement la même structure de séance.
+- Ouvrez **Calendrier** et choisissez une date future (les activités de musculation passées restent intactes).
+- Vérifiez votre unité de poids préférée (`kg` ou `lb`) dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
+- Consultez ou ajoutez vos exercices habituels dans [Bibliothèque d’exercices de musculation](/fr/docs/guide/exercise-library) pour les insérer en un clic.
+- Choisissez entre **Manuel** (formulaire visuel) et **Règles** (DSL musculation) : les deux enregistrent exactement la même séance structurée.
 
 ## Structure en un coup d’œil
 
 <Mermaid
   chart={`flowchart TD
-  Session[Séance de musculation] --> Exercise[Exercice de la bibliothèque ou personnalisé]
-  Exercise --> Warmup[Groupe de séries d’échauffement]
-  Exercise --> Work[Groupe de séries de travail]
-  Work --> Prescription[Répétitions ou durée]
-  Work --> Load[Charge libre, poids fixe, pourcentage 1RM ou poids du corps]
-  Work --> Effort[RPE ou RIR]
-  Work --> Rest[Temps de repos]`}
+  Session["Séance de musculation"] --> Exercise["Exercice intégré ou personnalisé"]
+  Exercise --> Warmup["Groupe de séries d’échauffement"]
+  Exercise --> Work["Groupe de séries de travail"]
+  Work --> Prescription["Répétitions ou temps"]
+  Work --> Load["Libre, poids fixe, % 1RM ou poids du corps"]
+  Work --> Effort["RPE ou RIR"]
+  Work --> Rest["Temps de repos"]`}
 />
 
-## 1. Ouvrir Musculation depuis le Calendrier
+## 1. Ouvrir l’éditeur de musculation depuis Calendrier
 
-Sur le **Calendrier** (`/calendar`), cliquez sur **+ Ajouter une séance** à la date voulue (ou modifiez une séance future existante) puis choisissez **Musculation**. L’éditeur bascule automatiquement vers le constructeur de musculation.
+Dans **Calendrier**, cliquez sur **+ Ajouter une séance** sur la date voulue (ou ouvrez une séance future existante) puis sélectionnez **Musculation**. L’éditeur bascule aussitôt en mode musculation.
 
 <DocsScreenshot
   id="strength-workout-builder"
-  title="Constructeur de séances de musculation"
-  description="Choisissez des mouvements intégrés ou personnalisés dans votre Bibliothèque d’exercices, configurez séries d’échauffement et de travail puis prévisualisez la séance avant de l’enregistrer sur le Calendrier."
+  title="Éditeur de séances de musculation"
+  description="Sélectionnez des exercices intégrés ou personnalisés dans votre Bibliothèque, configurez séries d’échauffement et de travail puis vérifiez l’aperçu avant d’enregistrer sur Calendrier."
   route="Calendrier → + Ajouter une séance → Musculation"
 />
 
-## 2. Définir les repères globaux de la séance
+## 2. Définir le cadrage général de la séance
 
-Ajoutez une durée planifiée et un RPE global uniquement lorsqu’ils sont utiles pour votre plan. Le RPE global traduit la difficulté visée pour l’ensemble de la séance plutôt que pour chaque série isolée.
+Renseignez si besoin la durée prévue et le RPE global de la séance. Le RPE global décrit la difficulté ressentie sur toute la séance en salle, distinct des repères RPE ou RIR propres à chaque groupe de séries.
 
-## 3. Choisir des exercices dans la Bibliothèque d’exercices
+## 3. Choisir vos exercices dans la Bibliothèque d’exercices
 
-Chaque exercice exige un nom non vide. Piochez directement dans votre [Bibliothèque d’exercices de musculation](/fr/docs/guide/exercise-library) autant que possible :
+Chaque exercice exige un nom. Puisez autant que possible dans votre [Bibliothèque d’exercices de musculation](/fr/docs/guide/exercise-library) :
 
-- **Mouvements intégrés** : traduits automatiquement selon la langue, regroupés de manière cohérente dans l’historique et dotés du **mapping natif de plus de 55 exercices Garmin** lors de la synchronisation sur montre.
-- **Mouvements personnalisés** : enregistrés avec vos étiquettes d’équipement et de groupe musculaire, synchronisés avec le mobile (`account/strength-exercises`).
+- **Exercices intégrés** : traduits automatiquement dans chaque langue, regroupés proprement dans l’historique et dotés de **plus de 55 correspondances natives Garmin** lors de l’envoi sur montre.
+- **Exercices personnalisés** : conservent vos tags de matériel et de groupe musculaire, synchronisés avec le mobile (**Profil → Menu → Exercices de musculation**).
 
 Exemples :
 
-- Back Squat — Barre
-- Romanian Deadlift — Barre
-- Pull-up — Poids du corps
-- Bulgarian Split Squat — Haltères
+- Squat arrière — Barre
+- Soulevé de terre roumain — Barre
+- Tractions — Poids du corps
+- Squat bulgare — Haltères
 
 ## 4. Ajouter des groupes de séries d’échauffement et de travail
 
-Un groupe de séries décrit des séries répétées partageant la même prescription :
+Chaque groupe rassemble des séries répétées avec la même consigne :
 
-- **Échauffement** : séries de préparation facultatives.
-- **Travail** : séries principales, obligatoires pour chaque exercice.
+- **Échauffement** : séries progressives facultatives.
+- **Travail** : séries principales — chaque exercice doit comporter au moins un groupe de travail.
 
-Utilisez des répétitions (ou une plage comme `8-12`, minimum ≤ maximum) pour un travail en répétitions, ou une durée pour le gainage et les exercices isométriques.
+Utilisez des répétitions fixes ou une fourchette (comme `8-12`, borne basse en premier) pour les mouvements en répétitions, ou une durée pour les maintiens isométriques comme le gainage.
 
 ## 5. Choisir charge, effort et repos
 
-- **Charge libre** : aucun poids fixe imposé — choix recommandé par défaut lorsque le matériel ou la charge actuelle n’est pas connue.
-- **Poids fixe** : charge numérique en `kg` ou `lb` (convertie avec précision en Garmin `KILOGRAM` / `POUND` lors de l’envoi sur montre).
-- **Poids du corps / Poids du corps lesté** : poids du corps seul ou avec charge ajoutée/assistée.
-- **Pourcentage de 1RM** : à utiliser uniquement si vous disposez d’un 1RM récent et testé. Les séances de musculation générées par IA privilégient les exercices intégrés avec charges concrètes, poids du corps ou charge libre plutôt que d’estimer un `% 1RM`.
+- **Charge libre (`open`)** : laisse le poids libre — le meilleur choix par défaut quand le matériel ou la forme du jour varient.
+- **Poids fixe** : charge numérique en `kg` ou `lb`, convertie proprement vers l’unité de votre montre lors de la synchro Garmin.
+- **Poids du corps / Poids du corps lesté ou assisté** : poids du corps seul, charge ajoutée ou assistance.
+- **Pourcentage de 1RM** : à réserver aux mouvements dont vous avez un 1RM récent et testé. Lorsque l’AI Coach rédige une séance de musculation, il privilégie des exercices intégrés avec poids concret, poids du corps ou charge libre plutôt que d’inventer un `% 1RM`.
 
-Associez les charges à **RPE** ou **RIR** (un seul par groupe de séries, pas les deux) et réglez des temps de repos réalistes.
+Associez à chaque groupe un repère **RPE** ou **RIR** (l’un ou l’autre, jamais les deux) et des temps de repos réalistes.
 
-## 6. Rédiger la même séance avec le DSL de musculation
+## 6. Écrire la même séance en DSL musculation
 
-En mode **Règles**, écrivez des prescriptions compactes et réutilisables :
+En mode **Règles**, saisissez ou collez une séance propre et réutilisable :
 
 ```text
 duration 50m
@@ -99,36 +99,36 @@ exercise "Pull Up" equipment bodyweight {
 }
 ```
 
-Consultez [DSL de musculation](/fr/docs/planning/strength-workout-dsl) pour la grammaire complète et les règles de validation. Le DSL de musculation est une prescription statique et n’exécute ni logique ni script de progression sur plusieurs semaines.
+Voir [DSL des séances de musculation](/fr/docs/planning/strength-workout-dsl) pour la syntaxe complète et les contrôles. Le DSL musculation décrit une séance statique unique et n’exécute ni logique conditionnelle ni progression automatique multi-semaines.
 
-## 7. Exécuter sur mobile ou synchroniser vers Garmin
+## 7. Enregistrer sur mobile ou synchroniser sur Garmin
 
-Une fois enregistrée dans votre plan principal sur le **Calendrier**, la séance peut s’exécuter de deux manières :
+Une fois la séance enregistrée sur **Calendrier**, deux options s’offrent à vous :
 
-- **Sur iPhone** : touchez **Démarrer comme prévu** depuis Aujourd’hui, Plan ou Calendrier pour consigner charges, répétitions et RIR réels série par série — ou utilisez le journal libre (`strength/log`) pour les séances non planifiées et associez-le ensuite. Voir [Plans et musculation sur mobile](/fr/docs/guide/mobile-plans-and-strength).
-- **Sur montres Garmin** : avec **Exporter les séances planifiées** activé, les séances de musculation prévues dans les 7 prochains jours se synchronisent automatiquement. **Plus de 55 exercices intégrés** se mappent vers les mouvements natifs Garmin ; les plages de répétitions (comme `8-12`) transmettent la borne minimale comme cible et conservent la plage complète (`8-12 reps`) dans les notes d’étape ; les mouvements personnalisés non mappés basculent proprement vers un mouvement générique (`TOTAL_BODY`) avec le nom complet dans les notes (`DEGRADED`). Voir [Synchroniser les séances planifiées vers vos montres et compteurs vélo](/fr/docs/guide/workout-sync-to-devices).
+- **Suivi série par série sur mobile** : ouvrez la séance prévue depuis **Aperçu (Aujourd’hui)**, **Plan** ou **Semaine** sur iPhone (ou **Calendrier** sur iPad) puis touchez **Démarrer comme prévu** pour noter charge réelle, répétitions et RIR série par série. Pour une séance imprévue, utilisez le **Suivi de musculation libre** et associez-la ensuite à une date du plan si besoin. Voir [Gérer votre plan et réaliser vos séances de musculation sur mobile](/fr/docs/guide/mobile-plans-and-strength).
+- **Synchro auto vers montres Garmin** : avec l’export des séances planifiées activé, les séances de musculation des 7 prochains jours partent automatiquement. **Plus de 55 exercices intégrés** correspondent à des mouvements Garmin natifs ; les fourchettes de répétitions (`8-12`) envoient le minimum comme objectif tout en gardant la fourchette (`8-12 reps`) dans les notes ; les exercices personnalisés non mappés passent en mouvement générique avec votre nom complet dans les notes d’étape. Voir [Synchroniser vos séances planifiées sur montres et compteurs](/fr/docs/guide/workout-sync-to-devices).
 
 ## Vérifier la séance
 
-Avant et après l’enregistrement :
+Contrôlez ces points avant et après enregistrement :
 
-- Vérifiez qu’au moins un exercice existe et que chacun possède un nom non vide et au moins un groupe de séries de travail.
-- Vérifiez la validité des plages de répétitions, durées, unités de charge (`kg`/`lb`) et RPE/RIR.
-- Rouvrez la séance enregistrée sur le **Calendrier** et vérifiez nombre d’exercices, nombre de séries et aperçu.
-- Si la synchro Garmin est activée sur les 7 prochains jours, vérifiez que la séance apparaît dans Garmin Connect avec les noms ou notes d’étape attendus.
+- Au moins un exercice est présent, avec un nom non vide et au moins un groupe de séries de travail.
+- Fourchettes de répétitions, durées, unités de poids (`kg`/`lb`) et valeurs RPE/RIR sont valides.
+- Rouvrir la séance dans **Calendrier** affiche les mêmes exercices, séries et aperçu.
+- Si la synchro Garmin 7 jours est active, la séance apparaît dans Garmin Connect avec des noms clairs ou des notes d’étape.
 
 ## Dépannage
 
-- **« Saisissez un nom pour chaque exercice » :** sélectionnez un mouvement dans la Bibliothèque d’exercices ou saisissez un nom non vide avant d’enregistrer.
-- **« Chaque exercice nécessite au moins une série de travail » :** un exercice composé uniquement d’échauffement est invalide ; ajoutez au moins un groupe de séries de travail.
-- **Une plage de répétitions échoue à la validation :** placez la valeur minimale avant la valeur maximale (par exemple `3x8-12`).
-- **Charge ou effort refusé :** choisissez soit RPE soit RIR par groupe de séries, jamais les deux.
-- **Un mouvement personnalisé apparaît en exercice générique sur Garmin :** la Training API de Garmin n’accepte que son catalogue fixe ; lisez les notes d’étape sur la montre pour retrouver votre nom personnalisé complet, ou sélectionnez un exercice intégré équivalent dans la Bibliothèque d’exercices.
-- **Passer de Musculation à un sport d’endurance vide l’éditeur :** les structures sont incompatibles ; enregistrez ou copiez votre DSL avant de changer de sport.
+- **« Saisissez un nom pour chaque exercice » :** choisissez un exercice dans la bibliothèque ou tapez un nom avant d’enregistrer.
+- **« Chaque exercice nécessite au moins une série de travail » :** un exercice avec seulement un échauffement ne peut pas être enregistré ; ajoutez au moins un groupe de travail.
+- **Une fourchette de répétitions échoue à la validation :** mettez la borne basse en premier (par exemple `3x8-12`).
+- **Charge ou effort rejeté :** choisissez RPE ou RIR sur un groupe de séries, jamais les deux ensemble.
+- **Un exercice personnalisé apparaît en mouvement générique sur Garmin :** Garmin n’accepte que son catalogue intégré ; lisez les notes d’étape sur la montre pour votre nom complet ou sélectionnez l’exercice intégré le plus proche dans votre Bibliothèque.
+- **Passer de Musculation à un sport d’endurance vide l’éditeur :** musculation et endurance reposent sur des structures différentes ; enregistrez ou copiez votre texte avant de basculer.
 
-## Prochaines étapes
+## Étapes suivantes
 
-- Organisez mouvements standard et personnalisés dans [Bibliothèque d’exercices de musculation](/fr/docs/guide/exercise-library).
-- Maîtrisez la saisie textuelle dans [DSL de musculation](/fr/docs/planning/strength-workout-dsl).
-- Enregistrez séances planifiées et libres sur iPhone dans [Gérer votre plan et réaliser vos séances de musculation sur mobile](/fr/docs/guide/mobile-plans-and-strength).
-- Configurez l’envoi vers la montre dans [Synchroniser les séances planifiées vers vos montres et compteurs vélo](/fr/docs/guide/workout-sync-to-devices).
+- Organisez exercices standard et personnalisés dans [Bibliothèque d’exercices de musculation](/fr/docs/guide/exercise-library).
+- Maîtrisez la saisie texte dans [DSL des séances de musculation](/fr/docs/planning/strength-workout-dsl).
+- Enregistrez vos séances en salle sur mobile avec [Gérer votre plan et réaliser vos séances de musculation sur mobile](/fr/docs/guide/mobile-plans-and-strength).
+- Activez la synchro montre dans [Synchroniser vos séances planifiées sur montres et compteurs](/fr/docs/guide/workout-sync-to-devices).

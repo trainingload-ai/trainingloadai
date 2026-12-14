@@ -1,115 +1,116 @@
 ---
 title: Web et mobile
-description: Comprenez comment Trainingload.ai reste synchronisé entre le web sur ordinateur, iPhone et iPad — y compris panneaux latéraux vs feuille inférieure du Coach IA, capteurs BLE, suivi musculation libre et Apple Watch WorkoutKit.
+description: Découvrez comment Trainingload.ai reste synchronisé entre web de bureau, iPhone et iPad : ce qui convient le mieux à chaque appareil et ce que vous pouvez faire hors ligne.
 keywords:
   [
     "Trainingload.ai mobile",
-    "application web Trainingload.ai",
+    "Trainingload.ai application web",
     "synchronisation web et mobile",
-    "double barre latérale iPad",
-    "Apple Watch WorkoutKit",
+    "affichage scindé iPad",
+    "séances Apple Watch",
   ]
 ---
 
 # Web et mobile
 
-L’application web Cloud, l’application iPhone et l’interface iPad partagent un même compte Trainingload.ai et un seul plan principal continu. Les modifications enregistrées sur un appareil se synchronisent sur tous les autres, tout en adaptant la navigation et les conteneurs du Coach IA à chaque taille d’écran.
+L’application web, l’application iPhone et l’application iPad partagent le même compte Trainingload.ai et le même plan d’entraînement. Tout ce que vous enregistrez ou confirmez sur un appareil se synchronise automatiquement sur les autres, tandis que chaque écran adapte sa mise en page à sa taille.
 
-Cette page concerne les comptes Cloud. Pour l’auto-hébergement, suivez [Installation Self-host](/fr/docs/self-host/installation) afin d’accéder à votre instance depuis un navigateur.
+Ce guide couvre les comptes Cloud. Si vous auto-hébergez Trainingload.ai, suivez [Installation auto-hébergée](/fr/docs/self-host/installation) pour accéder à votre instance dans un navigateur.
 
 ## Avant de changer d’appareil
 
-- Connectez-vous au même compte Trainingload.ai sur chaque appareil.
-- Vérifiez votre fuseau horaire et votre système d’unités dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones), car les jours du calendrier et les unités affichées en dépendent.
-- Enregistrez ou confirmez votre modification en cours avant d’ouvrir la même séance ou le document mémoire `athlete.md` sur un autre appareil.
-- Gardez une connexion réseau active pour les mises à jour du plan principal, le Coach IA, les imports et les graphiques traités côté serveur.
+- Connectez-vous avec le même compte Trainingload.ai sur chaque appareil.
+- Vérifiez votre fuseau horaire et vos unités dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones), car les dates du calendrier et les valeurs suivent ces réglages.
+- Enregistrez ou confirmez vos modifications sur un appareil avant d’éditer la même séance ou la Mémoire athlète sur un autre.
+- Gardez une connexion internet active pour modifier votre calendrier, discuter avec l’AI Coach, synchroniser vos plateformes tierces ou consulter les graphiques complets.
 
-## Adaptation de la mise en page et du Coach IA selon l’appareil
+## Prise en main selon l’appareil
 
-- **Web sur ordinateur** : utilise trois zones principales dans la navigation gauche (**Accueil**, **Calendrier**, **Activités**) ainsi que des sous-pages avec fil d’Ariane (**Dossiers de santé**, **Bibliothèque d’exercices**, **Compétitions**, **Meilleures distances**, **Carte**, **Notifications**). Cliquer sur **Demander à Trainingload AI** ou sur le bouton Coach ouvre le **panneau latéral droit de 420 px** (`CoachSidePanel`, redimensionnable de 320 px à 680 px) à côté de votre page active pour voir le Calendrier surligner les changements en direct ; ouvrez **`/ai-coach`** en pleine page pour des revues approfondies avec panneau d’aperçu scindé.
-- **iPhone** : utilise une barre inférieure à cinq onglets (**Vue d’ensemble / Aujourd’hui**, **Plan**, **Coach**, **Calendrier**, **Moi**). Dans **Coach**, les aperçus et commandes de confirmation s’ouvrent dans une **feuille inférieure unifiée (`BottomSheet`)** afin de préserver la lisibilité sur petit écran.
-- **iPad** : adopte un **espace de travail à double barre latérale** affichant navigation et vues de détail côte à côte sur grand écran tablette.
+- **Web de bureau** : propose trois rubriques principales à gauche (**Aperçu**, **Calendrier**, **Activités**) ainsi que des accès rapides en haut vers **Santé**, **Bibliothèque d’exercices**, **Compétitions**, **Meilleure distance**, **Carte** et **Notifications**. Ouvrez le panneau droit de l’AI Coach à côté du Calendrier pour ajuster vos séances tout en voyant la date visée défiler et se mettre en surbrillance ; passez en plein écran AI Coach à tout moment pour les bilans approfondis et graphiques côte à côte.
+- **iPhone** : propose cinq onglets en bas (**Aperçu**, **Plan**, **Coach**, **Calendrier**, **Profil**). Dans **Coach**, les aperçus de données et les modifications en attente glissent depuis le bas pour tout contrôler et confirmer d’une seule main.
+- **iPad** : adopte une disposition côte à côte en mode paysage pour garder la navigation visible à côté du détail de séance ou de l’AI Coach.
 
 <DocsScreenshot
   id="web-mobile-navigation"
   title="Navigation mobile à cinq onglets"
-  description="Vue d’ensemble, Plan, Coach, Calendrier et Moi gardent l’exécution quotidienne, l’enregistrement et le coaching à portée de doigt sur iPhone."
+  description="Aperçu, Plan, Coach, Calendrier et Profil gardent suivi quotidien, enregistrement et coaching à portée de pouce sur iPhone."
+  imageAlt="Application Trainingload.ai sur iPhone affichant les cinq onglets de navigation en bas"
   route="Onglets principaux"
   platform="mobile"
 />
 
-## Utilisez le web lorsque vous voulez
+## Ce qui fonctionne le mieux sur web de bureau
 
-- Passer en revue ou réorganiser plusieurs semaines sur le **Calendrier** à défilement infini avec le **panneau latéral Coach** ouvert à droite.
-- Comparer de larges graphiques multi-périodes **Puissance**, **Allure**, **Fréquence cardiaque** ou **PMC** sur l’espace analytique de l’Accueil.
-- Gérer des imports groupés d’activités, tous les paramètres de connexions tierces ou de volumineux imports d’historique Garmin.
-- Éditer en détail des séances structurées d’endurance ou de musculation en mode visuel ou DSL.
+- Planifier ou réorganiser plusieurs semaines sur le **Calendrier** à défilement continu avec l’AI Coach ouvert juste à côté.
+- Comparer de larges graphiques multi-semaines **Puissance**, **Allure**, **Fréquence cardiaque** et **PMC** sur grand écran.
+- Importer des fichiers d’activité par lots, gérer toutes vos connexions tierces ou importer de volumineuses archives d’historique Garmin.
+- Construire des séances structurées détaillées d’endurance ou de musculation.
 
-## Utilisez le mobile (iPhone / iPad) lorsque vous voulez
+## Ce qui fonctionne le mieux sur iPhone et iPad
 
-- **Enregistrer des sorties en extérieur** avec le GPS de l’iPhone et des **capteurs Bluetooth BLE** (`account/sensors`, comme une ceinture cardio BLE standard).
-- **Planifier et refléter des séances Apple Watch** via **WorkoutKit** natif (`record/watch`) et Live Activity.
-- **Enregistrer série par série vos séances de musculation planifiées ou libres** (`strength/log`) directement depuis votre Bibliothèque d’exercices.
-- **Synchroniser Apple Santé** pour les activités et les métriques de récupération 24/7 (sommeil, VFC, FC au repos, SpO2, pas).
-- Consulter **Vue d’ensemble (Aujourd’hui)**, les Marqueurs de jour, les notifications et effectuer des ajustements rapides avec le Coach en déplacement.
+- **Enregistrement extérieur avec capteurs Bluetooth** : associez une ceinture cardio Bluetooth et enregistrez vos sorties avec le GPS de l’iPhone.
+- **Séances Apple Watch** : envoyez des séances structurées directement vers votre Apple Watch et suivez les métriques en direct sur votre iPhone.
+- **Suivi musculation en salle** : choisissez des mouvements dans votre Bibliothèque d’exercices et saisissez charge, répétitions et RIR série par série, en séance planifiée comme en séance libre.
+- **Synchronisation Apple Santé** : remontez automatiquement sommeil, VFC, fréquence cardiaque au repos, SpO2, pas et séances de la montre.
+- Consultations rapides sur **Aperçu (Aujourd’hui)**, ajout de marqueurs de journée, lecture des notifications ou demande d’ajustement express à l’AI Coach.
 
 ## Ce qui se synchronise entre web et mobile
 
-| Fonctionnalité | Web | Mobile (iPhone / iPad) | Remarques |
+| Fonctionnalité | Web de bureau | Mobile (iPhone / iPad) | Remarques |
 | --- | --- | --- | --- |
-| **Profil, seuils, zones, longueur de bassin** | Lecture et édition | Lecture et édition | Les dates du calendrier dépendent du fuseau horaire du compte. |
-| **Plan principal unique et Calendrier** | Édition complète à défilement infini, modèles, Marqueurs de jour | Onglet Plan, calendrier hebdomadaire, modèles, Marqueurs de jour, liaison d’activités | Les deux surfaces éditent le même plan principal et le brouillon partagé du Coach. |
-| **Coach IA et Mémoire athlète (`athlete.md`)** | Panneau latéral droit 420 px + espace scindé `/ai-coach` | Onglet Coach + `BottomSheet` unifiée iPhone / double barre latérale iPad | Même `sid`, file de confirmation partagée et même `athlete.md`. |
-| **Dossiers de santé 24/7** | Cartes santé sur l’Accueil et Coach IA (l’ancien `/health` redirige vers `/`) | `Moi → Dossiers de santé` (`account/health-records`) + synchro Apple Santé | Couche santé quotidienne unifiée, indépendante du fournisseur. |
-| **Bibliothèque d’exercices et suivi musculation** | `/exercise-library` + éditeur musculation dans le Calendrier | `account/strength-exercises` + suivi planifié et **libre (`strength/log`)** | Les exercices récemment utilisés restent synchronisés. |
-| **Activités et analyse** | Détail complet, analyse approfondie Accueil (`PMC`/`Puissance`/`Allure`/`FC`), Carte, Meilleures distances | Vues quotidiennes, détail d’activité, graphiques, PMC/Puissance/Allure/FC mobiles | Les explications IA à la demande se synchronisent une fois générées. |
-| **Notifications et bilans à la demande** | `/notifications` + bilans à la demande Activité/Coach | `Moi → Notifications` + bilans à la demande Activité/Coach | L’état lu/non lu est synchronisé sur tous vos appareils. |
-| **Connexions tierces et synchro appareils** | Gestion complète (`Compte → Connexions tierces`) | Connexions OAuth, import historique Garmin, **Apple Santé**, **capteurs BLE**, **Apple Watch WorkoutKit** | Les connexions Cloud partagent le même état serveur ; permissions iOS et fonctions BLE/Watch restent locales à l’appareil. |
+| **Profil, seuils, zones, longueur de bassin** | Consulter et éditer | Consulter et éditer | Les dates du calendrier suivent le fuseau horaire du compte. |
+| **Plan d’entraînement et Calendrier** | Calendrier continu, modèles, marqueurs de journée | Onglet Plan, calendrier hebdo, modèles, marqueurs et association de séances | Les deux appareils modifient le même plan et les mêmes brouillons en attente. |
+| **AI Coach et Mémoire athlète** | Panneau droit et page plein écran | Onglet Coach (volet coulissant iPhone / vue scindée iPad) | Discussions, Modifications en attente et Mémoire athlète restent synchronisés. |
+| **Données de santé quotidiennes** | Cartes santé dans Aperçu et AI Coach | **Profil → Données de santé** + synchronisation Apple Santé | Les données issues de plusieurs appareils et plateformes sont regroupées au même endroit. |
+| **Bibliothèque d’exercices et suivi musculation** | **Bibliothèque d’exercices** et éditeur musculation du Calendrier | Bibliothèque mobile et suivi musculation planifié ou libre | Les exercices fréquemment utilisés gardent le même ordre sur les deux appareils. |
+| **Activités et analyses** | Détail d’activité, analyses approfondies dans Aperçu (PMC/Puissance/Allure/FC), Carte, Meilleure distance | Liste d’activités, graphiques de détail et vues d’analyse mobiles | Les deux appareils affichent les mêmes données et courbes ; ouvrez l’AI Coach quand vous voulez un retour sur une séance. |
+| **Notifications** | **Aperçu → Notifications** (ou cloche en haut) | **Profil → Notifications** | L’état lu / non lu se synchronise entre appareils. |
+| **Plateformes tierces et appareils locaux** | **Compte → Connexions tierces** (configuration complète) | Connexions plateformes, import historique Garmin, Apple Santé, capteurs Bluetooth et séances Apple Watch | Connectez Strava, Garmin et les autres plateformes une seule fois pour tous vos appareils ; les autorisations iPhone, capteurs Bluetooth et réglages Apple Watch se gèrent sur le téléphone. |
 
-## Règles d’actualisation et de conflit
+## Changer d’appareil pendant une édition
 
-Si deux appareils modifient simultanément la même séance, le même brouillon Coach ou le document `athlete.md`, des contrôles optimistes de version (protection anti-conflit `409`) empêchent d’écraser silencieusement des données serveur plus récentes. Avant toute seconde édition :
+Si vous modifiez en même temps la même séance, un brouillon en attente ou la Mémoire athlète sur téléphone et ordinateur, Trainingload.ai empêche l’enregistrement depuis la page obsolète afin de ne jamais écraser une modification plus récente. Avant de poursuivre sur un second appareil :
 
-1. Terminez et enregistrez/confirmez la modification sur le premier appareil.
-2. Tirez pour actualiser sur mobile ou rechargez la page sur le web.
-3. Vérifiez que le dernier état s’affiche bien avant de modifier de nouveau.
+1. Enregistrez ou confirmez vos modifications sur le premier appareil.
+2. Tirez vers le bas pour actualiser sur mobile, ou rechargez la page sur le web.
+3. Vérifiez que la dernière version s’affiche avant de faire d’autres retouches.
 
-## Comportement hors ligne
+## Utiliser l’application hors ligne
 
-L’enregistrement GPS iPhone, la capture des capteurs BLE et le suivi en direct des séries de musculation conservent les données localement pendant la séance et restaurent proprement les séances interrompues. Les vues adossées au serveur — modifications du Calendrier, réponses du Coach IA et analyses serveur — nécessitent un accès internet. Après reconnexion, laissez le téléversement en attente s’achever plutôt que d’importer manuellement un fichier en double.
+Lorsque vous enregistrez une sortie au GPS sur iPhone, connectez une ceinture cardio Bluetooth ou notez vos séries en salle, vos données sont enregistrées en temps réel sur le téléphone. Même en cas de perte de réseau ou de fermeture inattendue, la séance reste récupérable et se téléverse automatiquement dès le retour de la connexion, sans import manuel. Modifier votre calendrier, discuter avec l’AI Coach et consulter les graphiques complets nécessitent une connexion internet.
 
-## Vérifiez la synchronisation
+## Vérifier la synchronisation
 
-- Web et mobile affichent la même adresse e-mail, les mêmes unités et le même fuseau horaire.
-- Une séance enregistrée sur iPhone ou Apple Watch apparaît une seule fois dans **Activités** sur le web avec la bonne heure de début et la bonne source.
-- Confirmer un brouillon du Coach sur le web met immédiatement à jour les onglets **Plan** et **Calendrier** sur mobile après actualisation (et inversement).
-- Les exercices personnalisés de musculation et les éditions de `athlete.md` apparaissent sur les deux surfaces après actualisation.
-- Marquer une notification comme lue sur un appareil efface son état non lu sur l’autre.
+- Le web et le mobile affichent la même adresse e-mail de compte, les mêmes unités et le même fuseau horaire.
+- Une sortie enregistrée sur iPhone ou Apple Watch apparaît une seule fois dans **Activités** sur le web avec la bonne heure de départ et la bonne source.
+- Confirmer un ajustement de l’AI Coach sur le web met à jour les onglets mobiles **Plan** et **Calendrier** après actualisation (et inversement).
+- Les exercices personnalisés et les retouches de Mémoire athlète concordent sur les deux appareils après actualisation.
+- Marquer une notification comme lue sur un appareil efface son badge non lu sur l’autre.
 
 ## Dépannage
 
-### Un appareil affiche d’anciennes données de plan ou de mémoire
+### Un appareil affiche un calendrier ou une mémoire plus anciens
 
-Tirez pour actualiser sur mobile ou rechargez sur le web, vérifiez la connexion réseau et assurez-vous d’être connecté au même compte Trainingload.ai sur les deux appareils.
+Tirez pour actualiser sur mobile ou rechargez sur le web, vérifiez la connexion internet et assurez-vous d’être connecté au même compte sur les deux appareils.
 
-### Une modification renvoie un conflit de version (`409`)
+### L’enregistrement signale que le contenu a été modifié ailleurs
 
-Un autre onglet, un autre appareil ou une confirmation Coach a mis à jour le brouillon ou `athlete.md` avant vous. Actualisez pour charger la dernière version serveur puis réappliquez uniquement le changement restant.
+Un autre onglet, votre téléphone ou une confirmation de l’AI Coach a enregistré une version plus récente de cette séance ou de la Mémoire athlète. Actualisez pour charger la dernière version, puis appliquez les retouches restantes.
 
-### Un enregistrement mobile n’apparaît pas sur le web
+### Une séance enregistrée sur iPhone n’apparaît pas encore sur le web
 
-Laissez l’application iPhone ouverte quelques instants avec connexion afin que le téléversement FIT se termine, puis actualisez **Activités** sur le web. N’importez pas manuellement un doublon pendant le traitement.
+Laissez l’application iPhone ouverte quelques instants avec du réseau pour que le téléversement automatique se termine, puis actualisez **Activités** sur le web. Évitez d’importer un second fichier manuellement pendant le traitement.
 
-### Les permissions iPhone ou les capteurs BLE n’apparaissent pas sur le web
+### Les capteurs Bluetooth ou réglages Apple Watch n’apparaissent pas sur le web
 
-Apple HealthKit, la Localisation, l’appairage Bluetooth BLE et la programmation Apple Watch WorkoutKit sont locaux à votre iPhone et ne se configurent pas depuis un navigateur. Gérez-les dans l’application mobile.
+L’accès Apple Santé, la localisation iPhone, les ceintures cardio Bluetooth et l’envoi de séances vers Apple Watch sont des fonctions exclusives à l’iPhone et se gèrent uniquement dans l’application mobile.
 
-### Les dates du calendrier diffèrent entre appareils
+### Les dates du calendrier présentent un décalage d’un jour entre appareils
 
-Vérifiez le fuseau horaire de votre compte dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones) avant de déplacer des séances.
+Vérifiez le fuseau horaire de votre compte dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones) et contrôlez l’heure de début réelle de l’activité avant de déplacer des séances.
 
 ## Étapes suivantes
 
-- Configurez le GPS, les capteurs BLE et Apple Watch WorkoutKit dans [Enregistrement mobile](/fr/docs/guide/mobile-recording).
-- Gérez votre plan principal et vos séances de musculation sur iPhone dans [Plans et musculation sur mobile](/fr/docs/guide/mobile-plans-and-strength).
-- Découvrez les panneaux latéraux bureau et la vue scindée `/ai-coach` dans [Coach IA](/fr/docs/guide/ai-coach).
+- Configurez l’enregistrement GPS, les capteurs Bluetooth et les séances Apple Watch dans [Enregistrement mobile](/fr/docs/guide/mobile-recording).
+- Apprenez à suivre votre plan et enregistrer vos séances en salle sur iPhone dans [Plans mobiles et musculation](/fr/docs/guide/mobile-plans-and-strength).
+- Découvrez comment analyser votre entraînement et ajuster vos séances avec l’[AI Coach](/fr/docs/guide/ai-coach).

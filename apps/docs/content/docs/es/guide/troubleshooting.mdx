@@ -1,114 +1,113 @@
 ---
 title: Solución de problemas
-description: Diagnostica problemas frecuentes en Trainingload.ai relacionados con inicio de sesión, sincronización, procesamiento de actividades, planes, grabación móvil, Entrenador con IA y métricas faltantes.
+description: Resuelve problemas frecuentes en Trainingload.ai con inicio de sesión, sincronización de plataformas, gráficas incompletas, guardado de sesiones, envío al reloj, grabación móvil y AI Coach.
 keywords:
   [
-    "solución de problemas de Trainingload.ai",
-    "fallo de sincronización de actividad",
-    "error de plan de entrenamiento",
+    "solución de problemas Trainingload.ai",
+    "error sincronización actividad",
+    "error plan entrenamiento",
   ]
 ---
 
 # Solución de problemas
 
-Empieza por el síntoma observable. Evita reconectar plataformas, borrar actividades o recrear planes hasta saber con certeza qué fase falló.
+Empieza por lo que ves en pantalla. Evita desconectar plataformas una y otra vez, borrar entrenamientos o rehacer tu plan hasta identificar qué paso falló.
 
 ## Bucles de inicio de sesión o autorización
 
-1. Confirma que el navegador o la app móvil tienen conexión con el servicio.
-2. Completa el flujo OAuth en la misma sesión del navegador donde lo iniciaste.
-3. Comprueba que la cuenta conserva otro método de inicio de sesión disponible antes de desconectar uno.
-4. Reintenta una vez después de recargar la página de inicio de sesión.
+1. Comprueba que tu navegador o app móvil pueda conectar con Trainingload.ai.
+2. Completa el inicio de sesión o flujo OAuth en la misma sesión de navegador donde lo empezaste.
+3. Asegúrate de tener contraseña u otro método de acceso antes de desconectar el actual.
+4. Actualiza la página de acceso e inténtalo una vez más.
 
-Si la autorización de una plataforma termina bien pero Trainingload.ai sigue mostrando estado desconectado, vuelve a abrir el diálogo de la plataforma y busca un error de retorno o de permisos.
+Si una plataforma indica que la autorización funcionó pero Trainingload.ai sigue mostrando desconectado, vuelve a abrir el cuadro de esa plataforma y revisa si hay un aviso de permisos o retorno.
 
 ## Falta una actividad sincronizada
 
-1. Confirma que la sesión existe en la plataforma de origen.
-2. Comprueba el estado de conexión de la plataforma.
-3. Ejecuta una vez la sincronización manual o conciliación si está disponible.
-4. Espera a que finalice el lote de importación.
-5. Busca en Actividades por fecha y deporte.
+1. Confirma que el entrenamiento existe realmente en la plataforma de origen (Garmin, Strava, COROS, etc.).
+2. Comprueba que la plataforma sigue apareciendo como **Conectada** en **Cuenta → Conexiones de terceros** (o **Perfil → Menú → Autorización de datos** en móvil).
+3. Ejecuta **Sincronizar ahora** una vez si la plataforma ofrece sincronización manual.
+4. Espera a que termine el lote de importación en curso.
+5. Busca en **Actividades** por fecha y deporte por si un filtro activo la está ocultando.
 
-No desconectes y reconectes repetidamente; eso puede crear trabajos de importación solapados sin resolver un problema de permisos en el origen.
+Evita desconectar y volver a conectar repetidamente: eso puede encolar tareas duplicadas sin resolver un permiso ausente.
 
-## La actividad aparece pero el análisis está incompleto
+## La actividad aparece, pero faltan gráficas o métricas
 
-Una actividad puede quedar visible antes de que terminen todas las gráficas derivadas. Actualiza cuando finalice el procesamiento. Si solo falta una familia de métricas, inspecciona las series de origen:
+Las actividades suelen mostrarse unos segundos antes de que terminen de calcularse las gráficas y la carga de entrenamiento. Espera un momento y actualiza. Si falta solo una familia de métricas, comprueba si el archivo original registró ese sensor:
 
-- El análisis de frecuencia cardíaca necesita muestras de pulso.
-- El análisis de potencia necesita muestras de potencia y un contexto adecuado de deporte/perfil.
-- Las vistas de ruta y desnivel necesitan datos de GPS y altimetría.
-- El análisis de ritmo y distancia necesita datos utilizables de distancia y tiempo.
+- Las gráficas de frecuencia cardíaca necesitan muestras de pulso.
+- Las gráficas de potencia necesitan datos de potenciómetro (y un deporte/perfil compatible).
+- Mapas y desnivel necesitan datos GPS.
+- Las gráficas de ritmo y distancia necesitan muestras válidas de tiempo y distancia.
 
 ## Una métrica parece incorrecta
 
-Revisa, en este orden:
+Revisa estos puntos en orden antes de cambiar nada:
 
-1. Tipo de deporte y definición del deporte.
-2. Unidades y zona horaria.
-3. Valor del umbral y fecha efectiva.
+1. Tipo de deporte asignado a la actividad.
+2. Unidades de la cuenta (métrico/imperial) y zona horaria.
+3. Valores de umbrales y desde cuándo están vigentes.
 4. Modelo de zonas y límites personalizados.
-5. Prioridad seleccionada de fuentes de carga.
-6. Series brutas de la actividad.
+5. Orden de prioridad de fuentes de carga.
+6. Series brutas de sensores en busca de picos o caídas de señal.
 
-Cambiar un umbral puede afectar a la interpretación de cálculos posteriores. Anota el motivo del cambio en lugar de ajustarlo hasta que una sola sesión «salga ideal».
+Evita retocar umbrales solo para que la puntuación de un entrenamiento se vea más bonita.
 
 ## No se puede guardar una sesión
 
-En sesiones de resistencia, comprueba que cada paso estructurado tiene una duración o distancia válida, usa un objetivo compatible (ciclismo admite `power` principal + `cadence` secundaria), respeta el límite de pasos (pasos expandidos ≤ 60 recomendados, límite máximo 100, sin repeticiones anidadas) y, en natación, utiliza distancias no de descanso que sean múltiplos enteros exactos de la longitud de piscina seleccionada. En sesiones de fuerza, comprueba que:
+En sesiones de resistencia, comprueba que cada bloque tenga una duración o distancia válida y un objetivo compatible (en ciclismo se admite potencia principal más cadencia secundaria), mantén los pasos expandidos dentro del límite (hasta 60 recomendados, 100 máximo, sin repeticiones anidadas) y asegúrate de que los bloques de nado en piscina sean múltiplos enteros de tu largo de piscina predeterminado. En sesiones de fuerza, confirma que:
 
-- Existe al menos un ejercicio.
-- Cada ejercicio tiene nombre.
-- Cada ejercicio tiene al menos un grupo de series.
-- Cada ejercicio incluye al menos una serie de trabajo.
+- Haya al menos un ejercicio.
+- Cada ejercicio tenga nombre.
+- Cada ejercicio tenga al menos un grupo de series.
+- Cada ejercicio incluya al menos una serie de trabajo.
 
-El editor muestra un mensaje de validación traducido y mantiene abierto el borrador para que puedas corregirlo.
+El editor mantiene abierto tu borrador sin guardar y señala qué debes corregir.
 
-## Conflicto de borrador 409 o plan modificado desde otro lugar
+## El calendario o un borrador cambió en otro dispositivo
 
-Como Trainingload.ai utiliza un único plan principal continuo en el **Calendario**, editar el calendario desde otra pestaña del navegador, la app móvil o una sesión distinta del Entrenador IA puede avanzar la revisión del plan o del borrador. Cuando la aplicación devuelve un conflicto de versión o borrador `409`:
+Como la web y el móvil comparten el mismo Calendario en vivo, editar tu agenda en otra pestaña, en el teléfono o en otro chat del AI Coach puede dejar desactualizada una pantalla anterior:
 
-1. Actualiza el **Calendario** (o recarga la barra de confirmación pendiente en el Entrenador IA) para obtener el estado más reciente.
-2. Verifica qué sesiones ya cambiaron.
-3. Vuelve a aplicar únicamente las ediciones restantes; no reintentes a ciegas una eliminación o sobrescritura desactualizada.
+1. Actualiza **Calendario** (o recarga la barra de cambios pendientes en el AI Coach) para cargar la última versión.
+2. Comprueba qué sesiones ya quedaron guardadas.
+3. Vuelve a aplicar solo los cambios que falten sin sobrescribir ediciones más recientes.
 
-## Conflictos con Marcadores de día del calendario o competiciones
+## Las sesiones chocan con un marcador de día o una carrera
 
-Si un borrador de sesión cae en una fecha marcada con un **Marcador de día** (`REST`, `SICK`, `INJURED` o `VACATION`) o un evento de **Competición**:
+Cuando una sesión en borrador cae en un día marcado como **Descanso, Enfermo, Lesionado, Vacaciones** o con una **Competición**:
 
-- La barra unificada de confirmación resalta la fila afectada con una advertencia de conflicto en ámbar.
-- Pulsar **Confirmar cambios** abre un diálogo de confirmación secundario con cada fecha en conflicto y su motivo.
-- Mueve o elimina primero la sesión en conflicto (o retira la fila con `×`), o confirma explícitamente **Aplicar de todos modos** cuando el solapamiento sea intencional.
+- La barra de cambios pendientes resalta esa fila con una advertencia ámbar de conflicto.
+- Al pulsar **Confirmar cambios** se abre un cuadro emergente con cada fecha en conflicto y su motivo.
+- Mueve o retira la sesión afectada (pulsa `×` en esa fila) o confirma **Aplicar de todos modos** si quieres mantener ambos ese día.
 
-## La sincronización de sesiones planificadas muestra `DEGRADED` o `UNSUPPORTED`
+## Una sesión planificada se sincronizó con notas o se omitió en tu reloj
 
-El envío automático de sesiones planificadas cubre las plataformas compatibles (Garmin, Intervals.icu, Wahoo, COROS, Suunto y Apple Watch WorkoutKit) en una ventana móvil de 7 días cuando está activado el interruptor de exportación de sesiones planificadas de la plataforma (`exportPlannedWorkouts`).
+Cuando **Exportar sesiones planificadas** está activado para Garmin, Intervals.icu, Wahoo, COROS, Suunto o mediante la app de iPhone para Apple Watch, tus sesiones publicadas de los próximos 7 días se sincronizan automáticamente.
 
-- **`DEGRADED`**: la sesión se exportó mediante una alternativa compatible con la plataforma (por ejemplo, simplificando un objetivo, conservando indicaciones de RPE en las notas o recurriendo a un ejercicio genérico para un movimiento de fuerza no mapeado). Revisa los detalles de sincronización y ajusta el paso solo si necesitas fidelidad nativa exacta del objetivo.
-- **`UNSUPPORTED`**: la plataforma de destino rechazó o no puede representar la estructura de la sesión; causas habituales son una distancia de paso de natación que no es múltiplo entero de la longitud de piscina configurada (en Garmin), una combinación no admitida de deporte/objetivo o superar el límite de pasos del dispositivo. Edita la sesión en el **Calendario** para corregir el problema señalado y guarda para lanzar una resincronización casi en tiempo real.
-- **No se envía ninguna sesión**: confirma que la plataforma está conectada, que `exportPlannedWorkouts` está activado en **Cuenta → Conexiones** y que la fecha de la sesión cae dentro de los próximos 7 días.
+- **Sincronizada con notas en los pasos**: la sesión está en tu reloj con sus bloques y objetivos principales intactos, mientras que detalles que el reloj no admite de forma nativa (como indicaciones de RPE, rangos de repeticiones o ejercicios de fuerza personalizados sin mapeo) pasaron a las notas del paso. Ábrelas en el reloj o en la app del fabricante para verlas.
+- **Omitida por no compatible**: la plataforma no puede representar ese deporte o estructura; las causas más comunes son enviar natación o fuerza a Wahoo, distancias de natación que no son múltiplos del largo de piscina en Garmin o superar el límite de pasos del dispositivo. Edita y guarda la sesión en **Calendario** para disparar una nueva sincronización en pocos segundos.
+- **No se sincronizó nada**: comprueba que la plataforma esté conectada, que **Exportar sesiones planificadas** esté activado en **Cuenta → Conexiones de terceros**, que la sesión esté publicada dentro de los próximos 7 días y que tu reloj haya sincronizado con su app oficial.
 
 ## Una grabación móvil no terminó de sincronizarse
 
-Mantén la app instalada y evita borrar el almacenamiento local mientras la recuperación sea posible. Vuelve a abrir la pantalla de grabación, deja que la app restaure la sesión y reconecta la red. Consulta [Grabación móvil](/es/docs/guide/mobile-recording).
+**No** desinstales la app ni borres sus datos locales mientras la recuperación siga disponible. Vuelve a abrir la pantalla de grabación, deja que la app restaure la sesión guardada y conéctate a internet para que termine la subida. Consulta [Grabación móvil](/es/docs/guide/mobile-recording).
 
-## El Entrenador IA o la revisión IA de actividades no están disponibles
+## El AI Coach no está disponible
 
-- **Consentimiento de datos de IA no activado**: tanto el Entrenador IA como la Revisión IA bajo demanda de actividades requieren consentimiento explícito para compartir datos con IA. Abre **Cuenta → Privacidad e IA** (`/account/privacy-ai`), activa el consentimiento de datos de IA y reintenta. (Las revisiones IA de actividades se inician bajo demanda desde la página de detalle de actividad; las revisiones automáticas programadas en segundo plano están retiradas.)
-- **Solicitud demasiado grande o validación fallida**: acorta solicitudes muy extensas o divídelas en ventanas más pequeñas (el Entrenador IA planifica por defecto en ventanas de 8–14 días). Si una propuesta estructurada muestra **Requiere atención** (`NEEDS_ATTENTION`), lee el motivo bloqueante en la parte superior de la barra de confirmación y pide al Entrenador IA que lo corrija.
-- **Falta contexto o cuota**: confirma que la actividad o sesión del calendario sigue existiendo y revisa los límites de uso de IA en `/usage`.
-- **Confirmación obligatoria**: el Entrenador IA nunca aplica cambios en el plan, marcadores de día, métricas, competiciones, memoria o actividades a partir del texto únicamente; revisa la barra de confirmación agrupada y pulsa **Confirmar cambios**.
+- **Consentimiento de datos de IA desactivado**: el AI Coach requiere tu permiso para compartir datos de IA. Actívalo en **Cuenta → Privacidad e IA** e inténtalo de nuevo.
+- **Solicitud demasiado larga o bloqueada por comprobaciones**: divide peticiones de planificación muy largas en bloques más cortos (el AI Coach redacta 8–14 días por defecto). Si la barra de cambios pendientes muestra un aviso rojo de **Requiere atención**, lee el motivo arriba y pide al AI Coach que lo corrija.
+- **Elemento ausente o sin créditos**: comprueba que la actividad o sesión siga existiendo y revisa los créditos restantes en **Cuenta → Uso**.
+- **Se requiere confirmación con botón**: escribir «sí» en el chat nunca modifica tu Calendario, umbrales, competiciones, memoria ni actividades; revisa siempre la barra de cambios pendientes y pulsa **Confirmar cambios**.
 
-## Reúne evidencia útil
+## Datos útiles al contactar con soporte
 
-Al informar de un problema, incluye:
+Si necesitas informar de una incidencia, incluye:
 
-- Hora aproximada y zona horaria.
-- Web o móvil, sistema operativo y versión de la app o del navegador.
-- La página o flujo de trabajo, nunca credenciales.
-- Identificador hash de la actividad, ID del plan o nombre de la plataforma cuando sea seguro compartirlo.
-- Texto exacto del error mostrado.
-- Una captura de pantalla con los datos personales ocultos.
+- Hora aproximada y tu zona horaria.
+- Web o móvil, sistema operativo y versión de la app o navegador.
+- La página y el paso exacto donde ocurrió.
+- El nombre de la plataforma o referencia de la actividad (sin credenciales privadas).
+- El mensaje de error exacto en pantalla y una captura con los datos personales ocultos.
 
-No incluyas contraseñas, tokens OAuth, claves API ni coordenadas exactas de tu domicilio.
+Nunca compartas contraseñas, tokens OAuth, claves API ni tu dirección exacta de domicilio.

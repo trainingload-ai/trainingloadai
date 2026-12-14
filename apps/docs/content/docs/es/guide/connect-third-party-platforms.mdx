@@ -1,6 +1,6 @@
 ---
-title: "Conectar Strava, Garmin y COROS: importa tus entrenamientos"
-description: "Conecta Strava, Garmin, COROS, Polar, Suunto, Wahoo o Intervals.icu para importar entrenamientos, sincronizar datos de salud 24/7 y enviar entrenamientos planificados a 7 días a tus dispositivos."
+title: "Conectar Strava, Garmin y COROS: Importa tus entrenamientos"
+description: "Conecta Strava, Garmin, COROS, Polar, Suunto, Wahoo o Intervals.icu para importar entrenamientos, sincronizar datos de salud y enviar automáticamente sesiones planificadas a 7 días a tus dispositivos."
 keywords:
   [
     "conectar Strava",
@@ -12,258 +12,256 @@ keywords:
   ]
 ---
 
-# Conectar Strava, Garmin y COROS: importa tus entrenamientos
+# Conectar Strava, Garmin y COROS: Importa tus entrenamientos
 
-Conecta una plataforma de entrenamiento en el servicio Cloud, elige tus direcciones de sincronización de actividades, salud y entrenamientos planificados, y confirma que tu primera actividad haya llegado. Garmin OAuth recibe nuevos datos y envía próximos entrenamientos en cuentas Internacionales; la importación de archivo aporta el historial antiguo.
+Usa esta guía para conectar plataformas de terceros en el servicio Cloud, elegir tus direcciones de actividades, salud y sesiones planificadas y confirmar que llega tu primer entrenamiento. El OAuth de Garmin recibe datos nuevos y envía próximas sesiones en cuentas Internacionales, mientras que la importación histórica de Garmin rellena registros antiguos.
 
-Para ver primero una comparativa de capacidades, consulta [Integraciones con apps de entrenamiento](/es/docs/guide/integrations). Para las reglas de sincronización de entrenamientos planificados en doble vía a 7 días —incluido Apple Watch WorkoutKit—, consulta [Sincronizar entrenamientos planificados con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices).
+¿Prefieres ver primero una comparativa por plataforma? Consulta [Integraciones con apps de entrenamiento](/es/docs/guide/integrations). Para el envío de sesiones a 7 días y Apple Watch, consulta [Sincronizar sesiones planificadas con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices).
 
-Para Self-host, utiliza [Ajustes de Intervals.icu](/es/docs/self-host/configuration#connect-intervalsicu) y la [Guía de Garmin Personal API](/es/docs/self-host/garmin-personal-api). El despliegue Self-host no ofrece todas las conexiones Cloud indicadas abajo.
+Si autohospedas Trainingload.ai, usa los [ajustes de Intervals.icu](/es/docs/self-host/configuration#connect-intervalsicu) y la [guía de API personal de Garmin](/es/docs/self-host/garmin-personal-api); el autohospedaje no incluye todas las conexiones Cloud listadas aquí.
 
 ## Antes de empezar
 
-- Inicia sesión en la cuenta del proveedor que posee los entrenamientos que deseas importar.
-- Elige una sola ruta principal de importación para cada entrenamiento grabado. Por ejemplo, no importes una grabación de COROS a la vez directamente desde COROS y a través de Strava.
-- Anota la actividad más reciente ya visible en Trainingload.ai.
-- Decide dónde mantendrás tu perfil, zonas y entrenamientos planificados antes de habilitar direcciones bidireccionales.
-- Introduce claves API y enlaces temporales de descarga únicamente en el diálogo de conexión correspondiente de Trainingload.ai.
+- Inicia sesión en la cuenta del proveedor donde están realmente tus entrenamientos.
+- Elige una única ruta principal de importación por dispositivo: por ejemplo, no importes el mismo entrenamiento de COROS directamente desde COROS y además vía Strava.
+- Anota la actividad más reciente ya presente en Trainingload.ai para distinguir cuándo llega la primera sincronización.
+- Decide qué plataforma manda sobre tu perfil, zonas y sesiones planificadas antes de activar sincronización bidireccional.
+- Pega claves API y enlaces temporales de exportación de Garmin únicamente dentro del cuadro oficial de conexión de Trainingload.ai.
 
-## Abre Conexiones
+## Abrir Conexiones
 
-En la web, abre **Cuenta** desde el menú de cuenta en la parte inferior de la barra lateral y selecciona la plataforma bajo **Conexiones de terceros** (consulta el resumen de tarjetas en [Integraciones con apps de entrenamiento](/es/docs/guide/integrations)).
+En la web, abre el menú de cuenta en la parte inferior de la barra lateral, ve a **Cuenta** y desplázate hasta **Conexiones de terceros** (consulta [Integraciones con apps de entrenamiento](/es/docs/guide/integrations) para la comparativa completa).
 
-En móvil, abre **Yo → Menú → Autorización de datos**. OAuth abre el proveedor en el navegador del sistema y regresa a la app tras aprobar el acceso. Las conexiones OAuth de Strava, Polar, COROS, Suunto, Wahoo, Intervals.icu y Garmin se gestionan también desde móvil, y la importación del historial de Garmin mediante ZIP o enlace temporal está igualmente disponible en los ajustes de Garmin en móvil.
+En móvil, abre **Perfil → Menú → Autorización de datos**. OAuth se abre en el navegador del sistema y regresa a la app al aprobar. Las conexiones OAuth de Strava, Polar, COROS, Suunto, Wahoo, Intervals.icu y Garmin pueden gestionarse en móvil, y la importación histórica de Garmin mediante ZIP o enlace temporal de exportación también está disponible en los ajustes móviles de Garmin.
 
-Si falta la tarjeta de un proveedor, tu cuenta no puede conectarlo directamente en este momento. Exporta un archivo FIT, TCX o GPX desde la plataforma de origen y súbelo en **Actividades**.
+Si no aparece la tarjeta de un proveedor, tu cuenta aún no puede conectarlo directamente. Exporta un archivo FIT, TCX o GPX desde esa plataforma y súbelo en **Actividades**.
 
-| Proveedor | Web | Móvil | Autorización | Acción inicial habitual |
+| Proveedor | Web | Móvil | Autorización | Primer paso habitual |
 | --- | --- | --- | --- | --- |
-| Strava | Sí | Sí | OAuth | Importar los últimos 60 días si se selecciona |
-| Polar | Sí | Sí | OAuth | Importar los últimos 30 días si se selecciona |
-| COROS | Sí | Sí | OAuth | Ejecutar sincronización de actividades y salud por separado; envío opcional de entrenamientos a 7 días |
-| Intervals.icu | Sí | Sí | OAuth o clave API | Importar actividades recientes; sincronización opcional de entrenamientos planificados |
-| Suunto | Sí | Sí | OAuth | Importación inicial de entrenamientos recientes; envío opcional de entrenamientos a 7 días |
-| Wahoo | Sí | Sí | OAuth | Conectar, guardar direcciones y sincronizar; envío opcional de entrenamientos a 7 días |
-| Sincronización Garmin | Sí | Sí | OAuth | Recibir nuevas actividades, salud 24/7 y envío de entrenamientos a 7 días (Internacional) |
-| Importación historial Garmin | Sí | Sí | ZIP de exportación Garmin o enlace temporal de descarga | Importar registros de actividades antiguos |
+| Strava | Sí | Sí | OAuth | Importar opcionalmente los últimos 60 días |
+| Polar | Sí | Sí | OAuth | Importar opcionalmente los últimos 30 días |
+| COROS | Sí | Sí | OAuth | Ejecutar sincronización de actividades y de salud por separado; envío opcional de sesiones a 7 días |
+| Intervals.icu | Sí | Sí | OAuth o clave API | Importar actividades recientes; sincronización opcional de sesiones planificadas |
+| Suunto | Sí | Sí | OAuth | Importación inicial reciente; envío opcional de sesiones a 7 días |
+| Wahoo | Sí | Sí | OAuth | Conectar, guardar direcciones y sincronizar; envío opcional de sesiones a 7 días |
+| Sincronización Garmin | Sí | Sí | OAuth | Recibir nuevas actividades, salud y envío de sesiones a 7 días (Internacional) |
+| Importar historial Garmin | Sí | Sí | Subir ZIP de exportación de Garmin o pegar enlace temporal de exportación de Garmin | Rellenar historial de actividades antiguas |
 
-## Conecta Strava
+## Conectar Strava
 
 1. Abre **Cuenta → Conexiones de terceros → Strava**.
-2. Antes de autorizar, decide si deseas importar inmediatamente los últimos 60 días.
-3. Elige las direcciones continuas de datos:
+2. Antes de autorizar, elige si quieres importar de inmediato los últimos 60 días.
+3. Selecciona tus direcciones de sincronización continua:
    - importar automáticamente nuevas actividades de Strava;
    - subir a Strava actividades no procedentes de Strava desde Trainingload.ai;
-   - importar perfil de atleta y zonas desde Strava;
-   - subir perfil de atleta y zonas hacia Strava.
-4. Selecciona **Conectar con Strava**, aprueba el acceso solicitado y regresa a Trainingload.ai.
-5. Vuelve a abrir Strava, confirma los ajustes guardados y usa **Sincronizar ahora** si necesitas una pasada de reconciliación.
+   - importar perfil y zonas desde Strava;
+   - subir perfil y zonas a Strava.
+4. Pulsa **Conectar con Strava**, aprueba el acceso y regresa a Trainingload.ai.
+5. Vuelve a abrir Strava para confirmar que los ajustes quedaron guardados y pulsa **Sincronizar ahora** una vez si necesitas una sincronización manual.
 
-Evita activar ambas direcciones de perfil salvo que hayas decidido explícitamente qué lado prevalece. La API pública de Strava no admite el envío de entrenamientos planificados.
+Evita activar a la vez importación y exportación de perfil salvo que tengas claro qué lado debe prevalecer. La API pública de Strava no admite envío de sesiones planificadas.
 
 <DocsScreenshot
   id="strava-oauth-settings"
-  title="Ajustes de conexión de Strava"
-  description="Elige la importación inicial y las direcciones continuas de datos antes de pasar a la autorización de Strava."
+  title="Ajustes de conexión con Strava"
+  description="Elige la importación inicial y las direcciones continuas de datos antes de autorizar en Strava."
   route="Cuenta → Conexiones de terceros → Strava"
 />
 
-Si Strava es también tu único método de inicio de sesión, la app puede impedir desconectarlo hasta que añadas una contraseña u otra cuenta de inicio de sesión. Esto protege el acceso a tu cuenta de Trainingload.ai.
+Si Strava es tu único método de inicio de sesión, la app te pedirá establecer una contraseña o vincular otra cuenta de acceso antes de desconectar para que no pierdas entrada a tu cuenta.
 
-## Conecta Polar
+## Conectar Polar
 
 1. Abre **Cuenta → Conexiones de terceros → Polar**.
-2. Elige si deseas importar inmediatamente los últimos 30 días.
-3. Activa la sincronización automática de nuevas actividades si Polar seguirá siendo una fuente activa.
-4. Activa la sincronización de bienestar si deseas importar datos compatibles de actividad diaria, frecuencia cardiaca continua y sueño de Polar.
-5. Selecciona **Conectar con Polar**, aprueba el acceso en Polar Flow y regresa a Trainingload.ai.
-6. Vuelve a abrir el diálogo y usa **Sincronizar ahora** una vez si no aparece la ventana reciente.
+2. Elige si quieres importar de inmediato los últimos 30 días.
+3. Activa la sincronización automática de nuevas actividades si Polar es una fuente habitual.
+4. Activa la sincronización de bienestar si también quieres actividad diaria, pulso continuo y sueño compatibles.
+5. Pulsa **Conectar con Polar**, aprueba el acceso en Polar Flow y regresa a Trainingload.ai.
+6. Si las sesiones recientes aún no aparecen, vuelve a abrir el cuadro y pulsa **Sincronizar ahora** una vez.
 
-La sincronización manual de Polar comprueba la ventana reciente admitida; no es una importación completa del archivo histórico de la cuenta. La API pública de Polar no admite el envío de entrenamientos planificados. Igual que con Strava, una cuenta de Polar que sea tu único método de acceso no puede desconectarse hasta disponer de otro método.
+La sincronización manual de Polar revisa la ventana reciente admitida y no todo tu archivo histórico, y la API pública de Polar no admite envío de sesiones planificadas. Si Polar es tu único método de acceso, añade una contraseña u otra cuenta de inicio de sesión antes de desconectar.
 
-## Conecta COROS
+## Conectar COROS
 
 1. Abre **Cuenta → Conexiones de terceros → COROS** y completa la autorización OAuth.
-2. Activa **Exportar entrenamientos planificados** si deseas que Trainingload.ai envíe automáticamente a COROS tus próximos 7 días de sesiones del plan principal.
-3. Una vez que la tarjeta aparezca conectada, selecciona **Sincronizar actividades** para reconciliar entrenamientos.
-4. Selecciona **Sincronizar diario** en la web, o **Sincronizar salud ahora** en móvil, para reconciliar datos diarios o de salud compatibles.
-5. Revisa el estado de última sincronización y cualquier error mostrado en la tarjeta.
+2. Activa **Exportar sesiones planificadas** y guarda si quieres enviar automáticamente los próximos 7 días de entrenamientos a tu reloj COROS.
+3. Cuando la tarjeta muestre conectado, pulsa **Sincronizar actividades** para traer entrenamientos.
+4. Pulsa **Sincronizar datos diarios** en la web —o **Sincronizar salud ahora** en móvil— para traer los datos diarios y de salud aparte.
+5. Revisa el estado de última sincronización y posibles avisos de error en la tarjeta.
 
-COROS separa deliberadamente las acciones de actividades y datos diarios. Una sincronización correcta de actividades no demuestra que la reconciliación de salud también se haya ejecutado.
+COROS separa la sincronización de actividades y la de salud como acciones independientes: sincronizar actividades no descarga automáticamente los datos diarios de salud.
 
-## Conecta Intervals.icu
+## Conectar Intervals.icu
 
-Usa OAuth salvo que necesites específicamente autorización mediante clave API.
+Prefiere OAuth para el uso diario; elige clave API solo si necesitas específicamente acceso por clave.
 
 ### OAuth
 
 1. Abre **Cuenta → Conexiones de terceros → Intervals.icu → OAuth**.
 2. Autoriza a Trainingload.ai en Intervals.icu y regresa a la misma cuenta.
-3. Selecciona las direcciones de sincronización que necesites, incluidas **Exportar entrenamientos planificados** o **Importar entrenamientos planificados**.
+3. Elige las direcciones de sincronización que deseas, incluidas **Importar sesiones planificadas** o **Exportar sesiones planificadas**.
 4. Guarda los ajustes y ejecuta una vez la sincronización inicial o manual.
 
 ### Clave API
 
-1. Crea o copia una clave API desde tu propia cuenta de Intervals.icu.
+1. Crea o copia una clave API dentro de tu cuenta de Intervals.icu.
 2. Abre **Cuenta → Conexiones de terceros → Intervals.icu → Clave API**.
-3. Pega la clave en el campo protegido y conecta.
-4. Confirma el reemplazo si la cuenta ya utiliza una clave diferente.
+3. Pega la clave en el campo y conecta.
+4. Confirma la sustitución si ya había otra clave guardada.
 
-Trainingload.ai no vuelve a mostrar la clave guardada; las pantallas conectadas solo muestran sus últimos cuatro caracteres. Reemplazar OAuth por una clave, o una clave por OAuth, conserva el historial ya importado pero cambia la credencial utilizada en futuras sincronizaciones.
+Trainingload.ai nunca vuelve a mostrar la clave completa guardada: solo verás sus últimos cuatro caracteres. Cambiar entre OAuth y clave API conserva tu historial importado y actualiza la credencial para futuras sincronizaciones.
 
 <DocsScreenshot
   id="intervals-icu-auth-methods"
   title="Métodos de autorización de Intervals.icu"
-  description="Elige OAuth o clave API y luego configura las direcciones de sincronización de actividades, perfil y entrenamientos planificados."
+  description="Elige OAuth o clave API y configura las direcciones de sincronización de actividades, perfil y sesiones planificadas."
   route="Cuenta → Conexiones de terceros → Intervals.icu"
 />
 
-Según las funciones habilitadas actualmente, el diálogo puede ofrecer:
+Según las funciones habilitadas, el cuadro ofrece:
 
-- sincronización automática diaria de actividades;
+- sincronización diaria automática de actividades;
 - exportación de actividades desde Trainingload.ai;
-- importación o exportación de perfil de atleta y zonas;
-- importación de entrenamientos planificados y **Exportar entrenamientos planificados** (sincronización automática doble vía a 7 días).
+- importación o exportación de perfil y zonas;
+- importación de sesiones planificadas y **Exportar sesiones planificadas** (envío automático a 7 días).
 
-Elige qué plataforma mantendrá tus zonas y entrenamientos planificados. Activar actualizaciones automáticas en ambas direcciones puede sobrescribir un cambio que querías conservar.
+Elige una única plataforma principal para tus zonas y sesiones planificadas: activar actualizaciones automáticas en ambos sentidos puede sobrescribir cambios que querías conservar.
 
-La importación de entrenamientos planificados también admite sesiones de calendario solo de texto sin tramos de intervalos. Aparecen en tu Calendario e Inicio con fecha, nombre, deporte, descripción y cualquier duración indicada; la duración o intensidad ausentes quedan como desconocidas. Después puedes vincular o desvincular manualmente una actividad completada.
+La importación de sesiones planificadas también admite sesiones en texto plano sin intervalos. Aparecen en tu Calendario y Vista general con fecha, título, deporte, notas y duración si la incluyen, y puedes vincular o desvincular después la actividad completada.
 
-## Conecta Suunto
+## Conectar Suunto
 
 1. Abre **Cuenta → Conexiones de terceros → Suunto**.
-2. Elige las direcciones continuas que necesitas: importación automática de entrenamientos, datos de bienestar, exportación de actividades completadas y **Exportar entrenamientos planificados** (sincronización automática a 7 días con SuuntoPlus Guides para entrenamientos estructurados de resistencia).
-3. Selecciona la acción de conexión OAuth y aprueba el acceso a entrenamientos en Suunto.
-4. Regresa a Trainingload.ai y espera la importación inicial de entrenamientos recientes.
-5. Vuelve a abrir el diálogo para guardar cambios de ajustes o ejecutar **Sincronizar ahora**.
+2. Elige tus direcciones de sincronización: importación automática de actividades, datos de bienestar, exportación de actividades completadas y **Exportar sesiones planificadas** (envío automático a 7 días para sesiones estructuradas de resistencia mediante SuuntoPlus Guides).
+3. Inicia OAuth y aprueba el acceso a entrenamientos en Suunto.
+4. Regresa a Trainingload.ai y espera a que se importen tus sesiones recientes.
+5. Vuelve a abrir el cuadro en cualquier momento para actualizar ajustes o pulsar **Sincronizar ahora**.
 
-Los nuevos entrenamientos llegan habitualmente por notificaciones de Suunto, con reconciliación programada como respaldo. El bienestar puede incluir datos compatibles de frecuencia cardiaca, pasos, sueño y recuperación.
+Los nuevos entrenamientos suelen llegar mediante avisos de Suunto, con sincronización programada como respaldo. Los datos de bienestar pueden incluir registros compatibles de pulso, pasos, sueño y recuperación.
 
-## Conecta Wahoo
+## Conectar Wahoo
 
 1. Abre **Cuenta → Conexiones de terceros → Wahoo**.
-2. Elige las direcciones requeridas: importación automática de entrenamientos, exportación de actividades completadas, **Exportar entrenamientos planificados** (sincronización automática a 7 días para Carrera y Ciclismo), importación de perfil o exportación de perfil.
+2. Elige tus direcciones: importación automática de actividades, exportación de actividades completadas, **Exportar sesiones planificadas** (envío automático a 7 días para Carrera y Ciclismo), importación de perfil o exportación de perfil.
 3. Inicia OAuth, aprueba el acceso en Wahoo y regresa a Trainingload.ai.
-4. Guarda los ajustes y utiliza **Sincronizar ahora** una vez si falta un entrenamiento reciente conocido.
+4. Guarda tus ajustes y pulsa **Sincronizar ahora** una vez si falta un entrenamiento reciente.
 
-No actives importación y exportación de perfil a la vez sin decidir qué plataforma manda sobre esos valores. Comprueba los campos de última sincronización y último error en el diálogo antes de reconectar.
+Evita activar a la vez importación y exportación de perfil salvo que tengas claro qué plataforma manda. Revisa los campos de última sincronización y último error antes de reconectar.
 
-## Gestiona un proveedor en móvil
+## Gestionar un proveedor en móvil
 
-La hoja de conexión móvil utiliza la misma conexión almacenada que la web, por lo que los cambios afectan a ambos clientes.
+Móvil y web comparten las mismas conexiones guardadas, así que los cambios en un dispositivo se aplican al otro.
 
-1. Abre **Yo → Menú → Autorización de datos** y selecciona el proveedor.
-2. En Strava o Polar, elige la opción de sincronización inicial antes de OAuth si aparece.
-3. Completa la autorización en el navegador del sistema y deja que regrese a la app.
-4. Vuelve a abrir el proveedor para configurar sus direcciones compatibles, incluida **Exportar entrenamientos planificados** cuando esté disponible.
-5. Selecciona **Guardar ajustes** y ejecuta **Sincronizar ahora** solo cuando haga falta reconciliar.
+1. Abre **Perfil → Menú → Autorización de datos** y toca una plataforma.
+2. Para Strava o Polar, elige la opción de sincronización inicial antes de OAuth si aparece.
+3. Aprueba el acceso en el navegador del sistema y regresa a la app.
+4. Vuelve a abrir la plataforma para ajustar actividades, salud y **Exportar sesiones planificadas**.
+5. Toca **Guardar ajustes**; toca **Sincronizar ahora** solo cuando necesites una puesta al día manual.
 6. En COROS, ejecuta por separado la sincronización de actividades y la de salud.
 
-En iPhone, **Apple Health** y la programación con **Apple Watch WorkoutKit** se gestionan localmente desde la app móvil en lugar de una tarjeta OAuth en la nube; consulta [Sincronizar entrenamientos planificados con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices) y [Grabación móvil](/es/docs/guide/mobile-recording).
+En iPhone, la lectura de **Apple Health** y el envío de sesiones a **Apple Watch** se gestionan localmente dentro de la app móvil y no en una tarjeta OAuth en la nube; consulta [Sincronizar sesiones planificadas con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices) y [Grabación móvil](/es/docs/guide/mobile-recording).
 
 <DocsScreenshot
   id="mobile-provider-settings"
   title="Ajustes de proveedor en móvil"
-  description="Hoja de un proveedor conectado con direcciones de sincronización, sincronización manual y controles para desconectar."
-  route="Yo → Menú → Autorización de datos"
+  description="Ficha de un proveedor conectado con direcciones de sincronización, sincronización manual y control de desconexión."
+  route="Perfil → Menú → Autorización de datos"
   platformLabel="Móvil"
   platform="mobile"
 />
 
-## Conecta Garmin para datos nuevos
+## Conectar Garmin para nuevos datos
 
-**Trainingload.ai actualmente no puede recuperar actividades registradas antes de la autorización a través de la conexión oficial Garmin OAuth. Desconectar y volver a conectar no rellena ese historial.** Importa un ZIP de exportación completa de Garmin (o su enlace temporal de descarga), o sube archivos FIT, TCX o GPX individuales para esos registros. Esta limitación no describe la Garmin Personal API en Self-host; sigue su guía independiente.
+**El OAuth oficial de Garmin solo recibe actividades grabadas después de autorizar: desconectar y reconectar no rellena el historial anterior.** Para traer sesiones pasadas usa el ZIP histórico de Garmin o el enlace temporal de exportación de Garmin más abajo, o sube archivos FIT, TCX o GPX individuales. (Los usuarios autohospedados con Garmin Personal API siguen su guía aparte.)
 
 1. Abre **Cuenta → Conexiones de terceros → Garmin**.
-2. Selecciona **OAuth**, aprueba todos los permisos solicitados en Garmin (incluida la importación de entrenamientos si planeas enviar sesiones) y regresa a Trainingload.ai.
-3. Confirma que la página muestra **Garmin conectado**.
-4. Activa **Nuevas actividades**, **Salud y recuperación** y **Exportar entrenamientos planificados** según necesites y guarda los ajustes.
-5. Tras un entrenamiento nuevo, comprueba su fuente y detalles en **Actividades**.
+2. Elige **OAuth**, aprueba todos los permisos solicitados en Garmin (incluida la importación de entrenamientos si deseas envío automático de sesiones) y vuelve a Trainingload.ai.
+3. Confirma que la tarjeta muestre **Garmin conectado**.
+4. Activa **Nuevas actividades**, **Salud y recuperación** y **Exportar sesiones planificadas** según necesites y guarda.
+5. Tras tu próximo entrenamiento, comprueba su icono de origen y detalles en **Actividades**.
 
-**Garmin Internacional frente a región de China**: el envío automático de entrenamientos planificados (`exportPlannedWorkouts`) funciona en **Garmin Connect International** (`connect.garmin.com`). Las cuentas de la región de China (`connect.garmin.cn`) no exponen la Training API de Garmin; usa exportación manual de FIT en ese caso.
-
-Esta conexión OAuth recibe solo datos nuevos. Usa **Importación de archivo** abajo para actividades más antiguas. En Self-host, sigue la [Guía de Garmin Personal API](/es/docs/self-host/garmin-personal-api).
+**Garmin Internacional frente a región de China**: el envío automático de sesiones planificadas funciona en **Garmin Connect Internacional** (`connect.garmin.com`). Las cuentas de la región de China (`connect.garmin.cn`) no exponen la Training API de Garmin; exporta archivos FIT manualmente desde la sesión o el editor en su lugar.
 
 <DocsScreenshot
   id="garmin-oauth-settings"
-  title="Ajustes de Garmin para datos nuevos y sincronización de entrenamientos"
-  description="Activa nuevas actividades, resúmenes de salud 24/7 y Exportar entrenamientos planificados en la pestaña OAuth. Usa Importación de archivo para registros antiguos."
-  imageAlt="Espacio de cuenta con ajustes de Garmin mostrando los interruptores de sincronización OAuth y la pestaña Importación de archivo"
+  title="Ajustes de Garmin para nuevos datos y envío de sesiones"
+  description="Activa nuevas actividades, resúmenes de salud 24/7 y Exportar sesiones planificadas en la pestaña OAuth. Usa Importar archivo para registros antiguos."
+  imageAlt="Espacio de Cuenta con ajustes de Garmin mostrando interruptores OAuth y pestaña Importar archivo"
   route="Cuenta → Conexiones de terceros → Garmin → OAuth"
 />
 
-## Importa el historial de Garmin
+## Importar historial de Garmin
 
-La importación de historial aporta actividades antiguas y no activa la sincronización continua. Usa la conexión Garmin OAuth anterior para recibir entrenamientos nuevos.
+La importación histórica rellena actividades antiguas y no activa la sincronización continua. Usa la conexión OAuth de Garmin anterior para recibir nuevos entrenamientos automáticamente.
 
-1. Abre **Cuenta → Conexiones de terceros → Garmin** en la web, o **Yo → Menú → Autorización de datos → Garmin → Importación de historial** en móvil.
-2. Abre la [página oficial de exportación de datos de Garmin](https://www.garmin.com/account/datamanagement/exportdata/) desde el diálogo y solicita una exportación.
-3. Espera el correo de Garmin. El tiempo de espera depende de Garmin.
-4. Elige un método de importación: descarga y sube el ZIP de exportación completa de Garmin, o copia la URL del botón **Descargar** del correo.
-5. En el diálogo de importación histórica de Garmin, elige **Subir archivo** o **Usar URL** y luego pulsa **Iniciar importación**. La opción por URL suele ser más rápida en exportaciones muy grandes.
-6. Vuelve al diálogo para seguir el estado: en cola, descargando, escaneando, importando, completado, fallo parcial o error.
-7. Al terminar, compara los recuentos de descubiertas, en cola, importadas y duplicadas con lo esperado.
+1. Abre **Cuenta → Conexiones de terceros → Garmin** en web, o **Perfil → Menú → Autorización de datos → Garmin → Importación histórica** en móvil.
+2. Abre la [página oficial de exportación de datos de Garmin](https://www.garmin.com/account/datamanagement/exportdata/) desde el cuadro y solicita una exportación.
+3. Espera el correo de descarga de Garmin (el plazo depende de Garmin).
+4. Elige un método de importación: descarga y sube el ZIP completo de exportación de Garmin, o copia el enlace temporal de exportación de Garmin que hay detrás del botón **Descargar** del correo de Garmin.
+5. En el cuadro de importación histórica de Garmin, elige **Subir archivo** o **Usar URL** y pulsa **Iniciar importación**. Para archivos muy grandes, pegar la URL suele ser más rápido.
+6. Vuelve al cuadro para seguir el estado en cola, descargando, escaneando, importando, completado, fallo parcial o fallido.
+7. Al terminar, comprueba que los recuentos de encontrados, importados y duplicados cuadren.
 
 <DocsScreenshot
   id="garmin-history-import"
-  title="Importación de historial de Garmin"
-  description="Sube el ZIP de exportación de Garmin o pega el enlace temporal del correo, inicia el trabajo y sigue cada etapa de la importación."
+  title="Importación histórica de Garmin"
+  description="Sube el ZIP de exportación de Garmin o pega el enlace temporal del correo, inicia el proceso y supervisa cada fase de importación."
   route="Cuenta → Conexiones de terceros → Garmin"
 />
 
-La URL de exportación funciona como una credencial temporal de descarga. No la pegues en chats, en el Entrenador IA, en incidencias ni en capturas. Trainingload.ai solo acepta URLs seguras alojadas por Garmin, las cifra mientras el trabajo está pendiente y las elimina una vez descargado el archivo. Un ZIP subido directamente también se usa únicamente para la importación y se elimina tras escanearlo.
+Trata el enlace temporal de exportación de Garmin como una contraseña de un solo uso: nunca lo pegues en chats, AI Coach, incidencias ni capturas. Trainingload.ai solo acepta enlaces seguros alojados en Garmin, los cifra mientras están pendientes y los elimina justo tras descargarlos. Los archivos ZIP subidos también se eliminan después del escaneo.
 
 ## Las cuentas de inicio de sesión son distintas
 
-Google, Apple y GitHub bajo **Cuentas de inicio de sesión** son métodos de autenticación. Vincular una te permite iniciar sesión; no importa entrenamientos, datos de salud, planes ni zonas del perfil. Puede impedirse eliminar el último método de inicio de sesión disponible hasta que establezcas una contraseña o vincules otra cuenta.
+Google, Apple y GitHub bajo **Cuentas de inicio de sesión** sirven únicamente para iniciar sesión. Vincular una agiliza el acceso, pero no importa entrenamientos, datos de salud, planes ni zonas. Antes de eliminar tu último método de acceso se te pedirá establecer una contraseña o vincular otra cuenta.
 
 ## Verifica cada conexión
 
-Tras conectar un proveedor:
+Tras conectar una plataforma:
 
-1. Confirma que su tarjeta muestra **Conectado**.
-2. Vuelve a abrirla y verifica que se guardaron los ajustes elegidos de importación, salud y entrenamientos planificados.
-3. Ejecuta como máximo una reconciliación inicial o manual.
-4. Abre **Actividades** y busca un entrenamiento reciente conocido con la insignia de fuente esperada.
-5. Abre **Detalle de actividad** y confirma que la fuente proporcionó realmente frecuencia cardiaca, potencia, GPS o desnivel esperados.
-6. Si **Exportar entrenamientos planificados** está activado, comprueba que un entrenamiento publicado en los próximos 7 días aparece en el calendario del fabricante.
+1. Confirma que su tarjeta muestre **Conectado**.
+2. Vuelve a abrirla para comprobar que tus interruptores de importación, salud y **Exportar sesiones planificadas** quedaron guardados.
+3. Ejecuta como máximo una sincronización inicial o manual.
+4. Abre **Actividades**, localiza una sesión reciente y comprueba que coincide el icono de origen.
+5. Abre **Detalle de actividad** y confirma que llegaron las series esperadas de pulso, potencia, GPS o desnivel.
+6. Si **Exportar sesiones planificadas** está activado, comprueba que una sesión publicada en los próximos 7 días aparezca en el calendario del fabricante.
 
-No consideres un regreso OAuth exitoso como prueba de que se importó una actividad. Autorización, ingesta y procesamiento son etapas separadas.
+Regresar de OAuth solo confirma la autorización: la transferencia de datos y el cálculo de gráficas ocurren justo después.
 
 ## Solución de problemas
 
 | Síntoma | Qué comprobar |
 | --- | --- |
-| OAuth regresa pero la tarjeta sigue desconectada | Empieza de nuevo desde la tarjeta del proveedor, aprueba todos los permisos solicitados y confirma que el navegador volvió a la misma cuenta de Trainingload.ai. No reutilices una URL antigua. |
-| Conectado, pero no aparece ninguna actividad reciente | Comprueba la ventana inicial del proveedor (por ejemplo, últimos 60 días en Strava o últimos 30 días en Polar), ejecuta una sincronización manual, espera el procesamiento y busca en Actividades por fecha y fuente. Registros más antiguos pueden requerir subida de archivo o importación histórica de Garmin. |
-| El mismo entrenamiento aparece dos veces | Identifica ambas insignias de origen y desactiva una de las rutas de reenvío antes de importar más datos. |
-| Faltan frecuencia cardiaca, potencia, GPS o desnivel | Abre la actividad original en el proveedor. Trainingload.ai no puede importar un flujo que el proveedor no expuso. |
-| El envío de entrenamientos de Garmin no está disponible | Confirma que tu cuenta Garmin es Internacional (`connect.garmin.com`) y no de China (`connect.garmin.cn`), y que aprobaste el permiso de importación de entrenamientos durante OAuth. |
-| Intervals.icu rechaza una clave de reemplazo | Confirma que la nueva clave pertenece a la cuenta prevista y aprueba explícitamente el reemplazo de credencial. |
-| Garmin rechaza el enlace | Sube en su lugar el ZIP descargado, o copia la URL del botón Descargar del correo (no la URL de la página del correo) y verifica que siga alojada de forma segura por Garmin. |
-| Desconectar no está disponible | Añade antes una contraseña u otra cuenta de inicio de sesión si ese proveedor es además tu único método de acceso. |
+| OAuth termina, pero la tarjeta sigue desconectada | Empieza de nuevo desde la tarjeta del proveedor, acepta todos los permisos y confirma que el navegador volvió a la misma cuenta de Trainingload.ai. No reutilices una URL antigua. |
+| Conectado, pero faltan sesiones recientes | Comprueba la ventana inicial (últimos 60 días en Strava, últimos 30 días en Polar), ejecuta una sincronización manual, espera un momento y busca en **Actividades** por fecha y fuente. Los registros más antiguos pueden necesitar subida de archivo o importación histórica de Garmin. |
+| El mismo entrenamiento aparece dos veces | Revisa las insignias de origen en ambas copias y desactiva la ruta duplicada antes de importar más historial. |
+| Faltan pulso, potencia, GPS o desnivel | Comprueba la actividad original en la app del fabricante; Trainingload.ai no puede importar series que la plataforma no grabó ni compartió. |
+| El envío de sesiones de Garmin no se activa | Confirma que tu cuenta es Garmin Connect Internacional (`connect.garmin.com`) y no China (`connect.garmin.cn`), y que aprobaste el permiso de importación de entrenamientos durante OAuth. |
+| Intervals.icu rechaza una clave nueva | Confirma que la clave pertenece a la cuenta correcta y aprueba reemplazar la credencial existente. |
+| Garmin rechaza el enlace | Sube el ZIP descargado o copia el enlace temporal de exportación de Garmin detrás del botón **Descargar** del correo (no la URL de tu correo web) y verifica que no haya caducado. |
+| Desconectar está desactivado | Añade primero una contraseña u otra cuenta de inicio de sesión si esa plataforma es también tu único método de acceso. |
 
 ## Preguntas frecuentes
 
 ### ¿Cómo conecto Strava con Trainingload.ai?
 
-Abre **Cuenta → Conexiones de terceros → Strava**, elige la importación de los últimos 60 días y las direcciones de datos y autoriza. Al volver, reabre Strava y pulsa **Sincronizar ahora** una vez si falta la última salida o carrera.
+Abre **Cuenta → Conexiones de terceros → Strava**, elige si importar los últimos 60 días y tus direcciones de sincronización y autoriza. Si tu sesión más reciente no aparece al regresar, vuelve a abrir Strava y pulsa **Sincronizar ahora** una vez.
 
 ### ¿Puedo conectar Garmin y mantenerlo sincronizando?
 
-Sí. Una conexión **OAuth** de Garmin recibe nuevas actividades, datos de salud autorizados y (en cuentas Internacionales) envía los próximos 7 días de entrenamientos planificados según tus ajustes guardados. La **importación de archivo histórico** aporta registros antiguos y no habilita sincronización continua.
+Sí. El **OAuth** de Garmin recibe nuevas actividades, datos de salud autorizados y (en cuentas Internacionales) envía automáticamente tus próximos 7 días de sesiones planificadas. La **importación histórica de archivos** solo rellena sesiones pasadas y no inicia sincronización continua.
 
 ### ¿Cómo conecto COROS o Polar?
 
-Autoriza la tarjeta del proveedor y ejecuta la primera sincronización. COROS separa **Sincronizar actividades** y la sincronización diaria/de salud —el éxito de una no garantiza que la otra se haya ejecutado— y admite exportación de entrenamientos planificados a 7 días. Polar puede importar los últimos 30 días y opcionalmente datos de bienestar.
+Autoriza la tarjeta de la plataforma y lanza la primera sincronización. Recuerda que COROS separa **Sincronizar actividades** y la sincronización diaria de salud (y admite envío de sesiones a 7 días), mientras que Polar permite importar los últimos 30 días y sincronizar datos de bienestar opcionalmente.
 
 ### ¿Por qué aparece dos veces el mismo entrenamiento?
 
-Dos rutas de importación reenviaron el mismo archivo —por ejemplo, COROS directo más Strava. Conserva una sola ruta principal por entrenamiento grabado y desactiva la ruta extra antes de importar más historial.
+Dos rutas reenviaron la misma grabación, por ejemplo COROS directo y Strava. Mantén una sola ruta principal de importación por dispositivo y desactiva la sobrante antes de importar más historial.
 
 ## Próximos pasos
 
-- Configura el envío al reloj a 7 días en [Sincronizar entrenamientos planificados con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices).
-- Compara proveedores en [Integraciones con apps de entrenamiento](/es/docs/guide/integrations) antes de autorizar una segunda ruta.
-- Lee [Conectar datos](/es/docs/guide/connect-data) para entender el procesamiento y la identidad de fuente.
-- Usa [Subir archivos de actividades](/es/docs/guide/upload-activity-files) para plataformas no compatibles o archivos históricos individuales.
+- Configura el envío al reloj a 7 días en [Sincronizar sesiones planificadas con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices).
+- Compara plataformas en [Integraciones con apps de entrenamiento](/es/docs/guide/integrations) antes de añadir una segunda conexión.
+- Lee [Conectar datos de entrenamiento](/es/docs/guide/connect-data) para verificar procesamiento e insignias de origen.
+- Usa [Subir archivos de actividad](/es/docs/guide/upload-activity-files) para dispositivos no compatibles o archivos individuales.

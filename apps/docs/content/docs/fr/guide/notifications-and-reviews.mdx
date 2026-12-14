@@ -1,90 +1,78 @@
 ---
-title: Notifications et bilans à la demande
-description: Gérez votre boîte de notifications Trainingload.ai sur web et mobile, et lancez des explications d’activité à la demande ou des bilans hebdomadaires et mensuels directement avec le Coach IA.
+title: Notifications
+description: Consultez résultats d’importation d’activités, alertes de synchronisation et avis de compte sur web et mobile avec un état lu et non lu synchronisé entre appareils.
 keywords:
   [
     "notifications Trainingload.ai",
-    "bilan entraînement à la demande",
-    "explication IA activité",
-    "bilan hebdomadaire entraînement",
+    "boîte de réception notifications",
+    "alertes import activités",
+    "notifications synchronisation séances",
   ]
 ---
 
-# Notifications et bilans à la demande
+# Notifications
 
-Utilisez **Notifications** pour suivre les résultats d’importation en arrière-plan, les avis de synchronisation de séances sur appareils et les mises à jour système sur web et mobile. Les bilans d’entraînement sont désormais **à la demande** : demandez une explication IA sur toute activité réalisée ou lancez un bilan quotidien, hebdomadaire ou mensuel directement dans le **Coach IA** quand vous le souhaitez.
-
-> **Note de migration :** Les bilans périodiques planifiés automatiquement et l’ancien écran `/review/schedules` ont été retirés. Les bilans historiques existants restent consultables, tandis que les nouveaux bilans sont lancés à la demande afin que vous gardiez le contrôle du moment et de vos crédits IA.
+**Notifications** rassemble au même endroit les résumés d’imports de fichiers en arrière-plan, les alertes de synchronisation ou d’export vers des plateformes tierces et les avis de compte afin que vous n’ayez pas à attendre devant une barre de progression. Les alertes sont liées à votre compte et leur statut lu/non lu reste synchronisé entre web et mobile.
 
 ## Avant de commencer
 
-- Confirmez le fuseau horaire de votre compte dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones), car les fenêtres quotidiennes, hebdomadaires et mensuelles suivent vos bornes calendaires locales.
-- Importez régulièrement vos activités terminées et associez les séances clés à votre plan principal unique dans le [Calendrier](/fr/docs/guide/calendar).
-- Vérifiez que le consentement aux données IA est activé dans [Mémoire de l’athlète et confidentialité des données IA](/fr/docs/guide/athlete-memory-and-ai-privacy) et contrôlez vos crédits IA disponibles dans [Compte, autorisations, exports et consommation IA](/fr/docs/guide/account-permissions-and-usage) avant de lancer des bilans IA.
+- Connectez-vous au même compte Trainingload.ai sur le web et sur mobile.
+- Si vous venez de lancer un import par lot ou depuis une plateforme, laissez-lui quelques instants en arrière-plan puis consultez Notifications pour voir le bilan.
 
 ## 1. Ouvrir et gérer votre boîte de Notifications
 
-- **Web** : ouvrez **Accueil → Notifications** (`/notifications`) depuis la barre supérieure ou la cloche de notifications.
-- **Mobile** : ouvrez **Moi → Notifications** (`notifications`).
+- **Web** : cliquez sur l’icône de cloche dans la barre supérieure pour ouvrir le volet de notifications (ou tiroir inférieur sur navigateur mobile), puis cliquez sur **Tout voir** pour ouvrir la boîte complète **Aperçu → Notifications**.
+- **Mobile** : ouvrez **Profil → Notifications**.
 
 Dans **Notifications**, vous pouvez :
 
-- Basculer entre les onglets **Non lues** et **Toutes**.
-- Ouvrir une notification pour consulter son détail ou accéder directement à l’activité, au résultat d’import ou à la vue plan associée.
-- Marquer une notification comme lue ou cliquer sur **Tout marquer comme lu**.
+- basculer entre les onglets **Non lues** et **Toutes**, avec le compteur de non lues juste à côté ;
+- cliquer sur une alerte pour en lire tout le détail — les alertes dotées d’une action directe (comme les résumés d’import) renvoient directement vers **Activités** ou la page concernée ;
+- ouvrir une alerte pour la marquer lue, ou cliquer sur **Tout marquer comme lu** pour effacer tous les badges d’un coup.
 
-Marquer une notification comme lue ne supprime jamais l’activité sous-jacente, la séance du plan principal ni la conversation Coach.
+Marquer une notification comme lue efface uniquement le badge non lu et ne supprime jamais vos activités, votre plan d’entraînement ni vos discussions AI Coach.
 
 <DocsScreenshot
   id="notifications-inbox-web"
-  title="Boîte de Notifications sur le web"
-  description="Basculez entre Non lues et Toutes, consultez les alertes d’importation ou de synchronisation en arrière-plan et marquez les éléments comme lus."
-  route="Accueil → Notifications"
+  title="Boîte de réception Notifications sur le web"
+  description="Basculez entre Non lues et Toutes, vérifiez les alertes d’import ou de synchronisation en arrière-plan et marquez les éléments comme lus."
+  imageAlt="Boîte web Notifications affichant les onglets Non lues et Toutes, les alertes d’import et Tout marquer comme lu"
+  route="Aperçu → Notifications"
 />
 
-## 2. Ce qui déclenche des notifications
+## 2. Ce qui déclenche une notification
 
-Les notifications vous informent des tâches d’arrière-plan sans vous obliger à laisser une fenêtre ouverte :
+Les notifications suivent vos opérations en arrière-plan et les changements d’état importants pour vous éviter de laisser une fenêtre ouverte :
 
-- **Imports d’activités et rattrapages d’historique** : résumés de réussite ou d’échec partiel pour les téléversements FIT/TCX/GPX et les archives d’historique Garmin.
-- **Synchronisation des séances planifiées et événements du compte** : avis système importants et mises à jour de compte.
-- **Bilans historiques ou terminés** : liens directs vers les bilans déjà réalisés lorsqu’ils existent.
+- **Imports par lot et historiques** : résumés de réussite, d’éléments ignorés ou d’échecs partiels pour les fichiers FIT / TCX / GPX et archives d’historique Garmin, avec lien direct vers **Activités**.
+- **Alertes de synchronisation et d’export tiers** : avertissements lorsqu’un export ou une synchronisation d’activité vers un service externe échoue afin que vous puissiez le résoudre.
+- **Avis de compte et système** : messages importants concernant l’état du compte, ainsi que vos anciennes notifications conservées dans **Toutes** pour référence.
 
-## 3. Demander une explication IA d’activité à la demande
+## 3. Envie d’analyser des séances récentes ou votre charge ?
 
-Importer ou recalculer une activité ne consomme pas automatiquement de crédits IA. Lorsque vous souhaitez un retour de coaching sur une séance précise :
+Notifications gère les alertes d’import et de synchro et ne consomme jamais de crédits automatiquement en arrière-plan. Dès que vous souhaitez un retour sur une séance terminée ou un point plus large sur votre charge et votre récupération, cliquez sur le bouton **AI Coach** en haut à droite pour ouvrir le panneau latéral (ou passez sur **AI Coach** plein écran, ou dans l’onglet **Coach** sur mobile) et posez directement votre question dans le chat.
 
-1. Ouvrez la séance terminée dans [Détail de l’activité](/fr/docs/guide/activity-detail).
-2. Vérifiez que le traitement est terminé et que les flux de capteurs attendus sont présents (fréquence cardiaque, allure, puissance ou séries de musculation).
-3. Cliquez sur l’action à la demande **Explication IA** sur la page d’activité pour générer un bilan structuré fondé sur les temps intermédiaires, les zones et l’association au plan de cette séance.
+Par exemple :
 
-Si les données sous-jacentes n’ont pas changé, Trainingload.ai réutilise l’explication déjà produite plutôt que de la régénérer inutilement.
+- **Retour sur une séance** : *« Comment ont tenu mon allure et ma fréquence cardiaque sur mon 10 km tempo d’hier par rapport à mon objectif prévu ? »*
+- **Point sur la tendance récente** : *« Analyse mon volume, ma tendance PMC, mon sommeil et ma VFC de cette semaine : dois-je ajuster quelque chose la semaine prochaine ? »*
 
-## 4. Lancer des bilans quotidiens, hebdomadaires ou mensuels dans le Coach IA
+Toute retouche de séance, Marqueur de journée ou seuil suggérée par l’AI Coach attend dans **Modifications en attente** au-dessus du champ de saisie jusqu’à votre clic sur **Confirmer les modifications**.
 
-Au lieu d’attendre une date programmée, ouvrez le **panneau latéral Coach** sur le web, l’espace complet `/ai-coach` ou l’onglet **Coach** sur mobile dès qu’un bloc se termine :
+## Vérifier le fonctionnement
 
-- **Bilan hebdomadaire** : demandez *« Fais le bilan de ma semaine »* ou *« Comment s’est déroulée ma semaine par rapport à mon plan ? »*. Le Coach IA compare séances prévues et réalisées, volume hebdomadaire, charge (CTL/ATL/TSB) et tendances de récupération 24/7, puis recommande **CONSERVER** (garder le cap) ou prépare un petit brouillon **AJUSTER** dans la barre de confirmation si la fatigue ou des séances manquées justifient un ajustement.
-- **Point quotidien** : interrogez-le sur la séance d’hier ou votre fraîcheur du jour aux côtés de vos Marqueurs de jour (`REST`, `SICK`, `INJURED`, `VACATION`, `NOTE`).
-- **Bilan sur période longue** : demandez un bilan mensuel ou plurimensuel combinant tendances PMC, meilleurs efforts et régularité de récupération.
-
-Toutes les modifications de plan proposées pendant un bilan restent dans la barre de confirmation jusqu’à votre clic explicite sur **Confirmer les modifications**.
-
-## Vérifier le flux
-
-- Ouvrir **Accueil → Notifications** sur le web et **Moi → Notifications** sur mobile affiche le même état lu/non lu après actualisation.
-- Marquer des notifications comme lues efface le badge non lu sans supprimer aucune activité ni séance.
-- Déclencher une explication à la demande sur une activité réalisée ou demander un bilan hebdomadaire au Coach IA cite les bonnes dates locales, activités et séances du plan principal.
+- Marquer des alertes comme lues dans **Aperçu → Notifications** sur le web met à jour **Profil → Notifications** sur mobile après actualisation.
+- Effacer des alertes non lues ne supprime jamais activités, séances planifiées ni discussions.
+- Terminer un import par lot ajoute une notification récapitulative indiquant les compteurs importés, ignorés ou en échec avec lien vers **Activités**.
 
 ## Dépannage
 
-- **La boîte de Notifications semble vide :** passez de l’onglet **Non lues** à **Toutes** pour afficher les entrées déjà lues.
-- **Une activité n’a pas d’analyse IA automatique après import :** c’est voulu — les explications IA sont déclenchées à la demande par l’utilisateur depuis Détail de l’activité afin que les imports en arrière-plan ne consomment jamais de crédits IA par surprise.
-- **Le bilan IA demande un consentement ou des crédits :** activez le consentement aux données IA dans [Mémoire de l’athlète et confidentialité des données IA](/fr/docs/guide/athlete-memory-and-ai-privacy) et vérifiez votre solde dans [Compte, autorisations, exports et consommation IA](/fr/docs/guide/account-permissions-and-usage).
-- **Un bilan hebdomadaire manque des séances récentes :** vérifiez que l’import des activités est terminé ainsi que le fuseau horaire du compte avant de relancer le Coach IA.
+- **Notifications semble vide :** vérifiez si vous êtes sur l’onglet **Non lues** et passez sur **Toutes** pour afficher les messages antérieurs.
+- **Aucun rapport IA automatique n’est apparu après un import :** c’est normal ; les imports n’envoient que des notifications d’état utiles et ne dépensent jamais de crédits automatiquement. Ouvrez l’**AI Coach** à tout moment pour poser des questions sur une séance ou un bloc récent.
+- **Les compteurs de non lues diffèrent entre web et mobile :** tirez pour actualiser sur mobile ou rechargez la page web, et vérifiez que les deux appareils utilisent le même compte.
 
-## Prochaines étapes
+## Étapes suivantes
 
-- Découvrez le panneau latéral Coach, `/ai-coach` et la barre de confirmation en 6 groupes dans [Coach IA](/fr/docs/guide/ai-coach).
-- Suivez la routine structurée dans [Flux de bilan hebdomadaire](/fr/docs/workflow/weekly-review).
-- Consultez tours individuels et explications à la demande dans [Détail de l’activité](/fr/docs/guide/activity-detail).
+- Découvrez comment interroger le coach sur une séance, vos tendances ou vos ajustements dans [AI Coach](/fr/docs/guide/ai-coach).
+- Installez un rituel simple de 15 minutes avec [Bilan hebdomadaire d’entraînement](/fr/docs/workflow/weekly-review).
+- Explorez temps intermédiaires, courbes capteurs et comparaison au plan dans [Détail d’activité](/fr/docs/guide/activity-detail).

@@ -1,130 +1,118 @@
 ---
-title: Historique d’activités et meilleurs efforts
-description: Consultez le volume d’activités annuel, classez vos meilleurs efforts par distance ou par durée, inspectez vos tracés GPS et remontez chaque résultat jusqu’à son activité source.
+title: Historique d’activités et meilleures performances
+description: Consultez vos cartes de chaleur annuelles de volume, classez vos meilleurs chronos par distance ou durée, parcourez vos traces GPS sur la carte et revenez en un clic à chaque séance source.
 keywords:
   [
-    "historique d’activités",
+    "historique activités",
     "meilleure distance",
-    "carte thermique d’entraînement",
-    "carte des séances",
-    "meilleurs efforts personnels",
+    "carte de chaleur entraînement",
+    "carte des sorties",
+    "records personnels",
   ]
 ---
 
-# Historique d’activités et meilleurs efforts
+# Historique d’activités et meilleures performances
 
-Utilisez les outils d’historique pour passer de la question « que s’est-il passé ? » à une activité source précise. Les statistiques d’activité résument le volume, Meilleure distance classe les efforts soutenus, et la Carte apporte le contexte du parcours.
-
-Ces pages décrivent des données enregistrées. Elles ne certifient pas un résultat de course, ne prédisent pas un temps à l’arrivée et n’expliquent pas à elles seules une évolution de performance sans analyse complémentaire.
+Explorez votre historique d’entraînement sous trois angles — volume annuel, meilleurs efforts soutenus et traces GPS — et ouvrez en un clic la séance d’origine dès que vous voulez le détail complet. Utilisez **Statistiques d’activité** pour le volume annuel, **Meilleure distance** pour vos records et **Carte** pour votre historique de parcours.
 
 ## Avant de commencer
 
-- Laissez les activités importées atteindre l’état Prêt.
-- Vérifiez la classification du sport, le fuseau horaire et le système d’unités.
-- Corrigez les doublons et les erreurs de capteur manifestes avant de comparer des totaux ou des records.
-- Sélectionnez une plage temporelle cohérente avec votre question.
-- N’oubliez pas que la Carte requiert des coordonnées GPS exploitables ; les activités en intérieur ou sans GPS restent visibles ailleurs.
+- Attendez que vos séances nouvellement importées atteignent le statut **Prête** avant de consulter les totaux.
+- Vérifiez fuseau horaire et système d’unités dans votre profil pour que découpage annuel et distances concordent.
+- Nettoyez les doublons et pics GPS évidents avant de comparer totaux ou meilleures performances.
+- Gardez en tête que **Carte** n’affiche que les séances avec trace GPS ; les séances intérieures ou sans GPS comptent bien dans Statistiques d’activité.
 
-## 1. Consulter le volume d’activités annuel
+## 1. Consulter le volume annuel et la carte de chaleur
 
-Ouvrez **Activités → Statistiques d’activité** (`/activities/stats`). La page utilise le filtre de sport actif dans Activités : réglez donc ce filtre avant d’interpréter le rapport.
+Ouvrez **Activités → Statistiques d’activité**. Cette vue reprend le filtre sportif actif dans **Activités** : choisissez donc Course à pied, Cyclisme ou Natation au préalable si vous voulez le détail d’un sport précis.
 
-Choisissez une année dans la barre latérale. Les années proposées remontent jusqu’à l’activité la plus ancienne du sport sélectionné. La carte thermique couvre la fenêtre disponible de 365 jours de l’année choisie et compte les jours d’activité.
+Sélectionnez une année à gauche (jusqu’à votre première séance enregistrée dans ce sport) pour afficher la carte de chaleur sur 365 jours.
 
-Sous la carte thermique, choisissez un indicateur :
+Choisissez une métrique sous la carte de chaleur :
 
-- Distance.
-- Durée.
-- Fréquence cardiaque.
-- Nombre d’activités.
-- Calories.
+- Distance
+- Durée
+- Fréquence cardiaque
+- Nombre d’activités
+- Calories
 
-Agrégez ensuite la courbe par jour, par semaine ou par mois. Utilisez la vue quotidienne pour examiner une courte période, la vue hebdomadaire pour évaluer la régularité, et la vue mensuelle pour comparer le volume global. La fréquence cardiaque est moyennée sur les valeurs contributives, tandis que les indicateurs additifs comme la distance et la durée sont cumulés.
+Regroupez ensuite la courbe de tendance par **jour**, **semaine** ou **mois** : quotidien pour les blocs courts, hebdomadaire pour la régularité et mensuel pour le volume de saison. La fréquence cardiaque est moyennée sur les séances, tandis que distance, durée, nombre de sorties et calories sont additionnés.
 
 <DocsScreenshot
   id="activity-stats-year"
   title="Historique annuel d’activités"
-  description="Sélectionnez un sport et une année, puis comparez la carte thermique d’activité avec un indicateur agrégé par jour, par semaine ou par mois."
+  description="Choisissez un sport et une année, puis comparez la carte de chaleur à une métrique agrégée par jour, semaine ou mois."
   route="Activités → Statistiques d’activité"
 />
 
-## 2. Trouver vos meilleurs efforts
+## 2. Classer vos meilleures performances en distance ou durée
 
-Ouvrez **Accueil → Meilleure distance** (`/pace/best-distance`) et suivez cet ordre :
+Ouvrez **Aperçu → Meilleure distance** et affinez votre vue :
 
-1. Sélectionnez **Course à pied**, **Cyclisme** ou **Natation**.
-2. Choisissez **Par distance** ou **Par durée**.
-3. Définissez la plage de dates.
-4. Sélectionnez une distance ou une durée cible.
-5. Examinez les résultats classés : la page demande jusqu’à dix résultats par cible.
-6. Ouvrez l’activité source depuis la ligne du résultat.
+1. Choisissez **Course à pied**, **Cyclisme** ou **Natation**.
+2. Alternez entre **Par distance** et **Par durée**.
+3. Sélectionnez une plage de dates.
+4. Choisissez une distance ou une durée cible.
+5. Parcourez le top 10 et cliquez sur n’importe quelle ligne pour ouvrir la séance d’origine.
 
-**Par distance** répond à la question : « Quel a été mon temps le plus rapide sur cette distance ? » **Par durée** répond à : « Quelle distance ai-je parcourue sur cette durée ? » L’allure affichée facilite la comparaison entre efforts d’un même sport et dans un contexte comparable.
+**Par distance** trouve votre meilleur temps sur une distance donnée, tandis que **Par durée** trouve la plus grande distance parcourue sur une durée donnée. Comme ce classement repose sur vos flux GPS et temps enregistrés plutôt que sur un chronométrage officiel, utilisez-le comme repère d’entraînement : un saut GPS ou une édition d’activité peut modifier l’ordre.
 
 <DocsScreenshot
   id="best-distance-records"
-  title="Classement des meilleurs efforts"
-  description="Sélectionnez le sport, le mode distance ou durée, la plage de dates et la cible avant d’ouvrir l’activité correspondant à un résultat classé."
-  route="Accueil → Meilleure distance"
+  title="Classement des meilleures performances"
+  description="Choisissez sport, mode distance ou durée, période et cible avant d’ouvrir l’activité à l’origine d’un résultat."
+  route="Aperçu → Meilleure distance"
 />
 
-Ne qualifiez pas chaque ligne de record personnel. Un résultat correspond au meilleur segment qualifiant détecté dans les données et la période sélectionnées. Il peut provenir d’une séance d’entraînement, dépendre de la qualité GPS et évoluer après le retraitement ou la correction d’une activité.
+## 3. Explorer votre historique de parcours sur la Carte
 
-## 3. Inspecter l’historique des parcours sur la Carte
-
-Ouvrez **Carte**, puis réglez les filtres de période et de sport. La page trace les parcours des activités correspondantes qui disposent de données GPS exploitables.
+Ouvrez **Activités → Carte** puis filtrez par période et sport pour afficher toutes les traces GPS correspondantes.
 
 Utilisez la Carte pour :
 
-- Retrouver des activités par lieu ou par forme de parcours.
-- Comparer les secteurs où se déroulent vos séances habituelles.
-- Repérer un tracé incomplet ou aberrant avant d’ouvrir l’activité.
-- Créer une affiche de partage basée sur le tracé pour une activité sélectionnée.
+- retrouver une séance par lieu ou forme de parcours ;
+- voir où vous répétez vos boucles habituelles ;
+- repérer d’un coup d’œil une trace GPS coupée ou erratique ;
+- générer une affiche de parcours à partager pour une sortie choisie.
 
-Sélectionnez un tracé pour ouvrir son affiche d’activité. Depuis cette affiche, accédez au détail complet de l’activité dès que les métriques, l’état de traitement ou les données de capteurs importent.
+Cliquer sur une trace ouvre son affiche d’activité, avec un lien direct vers **Détail d’activité** complet si vous voulez les courbes d’allure, de cardio ou de puissance.
 
 <DocsScreenshot
   id="activity-history-map"
-  title="Tracés d’activités filtrés"
-  description="Utilisez les filtres de période et de sport pour cibler les parcours GPS, puis sélectionnez un tracé afin d’inspecter son affiche d’activité et son détail source."
+  title="Parcours d’activités filtrés"
+  description="Filtrez les traces GPS par période et sport, puis sélectionnez un parcours pour consulter son affiche et la séance source."
   route="Activités → Carte"
 />
 
-La Carte contient des données de localisation sensibles. Vérifiez l’affiche et le tracé avant tout partage, et évitez d’exposer votre domicile, votre lieu de travail ou tout autre point de départ privé.
+Avant de partager une affiche de parcours, vérifiez toujours les points de départ et d’arrivée pour ne pas exposer votre domicile, lieu de travail ou toute autre adresse privée.
 
-## 4. Enquêter sur un résultat surprenant
+## 4. Vérifier à la source un chiffre surprenant
 
-Si un total annuel, un meilleur effort ou un parcours paraît erroné :
+Si un total annuel, un record ou un parcours paraît étrange :
 
-1. Ouvrez l’activité source.
-2. Vérifiez l’heure de début, le sport, la source, l’état de traitement et le système d’unités.
-3. Inspectez le GPS, la distance, la durée, les pauses et les flux de capteurs pertinents.
-4. Recherchez d’éventuels doublons ou une classification de sport incorrecte.
-5. Corrigez l’activité source ou les réglages, puis actualisez la page récapitulative.
-
-Considérez l’activité source comme la preuve de référence. Une page récapitulative met un problème en évidence, mais ne peut généralement ni l’expliquer ni le corriger à elle seule.
+1. Ouvrez l’activité d’origine.
+2. Vérifiez heure de départ, sport, plateforme source et unités.
+3. Repérez pics GPS, pauses oubliées ou doublons d’import.
+4. Corrigez ou supprimez l’enregistrement problématique, puis actualisez la vue de synthèse.
 
 ## Vérifier le résultat
 
-- Statistiques d’activité utilise bien le sport, l’année, l’indicateur et l’agrégation souhaités.
-- Une ligne de meilleur effort ouvre l’activité source attendue et correspond à sa date.
-- Le tracé sélectionné sur la Carte appartient bien à l’activité attendue.
-- Les activités sans GPS ne sont pas prises pour des importations manquantes simplement parce qu’elles n’apparaissent pas sur la Carte.
-- Toute affiche partagée a été vérifiée afin de ne pas divulguer de lieu privé.
+- **Statistiques d’activité** affiche le sport, l’année et le regroupement voulus.
+- Cliquer sur une ligne dans **Meilleure distance** ouvre la bonne séance source à la bonne date.
+- Avant de partager une affiche **Carte**, vous avez vérifié qu’aucun lieu privé de départ/arrivée n’est exposé.
 
 ## Dépannage
 
-- **Le mauvais sport s’affiche dans Statistiques d’activité :** retournez dans Activités, modifiez le filtre de sport, puis rouvrez ou actualisez Statistiques d’activité.
-- **Seule l’année en cours est disponible :** le sport sélectionné ne comporte aucune activité qualifiante plus ancienne, ou la requête de recherche de l’activité la plus ancienne n’est pas encore terminée.
-- **La carte thermique et la courbe semblent différentes :** la carte thermique compte les jours d’activité, tandis que la courbe utilise l’indicateur et l’agrégation sélectionnés.
-- **Un meilleur effort manque :** élargissez la plage de dates, vérifiez le sport et la cible, et assurez-vous que l’activité dispose de données de distance et de durée exploitables.
-- **Un record semble impossible :** inspectez les pics GPS, les pauses, la distance, la durée et les doublons avant d’exploiter la valeur.
-- **Une activité n’apparaît pas sur la Carte :** elle est peut-être hors des filtres actifs ou ne dispose pas de tracé GPS exploitable.
-- **Cliquer sur un tracé ouvre une affiche inattendue :** vérifiez la date de l’activité et ouvrez son détail complet avant de partager.
+- **Statistiques d’activité affiche le mauvais sport :** revenez dans **Activités**, changez le filtre de sport puis rouvrez ou actualisez Statistiques d’activité.
+- **Seule l’année en cours apparaît :** il n’existe pas encore de sorties antérieures dans ce sport ou l’historique charge encore — patientez un instant et actualisez.
+- **Carte de chaleur et courbe diffèrent :** la carte de chaleur montre les jours actifs, tandis que la courbe trace la métrique et le regroupement jour/semaine/mois choisis.
+- **Une bonne performance manque :** élargissez la période, vérifiez sport et cible et contrôlez que la sortie possède des flux distance et temps valides.
+- **Un résultat classé semble impossible :** ouvrez l’activité source pour vérifier pics GPS, trajet en voiture laissé sur la montre ou doublon.
+- **Une sortie n’apparaît pas sur la Carte :** vérifiez vos filtres de date et de sport, ou si l’activité comporte réellement un tracé GPS.
 
 ## Étapes suivantes
 
-- [Fil d’activités et recherche](/fr/docs/guide/activity-feed-search)
-- [Détail de l’activité](/fr/docs/guide/activity-detail)
-- [Pages d’analyse de la performance](/fr/docs/guide/performance-analysis-pages)
-- [Méthode d’analyse d’entraînement](/fr/docs/guide/training-analysis-workflow)
+- [Flux et recherche d’activités](/fr/docs/guide/activity-feed-search)
+- [Détail d’activité](/fr/docs/guide/activity-detail)
+- [Vues d’analyse de performance](/fr/docs/guide/performance-analysis-pages)
+- [Flux d’analyse d’entraînement](/fr/docs/guide/training-analysis-workflow)

@@ -1,127 +1,112 @@
 ---
 title: Panel de control
-description: Usa el panel de control de Trainingload.ai para revisar tendencias de entrenamiento, filtrar por fecha y deporte, personalizar tarjetas y conectar las señales de resumen con páginas de métricas detalladas.
+description: Usa Vista general en Trainingload.ai como panel de control para revisar volumen reciente, tendencias de carga y tarjetas personalizables, filtrar por periodo y deporte y abrir PMC, Potencia, Ritmo y Frecuencia cardíaca.
 keywords:
   [
-    "panel de control de Trainingload.ai",
+    "panel Trainingload.ai",
     "panel de entrenamiento",
-    "estado de fitness",
+    "estado de forma",
     "panel de carga de entrenamiento",
   ]
 ---
 
 # Panel de control
 
-En la Web, las secciones del panel de control viven directamente en **Inicio** (`/` — la ruta heredada `/dashboard` redirige aquí). Inicio es la forma más rápida de entender tu patrón reciente de entrenamiento, combinando el contexto de hoy de tu plan principal, tarjetas de estado de fitness, métricas generales configurables y secciones de análisis profundo (`PMC`, `Potencia`, `Ritmo` y `Frecuencia cardíaca`).
+En la web, **Vista general** es tu panel de control integral de entrenamiento. Reúne la sesión de hoy, el estado de carga reciente, tarjetas resumen personalizables y módulos de análisis profundo (**PMC**, **Potencia**, **Ritmo** y **Frecuencia cardíaca**) en una misma pantalla para que veas en segundos cuánto has entrenado, hacia dónde va tu carga y qué merece una mirada más cercana.
 
-Úsalo cuando quieras responder:
+Úsalo para responder a cuatro preguntas del día a día:
 
-- ¿Cuánto he entrenado últimamente?
-- ¿Mi carga de entrenamiento está subiendo, estable o bajando?
+- ¿Cuánto he entrenado durante la última semana o el último mes?
+- ¿Mi carga de entrenamiento está subiendo, manteniéndose estable o bajando?
 - ¿Qué deporte está impulsando la tendencia?
-- ¿Necesito profundizar en actividades, tarjetas de salud 24×7 en Inicio, PMC, potencia, ritmo o frecuencia cardíaca?
+- ¿Conviene revisar a continuación un entrenamiento concreto, las tarjetas de salud 24×7, PMC, potencia, ritmo o frecuencia cardíaca?
 
 ## Antes de empezar
 
-- Importa suficientes actividades recientes para que el rango de fechas elegido tenga sentido.
-- Configura tus umbrales y la prioridad de fuentes de carga antes de comparar métricas basadas en intensidad.
-- Analiza un deporte cada vez cuando carrera, ciclismo y natación dependan de umbrales distintos.
+- Importa suficientes actividades recientes para que el rango de fechas elegido muestre una tendencia con sentido.
+- Configura tus umbrales y la prioridad de fuentes de carga en tu perfil antes de comparar métricas de intensidad.
+- Si corres, pedaleas y nadas, filtra por un deporte cada vez para no mezclar umbrales ni escalas de carga distintos.
 
-## Flujo de revisión de tendencias
+## Orden de revisión recomendado
 
-1. Selecciona el rango de fechas y el deporte adecuados.
-2. Interpreta el estado de fitness como una tendencia, no como un diagnóstico ni un veredicto de preparación.
-3. Identifica la tarjeta o gráfica que cambió.
-4. Abre las actividades que explican ese cambio.
-5. Continúa hacia la página correspondiente de PMC, potencia, ritmo o frecuencia cardíaca antes de modificar el plan.
+1. Elige primero arriba el **rango de tiempo** y el **deporte**.
+2. Echa un vistazo a las tarjetas de estado de forma para ver la dirección general de tu carga reciente.
+3. Detecta cualquier tarjeta o gráfica que se haya movido de forma llamativa.
+4. Abre los entrenamientos detrás de esa fecha para entender qué provocó el cambio.
+5. Entra en **PMC**, **Potencia**, **Ritmo** o **Frecuencia cardíaca** más abajo antes de retocar tu plan.
 
 <DocsScreenshot
   id="dashboard-trend-review"
-  title="Revisión de tendencias en el panel de control"
-  description="Confirma los filtros de fecha y deporte en Inicio antes de comparar el estado de fitness y las tarjetas generales con las actividades que las respaldan."
-  route="Inicio"
+  title="Revisión de tendencias en el panel"
+  description="Confirma los filtros de tiempo y deporte en Vista general antes de comparar el estado de forma y las tarjetas resumen con las actividades que los generan."
+  route="Vista general"
 />
 
 ## Filtros
 
-El panel de control admite filtros globales:
+Los filtros globales de la parte superior actualizan juntas todas las tarjetas y gráficas de la pantalla:
 
-- **Rango de tiempo**: alterna entre periodos recientes.
-- **Tipo de deporte**: céntrate en carrera, ciclismo, natación o todas las actividades.
+- **Rango de tiempo:** cambia rápidamente entre periodos recientes.
+- **Tipo de deporte:** céntrate en carrera, ciclismo, natación o todas las actividades.
 
-Cuando cambias los filtros, las tarjetas y gráficas se actualizan al contexto seleccionado.
+## Estado de forma
 
-## Estado de fitness
+Las tarjetas de estado de forma agrupan en la parte superior tus señales básicas de carga para un chequeo diario en diez segundos:
 
-Las tarjetas de estado de fitness resumen tu situación actual de entrenamiento. Están pensadas para una lectura rápida, no para decisiones definitivas.
+- Tendencia de carga a largo plazo ([Forma / CTL](/es/docs/metrics/pmc/chronic-training-load))
+- Presión de trabajo a corto plazo ([Fatiga / ATL](/es/docs/metrics/pmc/acute-training-load))
+- Equilibrio entre carga a largo plazo y reciente ([Frescura / TSB](/es/docs/metrics/pmc/training-stress-balance))
+- Constancia de entrenamiento y estimaciones de estado físico
 
-Entre las señales habituales se incluyen:
+Cuando una tarjeta cambie bruscamente, abre su vista detallada y las sesiones de origen en lugar de reaccionar a una cifra aislada.
 
-- Carga a largo plazo y tendencia de fitness.
-- Fatiga reciente.
-- Contexto de forma y frescura.
-- Constancia del entrenamiento.
+## Tarjetas de Vista general y módulos profundos
 
-Para conocer el modelo subyacente, lee:
+Las tarjetas resumen métricas de volumen y rendimiento —distancia, duración, desnivel, frecuencia cardíaca, potencia, cadencia y más— a partir de tus datos. Cuando detectes algo relevante, salta directo al módulo correspondiente:
 
-- [Carga de entrenamiento crónica (CTL)](/es/docs/metrics/pmc/chronic-training-load)
-- [Carga de entrenamiento aguda (ATL)](/es/docs/metrics/pmc/acute-training-load)
-- [Balance de estrés de entrenamiento (TSB)](/es/docs/metrics/pmc/training-stress-balance)
+- **Actividades:** inspecciona los entrenamientos exactos que explican los totales.
+- **Tarjetas de salud en Vista general** (móvil: **Perfil → Registros de salud**): revisa fases de sueño 24×7, HRV, frecuencia cardíaca en reposo, estrés, Body Battery, SpO2 y pasos.
+- **Vista general → PMC:** consulta el historial de CTL, ATL y TSB junto con tu previsión de carga a 28 días.
+- **Vista general → Potencia:** revisa FTP, Potencia Crítica (CP), Potencia Normalizada (NP), Índice de Variabilidad (VI) y tu curva potencia–duración.
+- **Vista general → Ritmo:** analiza curvas de ritmo de carrera, GAP, NGP y mejores marcas por distancia.
+- **Vista general → Frecuencia cardíaca:** inspecciona curvas de frecuencia cardíaca sostenida, distribución por zonas, Factor de Eficiencia (EF) y desacoplamiento aeróbico.
 
-## Tarjetas de resumen
+## Personalizar el diseño de escritorio
 
-Las tarjetas de resumen sintetizan el volumen de actividad y métricas ligadas al rendimiento. Según tus datos, pueden incluir distancia, duración, desnivel, frecuencia cardíaca, potencia, cadencia y otros campos de entrenamiento.
+En escritorio puedes reordenar las secciones clave de Vista general para dejar arriba lo que más importa en tu fase actual:
 
-Usa las tarjetas de resumen para detectar cambios y luego abre la sección o página correspondiente para entrar en detalle:
+- **Bloque de base:** mantén la carga y la constancia en primer plano.
+- **Bloque específico de competición:** sube las tarjetas de potencia o ritmo.
+- **Semanas de afinamiento o recuperación:** deja bien visibles las tarjetas de fatiga y recuperación 24×7.
 
-- **Actividades** (`/activities`) para las sesiones que originan los números.
-- **Tarjetas de salud en Inicio y Entrenador IA** (móvil: `account/health-records`) para fases del sueño 24×7, VFC, frecuencia cardíaca en reposo, estrés, Body Battery, SpO2 y pasos (la ruta anterior `/health` redirige a `/`).
-- **PMC** (`/?section=pmc`) para la tendencia de carga y proyección.
-- **Potencia** (`/?section=power`) para FTP, CP, NP, VI y curva de potencia.
-- **Ritmo** (`/?section=pace`) para ritmo de carrera, GAP, NGP y vistas de mejores distancias (`/pace/best-distance`).
-- **Frecuencia cardíaca** (`/?section=hr`) para respuesta cardíaca, zonas, EF y desacoplamiento.
+Pulsa **Guardar** tras reordenar para que Vista general se abra con el mismo orden la próxima vez.
 
-## Editar el diseño
+## Cómo actuar ante un cambio brusco
 
-En escritorio, el panel de control permite editar la distribución de las secciones principales. Úsalo para adaptar el panel a tu foco de entrenamiento actual.
+Evita reescribir tu plan por el repunte de un solo día. Haz primero cuatro comprobaciones rápidas:
 
-Ejemplos:
-
-- Pon carga y constancia arriba durante un bloque de base.
-- Prioriza potencia o ritmo durante un bloque específico de competición.
-- Mantén visibles recuperación y fatiga al salir de una semana de carga alta.
-
-Tras editar, guarda el diseño para que el panel se abra con la misma estructura la próxima vez.
-
-## Cómo interpretar cambios en el panel
-
-No sobrerreacciones porque una tarjeta cambie en un solo día. Un flujo mejor es:
-
-1. Comprobar si el rango de fechas y el filtro de deporte son correctos.
-2. Abrir las actividades recientes detrás del cambio.
-3. Comparar la carga con la fatiga subjetiva.
-4. Abre el panel lateral derecho del **Entrenador IA** (o `/ai-coach`) si quieres una interpretación integrada con tu plan junto a tu vista actual.
-
-El panel de control es tu punto de partida. La decisión final siempre debe tener en cuenta el plan, las sesiones recientes y cómo te sientes.
+1. Confirma que el rango de tiempo y el filtro de deporte coincidan con lo que querías revisar.
+2. Abre los entrenamientos recientes que están detrás del cambio.
+3. Sopesa la variación de carga frente al sueño, las agujetas y cómo te sientes realmente.
+4. Abre el panel lateral derecho del **AI Coach** (o la página completa del AI Coach) si quieres ayuda para interpretar la tendencia junto con tu plan principal y tus datos de salud.
 
 ## Verifica el resultado
 
-- Los filtros activos coinciden con la pregunta que querías responder.
-- Las actividades y totales visibles cubren el mismo rango de fechas y deporte.
-- Toda tendencia puede rastrearse hasta actividades completadas concretas.
-- Las métricas dependientes de umbrales usan los valores vigentes del perfil.
-- Un diseño guardado en escritorio se mantiene al volver a abrir el panel.
+- Los filtros activos de tiempo y deporte corresponden a la pregunta que estás respondiendo.
+- Los totales y la lista de actividades cubren las mismas fechas.
+- Las métricas basadas en umbrales reflejan los ajustes actuales de tu perfil.
+- Los cambios guardados en el diseño de escritorio se mantienen tras recargar Vista general.
 
 ## Solución de problemas
 
-- **Las tarjetas aparecen vacías:** amplía el rango de fechas, quita el filtro de deporte y confirma que las actividades estén en estado Lista.
-- **Un total difiere de la lista de actividades:** compara zona horaria, rango de fechas, filtro de deporte y estado de procesamiento.
-- **La carga o el estado cambiaron de forma inesperada:** revisa el historial de umbrales y la prioridad de fuentes de carga antes de asumir que cambió el entrenamiento.
-- **El diseño no se guardó:** guarda la edición y confirma que has iniciado sesión en tu cuenta antes de recargar.
-- **Una tarjeta muestra un valor extremo:** abre la actividad subyacente y comprueba la calidad de los sensores antes de actuar sobre un dato atípico.
+- **Las tarjetas aparecen vacías:** amplía el rango de fechas, vuelve a Todos los deportes y comprueba que tus actividades recientes hayan terminado de procesarse.
+- **Los totales difieren de la lista de actividades:** revisa zona horaria, rango de fechas, filtro de deporte y si alguna subida sigue procesándose.
+- **La carga o el estado saltaron de golpe:** comprueba si editaste recientemente tus umbrales o la prioridad de fuentes de carga.
+- **Los cambios de diseño no se guardaron:** pulsa Guardar después de editar y asegúrate de tener sesión iniciada antes de refrescar.
+- **Una tarjeta muestra un valor extremo:** abre el entrenamiento de origen y busca picos de frecuencia cardíaca, potencia o GPS.
 
 ## Próximos pasos
 
 - [Flujo de análisis de entrenamiento](/es/docs/guide/training-analysis-workflow)
 - [Detalle de actividad](/es/docs/guide/activity-detail)
-- [Carga de entrenamiento](/es/docs/metrics/training-load)
+- [¿Qué es la carga de entrenamiento?](/es/docs/metrics/training-load)

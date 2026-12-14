@@ -1,18 +1,18 @@
 ---
 title: Conectar ChatGPT
-description: Añade TrainingLoad como servidor MCP personalizado en ChatGPT y completa la autorización OAuth.
+description: Añade Trainingload.ai como servidor MCP personalizado en ChatGPT y completa OAuth.
 ---
 
 # Conectar ChatGPT
 
-1. Abre **Plugins** en ChatGPT, pulsa el botón «+» y selecciona **Add custom MCP server**. Si tu espacio de trabajo exige el modo desarrollador, actívalo primero según la política de tu administrador.
-2. Usa `TrainingLoad` como nombre y `https://api.trainingload.ai/mcp` como URL del servidor.
-3. Escanea las herramientas y selecciona **Connect**. ChatGPT abrirá TrainingLoad OAuth en tu navegador.
-4. Revisa el nombre del cliente y los alcances (scopes) de solo lectura, y aprueba el acceso.
-5. Activa TrainingLoad en un nuevo chat y pregunta: «Resume mi estado de entrenamiento actual y lista las herramientas y el rango de fechas utilizados.»
+1. Abre **Plugins** en ChatGPT, pulsa el botón más y selecciona **Add custom MCP server**. Si tu espacio de trabajo exige modo desarrollador, actívalo primero según la política del administrador.
+2. Usa `Trainingload.ai` como nombre y `https://api.trainingload.ai/mcp` como URL del servidor.
+3. Escanea las herramientas y selecciona **Connect**. ChatGPT abrirá el OAuth de Trainingload.ai en tu navegador.
+4. Revisa el nombre del cliente y los permisos de solo lectura, y aprueba.
+5. Activa Trainingload.ai en un chat nuevo y pregunta: «Resume mi estado actual de entrenamiento y lista las herramientas y el rango de fechas usados.»
 
-La primera llamada de herramienta debería ser `get_training_snapshot`. Solicita `get_health_summary` más adelante para activar el consentimiento independiente de `health:read`.
+La primera llamada debería ser `get_training_snapshot`. Pide `get_health_summary` después para activar el consentimiento independiente `health:read`.
 
-Si las herramientas no se actualizan, quita y vuelve a activar TrainingLoad en el chat. Ante un error de OAuth, revoca la conexión anterior desde TrainingLoad y vuelve a conectarla.
+Si las herramientas no se refrescan, desactiva y vuelve a activar Trainingload.ai en el chat. Ante un fallo de OAuth, revoca la conexión antigua desde tu cuenta de Trainingload.ai y vuelve a conectar.
 
-[Guía oficial de MCP para ChatGPT](https://developers.openai.com/plugins/build/app-quickstart)
+[Guía oficial MCP de ChatGPT](https://developers.openai.com/plugins/build/app-quickstart)

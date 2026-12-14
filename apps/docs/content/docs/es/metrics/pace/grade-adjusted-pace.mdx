@@ -1,79 +1,79 @@
 ---
-title: "GAP (Ritmo ajustado a pendiente)"
-description: "Convierte el ritmo de carrera cuesta arriba y cuesta abajo en un ritmo equivalente en llano para comparar el esfuerzo en terreno ondulado."
-keywords: ["GAP", "Ritmo ajustado a pendiente", "Grade Adjusted Pace", "calculadora de GAP", "Ritmo", "Carrera a pie", "Desnivel", "ritmo en cuestas"]
+title: Ritmo ajustado a la pendiente (GAP)
+description: Convierte el ritmo corriendo cuesta arriba y cuesta abajo en un ritmo equivalente estimado en llano para comparar esfuerzos en terreno ondulado.
+keywords: ["GAP", "Ritmo ajustado a la pendiente", "calculadora GAP", "Ritmo", "Carrera", "Desnivel", "ritmo en cuestas"]
 ---
 
-# GAP (Ritmo ajustado a pendiente)
+# Ritmo ajustado a la pendiente (GAP)
 
-El **GAP (Grade Adjusted Pace / Ritmo ajustado a pendiente)** convierte tu ritmo real en terreno **cuesta arriba** o **cuesta abajo** en una estimación del ritmo equivalente en llano con un coste energético similar, utilizando un modelo biomecánico y energético.
+El **Ritmo ajustado a la pendiente (GAP, Grade Adjusted Pace)** convierte tu ritmo real en **subida** o **bajada** en un ritmo equivalente estimado en llano con un coste energético parecido, utilizando un modelo biomecánico y energético.
 
-Intenta responder a la pregunta clave de cualquier corredor: «Si no estuviera subiendo esta cuesta, ¿a qué ritmo estaría corriendo en llano con el mismo esfuerzo?»
+Intenta responder a la pregunta clásica de todo corredor: «Si no estuviera subiendo esta cuesta, ¿a qué ritmo estaría corriendo en llano con el mismo esfuerzo?»
 
-## Idea principal
+## Idea central
 
-En terreno ondulado, el **ritmo real** puede resultar engañoso:
--   **Cuesta arriba**: realizas trabajo extra contra la gravedad; el ritmo baja, pero el coste fisiológico es alto.
--   **Cuesta abajo**: la gravedad ayuda; el ritmo sube, pero el coste energético no disminuye necesariamente de forma lineal (las fuerzas de frenado también cuentan).
+En terreno ondulado, el **ritmo real** engaña fácilmente:
+- **Subida:** haces trabajo extra contra la gravedad; el ritmo baja pero el coste fisiológico es alto.
+- **Bajada:** la gravedad ayuda; corres más rápido pero el coste energético no cae de forma lineal (el frenado excéntrico también exige esfuerzo).
 
-El GAP reduce parte del efecto del terreno y ofrece un ritmo estandarizado para comparar esfuerzos similares entre distintos recorridos.
+El GAP compensa parte del efecto del relieve y ofrece un ritmo estandarizado para comparar esfuerzos en recorridos distintos.
 
 ## Cómo se calcula
 
-Trainingload.ai calcula el GAP mediante un modelo de coste energético basado en **Minetti (2002)**, que cuantifica el **coste energético (EC)** en función de la pendiente.
+Trainingload.ai calcula el GAP con un modelo de coste energético basado en **Minetti (2002)**, que cuantifica el **coste energético (EC)** según la pendiente.
 
-### Ecuación del coste energético
+### Ecuación de coste energético
 
 $$
 C_r = 155.4 \times i^5 - 30.4 \times i^4 - 43.3 \times i^3 + 46.3 \times i^2 + 19.5 \times i + 3.6
 $$
 
 Donde:
--   $C_r$: coste energético (J/kg/m)
--   $i$: pendiente (por ejemplo, una pendiente del 5 % equivale a 0.05)
+- $C_r$: coste energético (J/kg/m)
+- $i$: pendiente (por ejemplo, una pendiente del 5% es 0.05)
 
-### Ecuación del GAP
+### Ecuación de GAP
 
 ```text
 GAP = Pace_actual / (C_r / C_flat)
 ```
 
--   Con pendiente del 0 %, $C_{flat} \approx 3.6$.
--   Cuesta arriba: $C_r > 3.6$, por lo que el GAP es más rápido que el ritmo real (un valor de tiempo menor).
--   Cuesta abajo suave: $C_r < 3.6$, por lo que el GAP es más lento que el ritmo real.
--   **Nota**: en descensos muy pronunciados (a menudo por debajo del -20 %), el intenso **frenado excéntrico** puede volver a elevar el coste energético, haciendo que el GAP vuelva a ser «más rápido».
+- En llano (0%), $C_{flat} \approx 3.6$.
+- Subida: $C_r > 3.6$, así que el GAP es más rápido que el ritmo real (menor tiempo por kilómetro).
+- Bajada suave: $C_r < 3.6$, así que el GAP es más lento que el ritmo real.
+- **Nota:** en bajadas muy pronunciadas (a menudo por debajo de -20%), el fuerte **frenado excéntrico** vuelve a elevar el coste energético, haciendo que el GAP vuelva a verse «más rápido».
 
 ## Aplicaciones habituales
 
 ### 1. Trail y carreras de montaña
-En terreno empinado, el ritmo real es difícil de interpretar.
--   **Ejemplo**: subes una pendiente del 15 % y tu ritmo cae a 12:00/km.
--   **GAP**: muestra 5:00/km.
--   **Interpretación**: la intensidad metabólica puede ser mucho mayor de lo que sugiere el ritmo bruto.
+En terreno empinado, el ritmo real dice muy poco por sí solo.
+- **Ejemplo:** subes una pendiente del 15% y tu ritmo cae a 12:00/km.
+- **GAP:** marca 5:00/km.
+- **Interpretación:** la intensidad metabólica es mucho más alta de lo que sugiere el ritmo bruto.
 
-### 2. Estimación de la carga de carrera por ritmo
-El GAP permite corregir la pendiente al estimar la carga de carrera por ritmo. [Estimación de la carga de carrera por ritmo](/es/docs/metrics/pace/normalized-graded-pace)
+### 2. Estimación de carga por ritmo en carrera
+El GAP aporta el ajuste por pendiente sobre el que se construyen el [Ritmo normalizado con pendiente (NGP)](/es/docs/metrics/pace/normalized-graded-pace) y las estimaciones de carga por ritmo.
 
 ```text
-Pace_actual  --(grade adjustment)-->  GAP  --(weighted smoothing)-->  NGP
+Pace_actual  --(ajuste pendiente)-->  GAP  --(suavizado ponderado)-->  NGP
 ```
 
 ### 3. Estrategia de ritmo en carrera
-Al analizar los datos GPX del recorrido junto con el GAP, puedes planificar qué ritmo real llevar en cada tramo para mantener un esfuerzo más constante.
+Al analizar el archivo GPX de un recorrido con GAP puedes planificar qué ritmo real llevar en cada tramo para mantener un esfuerzo más constante.
 
 ## Cómo usa Trainingload.ai el GAP
 
--   **Contexto del terreno**: el GAP ayuda a explicar por qué un parcial lento en subida puede seguir siendo un esfuerzo de alta intensidad.
--   **No lo persigas a ciegas**: el GAP es una equivalencia metabólica. No refleja por completo el estrés musculoesquelético: las bajadas largas y fuertes pueden parecer moderadas en GAP, pero generan una carga alta en cuádriceps y rodillas.
--   **Prioriza tendencias sobre valores instantáneos**: las estimaciones de pendiente por GPS tienen ruido y retraso, lo que puede hacer que el GAP en tiempo real salte mucho. Es mejor usar medias por vuelta o el análisis posterior a la actividad.
+- **Contexto del terreno:** ayuda a explicar por qué un parcial lento en subida fue en realidad un esfuerzo muy intenso.
+- **No lo sigas a ciegas:** el GAP refleja equivalencia metabólica, no todo el estrés musculoesquelético. Bajadas largas y duras pueden parecer moderadas en GAP y aun así castigar mucho cuádriceps y rodillas.
+- **Prefiere tendencias a valores instantáneos:** el cálculo de pendiente por GPS tiene ruido y retardo, haciendo saltar el GAP en tiempo real. Es mejor mirar medias por vuelta o el análisis posterior.
 
-## Documentación relacionada
+## Documentos relacionados
 
-- [NGP (Ritmo normalizado con pendiente)](/es/docs/metrics/pace/normalized-graded-pace)
+- [Ritmo normalizado con pendiente](/es/docs/metrics/pace/normalized-graded-pace)
 - [Zonas de ritmo](/es/docs/metrics/pace/zones)
-- [TSS (Training Stress Score)](/es/docs/metrics/training-load/training-stress-score)
+- [Training Stress Score](/es/docs/metrics/training-load/training-stress-score)
 
 ## Referencias
 
--   Minetti, A. E., et al. (2002). Energy cost of walking and running at extreme uphill and downhill slopes. *Journal of Applied Physiology*.
--   Strava: [Grade Adjusted Pace (GAP)](https://support.strava.com/hc/en-us/articles/216917067-Grade-Adjusted-Pace-GAP)
+- Minetti, A. E., et al. (2002). Energy cost of walking and running at extreme uphill and downhill slopes. *Journal of Applied Physiology*.
+- Strava: [Grade Adjusted Pace (GAP)](https://support.strava.com/hc/en-us/articles/216917067-Grade-Adjusted-Pace-GAP)

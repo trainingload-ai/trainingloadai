@@ -1,139 +1,136 @@
 ---
-title: "Guía del editor manual de sesiones: edita sesiones en Trainingload"
-description: "Crea y edita sesiones estructuradas de resistencia, natación, estiramientos y fuerza directamente desde el Calendario en Trainingload.ai, con objetivos centrados en ritmo, doble objetivo potencia + cadencia en ciclismo, reglas de longitud de piscina y límites de pasos."
+title: "Guía del editor manual de sesiones: Edita entrenamientos en Trainingload"
+description: "Crea y edita sesiones estructuradas de carrera, ciclismo, natación, estiramientos y fuerza directamente en Calendario en Trainingload.ai, con objetivos centrados en el ritmo, doble objetivo potencia + cadencia en bici, reglas de piscina y límites de pasos."
 keywords:
   [
     "editor manual de sesiones",
-    "cómo editar sesiones",
-    "cómo editar sesiones manualmente",
+    "cómo editar entrenamientos",
+    "editar sesiones manualmente",
     "guía editor sesiones Trainingload",
     "editar sesión estructurada",
-    "editor de sesiones en la app",
+    "editor de sesiones integrado",
   ]
 ---
 
-# Cómo editar sesiones manualmente en Trainingload
+# Cómo editar entrenamientos manualmente en Trainingload
 
-Esta es la **guía de producto del editor manual de sesiones integrado en Trainingload.ai**. Abre cualquier día del **Calendario** (`/calendar`), haz clic en **+ Añadir sesión** (o abre una sesión programada existente), elige el deporte, crea pasos estructurados de resistencia o series de fuerza, previsualiza la sesión y guárdala directamente en tu plan principal único.
+Para crear o editar una sesión a mano en Trainingload.ai, abre **Calendario**, pulsa **+ Añadir sesión** en cualquier fecha (o haz clic en una sesión existente), elige deporte, añade pasos o series de fuerza, revisa la vista previa y guarda directamente en tu plan.
 
-> **Nota de migración:** El antiguo asistente `/plans/create/manual` ha sido retirado y redirige a `/calendar`. Toda la creación manual de sesiones de resistencia y fuerza vive ahora directamente en el **Calendario**.
-
-Si buscas una herramienta gratuita en el navegador para redactar pasos, previsualizar intervalos y exportar Garmin FIT o DSL de sesiones sin iniciar sesión, usa el [Editor y constructor de sesiones](/es/workout-editor). Vuelve aquí cuando necesites guardar en el Calendario dentro de la app, integrar la Biblioteca de ejercicios de fuerza y sincronizar a 7 días con dispositivos.
+Si solo buscas una herramienta web gratuita para redactar series y exportar Garmin FIT o texto DSL sin iniciar sesión, prueba el [Editor y creador de sesiones](/es/workout-editor) público. Vuelve a Calendario cuando quieras guardar sesiones, tirar de tu Biblioteca de ejercicios de fuerza y enviar automáticamente próximas sesiones al reloj.
 
 ## Antes de empezar
 
-- Abre el **Calendario** (`/calendar`) y elige el día objetivo en tu plan principal único.
-- Confirma tus umbrales, unidades (`metric` o `imperial`) y **longitud de piscina predeterminada** (`25m`, `50m` o `25yd`) en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones).
-- Decide si la sesión es de resistencia (carrera, ciclismo, natación, estiramientos) o de fuerza.
+- Abre **Calendario** y elige la fecha que quieres programar.
+- Confirma tus umbrales, unidades (métrico o imperial) y **largo de piscina predeterminado** (`25m`, `50m` o `25yd`) en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones).
+- Decide si la sesión es de resistencia/recuperación (carrera, ciclismo, natación, estiramientos) o de entrenamiento de fuerza.
 
-## 1. Abre el editor desde el Calendario y elige el deporte
+## 1. Abre el editor desde Calendario y elige el deporte
 
-Haz clic en **+ Añadir sesión** en cualquier celda de fecha del **Calendario** (o edita una sesión planificada existente). Puedes colocar varias sesiones el mismo día, ordenadas por índice de sesión.
+Haz clic en **+ Añadir sesión** en cualquier fecha de **Calendario** (o abre una sesión planificada existente). Puedes programar varias sesiones en un mismo día, ordenadas de arriba abajo.
 
 <DocsScreenshot
   id="calendar-add-workout-entry"
-  title="Abre el editor directamente desde el Calendario"
-  description="Selecciona + Añadir sesión en cualquier celda del Calendario para crear una sesión estructurada de resistencia o fuerza en tu plan principal."
+  title="Abrir el editor directamente desde Calendario"
+  description="Selecciona + Añadir sesión en cualquier fecha del Calendario para crear una sesión estructurada de resistencia o fuerza en tu plan."
   route="Calendario → + Añadir sesión"
 />
 
-Elige en la lista de deportes de planificación:
+Deportes de planificación admitidos:
 
 - **Carrera**: Carrera, Trail Running, Cinta.
-- **Ciclismo**: Ciclismo, Ciclismo de montaña, Ciclismo indoor.
-- **Natación**: Natación en piscina, Natación en aguas abiertas.
-- **Recuperación / Movilidad**: **Estiramientos** (`STRETCHING` — para movilidad, foam rolling o recuperación ligera; se mapea a Garmin `GENERIC` al sincronizar).
-- **Fuerza**: Entrenamiento de fuerza (cambia al constructor de fuerza y la Biblioteca de ejercicios).
+- **Ciclismo**: Ciclismo, Bicicleta de montaña, Ciclismo indoor.
+- **Natación**: Natación en piscina, Aguas abiertas.
+- **Recuperación / Movilidad**: **Estiramientos** (para movilidad, rodillo de espuma o recuperación ligera; se envía como sesión genérica a Garmin).
+- **Fuerza**: **Entrenamiento de fuerza** (cambia automáticamente al editor de fuerza y la Biblioteca de ejercicios).
 
-El deporte elegido controla las unidades de objetivo y el tipo de estructura disponibles. Cambiar entre resistencia y fuerza reinicia las estructuras incompatibles del borrador, así que selecciona primero el deporte.
+El deporte elegido determina las unidades objetivo y los campos disponibles. Como resistencia y fuerza usan estructuras incompatibles, cambiar entre ambos borra el borrador sin guardar: elige primero el deporte.
 
 <DocsScreenshot
   id="manual-workout-editor"
   title="Editor manual de sesiones"
-  description="Configura pasos, objetivos de ritmo o doble objetivo potencia + cadencia en ciclismo, longitud de piscina y notas de entrenamiento con vista previa visual en vivo."
+  description="Configura pasos, objetivos de ritmo o doble objetivo potencia + cadencia en ciclismo, largo de piscina y notas con vista previa visual en vivo."
   route="Calendario → + Añadir sesión → Editor manual de sesiones"
 />
 
-## 2. Añade un nombre y notas de entrenamiento
+## 2. Añade nombre y notas de entrenamiento
 
-Usa el título para una identidad corta de la sesión (hasta 160 caracteres), como *«Intervalos de umbral»* o *«Piscina aeróbica 2000 m»*. Coloca las indicaciones humanas en **Notas** (recomendado hasta 800 caracteres):
+Pon a la sesión un título claro y breve (hasta 160 caracteres), como *«Intervalos de umbral»* o *«Piscina aeróbico 2000m»*. Escribe las indicaciones en lenguaje natural dentro de **Notas** (recomendado hasta 800 caracteres):
 
-- Indicaciones técnicas y de ritmo.
-- Recordatorios de material o piscina.
+- Recordatorios de ritmo y técnica.
+- Notas de material o piscina.
 - Pautas de nutrición e hidratación.
-- Notas de terreno o condiciones para reducir la intensidad.
+- Indicaciones de terreno o cómo bajar un punto si el día sale duro.
 
-Mantén la prosa de entrenamiento en **Notas**, nunca dentro de las líneas de sintaxis DSL.
+Mantén siempre las explicaciones en **Notas**, nunca mezcladas en líneas de sintaxis DSL.
 
-## 3. Crea una sesión de resistencia (prioridad ritmo, longitud de piscina, objetivos dobles y límite de pasos)
+## 3. Construir una sesión de resistencia (ritmo prioritario, piscina, doble objetivo y límites de pasos)
 
-En modo **Manual**, añade pasos o módulos de repetición y verifica la vista previa gráfica mientras editas:
+En modo **Manual**, añade pasos o bloques de repetición comprobando la vista previa a la derecha:
 
 1. Elige el tipo de paso (calentamiento, trabajo, recuperación, vuelta a la calma).
-2. Fija duración o distancia.
-3. Añade un objetivo de intensidad acorde con tu deporte:
-   - **Carrera y Natación (prioridad ritmo)**: prefiere zonas de ritmo o rangos fijos explícitos (`min/km` o `min/mi` en carrera; `min/100m` o `min/100yd` en natación) siempre que los objetivos de ritmo encajen con la sesión; también se admite frecuencia cardíaca. Carrera y natación utilizan un **único objetivo por paso**.
-   - **Longitud de piscina en natación**: en Natación en piscina, selecciona o confirma la longitud de piscina (`25m`, `50m` o `25yd`; toma por defecto el ajuste de tu cuenta). Cada paso de distancia no de descanso debe ser un **múltiplo entero de esa longitud de piscina** (por ejemplo, múltiplos de 50 m en piscina de 50 m, nunca 25 m o 75 m).
-   - **Ciclismo (objetivos dobles `power + cadence`)**: los pasos de ciclismo admiten un objetivo principal de **potencia** (`W` o `% FTP`) más un objetivo secundario opcional de **cadencia** (`rpm`) en el mismo paso, junto a velocidad, frecuencia cardíaca u objetivo abierto.
-4. Usa módulos **Repetir** de un solo nivel para intervalos: no anides bloques de repetición dentro de otro bloque de repetición.
-5. Mantén el total de pasos expandidos dentro de **60 pasos recomendados** (tope estricto de plataforma: **100 pasos expandidos**) para que relojes como Garmin ejecuten la sesión limpiamente.
+2. Define duración o distancia.
+3. Elige un objetivo de intensidad adecuado a tu deporte:
+   - **Carrera y Natación (ritmo prioritario)**: prioriza zonas de ritmo o rangos explícitos de ritmo (`min/km` o `min/mi` en carrera; `min/100m` o `min/100yd` en natación) siempre que encaje con la sesión; también se admite frecuencia cardíaca. Carrera y natación admiten **un objetivo por paso**.
+   - **Largo de piscina en natación**: confirma el largo de piscina (`25m`, `50m` o `25yd`, por defecto el de tu perfil). Toda distancia de nado que no sea descanso debe ser un **múltiplo entero exacto de ese largo** (por ejemplo, múltiplos de 50m en piscina de 50m, nunca 25m ni 75m).
+   - **Ciclismo (doble objetivo potencia + cadencia)**: los pasos de ciclismo admiten un objetivo principal de **potencia** (`W` o `% FTP`) y uno secundario opcional de **cadencia** (`rpm`) en el mismo paso, además de velocidad, frecuencia cardíaca o abierto.
+4. Usa un bloque **Repetir** de un solo nivel para intervalos; no se admiten repeticiones anidadas.
+5. Mantén el total de pasos expandidos en **60 pasos recomendados o menos** (tope máximo: **100 pasos expandidos**) para que relojes como Garmin ejecuten la sesión limpiamente.
 
-Los rangos de objetivo deben colocar siempre el límite inferior antes que el superior, y ni calorías ni cadencia pueden usarse como condición de finalización de un paso.
+En rangos objetivo, pon siempre primero el valor más bajo y después el más alto. Calorías y cadencia no pueden usarse como condición de fin de paso.
 
-## 4. Crea una sesión de fuerza
+## 4. Construir una sesión de fuerza
 
-Elige **Entrenamiento de fuerza** para cambiar al constructor de fuerza con acceso completo a tu [Biblioteca de ejercicios de fuerza](/es/docs/guide/exercise-library). Sigue [Sesiones de fuerza](/es/docs/planning/strength-workouts) para edición visual y [DSL de sesiones de fuerza](/es/docs/planning/strength-workout-dsl) para redacción en texto.
+Elige **Entrenamiento de fuerza** para abrir el editor de fuerza con acceso completo a tu [Biblioteca de ejercicios de fuerza](/es/docs/guide/exercise-library). Lee [Entrenamientos de fuerza](/es/docs/planning/strength-workouts) para edición visual o [DSL de sesiones de fuerza](/es/docs/planning/strength-workout-dsl) para texto.
 
-## 5. Usa el modo Reglas (DSL) cuando convenga
+## 5. Usar modo Reglas (DSL) para escribir rápido en texto
 
-El modo **Reglas** acepta el DSL de sesiones compatible para una redacción rápida y repetible:
+Cambia a modo **Reglas** cuando quieras escribir o pegar rápidamente una sesión estructurada:
 
-- Escribe una expresión DSL válida por línea; deja la prosa orientativa en **Notas**.
-- Valida la entrada y revisa la vista previa renderizada antes de guardar.
+- Escribe un paso DSL válido por línea y guarda los comentarios en **Notas**.
+- Valida el texto y revisa la vista previa antes de guardar.
 - Sigue [DSL de sesiones de resistencia](/es/docs/planning/workout-dsl) o [DSL de sesiones de fuerza](/es/docs/planning/strength-workout-dsl) para la sintaxis exacta.
-- También puedes [redactar el mismo DSL en el editor público de sesiones](/es/workout-editor) y pegarlo aquí.
+- También puedes [redactar el mismo DSL en el editor público](/es/workout-editor) y pegarlo aquí.
 
-## 6. Guarda en tu plan principal
+## 6. Guardar en tu plan de entrenamiento
 
-Selecciona **Guardar** para publicar la sesión en esa fecha del Calendario. Si la sincronización automática con relojes (`exportPlannedWorkouts`) está activada y la fecha cae dentro de los próximos 7 días, Trainingload.ai pone en cola el envío casi en tiempo real hacia tus dispositivos conectados automáticamente (consulta [Sincronizar sesiones planificadas con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices)).
+Pulsa **Guardar** para colocar la sesión en esa fecha del Calendario. Si la sincronización automática con tu reloj está activada y la sesión cae dentro de los próximos 7 días, Trainingload.ai la envía automáticamente a tu reloj o ciclocomputador (consulta [Sincronizar sesiones planificadas con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices)).
 
 ## Verifica la sesión guardada
 
-Confirma que:
+Comprueba que:
 
-- La sesión aparece en la fecha y el orden de sesión previstos en el **Calendario**.
-- La insignia deportiva (`RUN`, `CYCLING`, `SWIM`, `STRETCHING` o `STRENGTH`) es correcta.
-- La vista previa visual coincide con tu secuencia de pasos, objetivos, longitud de piscina (en natación) y objetivos dobles en ciclismo (si los usaste).
-- Las notas permanecen separadas de los pasos estructurados.
-- Si la sesión cae en los próximos 7 días con sincronización activada, comprueba que se sincroniza sin errores `UNSUPPORTED`.
+- La sesión aparezca en la fecha y el orden correctos en **Calendario**.
+- La insignia de deporte (Carrera, Ciclismo, Natación, Estiramientos o Fuerza) sea la adecuada.
+- La vista previa coincida con tu secuencia de bloques, objetivos, largo de piscina (en natación) o doble objetivo en ciclismo.
+- Si cae dentro de los próximos 7 días con envío al reloj activo, no aparezcan avisos de pasos no compatibles.
 
 ## Solución de problemas
 
-- **Mi marcador antiguo a `/plans/create/manual` redirigió al Calendario:** el antiguo asistente manual se retiró con el plan principal único; usa **+ Añadir sesión** directamente en cualquier fecha de `/calendar`.
-- **Cambiar de deporte borró mi borrador:** las estructuras de resistencia y fuerza son incompatibles. Elige el deporte primero y copia notas o DSL reutilizables antes de cambiar.
-- **Sesión de natación en piscina rechazada por validación:** confirma la longitud de piscina elegida (`25m`, `50m` o `25yd`) y asegúrate de que cada distancia no de descanso sea un múltiplo entero exacto de esa longitud.
-- **No puedo añadir un segundo objetivo en carrera o natación:** los objetivos dobles `power + cadence` solo están habilitados en **Ciclismo**; Carrera y Natación admiten un solo objetivo por paso.
-- **La sesión supera el límite de pasos o el reloj la rechaza:** simplifica los intervalos con repeticiones limpias sin anidar para mantener los pasos expandidos en 60 o menos (máximo estricto 100).
-- **Se rechaza un rango de objetivo:** verifica que límite inferior ≤ límite superior y comprueba que tus zonas de ritmo no tengan avisos de zona inconsistente en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones).
-- **La sesión guardada aparece en el día equivocado:** verifica la zona horaria de tu cuenta en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones).
+- **Un marcador antiguo del creador manual redirigió a Calendario:** toda la creación manual de sesiones ahora vive directamente en Calendario; pulsa **+ Añadir sesión** en cualquier fecha.
+- **Cambiar de deporte borró mi borrador:** resistencia y fuerza usan estructuras incompatibles. Elige el deporte primero, o copia tus notas/DSL antes de cambiar.
+- **Se rechazó una sesión de natación en piscina:** revisa el largo de piscina seleccionado (`25m`, `50m` o `25yd`) y comprueba que cada distancia de nado que no sea descanso sea múltiplo entero de ese largo.
+- **No puedo añadir un segundo objetivo en un paso de carrera o natación:** el doble objetivo potencia + cadencia existe solo en **Ciclismo**; carrera y natación admiten un solo objetivo por paso.
+- **La sesión supera el límite de pasos o el reloj la rechaza:** simplifica las series usando repeticiones de un solo nivel para mantener los pasos expandidos en 60 o menos (máximo 100).
+- **Un rango objetivo no se guarda:** asegúrate de escribir primero el límite inferior y revisa [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones) por si hay avisos de zonas de ritmo no válidas.
+- **La sesión guardada cayó en el día equivocado:** comprueba tu zona horaria en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones).
 
 ## Preguntas frecuentes
 
-### ¿Dónde abro ahora el editor manual de sesiones?
+### ¿Dónde abro el editor manual de sesiones?
 
-Directamente desde el **Calendario** (`/calendar`): haz clic en **+ Añadir sesión** en cualquier celda de fecha o pulsa una sesión planificada existente para editarla.
+Directamente desde **Calendario**: pulsa **+ Añadir sesión** en cualquier fecha o haz clic en una sesión programada existente para editarla.
 
 ### ¿Puedo fijar potencia y cadencia a la vez en un paso de ciclismo?
 
-Sí. Los pasos de ciclismo admiten un objetivo principal de potencia más un objetivo secundario de cadencia (`power + cadence`). Carrera y natación usan un único objetivo.
+Sí. Los pasos de ciclismo admiten un objetivo principal de potencia y uno secundario de cadencia. Los pasos de carrera y natación usan un único objetivo.
 
 ### ¿Cómo programo sesiones de estiramientos o movilidad?
 
-Elige **Estiramientos** (`STRETCHING`) como deporte y añade pasos cronometrados con indicaciones en Notas. Al enviarse a Garmin, las sesiones de estiramientos se mapean a `GENERIC` conservando duraciones y notas de pasos.
+Elige **Estiramientos** como deporte y añade pasos por tiempo con indicaciones en Notas. Al enviarse a Garmin, se sincroniza como una sesión genérica conservando duraciones y notas de paso.
 
 ## Próximos pasos
 
-- Crea sesiones de fuerza con soporte de Biblioteca de ejercicios en [Sesiones de fuerza](/es/docs/planning/strength-workouts).
-- Aprende redacción en texto en [DSL de sesiones de resistencia](/es/docs/planning/workout-dsl).
-- Envía automáticamente las próximas sesiones al reloj en [Sincronizar sesiones planificadas con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices).
-- Comprende sesiones publicadas frente a borradores del Entrenador IA en [Ciclo de vida del plan principal](/es/docs/planning/plan-lifecycle).
+- Crea sesiones de fuerza con Biblioteca de ejercicios en [Entrenamientos de fuerza](/es/docs/planning/strength-workouts).
+- Aprende escritura en texto en [DSL de sesiones de resistencia](/es/docs/planning/workout-dsl).
+- Envía automáticamente próximas sesiones al reloj en [Sincronizar sesiones planificadas con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices).
+- Conoce borradores pendientes e importaciones en [Ciclo de vida del plan principal e importaciones](/es/docs/planning/plan-lifecycle).

@@ -1,80 +1,80 @@
 ---
-title: Facteur d’efficience (EF)
-description: Le facteur d’efficience (EF) compare votre production (puissance ou allure) à votre fréquence cardiaque moyenne pour suivre l’évolution de votre efficience aérobie sur des séances comparables.
-keywords: ["EF", "Facteur d'efficience", "Efficiency Factor", "efficience aérobie", "forme aérobie", "travail foncier", "efficience cardiaque"]
+title: Facteur d'efficacité (EF)
+description: Le Facteur d'efficacité rapporte votre rendement à votre fréquence cardiaque moyenne pour suivre les tendances d'efficacité aérobie sur des séances comparables.
+keywords: ["EF", "Facteur d'efficacité", "efficacité aérobie", "Foncier", "Entraînement de base", "efficacité fréquence cardiaque"]
 ---
 
-# Facteur d’efficience (EF)
+# Facteur d'efficacité (EF)
 
-Le **facteur d’efficience (EF — Efficiency Factor)** met en relation votre **coût physiologique** et votre **rendement mécanique**. Plus simplement, il répond à une question directe : quelle puissance ou quelle vitesse produisez-vous par battement cardiaque ?
+Le **Facteur d'efficacité (EF)** relie votre **coût physiologique** à votre **rendement externe**. En clair : quelle allure ou quelle puissance produisez-vous par battement cardiaque ?
 
-Il est particulièrement utile pour suivre l’évolution de votre efficience aérobie sur des séances d’endurance comparables, notamment durant une phase de travail foncier.
+Il est très pratique pour suivre l'évolution de l'efficacité aérobie sur des séances d'endurance comparables, en particulier pendant une phase foncière.
 
-## Principe fondamental
+## Idée centrale
 
-L’EF repose sur une idée simple : **la production par unité de fréquence cardiaque**.
-À mesure que votre forme aérobie progresse, vous produisez davantage de puissance ou d’allure à fréquence cardiaque égale, ou vous tenez le même rendement à une fréquence cardiaque plus basse.
+L'EF est simple : **rendement par unité de fréquence cardiaque**.
+En progressant, vous produisez davantage de puissance ou de vitesse à même FC, ou tenez la même allure à une FC plus basse.
 
 ## Formule
 
-L’EF correspond au rapport entre la production et la réponse cardiaque :
+L'EF divise la sortie par l'entrée cardiaque :
 
 ### Cyclisme
 
 $$
 EF = \frac{NP}{AvgHR}
 $$
-*Remarque : certains outils utilisent la puissance moyenne. Trainingload.ai utilise **NP** par défaut afin de rester cohérent avec le calcul du découplage aérobie.*
+*Note : certains outils utilisent la puissance moyenne. Trainingload.ai utilise **NP** par défaut pour rester cohérent avec le calcul du découplage.*
 
 ### Course à pied
 
 $$
 EF = \frac{NGP}{AvgHR}
 $$
-*Remarque : Trainingload.ai utilise la vitesse issue de la **NGP (Normalized Graded Pace)** (en m/min ou yd/min) afin de limiter l’influence du relief.*
+*Note : Trainingload.ai utilise la vitesse issue de **NGP (Allure normalisée ajustée à la pente)** (m/min ou yd/min) afin de limiter l'effet du relief.*
 
-## Valeurs typiques
+## Ordres de grandeur
 
-L’EF est une **métrique relative**. Il n’a généralement pas de sens de comparer votre EF à celui d’un autre athlète, car la fréquence cardiaque de repos, la FC max, le poids corporel et les capteurs diffèrent.
-- **Comparez-vous à vous-même** : observez l’évolution par rapport à votre propre historique d’EF.
-- **Tendance typique** : au fil d’un cycle foncier bien mené de 12 à 16 semaines, l’EF progresse généralement de façon graduelle.
+L'EF est une **métrique relative**. On ne compare généralement pas l'EF entre athlètes car FC repos, FC max, poids corporel et capteurs diffèrent.
+- **Comparez-vous à vous-même :** suivez votre propre historique d'EF.
+- **Tendance classique :** sur un bloc foncier solide de 12–16 semaines, l'EF progresse généralement peu à peu.
 
-## Cas d’usage typiques
+## Applications courantes
 
-### 1. Suivre les progrès du travail foncier
-Pendant de longues phases de base aérobie, les séances à basse intensité peuvent sembler répétitives. Une hausse régulière de l’EF sur des sorties comparables constitue un bon indice d’amélioration de votre efficience aérobie.
+### 1. Suivre les progrès en période foncière
+Pendant un long cycle de base, les sorties faciles peuvent sembler répétitives. Un EF qui grimpe régulièrement sur des séances comparables indique souvent que votre efficacité aérobie s'améliore.
 
-- **En hausse** : l’entraînement semble améliorer l’efficience aérobie.
-- **En plateau** : si l’EF stagne plusieurs semaines, votre base se stabilise peut-être, ou vous accumulez de la fatigue.
-- **Point de décision** : un plateau peut justifier d’introduire davantage de travail au seuil ou d’intervalles, à condition de le recouper avec la fatigue, les objectifs et la charge récente.
+- **En hausse :** l'entraînement développe probablement votre efficacité aérobie.
+- **En plateau :** si l'EF stagne plusieurs semaines, votre base se stabilise peut-être, ou vous accumulez de la fatigue.
+- **Point de décision :** cela peut appuyer l'introduction de séances au seuil ou d'intervalles, à vérifier avec votre fatigue, vos objectifs et la charge récente.
 
 ### 2. Recouper les signaux de fatigue
-Une variation brutale de l’EF ne signifie pas toujours un gain ou une perte de forme. Une fréquence cardiaque anormalement basse, un RPE inhabituellement élevé, un mauvais sommeil, la chaleur ou un souci de capteur peuvent fausser l’EF. Croisez toujours le chiffre avec vos sensations et votre charge d’entraînement récente.
+Un brusque saut ou creux d'EF ne traduit pas toujours un changement de forme. Une FC anormalement basse, un RPE très élevé, un mauvais sommeil, la chaleur ou un souci capteur faussent l'EF. Croisez toujours avec le ressenti et la charge récente.
 
 ## EF vs découplage aérobie
 
-L’**EF** et le **[découplage aérobie](/fr/docs/metrics/heart-rate/aerobic-decoupling)** se complètent :
+L'**EF** et le **[Découplage aérobie](/fr/docs/metrics/heart-rate/aerobic-decoupling)** se complètent :
 
-| Métrique | Horizon temporel | Question posée |
+| Métrique | Horizon | Question posée |
 | :--- | :--- | :--- |
-| **EF** | **Tendance à long terme** | « Ai-je progressé en efficience au cours du dernier mois ? » |
-| **Découplage** | **Qualité d’une séance** | « Ai-je maintenu mon efficience jusqu’au bout de cette sortie longue ? » |
+| **EF** | **Tendance longue** | « Ai-je progressé sur le dernier mois ? » |
+| **Découplage** | **Qualité d'une séance** | « Ai-je gardé mon efficacité jusqu'au bout de cette sortie longue ? » |
 
-L’EF indique le niveau d’efficience d’une séance ou d’une tendance. Le découplage montre si cette efficience est restée stable en fin d’effort long et régulier.
+L'EF reflète le niveau d'efficacité d'une sortie ou d'une période. Le découplage indique si cette efficacité a tenu sur la durée d'un effort régulier.
 
-## Comment Trainingload.ai utilise l’EF
+## Comment Trainingload.ai utilise l'EF
 
-- **Comparer des séances comparables** : l’EF est surtout pertinent lorsque le parcours, la durée, le relief et l’intensité sont proches.
-- **Filtrer les séances bruitées** : Trainingload.ai privilégie les séances aérobies régulières (principalement Zone 1 / Zone 2) pour lire les tendances d’EF.
-- **Associer au découplage** : l’EF peut augmenter alors que la dérive de fin de sortie reste élevée ; ensemble, ces deux métriques donnent une image plus complète.
-- **Garder un équipement constant** : utilisez autant que possible la même ceinture cardio et le même capteur de puissance. Un changement de matériel peut masquer de petits progrès réels.
+- **Comparer uniquement des séances semblables :** l'EF prend tout son sens sur des parcours, durées, reliefs et intensités comparables.
+- **Filtrer les sorties bruitées :** Trainingload.ai privilégie les séances aérobies (surtout Zone 1 / Zone 2) pour suivre les tendances d'EF.
+- **L'associer au découplage :** l'EF peut monter tandis que la dérive en fin de sortie reste élevée ; ensemble ils donnent une vision complète.
+- **Garder le même matériel :** utilisez la même ceinture cardio et le même capteur de puissance autant que possible pour ne pas masquer de petits progrès réels.
 
-## Documentation associée
+## Documents liés
 
 - [Découplage aérobie](/fr/docs/metrics/heart-rate/aerobic-decoupling)
 - [Zones de fréquence cardiaque](/fr/docs/metrics/heart-rate/zones)
-- [Allure normalisée ajustée à la pente (NGP)](/fr/docs/metrics/pace/normalized-graded-pace)
+- [Allure normalisée ajustée à la pente](/fr/docs/metrics/pace/normalized-graded-pace)
 
 ## Références
 
-- [Joe Friel: Efficiency Factor and Decoupling](https://www.trainingpeaks.com/blog/efficiency-factor-and-decoupling/)
+- [Joe Friel : Efficiency Factor and Decoupling](https://www.trainingpeaks.com/blog/efficiency-factor-and-decoupling/)

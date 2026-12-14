@@ -1,85 +1,85 @@
 ---
 title: Ciclo de vida del plan principal e importaciones
-description: "Comprende el ciclo de vida completo de tu plan principal único: línea temporal siempre activa, borradores de trabajo PlanCalendarDraft, confirmación explícita, Marcadores de día, vínculos de actividades e importaciones ligeras de plantillas o enlaces VDOT heredados."
-seoTitle: "Ciclo de vida del plan principal: borradores, confirmación e importaciones"
-seoDescription: Aprende cómo el plan principal único de Trainingload.ai pasa de borradores de trabajo a sesiones publicadas confirmadas, protege el historial completado y añade plantillas o enlaces VDOT.
+description: Sigue cómo pasan las sesiones desde borradores pendientes a tu calendario publicado, cómo se protege el historial completado y cómo se añaden plantillas oficiales o antiguos enlaces VDOT.
+seoTitle: "Ciclo de vida del plan: Borradores y confirmaciones"
+seoDescription: Aprende cómo Trainingload.ai pasa sesiones de borradores pendientes al calendario vivo, protege el historial completado y añade plantillas oficiales o enlaces VDOT.
 keywords:
   [
-    "ciclo de vida plan principal",
-    "borrador de trabajo PlanCalendarDraft",
-    "confirmar cambios del plan",
-    "añadir plantilla oficial",
+    "ciclo de vida plan entrenamiento",
+    "borrador calendario pendiente",
+    "confirmar cambios plan",
+    "importar plantilla oficial",
     "importar plan VDOT",
   ]
 ---
 
 # Ciclo de vida del plan principal e importaciones
 
-Cada cuenta de Trainingload.ai mantiene un único **plan principal de entrenamiento continuo** siempre activo en el Calendario. La antigua creación de borradores multi-plan, la activación independiente, el pausado y el cambio entre planes han sido retirados. En su lugar, los cambios siguen un único ciclo limpio: **Borrador de trabajo (`PlanCalendarDraft`) → Confirmación explícita en interfaz → Plan principal publicado → Ejecución, vinculación de actividades y ajuste**.
+Tu plan de entrenamiento en Trainingload.ai permanece activo de forma continua en Calendario: nunca necesitas crear, activar ni pausar archivos de plan separados. Cada actualización sigue un único camino claro: **preparar borrador → revisar y confirmar → publicar en Calendario → entrenar y vincular tu actividad**.
 
 ## Antes de empezar
 
-- Abre el [Calendario](/es/docs/guide/calendar) (web) o la pestaña **Plan** (móvil) para revisar las próximas sesiones publicadas.
-- Comprueba si ya hay un borrador de trabajo sin confirmar abierto en el Entrenador IA o en el Calendario en otro dispositivo para evitar editar sobre un estado desactualizado.
-- Recuerda que las sesiones completadas y vinculadas a actividades están protegidas contra sobrescrituras masivas silenciosas.
+- Abre [Calendario](/es/docs/guide/calendar) en web o iPad (o la pestaña **Plan** en iPhone) para revisar tus próximas sesiones.
+- Comprueba si ya tienes un borrador sin confirmar abierto desde otro dispositivo para trabajar siempre sobre la agenda más reciente.
+- Ten presente que las sesiones completadas y vinculadas a actividades están protegidas y no se sobrescriben con ediciones masivas de calendario.
 
-## 1. Plan principal siempre activo (sin pausar ni alternar planes)
+## 1. Una única agenda continua que se adapta a la vida real
 
-Tu plan principal se inicializa automáticamente y permanece activo de forma indefinida:
+Tu plan principal está listo desde el instante en que creas tu cuenta y evoluciona con tus objetivos:
 
-- **Sin flujo separado de activar/pausar**: nunca necesitas activar un borrador ni pausar un ciclo cuando tienes una semana complicada.
-- **Usa Marcadores de día para pausas**: marca enfermedad (`SICK`), lesión (`INJURED`), viaje (`VACATION`) o días libres (`REST`) directamente en el Calendario, y reprograma o recorta próximas sesiones conservando intactas las actividades completadas y sus vínculos.
+- **Sin rituales de inicio ni pausa**: cuando el trabajo se complica o cambia tu carrera objetivo, ajusta directamente los próximos días en Calendario en vez de empezar un plan de cero.
+- **Marca pausas con Marcadores de día**: etiqueta enfermedad, lesión, viaje o descansos directamente en Calendario con **Marcadores de día** (Descanso, Enfermo, Lesionado, Vacaciones o Nota), y desplaza o recorta las sesiones futuras dejando intactas tus sesiones pasadas y actividades vinculadas.
 
-## 2. De borradores de trabajo (`PlanCalendarDraft`) a sesiones publicadas [#activate]
+## 2. De borrador pendiente a sesión publicada [#activate]
 
-Cuando el Entrenador IA propone ediciones de agenda (`ADD`, `MOVE`, `UPDATE`, `DELETE`) o agrupas varios traslados en el Calendario, los cambios se preparan dentro de un único **borrador de trabajo** compartido (`PlanCalendarDraft`) que convive visualmente con tu agenda publicada hasta confirmarse:
+Cada vez que el AI Coach propone añadir, mover, editar o eliminar sesiones —o agrupas varios cambios de fecha en Calendario—, esas ediciones se reúnen en un **borrador pendiente** visible junto a tu agenda publicada:
 
-- **Validación automática**: cada edición del borrador pasa validación inmediata en el servidor, quedando en **`READY`** (confirmable, con insignias ámbar si alguna fecha coincide con un Marcador de día o competición) o **`NEEDS_ATTENTION`** (bloqueado hasta retirar o corregir el elemento inválido).
-- **Confirmación solo por interfaz**: las sesiones se publican en tu plan principal únicamente cuando pulsas **Confirmar cambios** en la barra de Cambios pendientes (o **Confirmar cambios del plan** en el Calendario). Escribir confirmación en el chat nunca publica un borrador.
-- **Control por fila y caducidad automática**: retira cualquier fila del borrador con `×` o descarta el borrador completo en cualquier momento. Como el borrador se comparte entre sesiones y dispositivos, los elementos con fecha ya pasada caducan automáticamente tras la medianoche para que nunca persistan propuestas obsoletas.
+- **Comprobaciones automáticas antes de guardar**: cada borrador se valida automáticamente. Los cambios válidos quedan listos para confirmar enseguida (con aviso ámbar si algo solapa un Marcador de día o una carrera), mientras que cualquier problema de formato o agenda muestra una explicación clara para corregirlo.
+- **Nada se guarda hasta pulsar confirmar**: las sesiones se publican en tu calendario solo cuando haces clic en **Confirmar cambios** en la barra de Cambios pendientes (o **Confirmar cambios del plan** en Calendario). Escribir «me parece bien» en el chat nunca modifica tu calendario.
+- **Control fila a fila y limpieza nocturna**: elimina cualquier fila suelta con `×` o descarta el borrador entero cuando quieras. Los borradores pendientes se sincronizan entre dispositivos y cualquier elemento sin confirmar cuya fecha ya pasó se limpia automáticamente después de medianoche para que no queden propuestas caducadas.
 
 <DocsScreenshot
   id="primary-plan-lifecycle-flow"
-  title="Sesiones publicadas del plan principal junto a un borrador de trabajo sin confirmar"
-  description="El Calendario muestra las sesiones publicadas (sólidas) y las propuestas pendientes del borrador de IA en el mismo horizonte de dos semanas hasta confirmarlas o descartarlas."
-  imageAlt="Vista de dos semanas del Calendario mostrando sesiones publicadas del plan principal junto a sesiones pendientes de un borrador esperando confirmación"
-  route="Calendario → Plan principal y borrador de trabajo"
+  title="Agenda publicada junto a un borrador pendiente"
+  description="Calendario muestra las sesiones publicadas (sólidas) junto a las propuestas en borrador en el mismo horizonte de dos semanas hasta que las confirmas o descartas."
+  imageAlt="Vista de dos semanas del Calendario mostrando sesiones publicadas junto a borradores pendientes de confirmación"
+  route="Calendario → Plan principal y borrador pendiente"
   demoLabel="Explorar Calendario en la Demo"
 />
 
-## 3. Ejecución publicada, vinculación de actividades y sincronización con dispositivos
+## 3. Tras publicar: envío al reloj, ejecución e historial protegido
 
-Una vez publicadas en tu plan principal:
+Una vez confirmada una sesión en Calendario:
 
-- **Envío de sesiones a dispositivos**: si activaste la sincronización de sesiones planificadas (`exportPlannedWorkouts`) en **Ajustes** (`/account`), las sesiones dentro de la ventana móvil de 7 días se ponen en cola automáticamente para tus plataformas conectadas.
-- **Estados de ejecución honestos**: cada sesión sigue `Planificada`, `En curso`, `Hecha` o `Movida`, mientras el **vínculo plan-actividad** registra aparte la evidencia de la actividad real.
-- **Historial protegido**: las sesiones pasadas completadas o vinculadas a actividades quedan bloqueadas frente a reprogramaciones masivas silenciosas para que los registros históricos de planificado frente a real sigan siendo fiables.
+- **Envío automático al reloj a 7 días**: si activaste la sincronización de sesiones planificadas en **Ajustes** para tu plataforma conectada, las sesiones de los próximos 7 días se envían automáticamente a tu reloj o ciclocomputador.
+- **Estados claros de ejecución y vínculos**: cada sesión registra si está planificada, en curso, completada o movida, mientras la grabación vinculada conserva aparte lo que hiciste realmente.
+- **Sesiones pasadas protegidas**: las sesiones completadas o vinculadas a actividades quedan bloqueadas frente a reprogramaciones masivas y ajustes de IA para mantener fiel tu historial.
 
-## 4. Límites de plantillas oficiales e importación VDOT heredada
+## 4. Importación de plantillas oficiales y antiguos enlaces VDOT
 
-- **Plantillas oficiales de carrera (`/plans/templates`)**: incorporación ligera pura —elige fecha de inicio y días de entrenamiento, previsualiza gratis y añade todas las sesiones directamente a tu plan principal con **cero créditos de IA**. Las sesiones ya existentes en fechas coincidentes se conservan sin sobrescribirse y puedes ajustar semanas concretas después con el Entrenador IA.
-- **Enlaces de importación VDOT existentes**: el generador público de planes VDOT ya no se ofrece. Si todavía conservas un token de importación vigente y sin usar (`/plans/import/[token]`), previsualiza primero sus fechas y ritmos objetivo; confirmar añade esas sesiones directamente a tu plan principal preservando las sesiones existentes en fechas coincidentes. Si un enlace caducó, programa mediante plantillas oficiales, entrada manual en el calendario o Entrenador IA en [Construye tu plan de entrenamiento](/es/docs/guide/create-training-plan).
+- **Plantillas oficiales de carrera**: abre **Calendario → Plantillas oficiales**, elige fecha de inicio y días de entrenamiento, previsualiza gratis el programa y añádelo directamente a tu calendario. Las sesiones existentes en fechas coincidentes no se tocan e importar plantillas consume **cero créditos de IA**. Si más adelante quieres adaptar alguna semana, abre el panel lateral del AI Coach directamente desde Calendario.
+- **Antiguos enlaces de importación VDOT**: el generador público de planes VDOT ya no está disponible. Si aún conservas un enlace sin caducar ni usar, todavía puedes previsualizar sus fechas y ritmos objetivo y añadir esas sesiones a tu calendario sin sobrescribir las existentes. Si tu enlace caducó, usa plantillas oficiales, alta manual o el AI Coach en [Crear tu plan de entrenamiento](/es/docs/guide/create-training-plan).
 
-## 5. Ediciones concurrentes y control optimista de versión
+## 5. Actualizaciones seguras entre varios dispositivos
 
-Tanto las ediciones del Calendario como las confirmaciones de borradores aplican comprobación de versión (`revision`). Si otra pestaña del navegador, un dispositivo móvil o una acción del Entrenador IA modifica tu plan principal tras cargarse tu pantalla, el servidor bloquea la escritura desactualizada (conflicto de versión `409`) en lugar de sobrescribir en silencio decisiones más recientes. Actualiza para revisar la agenda más reciente antes de volver a aplicar los cambios restantes.
+Si otra pestaña, teléfono o sesión del AI Coach actualiza tu agenda después de que cargara tu página, Trainingload.ai bloquea guardados desactualizados y te pide refrescar en lugar de sobrescribir en silencio decisiones más recientes. Recarga el último calendario, revisa los cambios pendientes y vuelve a confirmar.
 
-## Verifica el estado del ciclo de vida
+## Verifica el estado de tu agenda
 
-- Las sesiones publicadas aparecen idénticas en **Inicio**, **Calendario** y la pestaña **Plan** móvil.
-- Los borradores confirmados se vacían limpiamente de la barra **Cambios pendientes** y pasan a ser sesiones publicadas sólidas en el Calendario.
-- Las sesiones completadas existentes, los vínculos de actividades y los Marcadores de día siguen intactos tras añadir plantillas o reprogramar el futuro.
+- Las sesiones publicadas se ven idénticas en **Vista general** web, **Calendario** web e iPad y la pestaña **Plan** de iPhone.
+- Confirmar un borrador vacía la barra **Cambios pendientes** y convierte esas sesiones en entrenamientos publicados normales en Calendario.
+- Las sesiones pasadas completadas, vínculos de actividad y Marcadores de día permanecen intactos tras importar una plantilla o mover sesiones futuras.
 
 ## Solución de problemas
 
-- **Las sesiones cayeron en fechas inesperadas tras importar o confirmar un borrador:** revisa la fecha de inicio elegida, la zona horaria de la cuenta y la fecha local del Calendario antes de arrastrarlas o reprogramarlas.
-- **La confirmación falla con conflicto de versión (`409`):** recarga la última versión de la agenda o del borrador, comprueba qué cambios siguen vigentes y vuelve a confirmar.
-- **El borrador de trabajo muestra `NEEDS_ATTENTION`:** lee el mensaje de validación en la parte superior de la barra de Cambios pendientes, retira el elemento bloqueado con `×` o pide al Entrenador IA que corrija su estructura y vuelve a verificar.
-- **Un elemento antiguo del borrador desapareció durante la noche:** los elementos sin confirmar programados en fechas ya pasadas caducan automáticamente a medianoche para evitar aplicar propuestas obsoletas por error.
-- **Un enlace heredado de importación VDOT falla:** comprueba que la URL esté completa; si caducó o ya se canjeó, llena tu agenda mediante una plantilla oficial, entrada manual o el Entrenador IA.
+- **Las sesiones cayeron en fechas equivocadas tras importar o confirmar:** revisa tu fecha de inicio elegida y tu zona horaria en ajustes, y arrastra sesiones a las fechas correctas en Calendario.
+- **Al confirmar indica que tu agenda cambió en otro dispositivo:** actualiza para cargar el calendario y borrador más recientes, verifica qué cambios siguen vigentes y confirma de nuevo.
+- **Un borrador dice que requiere atención y no puede confirmarse:** lee el aviso en la parte superior de Cambios pendientes, quita la fila bloqueada con `×` o pide al AI Coach que la corrija y vuelve a confirmar.
+- **Un elemento sin confirmar desapareció de la noche a la mañana:** los elementos sin confirmar de fechas ya pasadas se eliminan automáticamente pasada la medianoche para no aplicar propuestas caducadas por error.
+- **Un antiguo enlace de importación VDOT no se abre:** comprueba que copiaste la URL completa; si caducó o ya se usó, crea tu agenda con plantillas oficiales, alta manual o AI Coach.
 
 ## Próximos pasos
 
-- Sigue la ejecución diaria y la comparativa de carga en [Gestiona tu plan principal](/es/docs/guide/manage-active-plan).
-- Domina Marcadores de día y edición en bloque en [Calendario](/es/docs/guide/calendar).
-- Revisa el flujo unificado de confirmación de 6 grupos en [Entrenador IA](/es/docs/guide/ai-coach).
+- Sigue la ejecución diaria y compara carga esperada frente a real en [Gestionar tu plan principal](/es/docs/guide/manage-active-plan).
+- Domina Marcadores de día y edición por arrastre en [Calendario](/es/docs/guide/calendar).
+- Aprende a revisar y confirmar propuestas del entrenador en [AI Coach](/es/docs/guide/ai-coach).

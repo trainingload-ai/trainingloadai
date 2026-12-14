@@ -1,6 +1,6 @@
 ---
-title: "¿Qué es la carga de entrenamiento? TSS, TRIMP e IF explicados"
-description: "La carga de entrenamiento cuantifica la dosis por sesión y semanal mediante TSS, TRIMP y Factor de intensidad. Descubre cómo comparan sesiones y apoyan la revisión del plan."
+title: "Carga de entrenamiento (TSS, TRIMP e IF)"
+description: "La carga de entrenamiento cuantifica la dosis por sesión y por semana con TSS, TRIMP e Intensity Factor. Mira cómo comparan sesiones distintas y apoyan la revisión del plan."
 keywords:
   [
     "qué es la carga de entrenamiento",
@@ -11,11 +11,11 @@ keywords:
   ]
 ---
 
-# ¿Qué es la carga de entrenamiento? TSS, TRIMP e IF explicados
+# Carga de entrenamiento (TSS, TRIMP e IF)
 
-La **carga de entrenamiento** es una dosis modelada para una sesión, una semana o un bloque. Esta guía central explica la familia de métricas —TSS, TRIMP y Factor de intensidad (IF)— para que puedas comparar una salida larga y suave con un día corto de series, y evaluar después si el plan debe construir carga, mantenerse, recuperar o ajustarse. Las decisiones de producto viven en la [gestión de la carga de entrenamiento](/es/training-load); las páginas siguientes detallan cada definición.
+La **carga de entrenamiento** es la dosis modelada de una sesión, una semana o un bloque de entrenamiento. Esta guía conecta TSS, TRIMP e Intensity Factor para que puedas comparar una tirada larga suave con un día corto de series y decidir si construir, mantener, recuperar o ajustar. Para decisiones del flujo en la app, consulta [gestión de carga de entrenamiento](/es/training-load); las páginas de referencia siguientes cubren la definición y fórmula de cada métrica.
 
-Sin una métrica de carga resulta difícil comparar «2 horas suaves en bici o corriendo» con «30 minutos de series». También cuesta más detectar si la carga reciente ha subido más rápido de lo que tu recuperación puede absorber.
+Sin una métrica de carga, cuesta comparar «2 horas suaves en bici o corriendo» con «30 minutos de series». También es más difícil detectar si la carga reciente ha subido más rápido de lo que tu recuperación puede absorber.
 
 ## Métricas clave
 
@@ -25,7 +25,7 @@ Sin una métrica de carga resulta difícil comparar «2 horas suaves en bici o c
     href="/es/docs/metrics/training-load/training-stress-score"
   />
   <Card
-    title="IF (Intensity Factor)"
+    title="IF (Factor de intensidad)"
     href="/es/docs/metrics/training-load/intensity-factor"
   />
   <Card
@@ -36,46 +36,46 @@ Sin una métrica de carga resulta difícil comparar «2 horas suaves en bici o c
 
 ## ¿Por qué cuantificar la carga de entrenamiento?
 
-1.  **Comparación objetiva**: evalúa duraciones y tipos de sesión distintos con una misma vara de medir.
-2.  **Seguimiento de tendencias**: detecta cambios graduales o bruscos en la carga semanal modelada.
-3.  **Contexto de recuperación**: combina el historial de carga con la calidad de las sesiones y tus sensaciones al planificar entrenamientos y descansos.
+1. **Comparación objetiva:** evalúa duraciones y tipos de sesión distintos con una misma vara de medir.
+2. **Seguimiento de tendencias:** detecta cambios graduales o bruscos en la carga semanal modelada.
+3. **Contexto de recuperación:** combina el historial de carga con la calidad de las sesiones y tus sensaciones al planificar entrenamiento y descanso.
 
-## Cómo apoya la carga de entrenamiento a la planificación adaptativa
+## Cómo apoya la carga de entrenamiento a un plan adaptable
 
-La carga de entrenamiento no es el plan en sí; es la capa de evidencia que respalda mejores decisiones sobre el plan:
+La carga de entrenamiento no es el plan en sí; es la capa de evidencia que respalda mejores decisiones:
 
-- **Tras las sesiones completadas**: puedes comparar la carga real con la carga planificada en lugar de fijarte solo en si marcaste la sesión como hecha.
-- **Durante la revisión**: CTL, ATL y TSB comparan tendencias de carga modeladas más lentas y más rápidas; no miden directamente fitness real, fatiga ni preparación.
-- **Antes de ajustar**: las sesiones perdidas, una fatiga inusualmente alta o un repunte rápido de carga pueden justificar adaptar los próximos entrenamientos.
+- **Tras sesiones completadas:** permite comparar la carga real con la prevista en lugar de fijarte solo en si se completó.
+- **Durante la revisión:** CTL, ATL y TSB comparan tendencias de carga más lentas y más rápidas; no miden directamente la forma física, la fatiga ni la preparación.
+- **Antes de ajustar:** sesiones perdidas, fatiga inusualmente alta o una subida rápida de carga pueden justificar adaptar los próximos entrenamientos.
 
-Trainingload.ai aplica este ciclo en todo el producto: plan → sesiones completadas → tendencia de carga → revisión del Entrenador con IA → ajuste confirmado.
+Trainingload.ai sigue este patrón en todo su ciclo: plan → sesiones completadas → tendencia de carga → revisión con AI Coach → ajuste confirmado.
 
 ## Preguntas frecuentes
 
 ### ¿Qué es la carga de entrenamiento?
 
-La carga de entrenamiento es una dosis modelada de esfuerzo. Puntuaciones por sesión como TSS o TRIMP estiman un entrenamiento concreto; CTL y ATL resumen esas puntuaciones a lo largo del tiempo para comparar semanas enteras y no solo «si terminaste o no».
+La carga de entrenamiento es una dosis modelada de entrenamiento. Puntuaciones por sesión como TSS o TRIMP estiman un entrenamiento concreto; CTL y ATL resumen esas puntuaciones en el tiempo para comparar semanas, no solo si cumpliste o no.
 
-### TSS frente a TRIMP: ¿cuál mide la carga de entrenamiento?
+### TSS vs TRIMP: ¿cuál mide la carga de entrenamiento?
 
-El TSS es la puntuación habitual de carga externa cuando dispones de potencia o ritmo fiable. El TRIMP mide carga interna a partir de la frecuencia cardíaca y la duración. Trainingload.ai puede usar cualquiera de los dos según el deporte y tu prioridad de fuentes de carga.
+TSS es la puntuación habitual de carga externa cuando dispones de potencia o ritmo fiable. TRIMP mide la carga interna a partir de frecuencia cardíaca y duración. Trainingload.ai puede usar cualquiera de los dos según el deporte y tu prioridad de fuentes de carga.
 
-### ¿Cómo mido la carga de entrenamiento en carrera y ciclismo?
+### ¿Cómo mido la carga en carrera y ciclismo?
 
-En ciclismo suele emplearse TSS de potencia a partir de NP, IF y FTP. En carrera a pie se usa a menudo rTSS a partir de NGP y ritmo umbral, o TRIMP cuando solo la frecuencia cardíaca es fiable. Compara primero las puntuaciones dentro del mismo deporte antes de comparar entre deportes.
+El ciclismo suele usar TSS de potencia con NP, IF y FTP. La carrera a pie suele usar rTSS con NGP y ritmo umbral, o TRIMP cuando solo la frecuencia cardíaca es fiable. Compara primero las cifras dentro de un mismo deporte antes de compararlas entre deportes.
 
-### ¿A dónde ir después de esta guía?
+### ¿Adónde ir después de esta página?
 
-Abre las páginas de definición de [TSS](/es/docs/metrics/training-load/training-stress-score), [TRIMP](/es/docs/metrics/training-load/training-impulse) y [Factor de intensidad (IF)](/es/docs/metrics/training-load/intensity-factor). Después, [gestiona la carga de entrenamiento con CTL, ATL y TSB en tu plan](/es/training-load).
+Abre las guías de definición de [TSS](/es/docs/metrics/training-load/training-stress-score), [TRIMP](/es/docs/metrics/training-load/training-impulse) e [Intensity Factor](/es/docs/metrics/training-load/intensity-factor). Después, [gestiona la carga de entrenamiento con CTL, ATL y TSB en tu plan](/es/training-load).
 
 ## Conceptos relacionados
 
-- [TSS (Training Stress Score)](/es/docs/metrics/training-load/training-stress-score): estrés de entrenamiento de una sola sesión.
-- [IF (Factor de intensidad)](/es/docs/metrics/training-load/intensity-factor): intensidad de la sesión en relación con el umbral.
-- [TRIMP (Training Impulse)](/es/docs/metrics/training-load/training-impulse): carga interna basada en frecuencia cardíaca.
-- [Calcula el TSS a partir de duración, NP y FTP](/es/tss-calculator)
-- [Proyecta CTL, ATL y TSB desde el TSS diario](/es/training-load-calculator)
-- [Carga crónica de entrenamiento (CTL)](/es/docs/metrics/pmc/chronic-training-load): tendencia de carga a más largo plazo.
-- [Fatiga (ATL)](/es/docs/metrics/pmc/acute-training-load): tendencia más rápida de carga reciente.
-- [Forma (TSB)](/es/docs/metrics/pmc/training-stress-balance): CTL actual menos ATL actual.
-- [Usa la revisión del Entrenador con IA para ajustar tu carga con seguridad](/es/ai-training-plan)
+- [Training Stress Score (TSS)](/es/docs/metrics/training-load/training-stress-score): estrés de una sesión individual.
+- [Intensity Factor (IF)](/es/docs/metrics/training-load/intensity-factor): intensidad relativa al umbral.
+- [Training Impulse (TRIMP)](/es/docs/metrics/training-load/training-impulse): carga interna basada en frecuencia cardíaca.
+- [Calcular TSS a partir de duración, NP y FTP](/es/tss-calculator)
+- [Proyectar CTL, ATL y TSB a partir del TSS diario](/es/training-load-calculator)
+- [Chronic Training Load (CTL)](/es/docs/metrics/pmc/chronic-training-load): tendencia de carga a largo plazo.
+- [Acute Training Load (ATL)](/es/docs/metrics/pmc/acute-training-load): tendencia más rápida de carga reciente.
+- [Training Stress Balance (TSB)](/es/docs/metrics/pmc/training-stress-balance): CTL actual menos ATL actual.
+- [Usar la revisión de AI Coach para ajustar la carga con seguridad](/es/ai-training-plan)

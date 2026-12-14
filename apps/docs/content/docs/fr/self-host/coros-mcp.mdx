@@ -1,18 +1,38 @@
 ---
-title: COROS MCP
-description: COROS MCP n’est pas activé en auto-hébergement.
-seoTitle: "COROS MCP n’est pas disponible en auto-hébergement"
-seoDescription: Trainingload.ai en auto-hébergement n’active pas COROS MCP. Utilisez Intervals.icu, Garmin Personal API ou l’importation de fichiers FIT, TCX ou GPX.
-keywords: ["COROS MCP", "auto-hébergement"]
+title: Importer des données COROS en auto-hébergement
+description: L’auto-hébergement ne prend pas en charge COROS OAuth direct ni COROS MCP, mais vous pouvez importer vos séances COROS par fichiers FIT ou via Intervals.icu.
+seoTitle: "Importer séances COROS en auto-hébergement : FIT ou Intervals"
+seoDescription: L’auto-hébergement Trainingload.ai ne gère ni COROS OAuth ni COROS MCP. Importez vos activités COROS via export FIT ou via Intervals.icu.
+keywords: ["COROS auto-hébergé", "importer FIT COROS", "COROS Trainingload.ai", "synchronisation Intervals.icu"]
 ---
 
-# Connexion COROS
+# Importer des données COROS en auto-hébergement
 
-L’auto-hébergement ne prend pas actuellement en charge de connexion directe à COROS. Exportez un fichier d’activité pris en charge (FIT, TCX ou GPX) depuis la plateforme source, puis [téléversez-le dans Trainingload.ai](/fr/docs/guide/upload-activity-files).
+Trainingload.ai auto-hébergé ne prend actuellement pas en charge les connexions directes COROS OAuth ni COROS MCP. Si vous vous entraînez avec une montre COROS, deux méthodes simples permettent d’importer vos séances dans votre instance locale.
 
-Les connexions personnelles prises en charge en auto-hébergement sont :
+## Option 1 : Exporter des fichiers FIT et les importer manuellement
 
-- [Intervals.icu](/fr/docs/self-host/configuration)
-- [Garmin Personal API](/fr/docs/self-host/garmin-personal-api)
+Idéal pour des imports ponctuels ou un rattrapage historique par lot :
 
-Pour la version Cloud (incluant l’importation OAuth d’activités COROS et la synchronisation des séances planifiées sur 7 jours), consultez le [guide de connexion des plateformes](/fr/docs/guide/connect-third-party-platforms).
+1. Ouvrez COROS Training Hub (web) ou l’application COROS et exportez votre séance au format **FIT** (TCX et GPX sont également acceptés).
+2. Ouvrez votre instance auto-hébergée Trainingload.ai et suivez [Importer des fichiers d’activité](/fr/docs/guide/upload-activity-files).
+
+Les fichiers FIT conservent fréquence cardiaque, allure, puissance, cadence, tours et GPS complets : graphiques et charge d’entraînement correspondent exactement à une synchronisation directe.
+
+## Option 2 : Synchroniser automatiquement via Intervals.icu (recommandé au quotidien)
+
+Pour voir arriver vos nouvelles sorties COROS automatiquement sans export manuel :
+
+1. Connectez votre compte COROS dans les paramètres d’[Intervals.icu](https://intervals.icu) afin que vos séances réalisées s’y synchronisent automatiquement.
+2. Connectez votre instance auto-hébergée Trainingload.ai à Intervals.icu avec votre clé API personnelle en suivant [Connecter Intervals.icu](/fr/docs/self-host/configuration#connect-intervalsicu).
+
+Vos nouvelles activités COROS arrivent alors automatiquement dans votre instance auto-hébergée, avec en plus la synchronisation des séances planifiées via Intervals.icu.
+
+## Connexions directes prises en charge en auto-hébergement
+
+- [Intervals.icu](/fr/docs/self-host/configuration#connect-intervalsicu) (clé API personnelle : activités, bien-être et synchro de séances planifiées)
+- [Garmin Personal API](/fr/docs/self-host/garmin-personal-api) (clé API personnelle : activités et données sommeil/VFC en lecture seule)
+
+## Besoin d’un OAuth COROS direct et de l’envoi sur montre ?
+
+Pour la synchronisation directe par OAuth COROS plus l’envoi automatique sur 7 jours des séances planifiées vers votre montre COROS, utilisez Trainingload.ai Cloud. Voir [Connecter les plateformes tierces](/fr/docs/guide/connect-third-party-platforms#connecter-coros) pour les étapes.

@@ -1,36 +1,37 @@
 ---
 title: Diagnostiquer les problèmes d’activité, de charge et de récupération
-description: Partez du symptôme visible pour remonter à la donnée manquante ou à l’état de traitement avant de modifier vos seuils, sources de charge ou décisions.
-seoTitle: "Activité ou charge manquante ? Guide de dépannage complet"
-seoDescription: Diagnostiquez les activités manquantes, les erreurs de charge d’entraînement, de récupération ou de traitement en remontant jusqu’aux données sources.
-keywords: ["données d’activité manquantes", "charge d’entraînement manquante", "dépannage synchronisation activité", "données de récupération"]
+description: Remontez du symptôme visible à la cause réelle en cas de séance absente, charge vide, sommeil ou VFC manquants ou problème d’envoi vers la montre avant de toucher aux réglages.
+seoTitle: "Activité ou charge manquante ? Guide de diagnostic"
+seoDescription: Diagnostiquez pas à pas les activités manquantes, la charge vide, les données de récupération absentes et les soucis de synchronisation vers la montre avant de changer vos seuils.
+keywords: ["données activité manquantes", "charge d'entraînement vide", "dépannage synchronisation activité", "données récupération"]
 ---
 
 # Diagnostiquer les problèmes d’activité, de charge et de récupération
 
-## Partir du symptôme
+Lorsqu’une séance n’apparaît pas, que la charge reste vide, que le sommeil ou la VFC manquent ou qu’une séance planifiée n’arrive pas sur votre montre, évitez de modifier vos seuils ou de tout déconnecter tout de suite. Partez du symptôme ci-dessous pour identifier la vraie cause en quelques minutes.
 
-| Symptôme | À vérifier en premier | Guide suivant probable |
+## Partir de ce que vous voyez à l’écran
+
+| Ce que vous voyez | Vérifiez d’abord ceci | Guide détaillé |
 | --- | --- | --- |
-| Une activité est manquante | Connexion au fournisseur, plage de dates d’importation et statut du fichier | [Connecter des données](/fr/docs/guide/connect-data) |
-| Une activité apparaît en double | Multiples canaux d’importation et identifiants sources | [Intégrations](/fr/docs/guide/integrations) |
-| L’activité existe mais n’a pas de charge | État de traitement, durée, fréquence cardiaque, puissance, allure et seuils du profil | [Détail d’activité](/fr/docs/guide/activity-detail) |
-| Les graphiques ou tours ne s’affichent pas | Présence des enregistrements détaillés et des tours dans le fichier source | [Téléverser des fichiers d’activité](/fr/docs/guide/upload-activity-files) |
-| Le sommeil, la VFC ou la FC au repos est vide | Autorisations santé, couverture du fournisseur dans les cartes santé de l’Accueil (ou sur mobile `account/health-records`), date et fuseau horaire | [Compte, autorisations et utilisation](/fr/docs/guide/account-permissions-and-usage) |
-| Une séance planifiée n’a pas été envoyée vers la montre/le compteur (`DEGRADED` / `UNSUPPORTED`) | Interrupteur `exportPlannedWorkouts`, fenêtre de synchronisation sur 7 jours, multiple de longueur de bassin ou nombre d’étapes | [Dépannage](/fr/docs/guide/troubleshooting) |
-| Le PMC paraît anormalement bas ou élevé | Doublons, jours manquants, sport sélectionné, source de charge et changements de seuils | [Flux d’analyse d’entraînement](/fr/docs/guide/training-analysis-workflow) |
+| Une séance manque | Si la plateforme est toujours connectée, la plage de dates synchronisée et si le fichier est encore en cours de traitement | [Connecter vos données](/fr/docs/guide/connect-data) |
+| La même séance apparaît en double | Si plusieurs plateformes ont synchronisé la même sortie ou si vous avez aussi importé un fichier manuellement | [Intégrations](/fr/docs/guide/integrations) |
+| La séance existe, mais la charge est vide | Si le traitement est terminé et si l’enregistrement comporte durée plus fréquence cardiaque, puissance ou allure avec les seuils correspondants | [Détail d’activité](/fr/docs/guide/activity-detail) |
+| Les graphiques ou tours manquent | Si le fichier d’origine a réellement enregistré des flux de capteurs et des marqueurs de tour | [Importer des fichiers d’activité](/fr/docs/guide/upload-activity-files) |
+| Sommeil, VFC ou fréquence cardiaque au repos sont vides | Les autorisations santé de cette plateforme, si cette plateforme fournit bien la métrique et votre fuseau horaire (vérifiez les cartes santé dans Aperçu ou sur mobile **Profil → Données de santé**) | [Compte, autorisations et utilisation](/fr/docs/guide/account-permissions-and-usage) |
+| Une séance planifiée n’arrive pas sur la montre ou le compteur, ou apparaît simplifiée / ignorée | Si **Synchroniser les séances planifiées** est activé dans **Paramètres**, si la séance se trouve dans les 7 prochains jours, les multiples de longueur de bassin en natation ou la limite d’étapes de l’appareil | [Dépannage](/fr/docs/guide/troubleshooting) |
+| La courbe PMC fait un saut inattendu vers le haut ou le bas | Séances en double, jours manquants, filtre de sport actif, priorité des sources de charge ou modification récente de seuil | [Flux d’analyse d’entraînement](/fr/docs/guide/training-analysis-workflow) |
 
-## Diagnostiquer dans l’ordre
+## Cinq étapes pour isoler la cause
 
-1. Confirmez la source attendue et la période concernée.
-2. Vérifiez si la source a bien fourni le flux de capteur requis.
-3. Contrôlez l’état d’importation et de traitement.
-4. Vérifiez les seuils du profil et l’ordre de priorité des sources de charge.
-5. Comparez une activité touchée avec une activité de référence fonctionnant correctement.
-6. Ne modifiez la configuration ou ne contactez le support qu’après ces vérifications.
+1. **Vérifier d’abord la source et le fuseau horaire** : confirmez quelle plateforme ou montre a enregistré la séance et contrôlez votre fuseau horaire pour vérifier qu’une sortie tard le soir ou tôt le matin n’a pas basculé sur le jour voisin.
+2. **S’assurer que le traitement est terminé** : vérifiez dans Activités que la séance affiche le statut **Prête**. Si elle est encore en traitement, patientez un instant et actualisez ; en cas d’échec, lisez d’abord le message d’erreur affiché.
+3. **Inspecter la couverture capteurs dans Détail d’activité** : vérifiez si la fréquence cardiaque, la puissance, l’allure ou le GPS ont bien été enregistrés. Les métriques dépendant d’un capteur absent restent vides.
+4. **Vérifier vos seuils et la priorité des sources de charge** : ouvrez [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones) pour vérifier que vos seuils sont réalistes pour ce sport (allure seuil, LTHR ou FTP) et que votre source de charge prioritaire correspond aux capteurs portés.
+5. **Comparer avec une séance récente sans problème** : ouvrez une sortie similaire qui s’affiche normalement et comparez plateforme d’origine, capteurs utilisés et mode d’enregistrement. Ne changez vos réglages ou ne contactez le support qu’une fois la différence identifiée.
 
-## Rassembler des éléments de diagnostic sans exposer de secrets
+## Quoi fournir si vous contactez le support
 
-Indiquez la date de l’activité, le sport, la source, le statut visible, le résultat attendu par rapport au résultat obtenu, et si le problème est reproductible. Supprimez les adresses e-mail, les jetons OAuth, les clés API, les localisations exactes de votre domicile et les identifiants privés de fournisseur.
+Indiquez la date de l’activité, le sport, la source de données, le statut visible, le résultat attendu par rapport à ce qui s’affiche et si le problème se reproduit. Avant d’envoyer des captures ou des fichiers, masquez adresses e-mail, identifiants de connexion, jetons d’accès, clés API, coordonnées GPS de votre domicile et identifiants privés de comptes tiers.
 
-Ne modifiez pas vos seuils dans le seul but d’obtenir une valeur de charge qui vous convient. Un changement de configuration influe sur l’interprétation ultérieure et peut modifier l’historique dérivé.
+> Astuce : gardez vos seuils alignés sur votre niveau réel du moment plutôt que de les retoucher pour obtenir un score de charge plus flatteur ; tout changement de seuil modifie vos zones et la comparaison entre vos tendances futures et votre historique.

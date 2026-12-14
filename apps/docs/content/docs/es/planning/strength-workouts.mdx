@@ -1,89 +1,89 @@
 ---
-title: Sesiones de fuerza
-description: Crea sesiones estructuradas de fuerza desde el Calendario usando la Biblioteca de ejercicios de fuerza, series de calentamiento y trabajo, indicaciones de carga y esfuerzo, registro libre móvil y mapeo de más de 55 ejercicios a Garmin.
+title: Entrenamientos de fuerza
+description: Crea sesiones estructuradas de fuerza en Calendario con la Biblioteca de ejercicios, series de calentamiento y trabajo, indicaciones de carga y esfuerzo, registro serie a serie en móvil y más de 55 ejercicios mapeados en Garmin.
 keywords:
   [
-    "constructor sesiones de fuerza",
-    "plan entrenamiento de fuerza",
-    "sincronizar sesiones fuerza Garmin",
-    "biblioteca ejercicios de fuerza",
+    "creador sesiones fuerza",
+    "plan entrenamiento fuerza",
+    "sincronizar fuerza Garmin",
+    "biblioteca ejercicios fuerza",
   ]
 ---
 
-# Sesiones de fuerza
+# Entrenamientos de fuerza
 
-Las sesiones de fuerza requieren ejercicios, grupos de series de calentamiento y trabajo, repeticiones o tiempo, carga, esfuerzo y descanso, en lugar de intervalos de resistencia por tiempo o distancia. Trainingload.ai integra un constructor dedicado de fuerza directamente en el **Calendario** (`/calendar`), lo conecta con tu [Biblioteca de ejercicios de fuerza](/es/docs/guide/exercise-library), admite registro serie a serie en iPhone y mapea automáticamente más de 55 ejercicios integrados al enviar sesiones a Garmin.
+El entrenamiento de fuerza gira en torno a ejercicios, series de calentamiento y trabajo, repeticiones o tiempos isométricos, carga, esfuerzo y descanso —no intervalos de tiempo o distancia de resistencia. Trainingload.ai integra un editor específico de fuerza directamente en **Calendario**, conectado a tu [Biblioteca de ejercicios de fuerza](/es/docs/guide/exercise-library), al registro serie a serie en móvil y al mapeo automático de más de 55 ejercicios estándar en Garmin.
 
 ## Antes de empezar
 
-- Abre el **Calendario** (`/calendar`) y elige una fecha futura en tu plan principal único (no reescribas una actividad de fuerza ya completada como si fuera una prescripción nueva).
+- Abre **Calendario** y elige una fecha futura (las actividades de fuerza pasadas completadas permanecen intactas).
 - Confirma tu unidad de peso preferida (`kg` o `lb`) en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones).
-- Revisa o añade movimientos recurrentes en la [Biblioteca de ejercicios de fuerza](/es/docs/guide/exercise-library) (`/exercise-library`) para elegirlos en un clic.
-- Decide si prefieres redactar en modo **Manual** (formulario visual) o **Reglas** (DSL de fuerza): ambos compilan exactamente a la misma estructura de sesión.
+- Revisa o añade tus ejercicios habituales en [Biblioteca de ejercicios de fuerza](/es/docs/guide/exercise-library) para insertarlos en un clic.
+- Elige entre **Manual** (formulario visual) y **Reglas** (DSL de fuerza): ambos guardan exactamente la misma sesión estructurada.
 
 ## Estructura de un vistazo
 
 <Mermaid
   chart={`flowchart TD
-  Session[Sesión de fuerza] --> Exercise[Ejercicio de biblioteca o personalizado]
-  Exercise --> Warmup[Grupo de series de calentamiento]
-  Exercise --> Work[Grupo de series de trabajo]
-  Work --> Prescription[Repeticiones o tiempo]
-  Work --> Load[Carga abierta, peso fijo, porcentaje 1RM o peso corporal]
-  Work --> Effort[RPE o RIR]
-  Work --> Rest[Duración del descanso]`}
+  Session["Sesión de fuerza"] --> Exercise["Ejercicio integrado o personalizado"]
+  Exercise --> Warmup["Grupo de series de calentamiento"]
+  Exercise --> Work["Grupo de series de trabajo"]
+  Work --> Prescription["Repeticiones o tiempo"]
+  Work --> Load["Abierto, peso fijo, % 1RM o peso corporal"]
+  Work --> Effort["RPE o RIR"]
+  Work --> Rest["Tiempo de descanso"]`}
 />
 
-## 1. Abre Entrenamiento de fuerza desde el Calendario
+## 1. Abrir el editor de fuerza desde Calendario
 
-En el **Calendario** (`/calendar`), haz clic en **+ Añadir sesión** en tu fecha objetivo (o edita una sesión futura existente) y elige **Entrenamiento de fuerza**. El editor cambia automáticamente al constructor de fuerza.
+En **Calendario**, haz clic en **+ Añadir sesión** en la fecha objetivo (o abre una sesión futura existente) y selecciona **Entrenamiento de fuerza**. El editor cambia automáticamente al creador de fuerza.
 
 <DocsScreenshot
   id="strength-workout-builder"
-  title="Constructor de sesiones de fuerza"
-  description="Elige movimientos integrados o personalizados de tu Biblioteca de ejercicios, configura series de calentamiento y trabajo y previsualiza la sesión estructurada antes de guardarla en el Calendario."
+  title="Editor de entrenamientos de fuerza"
+  description="Elige movimientos integrados o personalizados de tu Biblioteca de ejercicios, configura series de calentamiento y trabajo y previsualiza la sesión antes de guardarla en Calendario."
   route="Calendario → + Añadir sesión → Entrenamiento de fuerza"
 />
 
-## 2. Configura las pautas de la sesión
+## 2. Fijar la orientación general de la sesión
 
-Añade duración planificada y RPE global de la sesión solo cuando resulten útiles para tu plan. El RPE global refleja la dificultad prevista de toda la sesión de gimnasio en lugar de cada serie individual.
+Completa la duración prevista y el RPE global de la sesión cuando resulte útil. El RPE global describe lo exigente que debería sentirse toda la sesión de gimnasio, aparte de las indicaciones de RPE o RIR de cada grupo de series.
 
-## 3. Elige ejercicios desde la Biblioteca de ejercicios
+## 3. Elegir ejercicios desde la Biblioteca de ejercicios
 
-Cada ejercicio requiere un nombre no vacío. Selecciona directamente desde tu [Biblioteca de ejercicios de fuerza](/es/docs/guide/exercise-library) siempre que sea posible:
+Todo ejercicio necesita un nombre. Elígelo siempre que puedas desde tu [Biblioteca de ejercicios de fuerza](/es/docs/guide/exercise-library):
 
-- **Movimientos integrados**: se localizan automáticamente en cada idioma, mantienen agrupado tu historial de forma coherente y activan el **mapeo nativo de más de 55 ejercicios de fuerza de Garmin** al sincronizar con relojes.
-- **Movimientos personalizados**: se guardan con tus etiquetas de equipamiento y grupo muscular y permanecen sincronizados con el móvil (`account/strength-exercises`).
+- **Movimientos integrados**: se muestran traducidos en cada idioma, agrupan limpiamente tu historial y activan **más de 55 mapeos nativos de fuerza en Garmin** al sincronizar con el reloj.
+- **Movimientos personalizados**: guardan tus etiquetas de material y grupo muscular y se mantienen sincronizados con el móvil (**Perfil → Menú → Ejercicios de fuerza**).
 
 Ejemplos:
 
-- Back Squat — Barra
-- Romanian Deadlift — Barra
-- Pull-up — Peso corporal
-- Bulgarian Split Squat — Mancuernas
+- Sentadilla trasera — Barra
+- Peso muerto rumano — Barra
+- Dominadas — Peso corporal
+- Sentadilla búlgara — Mancuernas
 
-## 4. Añade grupos de series de calentamiento y trabajo
+## 4. Añadir grupos de series de calentamiento y trabajo
 
-Un grupo de series describe series repetidas que comparten la misma prescripción:
+Cada grupo de series agrupa series repetidas con la misma prescripción:
 
-- **Calentamiento**: series opcionales de preparación.
-- **Trabajo**: series principales de entrenamiento; obligatorias para cada ejercicio.
+- **Calentamiento**: series progresivas opcionales.
+- **Trabajo**: series principales; todo ejercicio debe incluir al menos un grupo de series de trabajo.
 
-Usa repeticiones (o un rango como `8-12`, mínimo ≤ máximo) para trabajo por repeticiones, o tiempo para isométricos y mantenimientos cronometrados.
+Usa repeticiones fijas o un rango (como `8-12`, primero el número menor) en ejercicios por repeticiones, o tiempo en ejercicios isométricos como planchas.
 
-## 5. Elige carga, esfuerzo y descanso
+## 5. Elegir carga, esfuerzo y descanso
 
-- **Carga abierta**: sin peso fijo prescrito; opción recomendada por defecto cuando el material o la fuerza actual no son conocidos.
-- **Peso fijo**: carga numérica en `kg` o `lb` (convertida con precisión a Garmin `KILOGRAM` / `POUND` al sincronizar con el reloj).
-- **Peso corporal / Peso corporal con lastre**: solo peso corporal o con carga añadida/asistida.
-- **Porcentaje de 1RM**: úsalo solo cuando conozcas un 1RM reciente y contrastado. Las sesiones de fuerza generadas por IA usan por defecto ejercicios integrados con pesos concretos, peso corporal o carga abierta en lugar de adivinar `% 1RM`.
+- **Carga abierta**: deja el peso flexible; es el mejor valor por defecto cuando el material o la fuerza del día varían.
+- **Peso fijo**: carga numérica en `kg` o `lb`, convertida automáticamente a la unidad de tu reloj al sincronizar con Garmin.
+- **Peso corporal / Peso corporal lastrado o asistido**: solo peso corporal, peso añadido o asistencia.
+- **Porcentaje de 1RM**: úsalo únicamente cuando tengas un 1RM reciente y probado. Cuando el AI Coach redacta sesiones de fuerza, usa ejercicios integrados con pesos concretos, peso corporal o carga abierta en lugar de adivinar `% 1RM`.
 
-Combina las cargas con **RPE** o **RIR** (elige uno por grupo de series, no ambos) y fija descansos realistas por grupo de series.
+Acompaña cada grupo de series con **RPE** o **RIR** (uno u otro, no ambos) y tiempos de descanso realistas.
 
-## 6. Redacta la misma sesión con DSL de fuerza
+## 6. Escribir la misma sesión en DSL de fuerza
 
-En modo **Reglas**, escribe prescripciones compactas y reutilizables:
+En modo **Reglas** puedes escribir o pegar una sesión limpia y repetible:
 
 ```text
 duration 50m
@@ -99,36 +99,36 @@ exercise "Pull Up" equipment bodyweight {
 }
 ```
 
-Consulta [DSL de sesiones de fuerza](/es/docs/planning/strength-workout-dsl) para la gramática completa y reglas de validación. El DSL de fuerza es una prescripción estática y no ejecuta lógica ni scripts de progresión multiseamanales.
+Consulta [DSL de sesiones de fuerza](/es/docs/planning/strength-workout-dsl) para la gramática completa y reglas de validación. El DSL de fuerza describe una única sesión estática y no ejecuta lógica condicional ni progresiones automáticas de varias semanas.
 
-## 7. Ejecuta en el móvil o sincroniza con Garmin
+## 7. Registrar en móvil o sincronizar con Garmin
 
-Una vez guardada en tu plan principal en el **Calendario**, puedes ejecutar la sesión de dos formas:
+Una vez guardada en **Calendario**, puedes seguir tu sesión de fuerza de dos maneras:
 
-- **En iPhone**: toca **Empezar según lo planificado** desde Hoy, Plan o Calendario para registrar peso real, repeticiones y RIR serie a serie —o usa el registrador libre móvil (`strength/log`) para días de gimnasio no planificados y vincúlalo después. Consulta [Planes y fuerza en el móvil](/es/docs/guide/mobile-plans-and-strength).
-- **En relojes Garmin**: con **Exportar sesiones planificadas** activado, las sesiones de fuerza planificadas en los próximos 7 días se sincronizan automáticamente. **Más de 55 ejercicios integrados** se mapean a movimientos nativos de fuerza de Garmin; los rangos de repeticiones (como `8-12`) envían el mínimo como objetivo y conservan el rango completo (`8-12 reps`) en las notas del paso; los movimientos personalizados sin mapeo recurren limpiamente a un movimiento genérico (`TOTAL_BODY`) con el nombre completo del ejercicio en las notas (`DEGRADED`). Consulta [Sincronizar sesiones planificadas con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices).
+- **Registrar serie a serie en móvil**: abre la sesión programada desde **Vista general (Hoy)**, **Plan** o **Semana** en iPhone (o **Calendario** en iPad) y toca **Iniciar según lo planificado** para anotar peso real, repeticiones y RIR serie a serie. Para días sin planificar usa el **Registro de fuerza libre** y vincúlalo después a un día programado si corresponde. Consulta [Gestionar tu plan y completar sesiones de fuerza en móvil](/es/docs/guide/mobile-plans-and-strength).
+- **Sincronización automática a relojes Garmin**: con el envío de sesiones planificadas activado, las sesiones de fuerza de los próximos 7 días se sincronizan solas. **Más de 55 ejercicios integrados** se mapean a movimientos nativos de Garmin; los rangos de repeticiones (como `8-12`) envían el mínimo como objetivo conservando el rango completo (`8-12 reps`) en las notas; los ejercicios personalizados sin mapeo pasan a un ejercicio genérico de fuerza con tu nombre completo en las notas del paso. Consulta [Sincronizar sesiones planificadas con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices).
 
 ## Verifica la sesión
 
-Antes y después de guardar:
+Comprueba estos puntos antes y después de guardar:
 
-- Confirma que existe al menos un ejercicio y que cada uno tiene nombre no vacío y al menos un grupo de series de trabajo.
-- Confirma que rangos de repeticiones, duración, unidades de carga (`kg`/`lb`) y RPE/RIR sean válidos.
-- Vuelve a abrir la sesión guardada en el **Calendario** y comprueba que coinciden el número de ejercicios, series y vista previa.
-- Si la sincronización con Garmin está activada para los próximos 7 días, confirma que la sesión llega a Garmin Connect con los nombres o notas de paso esperados.
+- Hay al menos un ejercicio con nombre no vacío y al menos un grupo de series de trabajo.
+- Los rangos de repeticiones, duraciones, unidades de peso (`kg`/`lb`) y valores de RPE/RIR son válidos.
+- Al volver a abrir la sesión en **Calendario** se conservan los mismos ejercicios, series y vista previa.
+- Si tienes activa la sincronización a 7 días con Garmin, la sesión aparece en Garmin Connect con nombres claros o notas de paso.
 
 ## Solución de problemas
 
-- **«Introduce un nombre para cada ejercicio»:** elige un movimiento de la Biblioteca de ejercicios o escribe un nombre no vacío antes de guardar.
-- **«Cada ejercicio necesita al menos una serie de trabajo»:** un ejercicio solo con calentamiento no es válido; añade al menos un grupo de series de trabajo.
-- **Un rango de repeticiones falla la validación:** escribe el valor mínimo antes del máximo (por ejemplo, `3x8-12`).
-- **La carga o el esfuerzo fallan la validación:** elige RPE o RIR por grupo de series, no ambos.
-- **Un movimiento personalizado aparece como fuerza genérica en Garmin:** la Training API de Garmin solo acepta su catálogo integrado; revisa las notas del paso en el reloj para ver tu nombre personalizado completo o elige un ejercicio integrado equivalente en la Biblioteca de ejercicios.
-- **Cambiar de Entrenamiento de fuerza a un deporte de resistencia borra el editor:** las estructuras son incompatibles; guarda o copia tu DSL antes de cambiar de deporte.
+- **«Introduce un nombre para cada ejercicio»:** elige un ejercicio de la biblioteca o escribe un nombre antes de guardar.
+- **«Cada ejercicio necesita al menos una serie de trabajo»:** un ejercicio con solo calentamiento no puede guardarse; añade al menos un grupo de trabajo.
+- **Un rango de repeticiones falla la validación:** escribe primero el número menor (por ejemplo, `3x8-12`).
+- **La carga o el esfuerzo fallan la validación:** elige RPE o RIR en el grupo de series, nunca ambos a la vez.
+- **Un ejercicio personalizado sale como movimiento genérico en Garmin:** Garmin solo admite ejercicios de su catálogo integrado; consulta las notas del paso en el reloj para leer el nombre completo o elige el movimiento integrado más cercano en tu Biblioteca de ejercicios.
+- **Cambiar de Entrenamiento de fuerza a un deporte de resistencia borra el editor:** fuerza y resistencia usan estructuras distintas; guarda o copia el texto antes de cambiar.
 
 ## Próximos pasos
 
-- Organiza movimientos estándar y personalizados en [Biblioteca de ejercicios de fuerza](/es/docs/guide/exercise-library).
-- Domina la redacción en texto en [DSL de sesiones de fuerza](/es/docs/planning/strength-workout-dsl).
-- Registra sesiones planificadas y libres en iPhone en [Gestiona tu plan y completa sesiones de fuerza en el móvil](/es/docs/guide/mobile-plans-and-strength).
+- Organiza ejercicios estándar y propios en [Biblioteca de ejercicios de fuerza](/es/docs/guide/exercise-library).
+- Domina la edición en texto en [DSL de sesiones de fuerza](/es/docs/planning/strength-workout-dsl).
+- Registra sesiones planificadas y libres en móvil en [Gestionar tu plan y completar sesiones de fuerza en móvil](/es/docs/guide/mobile-plans-and-strength).
 - Configura el envío al reloj en [Sincronizar sesiones planificadas con relojes y ciclocomputadores](/es/docs/guide/workout-sync-to-devices).

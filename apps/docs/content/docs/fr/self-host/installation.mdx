@@ -1,41 +1,41 @@
 ---
-title: Démarrage rapide de l’auto-hébergement
-description: Vérifiez une version signée de Trainingload.ai, installez l’instance locale, créez le compte Owner et réalisez une première sauvegarde vérifiée.
-seoTitle: "Installer Trainingload.ai en auto-hébergement (version signée)"
-seoDescription: "Suivez le démarrage rapide Trainingload.ai sur Linux, macOS ou Windows : vérifiez l’archive, installez l’instance, créez le compte Owner et sauvegardez."
+title: Démarrage rapide auto-hébergement
+description: Vérifiez une version signée de Trainingload.ai, installez l’instance locale, créez votre compte propriétaire et réalisez votre première sauvegarde vérifiée.
+seoTitle: "Installer Trainingload.ai auto-hébergé (version signée)"
+seoDescription: "Suivez le guide officiel auto-hébergé sur Linux, macOS ou Windows : vérifiez l’archive, installez en sécurité, créez le compte propriétaire et sauvegardez."
 keywords:
   [
     "installer Trainingload.ai",
     "démarrage rapide auto-hébergement",
-    "paquet de version signé",
-    "Docker Compose auto-hébergement",
+    "paquet officiel signé",
+    "Docker Compose auto-hébergé",
   ]
 ---
 
-# Démarrage rapide de l’auto-hébergement
+# Démarrage rapide auto-hébergement
 
-## Objectif
+## Résultat
 
-Terminer avec une instance locale Trainingload.ai opérationnelle, un compte Owner créé, une vérification de santé réussie et une première sauvegarde vérifiée.
+Vous disposerez d’une instance locale Trainingload.ai fonctionnelle, de votre compte propriétaire personnel prêt, d’un bilan de santé validé et de votre première sauvegarde vérifiée.
 
 ## Avant de commencer
 
-Préparez l’un des systèmes hôtes pris en charge :
+Préparez l’un des hôtes pris en charge :
 
 - Ubuntu 24.04 sur `amd64` ou `arm64` ;
 - macOS sur Apple Silicon avec Docker Desktop ;
-- Windows 11 sur `amd64` avec Docker Desktop utilisant WSL2 et les conteneurs Linux.
+- Windows 11 sur `amd64` avec Docker Desktop utilisant WSL2 et des conteneurs Linux.
 
-L’hôte doit également disposer de :
+La machine doit également disposer de :
 
-- Node.js 22 ou version ultérieure ;
+- Node.js 22 ou plus récent ;
 - Docker Engine et Docker Compose v2 ;
 - Cosign prenant en charge `verify-blob --bundle` ;
-- au moins 2 vCPU, 2 GiB de mémoire vive et 5 GiB d’espace disque libre pour Core Local.
+- au moins 2 cœurs CPU, 2 Gio de RAM et 5 Gio d’espace disque libre pour Core Local.
 
-Téléchargez l’archive de la version exacte, son fichier de somme de contrôle et son bundle de signature depuis la page officielle [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases). N’utilisez pas un clone du dépôt source ni une archive non versionnée comme déploiement de production.
+Téléchargez l’archive de version exacte, son fichier d’empreinte `.sha256` et son bundle de signature `.sha256.bundle.json` depuis la page officielle [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases). N’utilisez pas un clone du dépôt source ni une archive sans version en production.
 
-Le répertoire de données par défaut est `./data` à l’intérieur de l’archive extraite. Si vous souhaitez utiliser un disque dédié ou un autre emplacement, lisez [Choisir l’emplacement des données locales](/fr/docs/self-host/configuration#choose-the-local-data-path) avant de lancer l’installateur.
+Le répertoire de données par défaut est `./data` dans le dossier extrait. Si vous souhaitez stocker vos données sur un disque dédié ou un chemin personnalisé, lisez [Choisir le chemin local des données](/fr/docs/self-host/configuration#choose-the-local-data-path) avant de lancer l’installateur.
 
 ## Installer sur Linux, macOS ou WSL2
 
@@ -55,7 +55,7 @@ cosign verify-blob \
   "$archive.sha256"
 ```
 
-Vérifiez ensuite l’empreinte SHA-256 de l’archive avec la commande adaptée à votre système :
+Vérifiez ensuite l’empreinte SHA-256 selon votre système :
 
 ```bash
 # Linux ou WSL2
@@ -65,9 +65,9 @@ sha256sum -c "$archive.sha256"
 shasum -a 256 -c "$archive.sha256"
 ```
 
-Ne poursuivez que si la signature et la somme de contrôle sont toutes deux valides.
+Ne poursuivez que si signature et somme de contrôle réussissent toutes les deux.
 
-### 2. Extraire l’archive et inspecter le plan d’installation
+### 2. Extraire et contrôler le plan d’installation
 
 ```bash
 tar -xzf "$archive"
@@ -75,7 +75,7 @@ cd "trainingload-selfhost-$version"
 ./install.sh --dry-run --json
 ```
 
-La simulation (`dry-run`) vérifie la signature interne du bundle, les prérequis de l’hôte, la version exacte, la configuration, le chemin de données et le plan de cycle de vie. Ne continuez que lorsque le résultat JSON contient `"ok": true`.
+La simulation vérifie la signature interne du paquet, les prérequis hôtes, la version exacte, la configuration, les droits du répertoire de données et le plan de démarrage. Ne continuez que lorsque la sortie JSON comporte `"ok": true`.
 
 ### 3. Installer l’instance
 
@@ -83,11 +83,11 @@ La simulation (`dry-run`) vérifie la signature interne du bundle, les prérequi
 ./install.sh --json
 ```
 
-L’installateur génère des secrets locaux protégés, prépare le répertoire de données déclaré, démarre des images épinglées par digest, exécute les migrations de base de données et attend que les services requis soient prêts.
+L’installateur génère des secrets locaux protégés, initialise le répertoire de données déclaré, démarre les images officielles épinglées par digest, exécute les migrations de base de données et attend que tous les services requis soient prêts.
 
 ## Installer sur Windows 11
 
-Utilisez PowerShell dans le dossier contenant les fichiers téléchargés :
+Ouvrez PowerShell dans le dossier contenant les fichiers téléchargés :
 
 ```powershell
 $Version = '<exact-version>'
@@ -110,23 +110,23 @@ Set-Location "trainingload-selfhost-$Version"
 .\install.ps1 --json
 ```
 
-Ne lancez l’installation depuis PowerShell que si le `dry-run` renvoie `"ok": true`.
+Ne lancez l’installation réelle qu’une fois que `.\install.ps1 --dry-run --json` renvoie `"ok": true`.
 
 ## Créer un compte local
 
-L’installation par défaut n’écoute que sur `127.0.0.1`. Une fois les services prêts, ouvrez `http://localhost:43210` sur le même ordinateur. La page de premier lancement demande uniquement un nom d’utilisateur ; aucune adresse e-mail ni aucun mot de passe n’est requis. Sa validation crée l’unique compte Owner, ouvre une session locale et lance directement l’accueil initial. Si cette session expire par la suite, l’ouverture de l’application restaure automatiquement une session pour ce même Owner.
+Par défaut, l’instance n’écoute que sur le loopback (`127.0.0.1`). Une fois les services prêts, ouvrez `http://localhost:43210` sur la même machine. Le premier écran ne demande qu’un nom d’utilisateur — aucun e-mail ni mot de passe requis. Valider crée le compte propriétaire unique, ouvre une session locale et lance l’accueil. Si la session expire plus tard, rouvrir l’application rétablit la session pour ce même propriétaire.
 
-L’accès sans mot de passe n’est activé que lorsque l’origine du site, l’adresse d’écoute du Client et l’adresse cliente de confiance sont toutes en boucle locale (`loopback`) et que la requête provient du navigateur sur la même origine. Aucun mot de passe vide n’est enregistré en base de données.
+L’accès local sans mot de passe n’est actif que lorsque l’origine du site, l’adresse d’écoute web et l’adresse cliente sont toutes en loopback et que la requête provient du navigateur même-origine. Aucun mot de passe vide n’est stocké en base.
 
-Pour accéder à l’application depuis un autre ordinateur, gardez l’instance liée à la boucle locale et utilisez une redirection de port SSH vers `localhost:43210`. L’application publique propose la configuration du nom d’utilisateur et la restauration de session locale ; elle n’inclut pas les pages Cloud d’e-mail, mot de passe, inscription ou OAuth. N’exposez jamais directement sur Internet une instance sans mot de passe.
+Pour accéder depuis un autre ordinateur, laissez l’instance sur loopback et redirigez le port distant par tunnel SSH vers `localhost:43210`. L’app web auto-hébergée propose création de nom d’utilisateur et reprise locale de session plutôt que les écrans e-mail, mot de passe, inscription ou OAuth du Cloud. N’exposez jamais directement sur Internet une instance sans mot de passe.
 
-## Que se passe-t-il ensuite
+## Et ensuite
 
-Le site par défaut s’ouvre à l’adresse `http://localhost:43210`. Les données PostgreSQL, les fichiers téléversés, les caches, les sauvegardes et les journaux d’opérations restent sous la racine de données déclarée. Le Client est le seul service publié ; la documentation est déployée séparément. Aucune clé IA ni clé de plateforme d’entraînement n’est nécessaire au démarrage. Le compte Owner pourra ensuite configurer une IA BYOK, une clé API personnelle Intervals.icu et Garmin Personal API.
+L’application web s’ouvre sur `http://localhost:43210` par défaut. Base PostgreSQL, fichiers d’activité importés, caches, sauvegardes et journaux d’opération restent dans votre répertoire de données configuré. Seule l’application web publie un port ; le site de documentation est déployé séparément. Aucune clé API d’IA ni de plateforme n’est requise au premier démarrage : vous pourrez ajouter IA BYOK, clé personnelle Intervals.icu ou Garmin Personal API à tout moment.
 
-## Vérifier l’installation
+## Vérifier
 
-Exécutez les vérifications en lecture seule, puis créez la première sauvegarde vérifiée :
+Exécutez les contrôles de santé en lecture seule, puis créez votre première sauvegarde vérifiée :
 
 ```bash
 ./self-host status --json
@@ -135,24 +135,24 @@ Exécutez les vérifications en lecture seule, puis créez la première sauvegar
 ./self-host backup --output first-verified-backup --json
 ```
 
-L’installation est prête lorsque :
+Votre installation est prête lorsque :
 
-- `status` et `doctor` renvoient `"ok": true` ;
-- vous accédez à l’instance à l’adresse configurée ;
-- la sauvegarde contient un fichier `backup-result.json` valide et réussit son étape de vérification.
+- `status` et `doctor` renvoient tous deux `"ok": true` ;
+- vous ouvrez l’application à votre adresse locale configurée ;
+- la sauvegarde contient un fichier `backup-result.json` réussi et passe la vérification.
 
-Déplacez la sauvegarde vérifiée vers un stockage chiffré dans un domaine de panne distinct. Une sauvegarde conservée uniquement sur le même disque ne constitue pas une protection suffisante.
+Copiez cette sauvegarde vérifiée sur un stockage chiffré hors de la machine hôte. Garder les sauvegardes sur le même disque vous expose en cas de panne matérielle.
 
-## Dépannage rapide
+## Dépannage
 
-- **L’installateur refuse l’hôte :** ne contournez pas la vérification de plateforme ; utilisez l’une des combinaisons hôtes prises en charge.
-- **La vérification de signature ou de somme de contrôle échoue :** arrêtez la procédure et retéléchargez l’ensemble des fichiers de la même version exacte.
-- **Docker est indisponible :** vérifiez que Docker fonctionne avec Compose v2 et un moteur de conteneurs Linux.
-- **Le port est déjà utilisé :** configurez une autre adresse d’écoute ou un autre port pris en charge avant de démarrer l’instance.
-- **Les services ne deviennent pas prêts :** lancez `./self-host doctor --json` ; ne remplacez pas les commandes de cycle de vie par des commandes `docker compose` saisies manuellement.
+- **L’installateur rejette l’hôte :** ne contournez pas les vérifications ; utilisez l’un des environnements pris en charge ci-dessus.
+- **La vérification de signature ou de somme de contrôle échoue :** arrêtez immédiatement et retéléchargez les trois fichiers de la même version exacte.
+- **Docker est indisponible :** vérifiez que Docker tourne avec Compose v2 et un moteur de conteneurs Linux.
+- **Le port est déjà utilisé :** configurez un autre port libre et une adresse de site assortie avant de démarrer.
+- **Les contrôles de disponibilité échouent :** exécutez `./self-host doctor --json` au lieu de lancer des commandes `docker compose` à la main.
 
-Pour les codes d’erreur stables et les procédures de récupération sûres, consultez le [dépannage de l’auto-hébergement](/fr/docs/self-host/troubleshooting).
+Pour les codes d’erreur et les procédures sûres, consultez [Dépannage auto-hébergement](/fr/docs/self-host/troubleshooting).
 
 ## Étape suivante
 
-Poursuivez avec la [Configuration](/fr/docs/self-host/configuration) pour définir l’exposition réseau et activer si besoin un fournisseur IA BYOK. Consultez ensuite [Gérer votre instance](/fr/docs/self-host/operations) avant d’importer des données importantes.
+Poursuivez avec [Configuration](/fr/docs/self-host/configuration) pour ajuster les ports, connecter Intervals.icu ou activer un fournisseur IA BYOK. Lisez [Gérer votre instance](/fr/docs/self-host/operations) avant d’importer un historique important.

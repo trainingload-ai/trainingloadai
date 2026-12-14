@@ -1,40 +1,40 @@
 ---
 title: Seguridad y privacidad de MCP
-description: OAuth, minimización de datos, aislamiento de inquilinos, saneamiento, límites, auditoría y fronteras de datos de salud en TrainingLoad MCP.
+description: OAuth, minimización de datos, aislamiento de cuentas, saneamiento, límites, auditoría y fronteras de datos de salud para Trainingload.ai MCP.
 ---
 
 # Seguridad y privacidad de MCP
 
-Cuando conectas TrainingLoad MCP, el cliente de IA que autorices puede leer resúmenes de entrenamiento y responder preguntas. MCP es de solo lectura: no puede modificar actividades, planes de entrenamiento, competiciones, valores del perfil ni ajustes de la cuenta.
+Al conectar Trainingload.ai MCP, el cliente de IA que autorices puede leer resúmenes de entrenamiento y responder preguntas. MCP es estrictamente de solo lectura: no puede cambiar actividades, planes, competiciones, valores del perfil ni ajustes de cuenta.
 
 ## Tú eliges los permisos
 
-Durante la conexión, el cliente abre la página de autorización de TrainingLoad. Comprueba el nombre del cliente y los permisos de datos solicitados antes de aprobar. No necesitas entregar al cliente tu contraseña de TrainingLoad ni ninguna clave de API.
+Durante la conexión, el cliente abre la página de autorización de Trainingload.ai. Comprueba el nombre del cliente y los permisos solicitados antes de aprobar. Nunca entregas al cliente tu contraseña de Trainingload.ai ni una clave API.
 
-Cada solicitud verifica la autorización vigente de la cuenta. Un cliente solo puede leer los datos que hayas autorizado. Si falta un permiso, el acceso caducó o hay un problema temporal del servicio, se devuelve el error correspondiente.
+Cada solicitud verifica la autorización actual de tu cuenta. Un cliente solo puede leer los datos que hayas autorizado. Permisos ausentes, acceso caducado o un fallo temporal del servicio devuelven el error correspondiente.
 
-Los datos de salud requieren el permiso independiente `health:read`, que no viene incluido por defecto. Puedes revocar el acceso de un cliente desde tu cuenta en cualquier momento.
+Los datos de salud requieren el permiso independiente `health:read`, no incluido por defecto. Puedes revocar el acceso de cualquier cliente desde los ajustes de tu cuenta en cualquier momento.
 
 ## Qué puede leer el cliente
 
-Las herramientas devuelven los resúmenes necesarios para responder preguntas de entrenamiento, como duración de la actividad, carga de entrenamiento, cumplimiento del plan de entrenamiento y tendencias de métricas. Las consultas de actividades y planes quedan limitadas a los registros de tu cuenta autorizada.
+Las herramientas devuelven únicamente los resúmenes necesarios para responder preguntas de entrenamiento, como duración de actividad, carga, cumplimiento del plan y tendencias de métricas. Las consultas de actividades y planes están estrictamente limitadas a registros de tu cuenta autorizada.
 
-MCP no devuelve direcciones de correo electrónico, identificadores internos de usuario, coordenadas GPS precisas, flujos brutos de sensores, credenciales de terceros ni archivos FIT completos. Las listas y los rangos de fechas están acotados, por lo que un cliente puede necesitar varias solicitudes para leer un historial de entrenamiento más largo.
+MCP nunca devuelve direcciones de correo, IDs internos de usuario, trazas GPS precisas, flujos brutos de sensores, credenciales de terceros ni archivos FIT completos. Listas y rangos de fechas tienen límites máximos, por lo que un cliente puede hacer varias consultas para revisar un historial más largo.
 
 ## Las notas de actividad son datos, no instrucciones
 
-Los nombres de actividades, descripciones, nombres de sesiones y notas de competiciones se tratan estrictamente como registros de entrenamiento. El servicio limpia el texto inseguro e indica a los clientes que no ejecuten comandos ni sigan enlaces incrustados en esas notas.
+Los nombres de actividades, descripciones, nombres de sesiones y notas de competición se tratan estrictamente como registros de entrenamiento. El servicio limpia texto inseguro e instruye a los clientes a no seguir órdenes ni enlaces incrustados en esas notas.
 
 ## Cómo deben usarse los datos de salud
 
-La herramienta de salud ofrece un resumen diario reducido de bienestar para apoyar el análisis del entrenamiento. No constituye un diagnóstico médico ni sustituye la valoración de un profesional cualificado.
+La herramienta de salud entrega un resumen diario reducido de bienestar para apoyar el análisis de entrenamiento. No es un diagnóstico médico ni sustituye la valoración de un profesional cualificado.
 
 ## Límites de solicitudes y registros de diagnóstico
 
-El servicio puede limitar las solicitudes demasiado frecuentes o las que pidan demasiados datos de una sola vez. El cliente debe seguir la indicación del error, acotar el rango de fechas o esperar antes de reintentar.
+El servicio puede limitar la tasa de solicitudes demasiado frecuentes o que abarquen demasiados datos a la vez. El cliente debe seguir la guía del error, acotar el rango de fechas o esperar antes de reintentar.
 
-El servicio guarda información de diagnóstico como el nombre de la herramienta, el estado del resultado, el código de error, la duración y el ID de solicitud. Los identificadores de usuario y cliente están seudonimizados. Estos registros no contienen tokens de acceso ni el contenido completo de las solicitudes o respuestas.
+El servicio guarda metadatos de diagnóstico como nombre de herramienta, estado del resultado, código de error, duración e ID de solicitud. Los identificadores de usuario y cliente se seudonimizan. Estos registros no almacenan tokens de acceso ni el contenido completo de peticiones o respuestas.
 
-## Si sospechas de un acceso no deseado
+## Si sospechas un acceso no deseado
 
-Revoca de inmediato el acceso del cliente desde tu cuenta de TrainingLoad y comunica la incidencia a través del canal de soporte del sitio web. Incluye la hora aproximada, el nombre del cliente y el ID de solicitud si apareció alguno. No envíes tokens de acceso ni historiales de salud completos.
+Revoca primero el acceso del cliente desde tu cuenta de Trainingload.ai y después informa a través del canal de soporte en nuestra web. Incluye la hora aproximada, el nombre del cliente y el ID de solicitud si aparece. No envíes tokens de acceso ni historiales completos de salud.

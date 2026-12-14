@@ -1,73 +1,71 @@
 ---
 title: Quand l’entraînement change
-description: Enregistrez maladie, blessure, voyage, jours de repos et séances perturbées avec les Marqueurs de jour du calendrier, un historique fidèle prévu vs réalisé et des ajustements confirmés dans votre plan principal unique.
-seoTitle: "Quand l’entraînement change : Marqueurs de jour et ajustements de plan"
-seoDescription: Gérez séances manquées, raccourcies, remplacées ou perturbées avec les Marqueurs de jour, les brouillons du panneau latéral Coach IA, les alertes de conflit et une replanification minimale dans votre plan unique.
+description: Gérez maladie, blessure, voyage, repos et semaines perturbées grâce aux marqueurs de journée du Calendrier, à un historique sincère et à des ajustements mesurés pour la suite.
+seoTitle: "Quand l’entraînement change : Marqueurs et ajustements"
+seoDescription: Adaptez vos séances manquées, écourtées ou déplacées avec les marqueurs de journée du Calendrier, le panneau AI Coach, les alertes de conflit et des retouches ciblées.
 keywords:
   [
     "séance manquée",
-    "marqueurs de jour calendrier",
-    "replanifier plan entraînement",
-    "ajustement entraînement maladie",
-    "confirmation conflit coach IA",
+    "marqueurs de journée calendrier",
+    "reprogrammer plan entraînement",
+    "adapter entraînement maladie",
+    "confirmation conflit AI Coach",
   ]
 ---
 
 # Quand l’entraînement change
 
-## Résultat attendu
+Maladie, voyages, petites gênes et semaines professionnelles chargées arrivent à tous les athlètes. La méthode la plus propre consiste à enregistrer honnêtement ce qui s’est passé, signaler les jours contraints sur **Calendrier** avec des **Marqueurs de journée** et n’apporter aux séances à venir que l’ajustement minimal pertinent.
 
-Gardez une trace honnête de ce qui s’est réellement passé, indiquez vos contraintes du quotidien directement sur le Calendrier avec des **Marqueurs de jour** et appliquez le plus petit ajustement justifié aux séances à venir de votre plan principal unique.
+## Enregistrer la réalité sans réécrire l’histoire
 
-## Consigner les faits sans fausser l’historique
-
-| Situation réelle | Comment la consigner | Ce qu’il faut éviter |
+| Situation réelle | Comment faire | Ce qu’il faut éviter |
 | --- | --- | --- |
-| Maladie, blessure, voyage ou jour de repos prévu | Ajoutez un **Marqueur de jour** (`SICK`, `INJURED`, `VACATION`, `REST` ou `NOTE`) aux dates concernées | Mettre en pause ou recréer tout un plan |
-| Séance manquée | Laissez la séance passée non effectuée et ajoutez un Marqueur de jour ou une note si une contrainte l’explique | Importer une fausse activité de durée nulle |
-| Séance raccourcie | Associez l’activité réelle plus courte à la séance planifiée afin que charge prévue et réelle restent visibles | Modifier des données enregistrées pour imiter la cible |
-| Séance remplacée | Conservez visibles la séance prévue et le type d’activité réellement enregistré | Renommer une autre activité pour masquer le remplacement |
-| Séance imprévue | Laissez l’activité non associée sauf si elle a volontairement remplacé une séance planifiée précise | Forcer une séance bonus sur le créneau le plus proche |
-| Séance future déplacée | Déplacez ou modifiez la séance future dans le Calendrier ou via un brouillon Coach IA | Modifier la date d’une activité déjà réalisée |
+| Maladie, blessure, voyage ou repos prévu | Ajoutez un **Marqueur de journée** (**Malade**, **Blessé**, **Vacances**, **Repos** ou **Note**) sur ces dates | Tout supprimer et reconstruire un plan complet |
+| Séance manquée | Laissez la séance passée non réalisée et ajoutez un Marqueur de journée ou une note si vous souhaitez conserver le contexte | Importer une fausse activité de zéro minute |
+| Séance écourtée | Associez la vraie sortie plus courte à la séance planifiée afin que la charge prévue et réelle restent visibles | Modifier les chiffres enregistrés pour coller à l’objectif |
+| Changement de sport | Conservez tels quels la séance planifiée et le type d’activité réellement enregistré | Renommer une autre séance pour masquer le changement |
+| Séance supplémentaire non prévue | Laissez-la dissociée sauf si elle a réellement remplacé une séance planifiée précise | Forcer une séance bonus sur le créneau planifié le plus proche |
+| Séance future déplacée | Déplacez ou éditez la séance future sur le Calendrier ou via un brouillon de l’AI Coach | Modifier l’horodatage d’activités déjà terminées |
 
-## 1. Marquer d’abord la contrainte sur le Calendrier
+## 1. Signaler d’abord les dates contraintes sur le Calendrier
 
-Ouvrez le [Calendrier](/fr/docs/guide/calendar) et ajoutez un **Marqueur de jour** sur chaque date touchée :
+Ouvrez [Calendrier](/fr/docs/guide/calendar) et ajoutez un **Marqueur de journée** sur chaque date concernée :
 
-- **`REST`** : jour de récupération prévu ou indisponibilité.
-- **`SICK`** : jour de maladie (empêche aussi la Suggestion du jour de recommander un entraînement intense).
-- **`INJURED`** : contrainte de blessure (visible dans le contexte Coach IA et bloque la planification silencieuse d’efforts durs).
-- **`VACATION`** : période de voyage ou d’absence.
-- **`NOTE`** : contexte libre tel que déplacement professionnel ou forte fatigue.
+- **Repos** : jour de récupération prévu ou journée sans entraînement possible.
+- **Malade** : jour de maladie ; la suggestion du jour dans Aperçu réduit automatiquement les recommandations intenses.
+- **Blessé** : contrainte active liée à une blessure, que l’AI Coach respecte et ne supprime jamais sans votre accord.
+- **Vacances** : déplacement ou coupure hors de votre routine habituelle.
+- **Note** : contexte utile comme un déplacement professionnel lourd ou une mauvaise nuit.
 
-Comme les Marqueurs de jour vivent sur le même calendrier que votre plan principal unique, l’**Accueil** (Suggestion du jour) et le **Coach IA** les lisent automatiquement. Vous pouvez aussi demander au Coach IA de proposer Marqueurs de jour et modifications de calendrier dans un même tour — les deux apparaissent groupés dans la barre de confirmation avant toute écriture.
+Comme les Marqueurs de journée partagent le même calendrier que votre plan, **Aperçu** et l’**AI Coach** les prennent automatiquement en compte. Vous pouvez aussi demander en un seul message à l’AI Coach d’ajouter un marqueur et d’ajuster les séances voisines : les deux apparaîtront groupés dans la même barre **Modifications en attente** avant tout changement.
 
-## 2. Vérifier les faits réels avant de modifier la semaine suivante
+## 2. Vérifier les données récentes avant de retoucher la semaine suivante
 
-1. Confirmez dans [Activités](/fr/docs/guide/activity-feed-search) que vos activités récentes ont fini leur traitement.
-2. Vérifiez durée, intensité, couverture des capteurs et charge dans [Détail de l’activité](/fr/docs/guide/activity-detail).
-3. Comparez les tendances récentes de charge et de récupération sur l’Accueil (y compris les cartes santé 24×7 ou sur mobile `account/health-records`) face à votre prochaine séance clé ou course cible.
-4. Ne modifiez d’abord qu’une seule variable principale : décalez la date, réduisez la durée ou abaissez l’intensité avant de refondre toute la semaine.
+1. Vérifiez dans [Activités](/fr/docs/guide/activity-feed-search) que vos dernières séances ont terminé leur traitement.
+2. Ouvrez [Détail d’activité](/fr/docs/guide/activity-detail) pour contrôler durée réelle, intensité, courbes de capteurs et charge.
+3. Consultez la charge récente et les tendances de récupération 24/7 dans **Aperçu** (ou sur mobile **Profil → Données de santé**) face à votre prochaine séance clé ou course objectif.
+4. Ajustez une variable à la fois : décalez une date, réduisez la durée ou baissez l’intensité avant de remanier toute la semaine.
 
-## 3. Replanifier directement ou avec le panneau latéral Coach IA
+## 3. Reprogrammer dans le Calendrier ou avec le panneau latéral AI Coach
 
-Deux approches propres permettent de mettre à jour les prochaines séances sans toucher à l’historique réalisé ou lié :
+Modifier des séances futures ne touche jamais à votre historique terminé ou associé à une activité. Choisissez l’approche la plus rapide :
 
-- **Édition directe sur le calendrier** : sur le [Calendrier](/fr/docs/guide/calendar#adjust-upcoming-workouts), faites glisser une séance future vers une autre date, ouvrez le menu d’une date ou d’une séance pour éditer/déplacer/supprimer, ou regroupez plusieurs modifications dans un brouillon puis confirmez.
-- **Panneau latéral Coach IA** : gardez le **Calendrier** ouvert à gauche et ouvrez **Trainingload AI** à droite. Décrivez la contrainte et ce qui doit rester fixe :
-  > « J’ai une douleur au genou aujourd’hui et j’ai marqué jeudi et vendredi comme blessé. Supprime le seuil de jeudi et reporte la sortie longue de samedi à la semaine prochaine si nécessaire, en gardant dimanche en repos. »
+- **Éditer directement sur le Calendrier** : suivez [ajuster les séances à venir](/fr/docs/guide/calendar#adjust-upcoming-workouts) pour faire glisser une séance future vers une autre date, ou ouvrez le menu d’une date ou d’une séance pour modifier, supprimer ou décaler en un seul brouillon puis confirmer.
+- **Travailler avec le panneau latéral AI Coach** : gardez **Calendrier** ouvert à gauche et ouvrez **Trainingload AI** à droite. Précisez la contrainte et ce qui doit rester fixe :
+  > « Mon genou gauche me gêne, j’ai donc marqué jeudi et vendredi comme Blessé. Retire la séance au seuil de jeudi, regarde s’il vaut mieux reporter la sortie longue de samedi à la semaine prochaine et garde dimanche en Repos. »
 
-Le Coach IA rassemble la mise à jour de Marqueur de jour (si demandée) et les changements d’agenda dans la barre unifiée **Modifications en attente** juste au-dessus de la saisie. Cliquer sur toute ligne de séance proposée fait défiler et met en surbrillance pulsée la date cible sur le Calendrier pour évaluer l’impact côte à côte.
+L’AI Coach regroupe les mises à jour de Marqueurs de journée et les retouches de séances dans la barre **Modifications en attente** au-dessus de la zone de saisie. Cliquer sur une ligne fait défiler le Calendrier directement vers la date concernée et la met en surbrillance pour contrôler toute la semaine côte à côte.
 
-## 4. Gérer les alertes de conflit et confirmer explicitement
+## 4. Contrôler les alertes de conflit et confirmer
 
-Le Coach IA n’efface jamais silencieusement vos Marqueurs de jour et n’écrase jamais les séances terminées ou associées. Si un déplacement proposé tombe sur un jour marqué `REST`, `SICK`, `INJURED`, `VACATION` ou sur une compétition, la ligne affiche un avertissement de conflit ambre. En cliquant sur **Confirmer les modifications**, une boîte secondaire liste chaque date concernée et sa raison afin que vous ajustiez le brouillon ou confirmiez explicitement.
+L’AI Coach ne retire jamais vos Marqueurs de journée en silence et n’écrase jamais les séances terminées ou associées. Si une séance proposée tombe sur un jour marqué **Repos**, **Malade**, **Blessé**, **Vacances** ou course objectif, cette ligne affiche une alerte de conflit ambre. Cliquer sur **Confirmer les modifications** ouvre alors une seconde boîte de dialogue listant chaque date en conflit et sa raison, afin que vous ajustiez le brouillon ou le validiez explicitement.
 
-Vous pouvez retirer toute ligne isolée avec `×` ou annuler l’ensemble du brouillon sans toucher à votre plan publié.
+Avant confirmation, vous pouvez cliquer sur `×` pour retirer une ligne isolée ou annuler tout le brouillon sans toucher à votre calendrier publié.
 
 ## Vérifier le résultat
 
-- Les dates de repos, maladie, blessure ou voyage portent les bons Marqueurs de jour.
-- Les séances passées terminées ou associées à une activité restent inchangées.
-- Seules les séances futures souhaitées ont été déplacées ou modifiées dans votre plan principal unique.
-- La Suggestion du jour sur l’Accueil reflète le calendrier et les marqueurs mis à jour après actualisation.
+- Les jours de repos, maladie, blessure ou voyage portent les bons Marqueurs de journée.
+- Les séances passées terminées ou associées restent intactes.
+- Seules les séances futures souhaitées ont été déplacées ou modifiées dans votre plan.
+- Après actualisation d’Aperçu, la suggestion du jour reflète votre calendrier et vos Marqueurs de journée mis à jour.

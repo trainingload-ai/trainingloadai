@@ -1,103 +1,105 @@
 ---
-title: Mémoire de l’athlète et confidentialité des données IA
-description: Gérez votre document unique athlete.md, examinez les propositions explicites de mémoire IA dans la barre de confirmation et contrôlez le consentement aux données IA dans Trainingload.ai.
-seoTitle: "Mémoire de l’athlète (athlete.md) et confidentialité IA | Trainingload.ai"
-seoDescription: "Comprenez comment athlete.md remplace les questionnaires d’accueil, validez les propositions de mémoire dans la barre de confirmation, modifiez ou effacez la mémoire et gérez le consentement IA."
+title: Mémoire athlète et confidentialité des données IA
+description: Consultez ce que l’AI Coach retient de vos habitudes d’entraînement, modifiez ou effacez la Mémoire athlète à tout moment et contrôlez le partage de vos données avec les fonctions d’IA.
+seoTitle: "Mémoire athlète et confidentialité IA | Trainingload.ai"
+seoDescription: "Découvrez ce que la Mémoire athlète conserve, comment l’AI Coach l’utilise, comment la modifier, la mettre en pause ou l’effacer et comment activer ou couper le partage IA."
 keywords:
   [
-    "mémoire de l'athlète",
-    "athlete.md",
-    "confidentialité des données IA",
-    "consentement aux données IA",
-    "confidentialité Coach IA Trainingload.ai",
+    "mémoire athlète",
+    "confidentialité données IA",
+    "consentement données IA",
+    "préférences AI Coach",
+    "paramètres confidentialité Trainingload.ai",
   ]
 ---
 
-# Mémoire de l’athlète et confidentialité des données IA
+# Mémoire athlète et confidentialité des données IA
 
-Trainingload.ai distingue **ce que le Coach IA retient de vos préférences d’entraînement** (`athlete.md`) et **votre autorisation d’envoyer vos données d’entraînement aux services d’IA** (`consentement aux données IA`). Ces deux contrôles sont transparents, modifiables et accessibles depuis les paramètres de votre Compte sur le web et sur mobile.
+Trainingload.ai distingue **ce que l’AI Coach retient sur vos habitudes** (Mémoire athlète) de **l’autorisation d’envoyer vos données d’entraînement aux fonctions d’IA** (partage de données IA). Les deux réglages se consultent, se modifient ou se désactivent facilement à tout moment depuis **Compte** sur le web comme sur mobile.
 
 ## Avant de commencer
 
 - Connectez-vous au même compte Trainingload.ai sur le web et sur mobile.
-- Déterminez les contraintes d’entraînement durables que le Coach IA doit retenir d’une conversation à l’autre (par exemple vos jours disponibles, la durée habituelle de vos séances, vos antécédents de blessures ou votre équipement).
-- Évitez d’inscrire des mots de passe, clés API, identifiants médicaux ou coordonnées personnelles dans votre document de Mémoire de l’athlète.
+- Notez les repères stables que vous souhaitez voir pris en compte par l’AI Coach (jours disponibles, durée habituelle des séances, antécédents de blessure à surveiller ou matériel de musculation disponible chez vous).
+- N’enregistrez jamais de mots de passe, clés API, numéros de pièce d’identité ni coordonnées privées dans la Mémoire athlète.
 
-## 1. Comment `athlete.md` remplace les questionnaires initiaux
+## 1. Ce que conserve la Mémoire athlète et comment l’AI Coach l’utilise
 
-Plutôt que de vous imposer un long questionnaire statique avant de créer des séances, Trainingload.ai stocke votre contexte d’entraînement durable dans un seul document Markdown lisible : **`athlete.md`**.
+Voyez la **Mémoire athlète** comme un carnet lisible regroupant vos préférences et contraintes durables, afin d’éviter les longs questionnaires avant chaque bloc :
 
-- À chaque tour du Coach IA, le moteur injecte un instantané unique de `athlete.md` aux côtés de votre calendrier actuel, de vos Marqueurs de jour, de vos compétitions et de vos seuils de profil.
-- Lorsque vous demandez au Coach IA de planifier les semaines à venir, il lit d’abord `athlete.md` et ne pose que 1 à 2 questions concises si une contrainte critique manque réellement.
-- **Ordre d’autorité des faits** : ce que vous déclarez explicitement dans la conversation en cours prime, suivi des données structurées du produit (Plan, Activités, Marqueurs de jour, Profil), puis des notes durables dans `athlete.md`.
+- Avant chaque discussion, l’AI Coach lit votre mémoire en même temps que votre calendrier en direct, vos marqueurs de journée, vos courses objectifs et les seuils de votre profil.
+- Quand vous lui demandez de préparer les deux prochaines semaines, il part de ces notes et ne pose qu’une ou deux questions rapides si un détail important manque.
+- Si vos plans changent aujourd’hui (par exemple *« Je suis débordé cette semaine, je ne peux courir que deux fois »*), le coach tient toujours compte en priorité de **ce que vous venez de dire**, puis de votre calendrier et historique réels, et enfin de vos notes à long terme.
 
-Ouvrez **Compte → Mémoire de l’athlète** (`/account/athlete-memory`) sur le web, ou **Moi → Menu → Compte → Mémoire de l’athlète** (`account/athlete-memory`) sur mobile, pour lire ou éditer directement l’intégralité du document.
+Ouvrez **Compte → Mémoire athlète** sur le web, ou **Profil → Menu → Compte → Mémoire athlète** sur mobile, pour tout consulter ou modifier directement.
 
 <DocsScreenshot
   id="athlete-memory-doc"
-  title="Document de Mémoire de l’athlète (athlete.md)"
-  description="Consultez, modifiez, activez/désactivez, téléchargez ou effacez votre document unique de mémoire utilisé dans les conversations avec le Coach IA."
-  route="Compte → Mémoire de l’athlète"
+  title="Page Mémoire athlète"
+  description="Lisez, modifiez, mettez en pause, téléchargez ou effacez les notes d’entraînement durables utilisées par l’AI Coach au fil des discussions."
+  imageAlt="Écran web Mémoire athlète dans Compte affichant des préférences d’entraînement modifiables"
+  route="Compte → Mémoire athlète"
 />
 
-## 2. Les deux modes de mise à jour de la Mémoire de l’athlète
+## 2. Comment la Mémoire athlète est mise à jour
 
-Trainingload.ai traite différemment les instructions explicites et les observations en arrière-plan afin que vous gardiez toujours la maîtrise :
+Les demandes explicites et les mémos issus de vos échanges fonctionnent différemment pour que vous gardiez toujours la main :
 
-1. **Mises à jour explicites (confirmation UI obligatoire)** : lorsque vous demandez au Coach IA de retenir ou d’oublier une règle (par exemple *« Retiens que je ne peux m’entraîner que mardi, jeudi et samedi pendant 50 minutes »*), le Coach IA prépare une proposition de modification dans le groupe **Mémoire** de la barre de confirmation unifiée juste au-dessus du champ de saisie. Rien n’est écrit dans `athlete.md` tant que vous ne cliquez pas sur **Confirmer les modifications** (vous pouvez aussi rejeter cette ligne individuellement).
-2. **Distillation asynchrone en arrière-plan (reçu léger + annulation)** : après une conversation de coaching classique, un évaluateur asynchrone peut distiller un contexte d’entraînement durable dans `athlete.md` lorsque la mémoire est activée. Il n’écrase jamais les données métier structurées (plans, activités ou seuils), et vous pouvez consulter, éditer ou annuler les changements directement dans **Mémoire de l’athlète**.
+1. **Quand vous demandez au coach de retenir ou d’oublier quelque chose** : dites *« Retiens que je ne peux m’entraîner que mardi, jeudi et samedi pendant 50 minutes maximum »*, et le coach ajoute la note proposée dans **Modifications en attente** au-dessus du champ de saisie. Rien ne change tant que vous ne cliquez pas sur **Confirmer les modifications** (ou sur `×` pour l’écarter).
+2. **Repères utiles après des discussions normales** : tant que la Mémoire athlète est activée, Trainingload.ai peut aussi enregistrer des informations durables utiles issues de vos échanges courants pour vous éviter de vous répéter. Cela ne modifie jamais vos séances, activités ou seuils, et vous pouvez éditer ou supprimer n’importe quelle ligne à tout moment sur la page **Mémoire athlète**.
 
-## 3. Modifier, mettre en pause ou effacer `athlete.md`
+## 3. Modifier, mettre en pause, télécharger ou effacer votre mémoire
 
-Dans **Compte → Mémoire de l’athlète**, vous pouvez :
+Dans **Compte → Mémoire athlète**, vous pouvez :
 
-- **Activer ou désactiver la Mémoire de l’athlète** : mettre la mémoire en pause arrête les mises à jour automatiques et cesse d’injecter `athlete.md` dans les nouveaux tours du Coach IA sans supprimer vos autres données d’entraînement.
-- **Modifier directement le Markdown** : affinez vos objectifs, disponibilités hebdomadaires, matériel de musculation ou notes de blessures puis enregistrez. La vérification optimiste de version (protection contre les conflits `409`) évite d’écraser une modification concurrente venue d’un autre appareil ou d’un tour du Coach.
-- **Télécharger ou effacer la mémoire** : exportez votre `athlete.md` actuel ou effacez tout le document. Effacer la mémoire invalide immédiatement les suggestions en cache d’Aujourd’hui et les résumés d’Accueil afin qu’aucune ancienne contrainte ne persiste.
+- **Activer ou mettre en pause la Mémoire athlète** : la pause stoppe les ajouts automatiques et empêche les nouveaux chats Coach de lire vos notes, sans effacer votre historique d’entraînement.
+- **Éditer vos notes directement** : mettez à jour objectifs, disponibilités hebdomadaires, matériel de salle ou rappels de blessures puis enregistrez. Si la page est ouverte en même temps sur téléphone et ordinateur, Trainingload.ai bloque l’enregistrement depuis la page obsolète pour ne jamais écraser une version plus récente.
+- **Télécharger ou tout effacer** : gardez une copie locale de vos notes ou videz la page en un clic. Effacer la mémoire actualise immédiatement vos suggestions du jour et votre synthèse dans Aperçu pour faire disparaître les anciennes contraintes.
 
-## 4. Gérer la confidentialité des données IA et le consentement
+## 4. Activer ou couper le partage de données IA
 
-Ouvrez **Compte → Confidentialité et IA** (`/account/privacy-ai`) sur le web, ou **Moi → Menu → Compte → Confidentialité et IA** (`account/privacy-ai`) sur mobile.
+Ouvrez **Compte → Confidentialité et IA** sur le web, ou **Profil → Menu → Compte → Confidentialité et IA** sur mobile.
 
 <DocsScreenshot
   id="privacy-ai-consent"
-  title="Paramètres de confidentialité et de consentement IA"
-  description="Contrôlez si Trainingload.ai peut envoyer votre contexte d’entraînement au fournisseur IA configuré, vérifiez le destinataire et la date de consentement, ou ouvrez la Mémoire de l’athlète."
+  title="Paramètres de confidentialité et consentement IA"
+  description="Activez ou coupez le partage de données IA, vérifiez le fournisseur actuel et la date de votre dernier choix ou accédez directement à la Mémoire athlète."
+  imageAlt="Paramètres web Confidentialité et IA affichant le bouton de partage IA, le fournisseur et la date de consentement"
   route="Compte → Confidentialité et IA"
 />
 
-Sur les comptes Cloud, **Confidentialité et IA** affiche :
+Sur les comptes Cloud, **Confidentialité et IA** vous permet de :
 
-- **Interrupteur de partage des données IA** : accorde ou retire le consentement d’envoi de votre contexte d’entraînement au fournisseur de modèle IA configuré.
-- **Destinataire IA et registre de consentement** : indique le fournisseur/destinataire actuel ainsi que l’horodatage de votre dernière décision.
-- **Revoir la notice d’information** : rouvrez la fenêtre de consentement à tout moment pour consulter les catégories de données partagées lorsque vous utilisez les fonctions IA.
+- **Activer ou couper le partage de données IA** : accordez ou retirez l’autorisation d’envoyer votre contexte d’entraînement au fournisseur d’IA configuré.
+- **Consulter le fournisseur et l’historique** : vérifiez qui reçoit les requêtes IA et la date de votre dernier changement.
+- **Relire la notice à tout moment** : rouvrez la fenêtre d’information pour vérifier quels types de données sont transmis lorsque vous utilisez l’IA.
 
-### Que se passe-t-il si vous retirez votre consentement aux données IA
+### Que se passe-t-il si vous coupez le partage de données IA ?
 
-Désactiver le consentement aux données IA prend effet immédiatement :
+La désactivation prend effet immédiatement :
 
-- Les discussions interactives du Coach IA, les explications IA à la demande dans les Activités et les suggestions IA d’Aujourd’hui cessent d’envoyer des requêtes aux fournisseurs IA.
-- Votre flux hors IA continue de fonctionner normalement : Calendrier, plan principal unique, import de modèles officiels, éditeurs manuels d’endurance/musculation, synchronisation d’activités, Dossiers de santé 24/7, graphiques PMC et envoi de séances vers les appareils restent disponibles.
-- Vous pouvez réactiver le consentement IA à tout moment en rallumant l’interrupteur puis en confirmant la boîte de dialogue.
+- Les chats AI Coach et les suggestions du jour générées par IA cessent aussitôt d’envoyer des requêtes.
+- Toutes les fonctions essentielles hors IA continuent de fonctionner normalement : Calendrier, plan d’entraînement, modèles officiels de course à pied, éditeurs manuels d’endurance et de musculation, synchronisation d’activités, données de santé quotidiennes, courbes de charge et envoi de séances planifiées vers votre montre.
+- Dès que vous souhaitez réactiver l’IA, réactivez l’interrupteur et confirmez la fenêtre d’accord.
 
-Pour les propriétaires Self-host, `/account/privacy-ai` affiche les **Paramètres IA Self-host** de votre instance (configuration BYOK de l’endpoint et de la clé du modèle) au lieu de l’interrupteur de consentement Cloud. Voir [Configuration Self-host](/fr/docs/self-host/configuration).
+Si vous hébergez votre propre instance, **Confidentialité et IA** affiche les réglages de votre propre point d’accès de modèle et de votre clé API à la place du bouton Cloud. Voir [Configuration auto-hébergée](/fr/docs/self-host/configuration).
 
 ## Vérifier la configuration
 
-- L’ouverture de **Compte → Mémoire de l’athlète** affiche votre texte `athlete.md` enregistré et l’état de l’interrupteur de manière cohérente sur web et mobile.
-- Demander au Coach IA de retenir une contrainte d’horaire ajoute une ligne **Mémoire** dans la barre de confirmation au-dessus de la zone de saisie au lieu de modifier `athlete.md` silencieusement.
-- L’ouverture de **Compte → Confidentialité et IA** indique votre statut de consentement actuel, le destinataire et l’horodatage de la dernière décision.
-- Désactiver le consentement IA bloque les nouvelles requêtes IA tout en conservant l’accès au Calendrier, aux Activités et aux Dossiers de santé.
+- Après un enregistrement dans **Mémoire athlète** sur le web, l’actualisation de **Mémoire athlète** sur mobile affiche les mêmes notes et le même état d’activation.
+- Demander à l’AI Coach de retenir une contrainte ajoute un élément mémoire dans **Modifications en attente** au lieu de modifier vos notes en silence.
+- **Compte → Confidentialité et IA** affiche clairement votre statut de partage actuel, le fournisseur IA et la date de votre dernière décision.
+- Couper le partage de données IA bloque toute nouvelle requête IA tout en laissant Calendrier, Activités et Données de santé pleinement utilisables.
 
 ## Dépannage
 
-- **L’enregistrement de `athlete.md` signale un conflit de version (`409`) :** un autre onglet, un appareil mobile ou une confirmation du Coach a mis à jour le document entre-temps. Actualisez la page, fusionnez votre modification avec la dernière version et enregistrez à nouveau.
-- **Le Coach IA demande votre consentement avant de répondre :** le consentement aux données IA est désactivé ou non enregistré. Ouvrez **Compte → Confidentialité et IA** (ou suivez l’invite affichée dans le Coach) pour l’examiner et l’activer.
-- **Le Coach IA mentionne encore une ancienne blessure ou contrainte :** ouvrez **Compte → Mémoire de l’athlète**, supprimez ou mettez à jour la ligne obsolète dans `athlete.md` puis enregistrez ; les suggestions d’Aujourd’hui se rafraîchissent automatiquement.
-- **Self-host affiche des paramètres de modèle au lieu de l’interrupteur de consentement Cloud :** les propriétaires Self-host configurent leurs propres identifiants IA sur cet écran ; consultez [Configuration Self-host](/fr/docs/self-host/configuration).
+- **L’enregistrement de la Mémoire athlète signale qu’elle a été modifiée ailleurs :** un autre onglet, votre téléphone ou une validation Coach a enregistré une version plus récente. Actualisez pour charger la dernière version, ajoutez votre retouche et enregistrez à nouveau.
+- **L’AI Coach demande l’autorisation avant de répondre :** le partage de données IA est actuellement désactivé. Ouvrez **Compte → Confidentialité et IA** (ou suivez l’invite dans Coach) pour le réactiver.
+- **L’AI Coach évoque encore une ancienne blessure ou un planning dépassé :** ouvrez **Compte → Mémoire athlète**, supprimez ou mettez à jour cette ligne et enregistrez ; vos suggestions du jour s’actualiseront automatiquement.
+- **L’auto-hébergement affiche des réglages de modèle au lieu du bouton Cloud :** les administrateurs auto-hébergés saisissent ici leurs propres identifiants IA ; voir [Configuration auto-hébergée](/fr/docs/self-host/configuration).
 
-## Prochaines étapes
+## Étapes suivantes
 
-- Découvrez comment le Coach IA exploite `athlete.md` et la barre de confirmation groupée dans [Coach IA](/fr/docs/guide/ai-coach).
-- Consultez la sécurité du compte, les exports et la consommation de crédits IA dans [Compte, autorisations, exports et consommation IA](/fr/docs/guide/account-permissions-and-usage).
-- Gardez vos seuils et lignes de base alignés dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
+- Découvrez comment la Mémoire athlète s’intègre aux bilans et à la planification dans [AI Coach](/fr/docs/guide/ai-coach).
+- Vérifiez la sécurité du compte, les exports et la consommation de crédits dans [Compte, autorisations, exports et utilisation IA](/fr/docs/guide/account-permissions-and-usage).
+- Gardez vos seuils et zones à jour dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
